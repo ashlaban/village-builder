@@ -13,7 +13,7 @@ assert.deepStrictEqual(
 );
 for (const n of Object.values(E.FILLS).flat()) assert.ok(n in E.TIER, `need ${n} has no tier`);
 const HAND = {
-  food: 'plow sow reap haul thresh leftGrain fish gather hunt rackfish dry slaughter grind millgrain grindAtMill salt',
+  food: 'plow reap haul leftGrain fish gather hunt rackfish dry slaughter grind millgrain grindAtMill salt',
   warmth: 'wood firewood cutpile',
   fodder: 'mow hay leftHay',
   drink: 'brew',

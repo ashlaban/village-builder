@@ -1,6 +1,6 @@
 // @suite fast
 // Peas (VB-349; design.md, Crops and rotations, The first crops). A field forced to peas on a tiny farm at seed 7, run by the simulation:
-// hoed, sown from the household's peas in spring days 1-10, ripe by its tile's degree-days (sim/weather GROW), pulled (20 hours a normal crop) and threshed (15) into peas, 120 rations a
+// hoed, sown from the household's peas in spring days 1-10, ripe by its tile's degree-days (sim/weather GROW), pulled (35 hours a normal crop) and carried in as peas, 120 rations a
 // field at soil 1, the soil mended 0.04 to at most 1.0 (a manured field keeps its soil); a pea left to the frost is lost as barley is.
 // Then the pot: barley and peas are two sources and go 10% further; peas alone are one source; peas held for seed are not cooked.
 const assert = require('assert'),
@@ -23,7 +23,7 @@ const w = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24)));
 const P = CROPS.peas;
 assert(P.yield === 120 && P.seed === 40 && P.gain === 0.04 && P.wear === 0, 'the row of peas'); // its ripening is tuned (docs/research/crops-history.md), not pinned
 assert.deepStrictEqual(P.sow, [0, 0, 9]);
-assert.deepStrictEqual(P.hours, { plow: 40, sow: 4, reap: 20, thresh: 15 });
+assert.deepStrictEqual(P.hours, { plow: 40, sow: 4, reap: 35 });
 assert(
   FOODS.pulses.worth === 1 && FOODS.pulses.keeps === null && FOODS.pulses.source === 'pulses' && !FOODS.pulses.raw,
   'pulses',
@@ -52,7 +52,8 @@ for (let d = 0; d < YEAR_DAYS && !(fd.stage === 'stubble' && fd.reaped !== null)
     Sim.advance(st, 1);
     for (const j of st.jobs.values()) if (j.field === fd) hours[j.kind] = j.hours ?? KINDS[j.kind].hours;
   }
-  if (fd.sown !== null) seen = { sown: fd.sown, reaped: fd.reaped, held: fd.held || (seen && seen.held) };
+  if (fd.sown !== null)
+    seen = { sown: fd.sown, reaped: fd.reaped, held: Math.max(fd.held || 0, (seen && seen.held) || 0) }; // at its most: sheaves are carried in over days
   max = Math.max(max, Stores.grainOf(hh, 'peas'));
   if (d > 0) assert.deepStrictEqual(checkState(st), [], `invariants on day ${d}`);
 }
@@ -67,10 +68,9 @@ assert(
   `ripe after ${ripeIn} days, reaped ${seen.reaped - seen.sown} on`,
 );
 assert(seen.held > 0.7 * P.yield && seen.held < 1.3 * P.yield, `a harvest of about ${P.yield} rations: ${seen.held}`);
-// threshed into peas: the pot takes some of them as they come in (a pulse eaten from the store), so most of the crop held at once
-assert(max >= 0.7 * seen.held, `threshed into peas: at most ${max} held, ${seen.held} reaped`);
-assert.equal(hours.plow, P.hours.plow, `hoeing ${P.hours.plow}`);
-assert.equal(hours.sow, P.hours.sow, `sowing ${P.hours.sow}`);
+// carried in as peas: the pot takes some of them as they come in (a pulse eaten from the store), so most of the crop held at once
+assert(max >= 0.7 * seen.held, `carried in as peas: at most ${max} held, ${seen.held} reaped`);
+assert.equal(hours.plow, P.hours.plow + P.hours.sow, `hoeing and sowing ${P.hours.plow + P.hours.sow}`);
 // pulling: P.hours.reap hours for a normal crop of P.yield, by the crop that stood (VB-475): within the reaping's own draw (0.9 to 1.1)
 const pull = (P.hours.reap * seen.held) / P.yield;
 assert(

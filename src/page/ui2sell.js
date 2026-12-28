@@ -19,7 +19,9 @@ const SELL_WORK = {
   rooftile: ['tilefire'],
   cloth: ['weave'],
   'cookpot/iron': ['ironpot'],
+  ironware: ['ironware'],
   kettle: ['kettle'],
+  hanging: ['stitch'],
 };
 // The work that gives what a maker goes without (sim/targets lacks), and what it is called there
 const LACK_WORK = {
@@ -125,7 +127,7 @@ const sellSum = (x) =>
       (k) =>
         `<span title="${SELL_PAY[k].name}">${k === 'grain' ? '+' : ''}${Math.round(x[k])}${SELL_PAY[k].icon}</span>`,
     )
-    .join('');
+    .join('') + (x.ware || []).map((w) => `<span title="Paid">+${sellN(w.n)}${goodIcon(w.good)}</span>`).join('');
 const sellHead = (icon, name) => `<h3>${icon}<span>${name}</span></h3>`;
 const sellAct = (data, icon, label, cls = '') =>
   `<button type="button" class="u2-chip${cls}" ${data}>${icon}<span>${label}</span></button>`;
@@ -387,8 +389,8 @@ function sellFit(f) {
     ui.at === f.house
       ? document.querySelector('.u2-anch.place .u2-abody :is([data-seg="orders"], [data-seg="buyers"])')
       : ui.panel &&
-        /^(market|want|isle|stores)$/.test(ui.panel.kind) &&
-        document.querySelector('.u2-anch:is(.market, .want, .isle, .stores) .u2-abody');
+        /^(market|want|isle|stores|green|hall)$/.test(ui.panel.kind) &&
+        document.querySelector('.u2-anch:is(.market, .want, .isle, .stores, .green, .hall) .u2-abody');
   if (!seg) return; // not laid yet: a farm far off the screen takes a few frames
   ui.sell.fit = 0;
   const box = panelBox(seg.closest('.u2-abody')),

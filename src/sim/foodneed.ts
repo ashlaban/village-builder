@@ -5,7 +5,7 @@ import * as Rules from './registry.ts';
 import { bufferOf } from './traits.ts';
 import * as Goods from './goods.ts';
 import { FOODS } from './goods.ts';
-import { grainOf, reserved, sheavesOf, larderFood, heldOf, COUNTED } from './stores.ts';
+import { grainOf, reserved, larderFood, heldOf, COUNTED } from './stores.ts';
 import * as Pot from './pot.ts';
 import { dailyNeed } from './hunger.ts';
 
@@ -38,21 +38,21 @@ function yearToHarvest(t: number) {
   return 1 - (y - Math.floor(y));
 }
 // ---- the food a household holds (Kim, 11 Dec 2026): the one reading of it, part by part, in rations. A rule that asks "how much food
-// has this household" names the parts it means and asks foodSum; nobody else adds up the stores' fields. The parts: the threshed grain
+// has this household" names the parts it means and asks foodSum; nobody else adds up the stores' fields. The parts: the grain
 // (seed included: a rule that holds the seed back takes Stores.reserved from it itself, at its grainWorth), the flour, the cooked meals,
-// the sheaves in the barn (grain once threshed), the larder (fish, meat, butter and the like) and the fresh food not past its day.
-// Every rule counts all of it (Kim, 11 Dec 2026: grain milled or standing in sheaves is the same food), with one exception: fresh food
+// the larder (fish, meat, butter and the like) and the fresh food not past its day.
+// Every rule counts all of it (Kim, 11 Dec 2026: grain milled is the same food), with one exception: fresh food
 // spoils in days, so a rule that looks a season or more ahead leaves it out.
 //   FOOD_ALL      every part                 days of food and the fair's need (below), the overview, the outlook (its grain apart)
 //   FOOD_LASTING  every part but the fresh   the means to marry (sim/matching), the spare for a project (sim/projectmenu)
 // Allocates nothing. ----
-const FOOD = { grain: 1, flour: 2, meals: 4, sheaves: 8, larder: 16, fresh: 32 } as const;
-const FOOD_ALL = FOOD.grain | FOOD.flour | FOOD.meals | FOOD.sheaves | FOOD.larder | FOOD.fresh,
+const FOOD = { grain: 1, flour: 2, meals: 4, larder: 8, fresh: 16 } as const;
+const FOOD_ALL = FOOD.grain | FOOD.flour | FOOD.meals | FOOD.larder | FOOD.fresh,
   FOOD_LASTING = FOOD_ALL & ~FOOD.fresh;
 // The rations household hh holds in the parts named (FOOD's bits, or one of the sums above), added in FOOD's order.
 // Grain is counted as the pot makes it (Kim, 11 Dec 2026: the estimate counts the flour bonus honestly): a ration a unit where the
 // household can grind it (a working quern, a mill in reach: the rule `grinds`, sim/quern's), else 1 / ECON.unground, as grain cooked
-// whole; the sheaves likewise, grain once threshed. Flour is a ration a unit.
+// whole. Flour is a ration a unit.
 Rules.declare({ id: 'grinds', owner: 'sim/foodneed', combine: 'sum', base: () => 0 });
 const grindCtx: { hh: Household | null } = { hh: null }; // reused: the read allocates nothing
 const grinds = (st: State, hh: Household) => ((grindCtx.hh = hh), Rules.value(st, 'grinds', grindCtx) > 0);
@@ -60,11 +60,10 @@ const grinds = (st: State, hh: Household) => ((grindCtx.hh = hh), Rules.value(st
 const grainWorth = (st: State | null, hh: Household) => (!st || grinds(st, hh) ? 1 : 1 / ECON.unground);
 function foodSum(st: State, hh: Household, parts: number) {
   let n = 0;
-  const g = parts & (FOOD.grain | FOOD.sheaves) ? grainWorth(st, hh) : 1;
+  const g = parts & FOOD.grain ? grainWorth(st, hh) : 1;
   if (parts & FOOD.grain) n += grainOf(hh) * g;
   if (parts & FOOD.flour) n += heldOf(hh, 'flour');
   if (parts & FOOD.meals) n += heldOf(hh, 'meals');
-  if (parts & FOOD.sheaves) n += sheavesOf(hh) * g;
   if (parts & FOOD.larder) n += larderFood(hh);
   if (parts & FOOD.fresh) n += st ? Pot.freshHeld(st, hh) : 0;
   return n;
@@ -86,12 +85,9 @@ function foodReach(st: State, hh: Household) {
   return { need, held, days, reach, ample: Math.max(reach, NEED.beyondYears * YEAR_DAYS * need) };
 }
 // The food a household holds of one source of the pot, in rations (FOODS' source; dried fish 'fish'; grain at its
-// grainWorth, with the sheaves and the flour, but not the peas, a source of their own).
+// grainWorth, with the flour, but not the peas, a source of their own).
 function sourceHeld(st: State, hh: Household, source: string) {
-  let s =
-    source === 'grain'
-      ? (grainOf(hh) - grainOf(hh, 'peas') + sheavesOf(hh)) * grainWorth(st, hh) + heldOf(hh, 'flour')
-      : 0;
+  let s = source === 'grain' ? (grainOf(hh) - grainOf(hh, 'peas')) * grainWorth(st, hh) + heldOf(hh, 'flour') : 0;
   for (const l of hh.larder) {
     const f = FOODS[l.kind],
       g = Goods.GOODS.get(l.kind),

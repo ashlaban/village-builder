@@ -74,6 +74,12 @@ check(
   st.villages.length === villages && m.household === home && sib.household === home,
   'nobody moves, and no village is made',
 );
+// 1b. the leader married out and its old household, ended, took the plan with it: nobody is sent out before the site is given up (VB-2312)
+check(Sites.worksAt(st, s, m.id), 'its leader works there');
+const siteNo = plan.siteNo;
+plan.siteNo = undefined; // a constructed state: no plan is this site's
+check(!Sites.worksAt(st, s, m.id), 'nobody works at a site with no plan');
+plan.siteNo = siteNo;
 check(told(st, 'siteStaked'), 'the stake is told');
 check(
   st.claims.get(s.house).some((c) => c.by.type === 'pawn' && c.by.id === m.id),
@@ -169,7 +175,7 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
   for (const id of t.s.party.all) giveStake(t.st, t.st.pawns[id], 0);
   let away = 0;
   for (let d = 0; d < 20; d++) {
-    // kept empty each hour: a crop threshed meanwhile (the rye, ripe in summer) would be food to spare
+    // kept empty each hour: a crop brought in meanwhile (the rye, ripe in summer) would be food to spare
     for (let hr = 0; hr < 24; hr++) {
       for (const h of t.st.households) h.grain = { barley: 0 };
       Sim.advance(t.st, 1);
@@ -320,7 +326,7 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
   Sites.end(t.st, s8, 'the party is gone');
   const f = t.st.farmsteads[farms];
   check(
-    f && f.household === null && f.state === 'derelict' && f.house === s8.house && f.emptySince === t.st.t,
+    f && f.household === null && !f.ruin && f.house === s8.house && f.emptySince === t.st.t,
     'a roofed cottage given up is an empty farm',
   );
   check(VB['sim/farmclaims'].claimable(t.st, f), 'it is claimable');

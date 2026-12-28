@@ -377,10 +377,12 @@ function addWhy(st: State, k: Side, c: OpCmd) {
     const tile = g[name],
       why = goalWhy(st, id, name, tile);
     if (why) return why;
-    // one task a goal kind a tile, but for one of a different `what` there (VB-1668: a barn and a byre at the house side by side)
-    if (pp.tasks.some((x, i) => goalOf(x) === name && x.site === tile && x.what === g.what && !adoptedAt(pp, i)))
+    // one task a goal kind a tile, but for one of a different `what` there (VB-1668: a barn and a byre at the house side by side), as
+    // the call names it or as the goal tells it from the ground (sim/publicwork)
+    const more = GOALS[name].args ? GOALS[name].args(g, st, id) : null,
+      what = (more && typeof more === 'object' && more.what) || g.what;
+    if (pp.tasks.some((x, i) => goalOf(x) === name && x.site === tile && x.what === what && !adoptedAt(pp, i)))
       return `the ${GOALS[name].noun} at ${tile} is already planned`;
-    const more = GOALS[name].args ? GOALS[name].args(g, st, id) : null;
     return placeWhy(g, pp.tasks.length) || (typeof more === 'string' ? more : null) || handWhy(st, id, g);
   }
   return handWhy(st, id, g) || keyWhy(st, k, c, pp);
@@ -646,7 +648,7 @@ const WAITS = {
   refused: (text: string) => ({ why: 'refused', text }),
 };
 // ---- the household's own rule that holds an open step's job back (VB-1652): the one closed list, HOLDS, each {rule, text} ----
-// sowing: its sowing refused (sim/fieldwork sowWhy: the seed, the thaw), or its hoeing for want of seed; window: hoeing and sowing no
+// sowing: its hoeing and sowing refused (sim/fieldwork sowWhy: the seed, the thaw); window: they no
 // longer fit the sowing window's work hours left (sim/fieldwork
 // plantFits, VB-2121); hay: no hay wanted (sim/meadows hayWanted); timber: no timber home to cut; firewood: too little of it
 // free for a rock ore's fire-setting (sim/dig MINE); woodpile: the
@@ -667,7 +669,9 @@ const HOLDS: Record<string, (...a: any[]) => string> = {
   tiles: () => 'the roof tiles are not all home: they are ordered of a potter with a tile kiln', // VB-369
   season: (what: string) => `out of the ${what} season`,
   brewgrain: (n: number) => `the grain above the household's need is short of the ${n} a barrel takes`,
+  court: () => 'the crop or the hay on the land chosen for the great house is not in yet',
   carving: () => 'no load of stone is home to carve yet',
+  forging: (short: string, need: string) => `the forge waits for ${short}: one piece takes ${need}`,
 
   review: () => "waits for the household's next planning day",
 };
@@ -762,7 +766,7 @@ VB.counter(
   'vitalAsk',
   'Open tasks of its household passed by a pawn on its own plan, for a daily one the day leaves unmanned (sim/controller, VB-1755)',
 );
-// A task of a kind its household lives by each day (sim/kinds rhythm: fodder, the firewood) that stands
+// A task of a kind its household lives by each day (sim/kinds rhythm: the firewood) that stands
 // open, unmanned and not the next task of another member by the household's day (givenTo), and that pawn id
 // may take now, unless its routine is to take that kind today; or null. Due and vital kinds are slotted in before anything authored
 // (VB-1755; design.md section 7, Authors). A pass

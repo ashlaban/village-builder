@@ -13,8 +13,17 @@
 let bargain = null;
 const TABLE_LINE = 72, // where yes stands on the bar, in percent of its width
   TABLE_POINT = 24, // the width of one point of the reckoning, in percent
-  TABLE_PART = { ages: 'clock', near: 'walk', fancy: 'courting', met: 'round', liking: 'friend', heads: 'people' },
+  TABLE_PART = {
+    home: 'home',
+    ages: 'clock',
+    near: 'walk',
+    fancy: 'courting',
+    met: 'round',
+    liking: 'friend',
+    heads: 'people',
+  },
   TABLE_WORDS = {
+    home: ['The couple would live at their farm', 'The couple would live at your farm'],
     ages: ['Their ages suit', 'Too far apart in age'],
     near: ['The farms are near', 'The farms are far apart'],
     fancy: ['The two would suit', 'No spark is told of'],
@@ -56,8 +65,11 @@ const tableKeys = (T) =>
 const tableWord = (good, n) =>
   bargain.swap !== undefined
     ? swapWord(good, n)
-    : `${n} ${good === 'grain' ? 'grain' : plural(n, good).replace(/^\S+ /, '')}`;
-const tableGood = (g) => VB['sim/goods'].wordOf(g);
+    : good.startsWith('hanging/')
+      ? `${plural(n, 'hanging')} with ${hangingShows(good)}`
+      : `${n} ${good === 'grain' ? 'grain' : plural(n, good).replace(/^\S+ /, '')}`;
+const hangingShows = (g) => VB['sim/hangings'].MOTIFS[+g.split('/')[1]]; // what a hanging of this grade shows (sim/heirlooms)
+const tableGood = (g) => (g.startsWith('hanging/') ? `hanging with ${hangingShows(g)}` : VB['sim/goods'].wordOf(g));
 function tableLots(T, k, edit) {
   const now = T.goods[k],
     was = T.before ? T.before[k] : now,
@@ -152,7 +164,43 @@ function tableExtra(T) {
       `${faceImg(T.woman, 'mini')}${goodIcon('grieving')}${T.terms.gift}`,
       `The morning gift is set aside as ${she.given}'s: the farm may not give, sell or pay with it, and it goes with her if ${he.given} dies first`,
     );
-  fact(`${goodIcon('wedmove')}${esc(farm)}`, `They will live at ${farm}`);
+  const hung = ['dowry', 'gift'].flatMap((k) => Object.keys(T.goods[k]).filter((g) => g.startsWith('hanging/')));
+  if (hung.length)
+    fact(
+      `${faceImg(T.woman, 'mini')}${lotIcon(hung[0])}`,
+      `The hanging is ${she.given}'s own: it hangs at ${farm} and gives standing there, and goes to her daughters`,
+    );
+  if (bargain.edit && T.homes.length > 1)
+    // where they live is part of the proposal (Kim, 27 Dec 2026): the farms they may live at, custom's first, one chosen
+    x.push(
+      `<span class="u2-thomes" role="group" aria-label="Where they will live">${goodIcon('wedmove')}` +
+        T.homes
+          .map((h) => {
+            const name = esc(st.farmsteads[st.households[h].farmstead].name);
+            return `<button type="button" class="u2-tfact" data-table="home" data-home="${h}" aria-pressed="${h === T.home}">${name}</button>`;
+          })
+          .join('') +
+        '</span>',
+    );
+  else fact(`${goodIcon('wedmove')}${esc(farm)}`, `They will live at ${farm}`);
+  for (const m of T.movers) {
+    const given = (id) => st.pawns[id].given,
+      kids = m.with.map(given),
+      also = kids.length
+        ? ` with ${kids.length > 1 ? `${kids.slice(0, -1).join(', ')} and ` : ''}${kids[kids.length - 1]}`
+        : '',
+      left = m.leaves === null ? '' : `. ${st.farmsteads[m.leaves].name} then passes to its next in line`;
+    fact(
+      `${[m.id, ...m.with].map((id) => faceImg(id, 'mini')).join('')}${actIcon('walk')}`,
+      `${given(m.id)} would move to ${farm}${also}${left}`,
+    );
+  }
+  if (T.heir !== null)
+    fact(
+      `${faceImg(T.heir, 'mini')}${goodIcon('heir')}!`,
+      `${st.pawns[T.heir].given} is first in line for your farm, and would live at ${farm}`,
+      true,
+    );
   for (const k of T.no)
     if (k === 'means') fact(goodIcon('grain') + '✕', `${farm} has not the means for a couple yet`, true);
     else if (k === 'head') fact(goodIcon('people') + '✕', `The head of ${farm} would not have them`, true);
@@ -279,6 +327,10 @@ const TABLE_CLICKS = {
         d.good,
         d.good === 'grain' && bargain.swap === undefined ? Math.min(10, tableMost(T, d.k, d.good)) : 1,
       );
+  },
+  home: (d) => {
+    bargain.set = { home: +d.home }; // another home begins from custom's goods for it (sim/terms changed)
+    Object.assign(bargain, { sel: null, add: null, msg: null });
   },
   say: (d) => {
     bargain.say = bargain.say === d.say ? null : d.say;

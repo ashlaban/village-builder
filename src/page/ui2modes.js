@@ -112,7 +112,7 @@ const u2LensViews = (l) => (l.views || []).map(u2Lens).filter((v) => u2LensFor(v
 let u2LensGroup = ''; // the group whose lenses are unfolded in the lens corner
 let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 function u2ModeNow() {
-  if (ui.place || ui.bmode || ui.tab === 'build') return 'build';
+  if (ui.place || ui.bmode) return 'build';
   if (ui.tab === 'culture' || ui.tab === 'population') return 'isles';
   if (ui.tab === 'info') return 'info';
   if (['me', 'stores', 'village'].includes(ui.tab)) return 'social';
@@ -162,7 +162,6 @@ function drawModes() {
   u2.lensbtn.innerHTML = u2LensIcon(L);
   u2.lensbtn.setAttribute('aria-label', `The map: ${L.name}`);
   u2.lensbtn.title = L.name;
-  renderMsets();
   // Each group: tapped, its lenses unfold in a column to its left, a lens a row with its name beside it, and the groups lose
   // their labels. The column starts at its group's row, or higher where the rows under it are too few
   const top = lens ? u2LensTop(lens) : null;
@@ -196,15 +195,14 @@ function tapLens(k) {
 }
 // open the tab a mode or submode shows (null: the plan alone)
 function u2Open(tab) {
+  if (ui.tpick) trayPick(null);
   if (ui.place) buildPick(null);
   ui.bmode = false;
   if (panelTab(tab)) return;
   if (tab === 'build') buildMode();
   else {
     ui.tab = tab;
-    ui.msg = ui.binfo = ui.yard = null;
-    redraw('sheet');
-    u2.sheet.scrollTop = 0;
+    ui.msg = null;
   }
   redraw('marks');
 }

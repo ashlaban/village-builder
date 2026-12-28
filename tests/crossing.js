@@ -129,7 +129,7 @@ const give = (st, a, b, n) => {
   Stores.take(st, a, 'grain', Stores.grainOf(a) * 0.9, 'away');
   Stores.put(st, a, 'tar', 6, 'away');
   Stores.put(st, b, 'grain', 5000, 'harvest', { barley: 5000 });
-  VB['sim/forsale'].countAll(st);
+  VB['sim/board'].countAll(st);
   const buy = Food.bestBuy(st, a, Food.shortOf(st, a));
   assert(buy && buy.from === b, 'the other island sells');
   assert.strictEqual(buy.price.days, 0, 'for goods alone: too far to work there');
@@ -306,6 +306,19 @@ for (const owner of [0, 1]) {
     { boatShore } = VB['sim/drying'],
     want = () => !!VB['sim/makings'].makingOf('boat').look.want(st, a, f, VB['sim/rules'].cal(st.t));
   assert(boatShore(st, f.house) && w.ocean[boatShore(st, f.house).water], `the sea within ${FISH.reach} steps`);
+  // ice that bears, and no bank to be had: a boat lies on no ice (a populous game, seed 7, year 30)
+  {
+    const { ground } = w,
+      river = w.river.slice();
+    w.ground = { cost: new Float64Array(w.N).fill(1) }; // lint-allow: owner a constructed state
+    for (let t = 0; t < w.N; t++) {
+      if (!w.water[t] && t !== f.house && w.nb.slice(t * 6, t * 6 + 6).some((j) => j >= 0 && w.water[j]))
+        w.river[t] = 1;
+    }
+    assert.strictEqual(boatShore(st, f.house), null, 'no boat on the ice');
+    w.ground = ground; // lint-allow: owner a constructed state
+    w.river.set(river);
+  }
   if (!v.wood.length) v.wood.push(v.center);
   for (const id of [m, s, q]) be(id, 'm', 8);
   Stores.put(st, a, 'grain', 1500 - Stores.grainOf(a), 'harvest', { barley: 1500 - Stores.grainOf(a) });
@@ -327,7 +340,7 @@ for (const owner of [0, 1]) {
   summer(st);
   Stores.put(st, a, 'grain', 3000, 'harvest', { barley: 3000 });
   Stores.put(st, b, 'tar', 6, 'away');
-  VB['sim/forsale'].countAll(st);
+  VB['sim/board'].countAll(st);
   const { goodShort } = VB['sim/woodsale'],
     { orderOver, fetchOver } = VB['sim/seabuy'];
   assert(goodShort(st, a, 'tar') > 0, 'it lacks tar and cannot make it');

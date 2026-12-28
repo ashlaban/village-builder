@@ -1,6 +1,6 @@
 // @suite integration
 // Hoeing and sowing only what the hands can till (VB-1186): a household whose plan says its hands can till 2 fields hoes the first 2 of
-// its stubble fields in the window and leaves the rest; with 1 already sown, it hoes 1; it sows a hoed field only under the same count.
+// its stubble fields in the window and leaves the rest; with 1 already sown, it hoes 1; a field begun is worked on, and counts.
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
@@ -35,10 +35,13 @@ const posted = (kind) => {
 check(posted('plow').length === 2, `with 2 workable and 4 fields in stubble, ${posted('plow').length} hoed, wanted 2`);
 f.fields[3].stage = 'sown';
 check(posted('plow').length === 1, `with one field sown, ${posted('plow').length} hoed, wanted 1`);
-for (const fd of f.fields.slice(0, 3)) fd.stage = 'plowed';
-const Stores = VB['sim/stores'];
-Stores.put(st, hh, Stores.grainGood('barley'), 10 * CROPS.barley.seed, 'harvest');
-check(posted('sow').length === 1, `with one field sown, 3 hoed and 2 workable, ${posted('sow').length} sown, wanted 1`);
+// a field begun (its first patches sown) is worked on, and is one of those the hands have taken on
+f.fields[2].patches = 5;
+check(
+  posted('plow').join() === `plow:f${f.id}.${f.fields[2].id}`,
+  `with one field sown, one begun and 2 workable, ${posted('plow')} posted, wanted the one begun`,
+);
+delete f.fields[2].patches;
 TG(plan).workable = 0;
 f.fields[3].stage = 'stubble';
 for (const fd of f.fields) fd.stage = 'stubble';

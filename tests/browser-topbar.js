@@ -121,13 +121,14 @@ const BAR = () =>
     assert(open.u2Cal && open.u2Season, `with a tile open the calendar and the season stay: ${JSON.stringify(open)}`);
     await page.touchscreen.tap(tx, ty); // the same tile again shuts it
     await page.waitForTimeout(300);
-    // the pins: their size a set share of a hex's at two zooms, and none drawn zoomed far out
+    // the pins: their size a set share of a hex's at two zooms, and none drawn zoomed far out (where the notes
+    // by group, page/ui2notes, and a gathering's mark stand instead, readable at any zoom)
     const at = async (z) => {
       await page.evaluate((z) => window.__topTest.zoom(z), z);
       await page.waitForTimeout(400);
       return page.evaluate(() => ({
         hex: window.__topTest.R * window.__topTest.z, // a hex's radius on the screen
-        pins: [...document.querySelectorAll('#u2Pins > .u2-mark.u2-round')].map(
+        pins: [...document.querySelectorAll('#u2Pins > .u2-mark.u2-round:not(.market, .note, .occ)')].map(
           (el) => el.getBoundingClientRect().width,
         ),
       }));
@@ -159,6 +160,7 @@ const BAR = () =>
     // field's two is what is checked)
     // (the life events have one of their own, page/ui2life)
     // (a plan's task running late has its own too, alert-late: on a slower machine the plan may fall behind before this is read)
+    // (planned by hand, as a game starts, no firewood is planned yet: alert-fire, page/ui2conds)
     // (the household's ware has its own, page/ui2cookpot: tests/browser-pots.js)
     const FIELD =
       '#u2Acol .u2-yalert' +
@@ -166,6 +168,7 @@ const BAR = () =>
         "^='alert-dec-'",
         "^='alert-store-'",
         "='alert-late'",
+        "='alert-fire'",
         "='alert-cookpot'",
         "='alert-crockery'",
         "='alert-pottery'",

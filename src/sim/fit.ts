@@ -5,7 +5,7 @@ import { ROLES, CHILD, MATCH, absentMask } from './roles.ts';
 import * as Rules from './registry.ts';
 import { hexSteps } from './hex.ts';
 import * as Value from './value.ts';
-import { villageOf, age } from './records.ts';
+import { villageOf, age, landless } from './records.ts';
 import { claimPrio } from './farmclaims.ts';
 import { commonPrio } from './commons.ts';
 import { KINDS, isOpen, carriedOn } from './kinds.ts';
@@ -86,7 +86,7 @@ const sitePrio = (st: State, p: Pawn, j: Job) => {
   if (!party) throw new Error(`fit: site job ${j.key} has no party`);
   return party.includes(p.id) && atLeast(st, p, 'youth') && !((p.nursingUntil ?? 0) > st.t) ? PLOT_PRIO.waiting : 0;
 };
-const plotPrio = (st: State, p: Pawn) => (st.demand.includes(p.id) ? PLOT_PRIO.waiting : PLOT_PRIO[p.role] || 0);
+const plotPrio = (st: State, p: Pawn) => (landless(st).includes(p.id) ? PLOT_PRIO.waiting : PLOT_PRIO[p.role] || 0);
 // The holder's rank of job j with the absent roles' ranks (`stand`): the ranks sim/kinds makes at load; none before that.
 const roleRank = (p: Pawn, j: Job, stand: number) => {
   const ranks = ROLES[p.role].ranks;
@@ -128,14 +128,15 @@ const ownDay = (st: State, p: Pawn) => {
     !hh || hh.holder === null || hh.holder === p.id || !st.pawns[hh.holder].alive || !own || own.lastTask === undefined
   );
 };
+// Whether pawn p is kept from work today: away, or ill (VB-1758: an illness keeps its pawn from work).
+const laidUp = (st: State, p: Pawn) => st.agents[p.id].away !== undefined || p.ill !== undefined;
 const allotted = (st: State, p: Pawn) =>
   atLeast(st, p, 'child') &&
-  st.agents[p.id].away === undefined &&
+  !laidUp(st, p) &&
   !ownDay(st, p) &&
   Days.on(st, p.id) === null &&
   Hands.on(st, p.id) === null &&
-  !Grants.on(st, p.id) && // on leave (VB-1555; its head's dated grant, VB-1763)
-  p.ill === undefined; // ill (VB-1758: an illness keeps its pawn from work)
+  !Grants.on(st, p.id); // on leave (VB-1555; its head's dated grant, VB-1763)
 // The stand mask of pawn p (VB-1545): the roles its household lacks today when p is the holder at work, else 0. A pass over the
 // household's members, for a reader outside an allotment (fit); allot makes it once from its own list.
 function standOf(st: State, p: Pawn) {
@@ -155,11 +156,20 @@ const tooYoung = (st: State, p: Pawn, j: Job) => {
   const minAge = KINDS[j.kind].minAge;
   return (p.role === 'child' && !atLeast(st, p, 'child')) || (minAge && age(st, p) < minAge);
 };
+// Whether job j is work pawn p does at all, wherever it is: of an age for it, and of its rank
+const does = (st: State, p: Pawn, j: Job) => rank(st, p, j) !== null;
+// Pawn p's rank for job j, nothing of the job's urgency or the walk in it, or null where it is not its work
+const rank = (st: State, p: Pawn, j: Job, stand = 0) => {
+  const pr = tooYoung(st, p, j) ? 0 : prioOf(st, p, j, stand);
+  return pr > 0 ? pr : null;
+};
 function score(st: State, p: Pawn, j: Job, c: Cal, memo?: Map<Job, number>, stand = 0) {
   if (tooYoung(st, p, j)) return null;
   const pr = prioOf(st, p, j, stand);
   if (pr <= 0) return null;
-  const here = bed(st, st.agents[p.id]); // the walk from where its day starts (VB-783)
+  // the walk from where its day starts (VB-783); a hand hired by the day (sim/daywork) starts it at the hirer's farm, its walk there paid for
+  const at = Hands.workOf(st, p.id) === 'daily' ? st.households[Hands.on(st, p.id)!].farmstead : null,
+    here = at === null ? bed(st, st.agents[p.id]) : st.farmsteads[at].house;
   const walk =
     KINDS[j.kind].rhythm?.vital && carriedOn(st, j) ? 0 : hexSteps(st.w, here, j.site) * MATCH.distanceWeight;
   return floored(pr, pr * urgency(st, j, c, memo) - walk);
@@ -278,12 +288,15 @@ function idleLine(st: State, id: number) {
 const X_PAGE = ['explainIdle', 'idleLine'] as const;
 export {
   score,
+  rank,
   urgency,
   bid,
+  does,
   appraise,
   matchBar,
   joined,
   allotted,
+  laidUp,
   standOf,
   explainIdle,
   idleLine,

@@ -14,7 +14,8 @@ import { DIMS, cultureAt, cultureEnv, customOf, inForce } from './customs.ts';
 import { bondOf } from '../culture.ts';
 import { dailyNeed } from './hunger.ts';
 import { toHarvest } from './foodneed.ts';
-import { foodOf, hungryDaysOf } from './overview.ts';
+import { foodOf } from './overview.ts';
+import { hungryDaysOf } from './hunger.ts';
 import { trafficOf } from './traffic.ts';
 import * as Stores from './stores.ts';
 import { spare } from './spare.ts';
@@ -309,5 +310,5 @@ function villageMap(st: State): VillageMap {
   };
 }
 // what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['villageMap', 'LIVINGS'] as const;
-export { X_PAGE as PAGE, villageMap, groupsOf, LIVINGS };
+const X_PAGE = ['villageMap', 'holdOf', 'LIVINGS'] as const;
+export { X_PAGE as PAGE, villageMap, holdOf, groupsOf, LIVINGS };

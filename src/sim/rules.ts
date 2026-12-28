@@ -102,7 +102,7 @@ const FIELDS = {
   perHand: NaN, // reckoned at load in sim/crops, from sowDays, share, the work hours of a day and barley's hours
   oxenHands: NaN, // reckoned there too: oxen x perHand
   sowDays: 8.5, // the sowing window's working days after the usual thaw (spring days 1 to 10, the thaw on day 1 to 4)
-  share: 0.44, // the share of a hand's work hours in the sowing window the fields take (the rest: chores, wood, fodder)
+  share: 0.44, // the share of a hand's work hours in the sowing window the fields take (the rest: wood, chores)
   oxen: 0.75, // a team of oxen's ploughing, in working hands
   room: 6,
   memory: 8,
@@ -280,7 +280,7 @@ const MARRIAGE = {
 // keepShare reaches `at` (sim/marriage, handover). due: 1 once the custom's time has come (the heir married and living in the house, or
 // the holder at 60); hand: 1 while the holder is a working hand (sim/ages: not yet old); wish: 1 when the heir is married in the house,
 // or courts with no place to marry onto; op: the holder's opinion of the heir (-1 to 1); keepShare: the keep of the holder and its
-// spouse (a ration a day each) over what the farm made last year (sheaves and milk), at most 1. A holder who holds out past the
+// spouse (a ration a day each) over what the farm made last year (grain and milk), at most 1. A holder who holds out past the
 // custom's time loses its heir's opinion, grudge a year from then up to grudgeMax (sim/relations, derived). First values, Proposed. ----
 const HANDOVER = {
   custom: 0.8, // the pull of what the village expects
@@ -382,7 +382,7 @@ const HERD = {
   openLean: 2,
   startMargin: 1.1,
   // the byre and the autumn count (sim/byre, VB-134): the count on autumn day 8 (doy 31) keeps what hay × margin feeds; old ages; meat a head
-  // (Kim, 31 Oct); fodder hours (base, a head of cattle, a sheep); slaughter hours; fresh meat keeps freshDays; salting makes saltPerHour
+  // (Kim, 31 Oct); slaughter hours; fresh meat keeps freshDays; salting makes saltPerHour
   // rations an hour; emergency meat is lean (half); a herd unfed starveDays running loses an animal a day; salt meat and smoked meat are
   // counts (Kim, 14 Dec 2026): meatNeed, the rations of salt meat a household wants put by for each member for the winter (Proposed:
   // ~15-20 kg of meat a person a year); meatLoss, the share of what is held lost in a year, whatever is held (Kim, 14 Dec 2026: a
@@ -397,7 +397,6 @@ const HERD = {
   old: HERD_OLD,
   oldEwe: 1 / 7,
   meat: HERD_MEAT,
-  fodder: [0.5, 0.15, 0.03],
   slaughter: HERD_SLAUGHTER,
   freshDays: 3,
   meatNeed: 2,
@@ -413,15 +412,16 @@ const HERD = {
   // measures of salt a ration, worked in as it is churned: Kim, 6 Dec, butter keeps only salted; unsalted, the milk is drunk fresh);
   // butterNeed, the rations of butter a household wants put by for each member to last the winter until the cows milk again (Kim,
   // 14 Dec 2026; Proposed: ~15 kg a person a year, a ration ~2.8 kg of butter, half of it for the winter); butterLoss, the share of the
-  // salted butter held lost in a year (Kim, 14 Dec 2026: no tier of need; from history: salted butter in the cask kept six months to a
-  // year before it turned, so about half is gone in a year); fresh milk keeps a day
+  // salted butter held lost in a year (Kim, 14 Dec 2026: no tier of need; Kim, 27 Dec 2026: it keeps longer than grain, so below a
+  // storehouse's half of ECON.storeLoss. From history: old butter was still food and still paid dues, stored for years in the Faroes, and
+  // Old Norse has a word for butter three years old; at a tenth a year, about 3/4 of it is left after three); fresh milk keeps a day
   milkHours: [0.3, 0.2],
   milk: 0.5,
   leanPer: 0.02,
   leanMax: 0.4,
   butter: 0.4,
   butterNeed: 2.5,
-  butterLoss: 0.5,
+  butterLoss: 0.1,
   saltPerButter: 0.04,
   // ewes' milk and wool (VB-144; Walter of Henley): a ewe that lambed this spring gives eweMilk rations a day from turn-out to the end of
   // summer (day `eweEnd`, a doy), eweHours more milking hours a ewe; each sheep of a year or more grows a fleece by summer day 1 (doy
@@ -518,7 +518,7 @@ const BREW = { grain: 10, hours: 4, guests: 20, stock: 1, standing: 0.005, years
 const ALE_EVENING = { call: 0.1, reach: 2, come: 0.25, guests: 20, mix: 0.5, until: 22 };
 // The season's rite (VB-522; design.md, Where pawns meet): on each village green, on day sday of `days`' seasons (spring day 1, summer
 // day 6, winter day 7), from `hour` for `hours`. An adult of the village, and of a lone farm within `reach` walking hours of a green,
-// comes at chance `come` + `piety` × its piety; work is not stopped for it. Its leader is the holder present highest in piety × standing;
+// comes at chance `come` + `piety` × its piety, and leaves its work for it (Kim, 28 Dec 2026). Its leader is the holder present highest in piety × standing;
 // each who came gains SOCIAL.ties.rite to it. `mix`: the floor for strangers there (sim/encounters).
 const RITE = {
   hour: 12,
@@ -527,6 +527,7 @@ const RITE = {
   come: 0.3,
   piety: 0.6,
   mix: 0.2,
+  bound: 0.85, // the chance an adult comes where its village has voted it a duty: someone keeps the house (Proposed)
   spread: 5, // a village's own rite falls within this many days after the season's day (VB-775)
   days: [
     [0, 0],
@@ -534,26 +535,38 @@ const RITE = {
     [3, 6],
   ],
 };
+// The evening on the green (Kim, 27 Dec 2026; design.md, Where pawns meet: The evening on the green): on the last day of every game week
+// each village gathers after work, from `hour` for `hours`: on its green until a church of its own stands, and at the church from then on
+// (sim/venues commonPlace). It is where the people of different households meet, now that no pastime is a stroll (sim/pastimes), and the
+// root of their common worship. An adult of the village, and of a lone farm within `reach` walking hours of such a place,
+// comes at chance `come` × (0.5 + sociability), so most come; as a rule work is not stopped for it. It is led as the rite is, and each who came
+// gains SOCIAL.ties.rite to the leader. `mix`: the floor for strangers there (sim/encounters). `holy`: the hours earlier it begins, and stops
+// work, in a parish that holds holy days strictly (sim/faith; Proposed): a quarter of a working day, twelve times a year.
+const EVENING = { hour: 18, hours: 3, holy: 3, reach: 2, come: 0.9, mix: 0.2 };
 // The gathering (VB-294; design.md, The gathering; Kim, 10 Nov): a village's effective hours to a host are the walk between the greens,
 // less `kin` hours for each household of kin in the villages that went there last winter (at most `kinMax`), less or plus up to
 // `disposition` hours by the pull between the two villages' holders, less `held` if it was held last winter, less `ale` an hour for each
 // barrel its host poured there (at most `aleMax`); a village goes to the host with the fewest, under TRAVEL.dayWalk. A gathering stands
-// with `least` villages or more; a host lodges `lodge` guests a farm, `goers` from each household of a village beyond `homeHours` of
-// walk. `dates`: when it is held, by the key of its date (`harvest`: winter days 1 to 3, after the threshing; VB-809's custom adds others).
+// with `least` villages or more; a host lodges `lodge` guests a farm, and counts on `expect` from each household of a village beyond
+// `homeHours` of walk, which sends `goers` at most (about 1.2 came, measured: counted at `goers`, villages were turned from empty beds).
+// `dates`: when it is held, by the key of its date (`harvest`: winter days 1 to 3, after the harvest; VB-809's custom adds others).
 // Going there (VB-295): a household's goers are its holder, its unmarried of marrying age and, by wish, others of youth (sim/ages) or more, each
 // at `wish` times (0.5 + sociability); at least one of age (sim/ages) stays. A goer beyond homeHours lodges at a farm of the
 // host village, `house` in its house and `barn` in its barn (their sum is `lodge`); the barn is dry and its cold `barnCold` of the open
 // sky's, the beasts' warmth. The days on the green run from `from` to the end of work.
 const GATHERING = {
   kin: 0.5,
-  kinMax: 2,
-  disposition: 2,
-  held: 1,
-  ale: 0.25,
-  aleMax: 1,
+  kinMax: 1,
+  disposition: 1,
+  held: 0.5,
+  ale: 0.125,
+  aleMax: 0.5,
+  name: 3, // hours a host is nearer by for each 100 points of its village's standing and renown (sim/villagename; Kim, 27 Dec 2026), at most nameMax
+  nameMax: 6,
   least: 3,
   lodge: 10,
   goers: 3,
+  expect: 2,
   homeHours: 2,
   dates: { harvest: { season: 3, from: 0, days: 3 } },
   wish: 0.3,
@@ -620,7 +633,7 @@ const SHARES = {
 // sites a played leader chooses among (sim/settle sites). A small village (VB-147) has 1..smallFarms farms, its green within `join`
 // hours of home's by the villages' table.
 // Spacing (stability review, VB-154): `apart` was 3, and a new village's house lies at least centreApart hex steps from every village
-// centre, the only near bound. Provisions were 36 days, which left no margin before the first threshing; 42 agreed by Kim, 2 Nov.
+// centre, the only near bound. Provisions were 36 days, which left no margin before the first harvest; 42 agreed by Kim, 2 Nov.
 const SETTLE = {
   ages: [18, 45],
   chance: [0.3, 0.6, 0.8],
@@ -750,7 +763,7 @@ const BUILD = {
   greatHouse: Object.freeze({
     timber: 90,
     hours: Object.freeze([300, 380, 200]),
-    begin: 1,
+    begin: 0.25,
     hands: 4,
     decor: Object.freeze({ hours: 300, rounds: 3, level: 0.5, grain: 56.25 }),
   }),
@@ -814,7 +827,8 @@ const TRAITS = Object.freeze({
   // STORY.lie, the chance a pawn with an enemy makes up a story about it (2 × (1 − honour), 1 at 0.5 as every act; 0.5 + ambition);
   // judge: times the counter-story
   // a lie it knew better than gives of the liar (0.5 + honour; sim/stories). talk: times the chance to start a talk at
-  // its turn (SOCIAL.talk.chance), at most 1; seek: times SOCIAL.seek. idleWait: times IDLE.wait (the design's 4 to 2 hours about its 3).
+  // its turn (SOCIAL.talk.chance), at most 1; seek: times a visit's weight in the draw of a pastime (sim/pastimes). idleWait: times
+  // IDLE.wait (the design's 4 to 2 hours about its 3).
   // ahead: times AHEAD, the chance a member through its day's list early gets ahead (the next task the head would give it, else
   // practice at its craft; Kim, 14 Dec; sim/day getAhead).
   // malleability: times a custom's malleability in its attitudes' drift; cause: times the chance to take up a cause. recover: times
@@ -845,6 +859,7 @@ const TRAITS = Object.freeze({
     'brokeFaith',
     'ranLate',
     'keptBack',
+    'missedRite',
   ]),
 });
 const X_PAGE = [
@@ -908,6 +923,7 @@ export {
   BREW,
   ALE_EVENING,
   RITE,
+  EVENING,
   GATHERING,
   SHARES,
   SETTLE,

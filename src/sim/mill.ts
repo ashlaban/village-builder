@@ -27,6 +27,10 @@ import { dailyNeed } from './hunger.ts';
 import { spare } from './spare.ts';
 import { householdsIn, log } from './records.ts';
 import * as Facilities from './facilities.ts';
+import * as Finery from './finery.ts';
+import * as Projects from './projects.ts';
+import * as Works from './works.ts';
+import { MILLWALLS } from './stonewalls.ts';
 import { worn, wearOf, belongingOf, working } from './belongings.ts';
 import type { VillageMillstones } from '../types.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
@@ -60,6 +64,7 @@ export interface VillageMill {
   rock: Record<string, number>;
   grist?: Record<number, number>;
   toll?: number;
+  walls?: number;
 }
 
 // @tunable MILL: the village mill (VB-093; Agreed, 30 Oct: the windmill's hours, the speed, the toll; Decided, 11 Nov: the water mill's
@@ -114,8 +119,10 @@ const MILL = {
 };
 const KIND_LIST = ['mill', 'windmill'];
 const isMill = (fac: Facility) => fac.kind === 'mill' || fac.kind === 'windmill';
-// The brook mill turns now: in one of MILL.turns, the spring flood and the autumn rains (Kim, 5 Dec 2026: a brook mill is seasonal).
-function turning(st: State) {
+// Mill fac turns now: a brook mill in one of MILL.turns, the spring flood and the autumn rains (Kim, 5 Dec 2026: a brook mill is seasonal), a
+// windmill the year round (wind is not modelled).
+function turning(st: State, fac: Facility | null) {
+  if (fac?.kind === 'windmill') return true;
   const c = cal(st.t);
   return MILL.turns.some((s) => c.season === s.season && c.sday >= s.from && c.sday <= s.to);
 }
@@ -154,8 +161,9 @@ function stonesRock(st: State, hhs: Household[], m?: VillageMill) {
 //   are hewn, or null), kind ('mill' | 'windmill', the site's), held ({stone, timber, iron}: the loads carried to the site, up to MILL's;
 //   spent as it is founded), rock ({[rock]: n}: the loads of sandstone or granite carried to the green for its millstones, spent as they
 //   are hewn), grist ({[household id]: grain}: the grain a household carried to the standing mill, ground there by it), toll (the grain
-//   other villages' households left at the mill, the owning village's, until it makes a sack: leaveToll))} or absent: the village's want of a mill (VB-093).
-//   Written only here.
+//   other villages' households left at the mill, the owning village's, until it makes a sack: leaveToll), walls (the loads
+//   of stone carried to the standing mill for its walls of stone, once its meeting agreed to them; absent before and once they are laid))}
+//   or absent: the village's want of a mill (VB-093). Written only here.
 const ownMill = (st: State, v: Village) => {
   for (const id of Records.ofOwner(st, { type: 'village', id: v.id }))
     if (isMill(st.facilities[id])) return st.facilities[id];
@@ -164,8 +172,9 @@ const ownMill = (st: State, v: Village) => {
 // Village v wants a mill: it has none, or its own has fallen in at the end of its structure (VB-2137 part 4: built again where it stood,
 // its loads gathered again as for a new one; its millstones kept, as they were).
 const wantsMill = (st: State, v: Village) => {
-  const fac = ownMill(st, v);
-  return !fac || Facilities.fallenIn(st, fac);
+  const fac = ownMill(st, v),
+    state = fac && Facilities.stateOf(st, fac);
+  return state === null || state === 'fallen' || state === 'left';
 };
 // The sharpness of village v's millstones now (VB-2137: the one wear model): dressed whole, blunted in a line over the millstones row's
 // years (sim/belongings) while they turn in the village's standing mill, from the later of their dressing and its raising; as last dressed
@@ -174,7 +183,7 @@ function stonesCond(st: State, v: Village) {
   const s = v.millstones;
   if (!s || s.condAt === undefined) return 1;
   const fac = ownMill(st, v);
-  if (!fac || fac.built === null || fac.built === undefined || Facilities.fallenIn(st, fac)) return s.cond ?? 1;
+  if (!fac || fac.built === null || fac.built === undefined) return s.cond ?? 1;
   return worn(s.cond ?? 1, Math.max(s.condAt, fac.built), st.t, 1 / wearOf('millstones'));
 }
 // The stones dressed whole by their dresser: sharp again from now.
@@ -189,14 +198,7 @@ function dressed(st: State, v: Village) {
 function dressWanted(st: State, v: Village) {
   const fac = ownMill(st, v),
     mend = belongingOf('millstones')?.mend;
-  return (
-    !!fac &&
-    fac.built !== null &&
-    fac.built !== undefined &&
-    !Facilities.fallenIn(st, fac) &&
-    typeof mend === 'number' &&
-    stonesCond(st, v) < mend
-  );
+  return !!fac && fac.built !== null && fac.built !== undefined && typeof mend === 'number' && stonesCond(st, v) < mend;
 }
 // The speed of a mill on sharp sound sandstone against the quern of the same: MILL.speed, or less where a batch (MILL.batch) is ground in
 // less than its MILL.grindHours.
@@ -240,17 +242,20 @@ const mayWind = (st: State, t: number, ref: OwnerRef) =>
     : freeFor(st, t, ref.id)
       ? null
       : 'the tile is claimed');
+const MAY = { mill: mayWater, windmill: mayWind };
 Records.declareFacility('mill', {
   name: 'water mill',
   stages: [{ hours: MILL.water, name: 'raising the water mill' }],
   may: mayWater,
   can: ['grind'],
+  fell: (st, fac) => Works.forget(st, fac.id),
 });
 Records.declareFacility('windmill', {
   name: 'windmill',
   stages: [{ hours: MILL.wind, name: 'raising the windmill' }],
   may: mayWind,
   can: ['grind'],
+  fell: (st, fac) => Works.forget(st, fac.id),
 });
 // The tile and kind of village v's mill: the nearest river tile within MILL.reach where a brook mill may stand; null with none (Kim, 5 Dec
 // 2026: the brook mill needs running water; the windmill comes with the big mill, design section 8, Two kinds of mill).
@@ -270,7 +275,7 @@ function siteFor(st: State, v: Village) {
 // voice for yes where the grinding its household would save over MILL.years is more than its share of the mill's building, its house
 // within MILL.use steps of the green and no other village's mill already in its reach; and no where the water mill's pond would flood
 // one of its meadows (a meadow on the site or next to it).
-M_sim_eventkinds.eventKinds('sim/mill', { millVote: {} }); // the meeting's vote on a mill, on the record (VB-1946)
+M_sim_eventkinds.eventKinds('sim/mill', { millVote: {} }); // the meeting's vote on a mill or its stone walls, on the record (VB-1946)
 defineKind('mill', {
   procedure: 'vote',
   evaluate: (st: State, q) => ({ support: q.support, need: [0, 0] }),
@@ -286,15 +291,46 @@ const buildHours = (v: Village, kind: string) =>
 // the flour it carries home out of it, MILL.flourDays) on the sound sandstone quern, less the same at the mill, on
 // sharp stones of `grit` against sound sandstone's.
 const turnShare = () => Math.min(1, MILL.turns.reduce((n, s) => n + s.to - s.from + 1 + MILL.flourDays, 0) / YEAR_DAYS);
-const savedHours = (st: State, hh: Household, grit: number) =>
-  ((dailyNeed(st, hh) * YEAR_DAYS) / MILL.perHour) * turnShare() * (1 - 1 / (fastest() * grit));
+const savedHours = (st: State, hh: Household, grit: number, share = turnShare()) =>
+  ((dailyNeed(st, hh) * YEAR_DAYS) / MILL.perHour) * share * (1 - 1 / (fastest() * grit));
+// The game hours a year the farms of village v near its green would save by a mill of `kind` of its own, on sound granite stones
+function savedBy(st: State, v: Village, kind: string) {
+  const grit = gritOf(v.millstones?.kind ?? 'granite', v.millstones?.grade ?? Workmanship.SOUND);
+  let n = 0;
+  for (const hh of householdsIn(st, v)) {
+    const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+    if (f && hexSteps(st.w, f.house, v.center) <= MILL.use && !inReach(st, hh))
+      n += savedHours(st, hh, grit, kind === 'windmill' ? 1 : turnShare());
+  }
+  return n;
+}
+// ---- a mill given by a farm (sim/millgift) ----
+// Whether a farm of village v is raising a mill for it: the village then builds none of its own
+const beingGiven = (st: State, v: Village) =>
+  ['mill/given', 'windmill/given'].some((kind) =>
+    Records.ofKind(st, kind).some(
+      (fac) =>
+        fac.from !== undefined &&
+        st.farmsteads[fac.from].village === v.id &&
+        fac.owner?.type === 'household' &&
+        Projects.raises(st, fac.owner.id, fac.id),
+    ),
+  );
+// Village v given the mill fac, raised as one of `kind`: its own from now, with a pair of sound granite millstones if it has none
+function receive(st: State, v: Village, fac: Facility, kind: string) {
+  Records.become(st, fac, kind, { type: 'village', id: v.id });
+  v.millstones ||= { kind: 'granite', grade: Workmanship.SOUND, cond: 1, condAt: st.t };
+  const m = v.mill || { wanted: Math.floor(st.t / YEAR), lacks: null, site: null, kind: null, held: {}, rock: {} };
+  v.mill = Object.assign(m, { lacks: null, site: fac.tile, kind });
+}
 // Whether the water mill's pond at tile `site` would flood a meadow of farmstead f: one on the site or next to it.
 const floods = (st: State, f: Farmstead, site: number) =>
   f.meadows.some((m) => m.tile === site || anyNeighbour(st.w, site, (j: number) => j === m.tile));
-function voteMill(st: State, v: Village, hhs: Household[]) {
+// The voices no and yes, were the question put now; null with no brook within reach of the green, where none is put
+function voices(st: State, v: Village, hhs: Household[]): [number, number] | null {
   const site = siteFor(st, v);
-  if (!site) return false; // no brook within reach of the green: no question put
-  const S = [0, 0],
+  if (!site) return null;
+  const S: [number, number] = [0, 0],
     share = buildHours(v, site.kind) / hhs.length,
     // the stones it has, else sound ones of the rock its households could hew them of now, else of the field stone, granite
     grit = v.millstones
@@ -310,6 +346,11 @@ function voteMill(st: State, v: Village, hhs: Household[]) {
       savedHours(st, hh, grit) * MILL.years > share;
     S[yes ? 1 : 0]++;
   }
+  return S;
+}
+function voteMill(st: State, v: Village, hhs: Household[]) {
+  const S = voices(st, v, hhs);
+  if (!S) return false;
   const yes = ask(st, { kind: 'mill', body: v.id, current: 0, options: 2, support: S }) === 1;
   log(st, `The ${v.name} meeting ${yes ? 'agrees to build' : 'will not build'} a mill, ${S[1]} to ${S[0]}.`, {
     kind: 'millVote',
@@ -318,11 +359,54 @@ function voteMill(st: State, v: Village, hhs: Household[]) {
   });
   return yes;
 }
+// ---- the mill in stone (VB-2340; Kim, 27 Dec 2026: "All buildings should be available in stone and be more prestigious") ----
+// Whether village v's standing mill still has timber walls
+const inTimber = (fac: Facility | null) => fac !== null && fac.built !== null && fac.walls !== 'stone';
+// The question of stone walls for the standing mill, put each year till they are agreed: a holder is for them who is well provided with
+// grain, as one who buys for show is (sim/finery wellOff). Only a yes is told.
+function voteWalls(st: State, v: Village) {
+  if (wallsBeingGiven(st, v)) return;
+  const S = [0, 0];
+  for (const hh of householdsIn(st, v)) S[Finery.wellOff(st, hh) ? 1 : 0]++;
+  if (ask(st, { kind: 'mill', body: v.id, current: 0, options: 2, support: S }) !== 1) return;
+  v.mill!.walls = 0;
+  log(st, `The ${v.name} meeting agrees to wall its mill in stone, ${S[1]} to ${S[0]}.`, {
+    kind: 'millVote',
+    village: v.id,
+    n: S[1],
+  });
+}
+// Whether a farm of village v is laying them as its gift (sim/millgift)
+const wallsBeingGiven = (st: State, v: Village) =>
+  householdsIn(st, v).some((hh) => Projects.underWay(st, hh.id, 'millwalls'));
+// The loads of stone its village has carried to mill fac for its walls
+const wallStone = (st: State, fac: Facility) =>
+  fac.owner?.type === 'village' ? (st.villages[fac.owner.id].mill?.walls ?? 0) : 0;
+// Mill fac walled in stone: whole from now, and the loads its village had carried there used
+function wallUp(st: State, fac: Facility) {
+  if (!inTimber(fac)) return false;
+  const v = Records.villageOf(st, fac);
+  if (v.mill) delete v.mill.walls;
+  Records.wallIn(st, fac);
+  st.visualDirty = true;
+  return true;
+}
+// The walls laid by the village: the stone at the mill spent, the mill whole
+function walled(st: State, v: Village) {
+  const fac = ownMill(st, v),
+    m = v.mill;
+  if (!fac || !m || !inTimber(fac) || (m.walls ?? 0) < MILLWALLS.stone - 1e-9) return false;
+  wallUp(st, fac);
+  log(st, `The mill of ${v.name} has walls of stone.`, { kind: 'facilityBuilt', facility: fac.id, village: v.id });
+  return true;
+}
 // Village vi's part at its meeting, after the year's reckoning (sim/reckoning): the question while it has no mill and has not agreed to
 // one; then, agreed (village.mill), its site chosen and the mill founded once all is gathered.
 function meeting(st: State, vi: number) {
   const v = st.villages[vi];
-  if (!v || v.dissolved || !wantsMill(st, v)) return;
+  if (!v || v.dissolved || beingGiven(st, v)) return;
+  if (v.mill && v.mill.walls === undefined && inTimber(ownMill(st, v))) return voteWalls(st, v);
+  if (!wantsMill(st, v)) return;
   const hhs = householdsIn(st, v);
   if (hhs.length < MILL.farms) return;
   if (!v.mill && !voteMill(st, v, hhs)) return;
@@ -355,6 +439,25 @@ function meeting(st: State, vi: number) {
   if (r !== true) return;
   Object.assign(m, { lacks: null, held: {} });
 }
+// What village v's own mill waits for now, for one who would see it built (sim/millgoal): its farms; the voices its meeting would give (null:
+// never asked), until it has agreed; then each of its loads, `have` with what its households could spare, and what the village does next
+function wants(st: State, v: Village) {
+  const hhs = householdsIn(st, v),
+    m = v.mill,
+    rocks = Goods.kindsOf('millstones').map((r: string) => laid(m, r) + freeOf(st, hhs, 'stone/' + r)),
+    short = Object.entries(LOADS())
+      .filter(([, need]) => need > 0)
+      .map(([good, need]) => ({ good, need, have: need - (m ? wanting(m, good) : need) + freeOf(st, hhs, good) })),
+    loads = v.millstones ? short : [{ good: 'millstones', need: MILL.stones, have: Math.max(...rocks) }, ...short];
+  const next = !v.millstones
+    ? 'the village hews the millstones'
+    : !m || m.site === null
+      ? 'the meeting in autumn chooses its place'
+      : lackOf(m)
+        ? 'the village carries the loads there'
+        : 'the meeting in autumn has it raised';
+  return { farms: hhs.length, agreed: !!m, voices: m ? null : voices(st, v, hhs), loads, next };
+}
 // ---- a household's mill in reach: one where its grain still lies, else its own village's where it is within MILL.use steps of the house,
 // else the nearest other ----
 // st -> Map of a household id to {house, day, id}: derived, rebuilt after a load
@@ -382,8 +485,10 @@ function millFor(st: State, hh: Household, f: Farmstead) {
   if (near >= -1) C.set(hh.id, { house: f.house, day, id: best ? best.id : -1 });
   return best;
 }
-const inReach = (st: State, hh: Household) =>
-  hh.farmstead !== null && millFor(st, hh, st.farmsteads[hh.farmstead]) !== null;
+function inReach(st: State, hh: Household, now = false) {
+  const fac = hh.farmstead === null ? null : millFor(st, hh, st.farmsteads[hh.farmstead]);
+  return fac !== null && (!now || turning(st, fac));
+}
 // sim/quern's rule: a household with a mill in reach, turning (MILL.turns) neither hews a quern nor turns one
 M_sim_registry.contribute({
   rule: 'millNear',
@@ -391,7 +496,7 @@ M_sim_registry.contribute({
   key: 'mill',
   label: 'A mill in reach',
   tunables: ['MILL.use'],
-  value: (st: State, c: NearCtx) => (turning(st) && inReach(st, c.hh) ? 1 : 0),
+  value: (st: State, c: NearCtx) => (inReach(st, c.hh, true) ? 1 : 0),
 });
 // A pair of millstones is a good (Kim, 14 Dec 2026: "they are a tool, no? And thus a good?"): of the rock it was hewn from, grinding at
 // its grit and grade as a quern does; held by the village as its mill's stones (village.millstones), never traded (no class), so far.
@@ -430,7 +535,7 @@ function hewn(st: State, v: Village, by: number | null | undefined) {
 // ---- the loads carried: one taken off a household's store at its house and laid at its place (the green for the millstones' rock,
 // the mill's site for its stone, timber and iron; the mill itself for a household's grain) ----
 // job: {village, from (the household), good ('stone/<rock>' for the millstones, 'stone', 'timber', 'metal/iron', 'grain'), dest, use ('hew',
-// 'build' or 'grind'), n (a load's amount: 1, or the grain the household grinds a trip)}.
+// 'build', 'wall' or 'grind'), n (a load's amount: 1, or the grain the household grinds a trip)}.
 function stillWanted(st: State, j: Job) {
   if (j.village === undefined) return false;
   const v = st.villages[j.village],
@@ -443,6 +548,7 @@ function stillWanted(st: State, j: Job) {
   }
   if (j.use === 'build')
     return wantsMill(st, v) && m.site === j.dest && j.good !== undefined && wanting(m, j.good) >= 1 - 1e-9;
+  if (j.use === 'wall') return inTimber(ownMill(st, v)) && m.walls !== undefined && m.walls <= MILLWALLS.stone - 1;
   const grist = j.from === undefined || !m.grist ? 0 : m.grist[j.from];
   return !!ownMill(st, v) && !(grist > 1e-9);
 }
@@ -477,6 +583,8 @@ function loadLaid(st: State, j: Job, n: number) {
   } else if (j.use === 'build') {
     if (j.good === undefined) throw new Error('mill: a load names no good');
     m.held[j.good] = Math.min(LOADS()[j.good], (m.held[j.good] || 0) + n);
+  } else if (j.use === 'wall') {
+    m.walls = Math.min(MILLWALLS.stone, (m.walls ?? 0) + n);
   } else {
     if (j.from === undefined) throw new Error('mill: a grist load names no household');
     const hh = st.households[j.from],
@@ -626,6 +734,36 @@ const KINDS: Record<string, JobKind> = {
       },
     },
   }),
+  wallMill: kind({
+    words: {
+      verb: 'Laying the stone walls of the mill',
+      go: 'Going to lay the stone walls of the mill',
+      name: 'Wall the mill in stone',
+      label: 'Stone mill',
+    },
+    where: {
+      at: ['site'],
+      needs: ['stone'],
+      gives: ['facility'],
+      anim: 'heave',
+      spot: onTile('foundation'),
+    },
+    work: {
+      hours: MILLWALLS.hours,
+      hands: 3,
+      type: 'upkeep',
+      craft: 'building',
+    },
+    value: {
+      urgency: () => MILL.urgency.hew,
+    },
+    ends: {
+      done: (st: State, j) => {
+        if (j.village === undefined) throw new Error('mill: a walling job names no village');
+        walled(st, st.villages[j.village]);
+      },
+    },
+  }),
   millstuff: kind({
     words: {
       verb: 'Loading for the mill',
@@ -670,8 +808,8 @@ const KINDS: Record<string, JobKind> = {
       // while the household has a mill in reach, grain above its seed reserve, none lying at the mill and flour for less than MILL.low
       // of the days it keeps (a trip to the mill grinds a batch, not the day's top-up of the quern at home)
       available: (st: State, hh: Household, f: Farmstead, c, post) => {
-        const fac = turning(st) ? millFor(st, hh, f) : null;
-        if (!fac || !flourLow(st, hh) || spare(st, hh, 'eat') <= 1e-9) return;
+        const fac = millFor(st, hh, f);
+        if (!fac || !turning(st, fac) || !flourLow(st, hh) || spare(st, hh, 'eat') <= 1e-9) return;
         const m = Records.villageOf(st, fac).mill;
         if (m && m.grist && m.grist[hh.id] > 1e-9) return;
         const n = batch(st, hh, fac);
@@ -748,6 +886,7 @@ M_sim_methods.trip(KINDS.grindAtMill, 'flour', {
   },
 });
 // A village's work (asked at the village, sim/kinds ASK): its standing mill's stones dressed once blunted below their mend (VB-2137);
+// its stone walls, once agreed: a load of stone carried there from the fullest heap till all lie there, then the laying;
 // while it wants a mill and has none: before its millstones, a load of their
 // rock carried to the green from the fullest heap, and the hewing there once both loads lie; after, a load the site still wants carried
 // to it from the store that holds most of it.
@@ -757,11 +896,18 @@ function villageWork(st: State, v: Village, at: number, c: Cal, post: Post) {
     const fac = ownMill(st, v);
     if (fac) post(`dressStones:v${v.id}`, fac.tile, { village: v.id }, 'dressStones', { type: 'village', id: v.id });
   }
-  if (!m || v.dissolved || !wantsMill(st, v)) return;
+  if (!m || v.dissolved) return;
+  const mill = m.walls === undefined || wallsBeingGiven(st, v) ? null : ownMill(st, v),
+    walls = mill !== null && inTimber(mill);
+  if (!walls && (!wantsMill(st, v) || beingGiven(st, v))) return;
   const hhs = householdsIn(st, v),
     own: OwnerRef = { type: 'village', id: v.id };
   let good: string, dest: number, use: string;
-  if (!v.millstones) {
+  if (walls) {
+    if (m.walls! >= MILLWALLS.stone - 1e-9)
+      return void post(`wallMill:v${v.id}`, mill.tile, { village: v.id }, 'wallMill', own);
+    ((good = 'stone'), (dest = mill.tile), (use = 'wall'));
+  } else if (!v.millstones) {
     const rock = stonesRock(st, hhs, m);
     if (rock === null) return;
     if (laid(m, rock) + 1e-9 >= MILL.stones)
@@ -786,6 +932,7 @@ function villageWork(st: State, v: Village, at: number, c: Cal, post: Post) {
 jobs('sim/mill', KINDS, {
   hewMillstones: 1010,
   dressStones: 1020,
+  wallMill: 1025,
   millstuff: 1030,
   millgrain: [1040, ['farmAfterPlans', 270]],
   grindAtMill: [1050, ['farmAfterPlans', 280]],
@@ -800,10 +947,19 @@ export {
   speedOf,
   stonesCond,
   siteFor,
+  wantsMill,
+  wants,
   meeting,
   millFor,
   inReach,
   hewn,
+  MAY,
+  savedBy,
+  beingGiven,
+  receive,
+  wallUp,
+  wallStone,
+  walled,
   ground,
   batch,
   loadTaken,

@@ -29,8 +29,9 @@ function marketPins() {
 // ---- its lists ----
 // The rows of a list, a few at a time, and a row that shows the next in their place, after the last the first again
 function marketRows(rows) {
-  const n = (ui.panel && ui.panel.rows) || MARKET_ROWS;
-  if (rows.length <= (n === MARKET_ROWS ? n + 1 : n)) return rows.join('');
+  const fitted = ui.panel && ui.panel.rows, // as many as its room holds (marketShorter), and never one over
+    n = fitted || MARKET_ROWS;
+  if (rows.length <= (fitted ? n : n + 1)) return rows.join('');
   const pages = Math.ceil(rows.length / n),
     at = ((ui.panel && ui.panel.more) || 0) % pages,
     left = rows.length - (at + 1) * n;
@@ -45,7 +46,7 @@ function marketShorter(over) {
   const P = ui.panel,
     rows = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.u2-anch.market .u2-mktrow:not(.more)')),
     next = /** @type {HTMLElement | null} */ (document.querySelector('.u2-anch.market .u2-mktrow.more button'));
-  if (over < 1 || !P || P.kind !== 'market' || P.good || rows.length <= MARKET_FEW) return false;
+  if (over < 1 || !P || P.kind !== 'market' || rows.length <= MARKET_FEW) return false;
   P.rows = Math.max(MARKET_FEW, rows.length - Math.ceil(over / rows[0].offsetHeight));
   P.more = Math.floor((next ? +next.dataset.first : 0) / P.rows);
   ui.sell.fit = performance.now();

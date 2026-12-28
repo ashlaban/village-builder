@@ -78,8 +78,8 @@ const byre = (st, f) => Fac.standing(st, f, 'byre'); // VB-1911: a facility of t
   const [a, b] = withHerds;
   unbuild(st, st.farmsteads[b.farmstead]);
   for (const hh of [a, b]) {
-    hh.goods.hay = 1e4;
-    hh.fodderDay = -5; // not foddered yesterday: a lean day
+    hh.goods.hay = 1; // short of a day's fodder: a lean day
+    hh.grain = {};
     for (const herd of herdsOf(st, hh)) herd.lean = 0;
   }
   const hayA = a.goods.hay,

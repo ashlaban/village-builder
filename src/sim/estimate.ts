@@ -22,11 +22,10 @@ import * as Toolset from './toolset.ts';
 import { CHARCOAL } from './charcoal.ts';
 import { forgeHoursOf } from './ironwork.ts';
 import { fieldKey } from './fieldwork.ts';
-import { dayHours } from './byre.ts';
 import { KINDS, goalSteps } from './kinds.ts';
 import { fuelFree } from './stores.ts';
 import { atWork } from './pose.ts';
-import { doneOf, teamKind } from './work.ts';
+import { doneOf, teamKind, teamRate } from './work.ts';
 import { headSkill } from './seasonal.ts';
 import { isHand } from './ages.ts';
 //   the causes the estimating pawn's judgement reckons with, the others at their norm, leaned by the head's lean, with an honest range; read
@@ -42,7 +41,7 @@ M_sim_eventkinds.eventKinds('sim/estimate', {
 // @tunable ESTIMATE (VB-476; design.md section 7, The estimate; Kim, 15 Nov: the worker's skill moves the time taken, the head's the
 //   estimate; a poor head's range is honest and wide):
 //   reckons: the causes a judgement reckons with, in the order skill as head brings them in, each from the skill named: hunger and health
-//   (a hand's rate), then the crop's size (a reaping's or a threshing's hours), then each hand's skill at the type of work. Every judgement
+//   (a hand's rate), then the crop's size (a reaping's hours), then each hand's skill at the type of work. Every judgement
 //   reckons with the walk, the hands' role and age, their crafts, the ox team and the norm.
 //   unseen: what a cause not reckoned with may make of the task's hours, [the share less, the share more]: a crop between a half and one and
 //   a half of a normal one (sim/fieldwork SIZE), a hand slowed by hunger and poor health (HUNGER.slow, HEALTH.slow; only slower), and skill's
@@ -110,7 +109,7 @@ function paceSeen(st: State, head: number, id: number, type: string) {
 }
 // ---- the parts ----
 const hoursOf = (j: Task) => j.hours ?? KINDS[j.kind].hours ?? 0;
-// A task's hours for a normal crop: its kind's `norm` (sim/fieldwork: a reaping and a threshing go by the crop's size), else its hours.
+// A task's hours for a normal crop: its kind's `norm` (sim/fieldwork: a reaping goes by the crop's size), else its hours.
 const normOf = (st: State, j: Task) => {
   const K = KINDS[j.kind];
   return K.norm ? K.norm(st, j) : hoursOf(j);
@@ -204,7 +203,7 @@ function rateBelieved(st: State, r: Record<string, boolean>, id: number, j: Task
 function known(st: State, id: number, j: Task, first: boolean) {
   const K = KINDS[j.kind];
   let k = Skills.learntRate(st, id, K.type, K.craft);
-  if (first && teamKind(j) && hasTeam(st, st.households[j.owner.id])) k *= HERD.team.rate;
+  if (first && teamKind(j) && hasTeam(st, st.households[j.owner.id])) k *= teamRate(j);
   return k * Toolset.rate(st, j); // the household knows its tools (VB-701)
 }
 // The truth the same way, at the mean mishap: the hand's rate (sim/work rateOf), its skill's mean pace, what is known.
@@ -452,6 +451,7 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   'ore/copper': () => ({ kind: 'dig', hours: KINDS.dig.hours }), // at the surface (sim/dig MINE.hours)
   'metal/copper': () => ({ kind: 'smeltcopper', hours: KINDS.smeltcopper.hours }),
   kettle: () => ({ kind: 'kettle', hours: KINDS.kettle.hours }),
+  ironware: () => ({ kind: 'ironware', hours: KINDS.ironware.hours }),
   'cookpot/iron': () => ({ kind: 'ironpot', hours: KINDS.ironpot.hours }),
   ...Object.fromEntries(Toolset.KIT.map((t) => [Toolset.goodOf(t), () => ({ kind: 'forge', hours: forgeHoursOf(t) })])),
   quern: () => ({ kind: 'hewQuern', hours: KINDS.hewQuern.hours }),
@@ -492,7 +492,7 @@ function workOfTarget(st: State, hh: Household, c: Cal, T: RecordStep) {
   if (k.store === 'seed') {
     const lack = k.level - (hh.grain ? hh.grain.barley || 0 : 0);
     if (!(lack > 0)) return null;
-    return { kind: 'sow', lack, hours: (lack / CROPS.barley.seed) * KINDS.sow.hours };
+    return { kind: 'plow', lack, hours: (lack / CROPS.barley.seed) * KINDS.plow.hours };
   }
   const M = k.good ? Targets.MADE.get(k.good) : null;
   if (k.good && (PER[k.good] || M?.spare)) {
@@ -506,45 +506,6 @@ function workOfTarget(st: State, hh: Household, c: Cal, T: RecordStep) {
     return { kind: P.kind, lack, hours: lack * P.hours };
   }
   return null;
-}
-// The hours a daily routine step s (sim/kinds `daily`: the fodder) still wants on the days of the
-// season left by head id's estimate (VB-1906), {lo, mid, hi}, or null for none: the days after today, and today where its work is
-// neither done (the household's day marker) nor standing as an open task of the step (`open`, whose estimate setLeft counts already: a
-// first review before the day's job is posted counts the day's). The byre's, each day's job as it would be posted
-// then (sim/byre dayHours: the fodder while the herds are stalled); another lived by every day
-// (`vital` true), its hours a day.
-VB.counter(
-  'dailyDay',
-  "Days of a season left read for a household's daily byre work by its head's estimate at a plan review (sim/estimate dailyLeft, VB-1906)",
-);
-function dailyLeft(st: State, hh: Household, c: Cal, s: RecordStep, id: number | null, open: boolean) {
-  const k = s.what.routine,
-    K = KINDS[k];
-  if (!K || K.rhythm?.every !== 1) return null;
-  if (s.by === undefined) return null; // no day's end given: no days left (as NaN, below)
-  const from = !open && !(k === 'fodder' && hh.fodderDay === c.day) ? 0 : 1, // today counted here, or not
-    days = s.by - c.day + 1 - from;
-  if (!(days > 0)) return null;
-  let H = 0;
-  if (k === 'fodder')
-    for (let d = from; d < from + days; d++) {
-      VB.count.dailyDay++;
-      H += dayHours(st, hh, cal(st.t + d * DAY));
-    }
-  if (!(H > 0)) return null;
-  const e =
-    id === null
-      ? null
-      : estimate(st, id, {
-          kind: k,
-          hours: H,
-          done: 0,
-          rate: 0,
-          owner: { type: 'household', id: hh.id },
-          claims: [],
-        });
-  const E = e && Number.isFinite(e.mid) ? e : { lo: H, mid: H, hi: H };
-  return { lo: E.lo, mid: E.mid, hi: E.hi };
 }
 function setLeft(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   const id = plan.head ? plan.head.pawn : null,
@@ -565,13 +526,6 @@ function setLeft(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
           sum.mid += f ? e.mid : e.work;
           sum.hi += f ? e.hi : e.work;
         }
-      // a daily routine: and its work on each day of the season left (VB-1906), so the budget is set against all the season's work
-      const D = dailyLeft(st, hh, c, s, id, open);
-      if (D) {
-        sum.lo += D.lo;
-        sum.mid += D.mid;
-        sum.hi += D.hi;
-      }
       s.left = sum; // lint-allow: owner as below
       continue;
     }

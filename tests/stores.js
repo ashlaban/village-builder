@@ -16,13 +16,12 @@ S.start(st, b, {});
 assert.strictEqual(S.move(st, a, b, 'grain', 20, 'gift'), 10);
 assert.strictEqual(S.grainOf(a), 0);
 assert.strictEqual(S.grainOf(b), 10);
-// cooking turns grain into meals at its worth (grain unground, VB-009: 1 / ECON.unground a ration); threshing turns sheaves into grain
+// cooking turns grain into meals at its worth (grain unground, VB-009: 1 / ECON.unground a ration); a harvest comes home as grain
 const worth = VB['sim/goods'].FOODS.grain.worth;
 S.cook(st, b, 'grain', 4);
 assert.strictEqual(S.grainOf(b), 6);
 assert(Math.abs(b.goods.meals - 4 * worth) < 1e-12, `meals ${b.goods.meals}`);
-S.sheaf(st, b, 8);
-S.thresh(st, b);
+S.harvest(st, b, 8, 'barley', true);
 assert.strictEqual(S.grainOf(b), 14);
 assert(Math.abs(b.goods.meals - 4 * worth) < 1e-12);
 for (const n of [-1, NaN, Infinity])
@@ -39,16 +38,16 @@ for (const bad of [{ id: 0, x: 1, y: 1 }, { id: 0, tile: 1, household: 0 }, {}])
   assert.strictEqual(JSON.stringify(bad), before, 'a refused holder is unchanged');
 }
 assert.throws(() => S.put(st, b, 'grain/barley', 1, 'unknown'), /reason/);
-// VB-204: routine kinds add to a yearly total per holder, kind and good; other kinds stay entries.
+// VB-204: a movement adds to a yearly total per holder, kind, good and way (in or out); the kinds the game reads one by one are entries, for their years.
 {
   const c = tinyState(tinyWorld(Array(12).fill('.'.repeat(20))), [{ at: [8, 6], farms: 1 }], { seed: 7 }),
     h = c.households[0];
   S.start(c, h, { barley: 50 });
-  const n0 = h.ledger.length;
+  h.totals = []; // lint-allow: owner the start's own movements
   S.cook(c, h, 'grain', 4);
   S.cook(c, h, 'grain', 6);
   S.spoil(c, h, 1);
-  assert.strictEqual(h.ledger.length, n0, 'routine movements write no entry');
+  assert.strictEqual(h.ledger.length, 0, 'routine movements write no entry');
   const y = S.yearNow(c),
     grain = h.totals.find((x) => x.kind === 'cooking' && x.good === 'grain');
   assert.deepStrictEqual(grain, { year: y, kind: 'cooking', good: 'grain', n: -10, count: 2 });
@@ -65,6 +64,13 @@ assert.throws(() => S.put(st, b, 'grain/barley', 1, 'unknown'), /reason/);
     "midnight at the year's turn belongs to the new year, as cal(hour)",
   );
   assert.strictEqual(S.yearNow({ tick: YEAR * TICKS - 1 }), 1, "the year's last step belongs to it");
+  S.put(c, h, 'grain/barley', 1, 'gift');
+  S.harvest(c, h, 8, 'barley', true);
+  const kinds = () => h.ledger.map((e) => e.kind);
+  assert.deepStrictEqual(kinds(), ['gift', 'harvest'], 'a gift and a harvest are entries');
+  moveClock(c, 2 * YEAR);
+  S.prune(c);
+  assert.deepStrictEqual(kinds(), ['harvest'], 'a gift is kept a year, a harvest three');
   moveClock(c, 4 * YEAR);
   S.cook(c, h, 'grain', 1);
   S.prune(c);
@@ -77,12 +83,13 @@ assert.throws(() => S.put(st, b, 'grain/barley', 1, 'unknown'), /reason/);
   S.close(c, h);
   assert(!h.ledger.length && !h.totals.length, "a dissolved household's ledger is emptied");
 }
-const quantity = (h) =>
-  S.grainOf(h) + ((h.goods ? h.goods.meals : h.meals) || 0) + (h.unthreshed || []).reduce((n, x) => n + x, 0);
+const quantity = (h) => S.grainOf(h) + ((h.goods ? h.goods.meals : h.meals) || 0);
 // what lay out and was lost there ('lying': a load lying, stooks and mown hay after the frost; VB-1910, VB-2001) moved no store
 const isFood = (e) => !e.stake && e.kind !== 'lying' && ['grain', 'meals', 'sheaves'].includes(e.good);
-// Every holder's food since the seed equals its entries plus its yearly totals, checked at noon on each new year's first day, away
-// from the midnight work at the year's turn (VB-204). Nothing is pruned within three years; a dissolved household's ledger is emptied.
+// What a year changed of every holder's food equals its entries of the year plus what its yearly totals grew by, checked at noon on each new
+// year's first day, away from the midnight work at the year's turn (VB-204), which prunes nothing of the year past; a dissolved household's
+// ledger is emptied.
+const foldedFood = (h) => h.totals.filter(isFood).reduce((n, x) => n + x.n, 0);
 let entries = 0,
   totals = 0;
 let dissolved = 0;
@@ -90,8 +97,7 @@ for (const [name, years] of [
   ['founders', 2],
   ['populous', 1],
 ]) {
-  const state = scenario(name),
-    t = state.t;
+  const state = scenario(name);
   if (name === 'populous') {
     // a household dies out in the year (since field work at its real hours, Kim 8 Dec, none starves out by itself in these runs)
     const gone = [...state.households]
@@ -99,8 +105,9 @@ for (const [name, years] of [
       .sort((a, b) => a.members.length - b.members.length)[0];
     for (const id of [...gone.members]) VB['sim/lifecycle'].killPawn(state, id, 'killed');
   }
-  const before = new Map([...state.households, ...state.villages].map((h) => [h, quantity(h)]));
   for (let year = 1; year <= years; year++) {
+    const t = state.t,
+      before = new Map([...state.households, ...state.villages].map((h) => [h, [quantity(h), foldedFood(h)]]));
     Sim.advance(state, year * Sim.YEAR + 12 - state.t);
     for (const h of [...state.households, ...state.villages]) {
       if (h.dissolved) {
@@ -109,15 +116,17 @@ for (const [name, years] of [
         continue;
       }
       const changes = h.ledger.filter((e) => e.t > t && isFood(e)),
-        folded = h.totals.filter(isFood);
-      const sum = changes.reduce((n, e) => n + e.n, 0) + folded.reduce((n, x) => n + x.n, 0);
+        folded = h.totals.filter(isFood),
+        [held0, folded0] = before.get(h) || [0, 0];
+      const change = quantity(h) - held0,
+        sum = changes.reduce((n, e) => n + e.n, 0) + foldedFood(h) - folded0;
       if (year === years) {
         entries += changes.length;
         totals += folded.reduce((n, x) => n + x.count, 0);
       }
       assert(
-        Math.abs(quantity(h) - (before.get(h) || 0) - sum) <= 1e-6 * Math.max(1, changes.length + folded.length),
-        `${name} to year ${year + 1} holder ${h.id}: change ${quantity(h) - (before.get(h) || 0)}, ledger ${sum}`,
+        Math.abs(change - sum) <= 1e-6 * Math.max(1, changes.length + folded.length),
+        `${name} to year ${year + 1} holder ${h.id}: change ${change}, ledger ${sum}`,
       );
     }
   }

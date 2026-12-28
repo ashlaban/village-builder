@@ -38,11 +38,12 @@ import * as Ties from './ties.ts';
 import * as M_sim_traits from './traits.ts';
 import * as Relations from './relations.ts';
 import { grainOf, heldOf } from './stores.ts';
+import { freePieces } from './heirlooms.ts';
 import * as GoodsReg from './goods.ts';
 import * as Obligations from './obligations.ts';
 import { afterLoad, byName } from './registry.ts';
 import { isHand } from './ages.ts';
-import { regard, LEGACY } from './regard.ts';
+import { regard, villageRegard, LEGACY, VILLAGE_NAME } from './regard.ts';
 import { legacyOf } from './dynasty.ts';
 import { finish } from './rests.ts';
 import type { Rests } from './rests.ts';
@@ -336,7 +337,12 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
 function delivery(st: State, c: CommandOf<'deliver'>) {
   const g = giftOf(st, c.actor, c.target, c.args, c.source);
   if (typeof g === 'string') return g;
-  const held = g.good === 'grain' ? grainOf(g.from) : heldOf(g.from, g.good);
+  const held =
+    g.good === 'grain'
+      ? grainOf(g.from)
+      : g.good === 'hanging' && 'farmstead' in g.from
+        ? freePieces(st, g.from) // a wife's own is not the household's to give
+        : heldOf(g.from, g.good);
   return held < g.n - 1e-9 ? `${nameOf(st, g.from)} has no longer ${Math.round(g.n)} ${g.good}` : g;
 }
 
@@ -429,9 +435,11 @@ const answerOpinion = Object.assign(
     seen.add('standing');
     const pb = st.pawns[b],
       S = SOCIAL.standing,
-      near = settlementIdOf(st, pa) === settlementIdOf(st, pb),
+      home = settlementIdOf(st, pb),
+      near = settlementIdOf(st, pa) === home,
       task = near ? 'stranger' : 'afar',
-      known = regard(pb, task) + LEGACY[task] * legacyOf(st, pb), // its own, and its dynasty's
+      village = near || home === null ? 0 : VILLAGE_NAME.afar * villageRegard(st.villages[home]),
+      known = regard(pb, task) + LEGACY[task] * legacyOf(st, pb) + village, // its own, its dynasty's and its village's
       o = Relations.opinionOf(st, a, b) + (near ? 1 : S.far) * S.weight * (known - S.base);
     return Math.max(-1, Math.min(1, o));
   },
@@ -504,8 +512,8 @@ const turnedDown = (st: State, o: Pick<Offer, 'basis' | 'from' | 'to' | 'gives' 
 };
 // Whether an offer of `basis` whose gives are `is` stands for a played pawn's answer: what it offers is kept for that one meanwhile, neither
 // given up nor offered to another
-const stands = (st: State, basis: string, is: (gives: any) => boolean) =>
-  st.offers.some((o) => o.basis === basis && is(o.gives) && waiting(st, o));
+const stands = (st: State, basis: string, is: (gives: any, o: Offer) => boolean) =>
+  st.offers.some((o) => o.basis === basis && is(o.gives, o) && waiting(st, o));
 // Keep offer o in the queue, in order of due time (after those due at the same time)
 function keep(st: State, o: Offer) {
   const kept = Object.assign(o, { id: st.offerSeq++ });
@@ -674,9 +682,15 @@ function reopen(st: State, o: Offer, reply = 0) {
   if (asks && B.opened) B.opened(st, o);
 }
 // New terms stand in offer o, named by pawn `by`: its answers are yes, and the one of key `again`,
-// another's, is to be given again (sim/bargain)
-function restate(o: Offer, terms: NonNullable<Offer['terms']>, by: number, again: string) {
-  if (!o.norms) o.norms = o.terms;
+// another's, is to be given again (sim/bargain); `norms`, custom's terms for the home they name, where that is another
+function restate(
+  o: Offer,
+  terms: NonNullable<Offer['terms']>,
+  by: number,
+  again: string,
+  norms: Offer['terms'] = o.norms || o.terms,
+) {
+  o.norms = norms;
   o.before = o.terms;
   o.terms = terms;
   for (const a of o.answers)

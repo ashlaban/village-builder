@@ -14,8 +14,8 @@ const out = [];
 const regenerate = (data) => probe.island(data.seed, data);
 // [label, the state, its world again from the save, hours before the save, hours after]. The founders are saved in early autumn and run on
 // across the autumn meetings and the moving round; heirs and populous a few days in, their seeded history and herds already in play; the
-// probe's two (which spread.js also saves between the phases of the meetings and the round) are saved mid-hour, when
-// the idle pawns of the hour were drawn earlier in it (st.idlers), the second mid-day, between talk turns (VB-521). Both runs make the
+// probe's two (which spread.js also saves between the phases of the meetings and the round) are saved mid-hour, the second
+// mid-day, between talk turns (VB-521). Both runs make the
 // same advance calls after the save: steps of 6 minutes add up differently in other chunks.
 for (const [label, make, restore, before, after] of [
   ['founders 42', () => probe.scenario('founders', 42), regenerate, 0.6 * Y, 0.25 * Y],

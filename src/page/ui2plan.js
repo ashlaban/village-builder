@@ -1,17 +1,20 @@
 // @sys page/ui2plan: the new interface's plan bar: every day's routine, the sleeping hours and the tasks in order as a row of icons, each with its card
 // ---- the plan: every day's routine, the sleeping hours and the tasks in order, a row of icons; the words are a tap away ----
-// Planned by hand (Kim): the settler follows the plan the player lays (Sim.plan, Sim.planView; VB-1646), automatic planning off.
+// Planned by hand (Kim; whoever is played, 28 Dec 2026): the played pawn follows the plan the player lays (Sim.plan, Sim.planView;
+// VB-1646), automatic planning off.
 // The first morning's sleeping hours: 9 of them, an hour more than a day's need (SLEEP.need 8), so a walk home after the hour struck
 // is slept off within a few nights (playtest of 11 Dec: with 22 to 6, every hour slept was a waking day's owed and no more, a late walk
 // home was never paid back, and lack of sleep wore at health all year).
 const SLEEP_HOURS = { from: 21, until: 6 };
 const planNow = () => (Sim.planView ? askOnce('plan', () => Sim.planView(st, st.player.pawn)) : null);
 const agendaNow = () => askOnce('agenda', () => Sim.agenda(st, st.player.pawn));
-// The first morning: automatic planning off, the necessities as the day's routine, and the night for sleep.
+// The first morning: automatic planning off, the night for sleep, and nothing planned: what the household's ways suggest waits in the
+// strip's row of suggestions for the player's tap (Kim, 28 Dec 2026: start with an empty plan).
 function planBegin() {
   if (!Sim.plan || !st || played() < 0) return;
   Sim.setAuto(st, st.player.pawn, false);
-  Sim.plan(st, st.player.pawn, 'routine', { kinds: DAILY_KINDS });
+  // an edit has its household's plan reviewed at once: the suggestions stand while the game is still paused
+  Sim.plan(st, st.player.pawn, 'routine', { kinds: [] });
   Sim.plan(st, st.player.pawn, 'sleep', SLEEP_HOURS);
 }
 const clockHour = (h) => `${String(((h % 24) + 24) % 24).padStart(2, '0')}:00`;
@@ -24,12 +27,19 @@ const MOVE_STEPS = {
   leftTimber: 'Fetch the wood',
   leftGoods: 'Fetch the goods', // no move's, but left lying as they are
 };
+const HOLY_NAMES = { rite: 'The season’s rite', evening: 'The village evening' }; // hours the faith claims (sim/holytime)
 const kindName = (k) =>
-  k === 'sleep'
+  HOLY_NAMES[k] ||
+  (k === 'sleep'
     ? 'Sleep'
     : TILE_CHAINS[k]
       ? TILE_CHAINS[k].name
-      : MOVE_STEPS[k] || (Sim.KINDS[k] && Sim.KINDS[k].name) || k;
+      : MOVE_STEPS[k] || (Sim.KINDS[k] && Sim.KINDS[k].name) || k);
+// A job's name, by its key where that says more than its kind: which building is mended ("Mend the barn"; sim/facilities mendingOf)
+const jobName = (kind, key) => {
+  const m = kind === 'mendfacility' && key ? VB['sim/facilities'].mendingOf(st, key) : null;
+  return m ? `Mend the ${m.name}` : kindName(kind);
+};
 // An agenda entry for a job's key, wherever the agenda holds it.
 // A plan task's entry in the agenda: a plant task by its tile, another by its job's key; and its icon.
 // The tasks at a tile that carry a chain of work through (VB-1649, VB-1650): the goals with an act of their own (sim/kinds TileAct: the
@@ -71,9 +81,13 @@ const taskEntry = (A, t) =>
 const taskIcon = (t) =>
   (t.kind === 'outbuilding' || t.kind === 'upgrade') && t.what && LADDER[t.what] // the building's own icon (page/ui2build)
     ? LADDER[t.what].icon()
-    : TILE_CHAINS[t.kind]
-      ? TILE_CHAINS[t.kind].icon()
-      : actIcon(KIND_ICON[t.kind] || 'hoe');
+    : giftName(t) // a bridge or a church (page/ui2work)
+      ? giftOf(t.what).icon()
+      : forgeWare(t) // the thing made (page/ui2forge)
+        ? goodIcon(forgeWare(t).good)
+        : TILE_CHAINS[t.kind]
+          ? TILE_CHAINS[t.kind].icon()
+          : actIcon(KIND_ICON[t.kind] || 'hoe');
 const agendaEntry = (A, key) =>
   A
     ? (A.plan || []).find((x) => x.key === key) ||
@@ -102,7 +116,7 @@ function renderPlan() {
       ui.brole || '', // the role its lanes are for
       ui.laneSpan || '',
       ui.laneBig ? 'big' : '', // the strip made larger
-      ui.projOn ? 'proj' : '', // the Projects panel in its place (page/ui2proj)
+      ui.proj.on ? 'proj' : '', // the Projects panel in its place (page/ui2proj)
     ].join('|');
   if (!needsDraw('plan', key)) return laneNow();
   const now = P.now || {},
@@ -181,7 +195,6 @@ function planCard(P, A, S) {
     else
       facts.push({ k: 'state', icon: actIcon('no'), n: '', label: 'Not in the routine', why: 'Not in the routine.' });
     if (r && !r.done) facts.push(...dayFacts(A, P, ui.pc));
-    if (r) acts += btn('pdrop', `${actIcon('no')}Drop`, ` data-kind="${esc(arg)}" aria-label="Drop from the routine"`);
   } else if (what === 'sleep') {
     const owed = S ? S.owed : 0;
     ui.sleepWas = P.sleep || ui.sleepWas || SLEEP_HOURS;
@@ -240,17 +253,6 @@ function planCard(P, A, S) {
         btn('psleep', 'Up later', ` data-from="${P.sleep.from}" data-until="${P.sleep.until + 1}"`) +
         btn('psleep', 'No sleep', ' data-off="1"');
     else acts += btn('psleep', 'Sleep at night', ` data-from="${ui.sleepWas.from}" data-until="${ui.sleepWas.until}"`);
-    const out = DAILY_KINDS.filter((k) => !P.routine.some((r) => r.kind === k));
-    if (out.length)
-      acts += out
-        .map((k) =>
-          btn(
-            'padd',
-            `${actIcon('plus')}${esc(kindName(k))}`,
-            ` data-kind="${esc(k)}" aria-label="${esc(`Every day: ${kindName(k)}`)}"`,
-          ),
-        )
-        .join('');
   } else if (what === 't') {
     const i = +arg,
       t = P.tasks[i],
@@ -295,14 +297,8 @@ function planCard(P, A, S) {
     }
     acts +=
       (t.site >= 0 ? btn('fly', `${actIcon('target')}Show`, ` data-tile="${t.site}"`) : '') +
-      btn('pmove', `${actIcon('back')}Earlier`, ` data-from="${i}" data-to="${i - 1}"${i > 0 ? '' : ' disabled'}`) +
-      btn(
-        'pmove',
-        `Later${actIcon('next')}`,
-        ` data-from="${i}" data-to="${i + 1}"${i < P.tasks.length - 1 ? '' : ' disabled'}`,
-      ) +
-      btn('premove', `${actIcon('no')}Remove`, ` data-i="${i}"`) +
-      laneKeepButton(i);
+      // its place and hands are set by dragging its bar (Kim, 28 Dec 2026: no Earlier, Later or Keep; Remove much smaller)
+      btn('premove', actIcon('no'), ` data-i="${i}" data-small aria-label="Remove from the plan" title="Remove"`);
   } else if (what === 'q') {
     const q = Sim.controlOf(st, st.player.pawn).queue[+arg];
     if (!q) return ((ui.pc = null), '');
@@ -319,10 +315,6 @@ function planCard(P, A, S) {
     const g = laneLyingCard(arg);
     if (!g) return ((ui.pc = null), '');
     ({ title, icon, facts, acts } = g);
-  } else if (what === 's') {
-    const g = laneSuggestCard(String(ui.pc).slice(2)); // a job's key may hold a colon
-    if (!g) return ((ui.pc = null), '');
-    ({ title, icon, facts, acts } = g);
   } else if (what === 'g') {
     const g = laneGapCard(+arg);
     if (!g) return ((ui.pc = null), '');
@@ -334,7 +326,7 @@ function planCard(P, A, S) {
       k: 'how',
       chip: false,
       icon: goodIcon('tile'),
-      why: `Tap the land where work is to be done, and add it to the plan. ${st.pawns[played()].given} does the day’s routine and then waits.`,
+      why: `Tap the land where work is to be done, and add it to the plan. Until then ${st.pawns[played()].given} waits.`,
     });
   }
   const chips = factChips(facts, 'pinfo'),

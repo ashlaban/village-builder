@@ -36,7 +36,7 @@ import { dailyNeed, storeRoom, seedNeed } from './hunger.ts';
 import { spare } from './spare.ts';
 import { issue } from './commands.ts';
 import { declareRoutine } from './routinekinds.ts';
-import { clearHours, builtTiles, BREAK_HOURS } from './fieldplans.ts';
+import { clearHours, builtTiles, breakSteps } from './fieldplans.ts';
 import { clearStones, broken } from './newground.ts';
 import { houses } from './green.ts';
 import * as Land from './land.ts';
@@ -72,8 +72,9 @@ const COMMONS = {
 //   absent before its first; a field is added only here, when its ground is broken; its stages are written by sim/fields as a farm's.
 // @notstock village.commonFields, village.commonSow: land, buildings and their records (fields, meadows, a site's timber)
 // @state the common field's project plan (st.plans.projects.village; sim/projects): {what: 'commons', started (game hours), steps: [{kind
-//   'clear', place, hours, stake 'field'}, {kind 'break', place, hours, stake 'field'}]}, at most one a village; from its making its tile
-//   is claimed by the village (st.claims, why 'field'; renewed by the work) and in use (st.used); breaking makes it the village's.
+//   'clear', place, hours, stake 'field'}, {kind 'break', place, hours, stake 'field'} (none on ground broken
+//   before)]}, at most one a village; from its making its tile is claimed by the village (st.claims, why 'field'; renewed by the work) and
+//   in use (st.used); its last step makes it the village's.
 //   village.commonSow: absent, or {year, sow}: the year's decision to sow the common fields (VB-457), taken on the first review of the village
 //   in the crop's sowing window: sow only while its store lacks of its target (HELP.storeTarget); written only here.
 const NONE: Field[] = [];
@@ -151,10 +152,7 @@ function project(st: State, v: Village) {
     what: 'commons',
     started: st.t,
     ground: groundKey(st.w, t),
-    steps: [
-      { kind: 'clear', place: t, hours: clearHours(st, t), stake: 'field' },
-      { kind: 'break', place: t, hours: BREAK_HOURS, stake: 'field' },
-    ],
+    steps: [{ kind: 'clear', place: t, hours: clearHours(st, t), stake: 'field' }, ...breakSteps(st.w, t)],
   };
 }
 // The plan made: the village claims its tile (VB-042), in use from now, and the village's log tells it.
@@ -172,23 +170,28 @@ const onStep = (st: State, j: Job, kind: string) => {
     s = plan && plan.steps[plan.open];
   return s && s.kind === kind && s.place === j.site ? plan : null;
 };
-// The clearing done (the kind `clear`, sim/kinds): the stones to the heap of the household of the one who finished it; breaking opens.
+// The clearing done (the kind `clear`, sim/kinds): the stones to the heap of the household of the one who finished it; breaking opens, or
+// on ground broken before, whose clearing is the last step, the field is made.
 function cleared(st: State, j: Job, hh: Household) {
   const plan = onStep(st, j, 'clear');
   if (!plan) return;
   if (j.village === undefined) throw new Error(`a common field's job ${j.key} has no village`);
   clearStones(st, j.site, hh);
+  if (plan.open === plan.steps.length - 1) return makeCommon(st, j.site, st.villages[j.village], plan);
   emit(st, 'stepDone', { type: 'village', id: j.village, plan });
 }
-// The ground broken (the kind `break`): the tile is the village's, a common field in stubble; the project is finished.
+// The ground broken (the kind `break`): the field is made.
 function brokenUp(st: State, j: Job) {
   const plan = onStep(st, j, 'break');
   if (!plan) return;
   if (j.village === undefined) throw new Error(`a common field's job ${j.key} has no village`);
-  const v = st.villages[j.village];
-  realise(st, j.site, VILLAGE(v));
+  makeCommon(st, j.site, st.villages[j.village], plan);
+}
+// Tile t is village v's, a common field in stubble; the project is finished.
+function makeCommon(st: State, t: number, v: Village, plan: ProjectPlan) {
+  realise(st, t, VILLAGE(v));
   if (!v.commonFields) v.commonFields = [];
-  v.commonFields.push(broken(st, j.site, v.commonFields.length, plan.ground));
+  v.commonFields.push(broken(st, t, v.commonFields.length, plan.ground));
   st.villageDirty.add(v.id); // its new field is drawn (VB-442)
   emit(st, 'stepDone', { type: 'village', id: v.id, plan });
   log(st, `${v.name} has broken a common field: its harvest will go to the village store.`, {
@@ -196,7 +199,7 @@ function brokenUp(st: State, j: Job) {
     village: v.id,
   });
 }
-// A load of the common field's sheaves brought to the green (the kind `haul`): threshed there, its grain goes into the village store
+// A load of the common field's sheaves brought to the green (the kind `haul`): its grain goes into the village store
 // (the village has no barn; the agent's reading). The last load is told in the village's log.
 function brought(st: State, j: Job, a: Agent) {
   if (j.village === undefined) throw new Error(`a common field's job ${j.key} has no village`);

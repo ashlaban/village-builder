@@ -1,5 +1,6 @@
 // @sys sim/facilityrecords [material]: the records of the built things on sites (VB-361, VB-1911): the registry FACILITY of the kinds
-import { belongingOf, wearOf, STRUCTURE } from './belongings.ts';
+import { belongingOf, wearOf, lastsOf, STRUCTURE, FITTED } from './belongings.ts';
+import { YEAR } from './rules.ts';
 import { tileRand } from './names.ts';
 import type { State, Farmstead, Facility, ProjectPlan } from '../types.ts';
 import { atLoad, afterLoad, byName } from './registry.ts';
@@ -28,7 +29,8 @@ declare module '../types.ts' {
 // wear (condition lost a year once built), upkeep (hours to mend it from nothing), small (a small construction, VB-1414: built beside any
 // other project), farm (VB-1911: it stands at a farm's house and goes with the farm, its `farm` that farm and owner null, one of the kind a
 // farm; founded by foundOn as its household's making, not by the verb `found`, and kept out of the index by tile, as several stand on
-// the house tile)}. A stage may name its job kind (`job`, its module's; raisestage by default) and the timber it waits for at its site
+// the house tile), laid (VB-2415: its loads are laid at its site as it is begun, sim/projectplans: a workshop's)}. A stage may name its
+// job kind (`job`, its module's; raisestage by default) and the timber it waits for at its site
 // (`timber`, felled in the village's wood, as a building step's). No kind is declared here: each craft's task declares its own, and
 // sim/ladder the farm's outbuildings (OUTBUILDINGS).
 export type FacilityStage = {
@@ -48,9 +50,12 @@ export type FacilityKind = {
   upkeep?: number;
   small?: boolean;
   farm?: boolean;
+  laid?: boolean;
   unseen?: boolean;
   fallsAs?: string;
   fell?: (st: State, fac: Facility) => void;
+  stood?: (st: State, fac: Facility) => void;
+  worked?: (fac: Facility, dt: number, pawn: number) => void; // each step a pawn works on a stage of it
 };
 const FACILITY: Record<string, FacilityKind> = {};
 afterLoad('sim/facilityrecords', 0, () => byName(FACILITY)); // in the order of the names, never the load order (VB-2123)
@@ -126,6 +131,14 @@ function villageOf(st: State, fac: Facility) {
   if (!fac.owner || fac.owner.type !== 'village') throw new Error(`facility ${fac.id} (${fac.kind}) is no village's`);
   return st.villages[fac.owner.id];
 }
+// The owner's first facility of one of `kinds` with walls of stone, or null
+function stoneOf(st: State, ref: PartyRef, kinds: readonly string[]): Facility | null {
+  for (const id of ofOwner(st, ref)) {
+    const fac = st.facilities[id];
+    if (fac.walls === 'stone' && kinds.includes(fac.kind)) return fac;
+  }
+  return null;
+}
 // The ids of farm f's outbuildings, as ofOwner.
 const onFarm = (st: State, f: Farmstead) => idx(st).owner.get(`farm:${f.id}`) || NONE;
 // A new facility of `kind` on `tile` for owner ref, or farm f's outbuilding, at its first stage (`built`: standing since that hour,
@@ -145,18 +158,62 @@ function make(st: State, kind: string, tile: number, of: PartyRef | Farmstead, b
   index(idx(st), fac);
   return fac;
 }
+// fac passes to another owner (a work whose household is gone, sim/works): the index is made again at its next read.
+function handOver(st: State, fac: Facility, to: PartyRef) {
+  fac.owner = { type: to.type, id: to.id };
+  st.facilityIdx = null;
+}
+// fac, raised as a gift, stands as `kind` in the hands of `to` (a mill given to its village, sim/millgift).
+function become(st: State, fac: Facility, kind: string, to: PartyRef) {
+  fac.kind = kind;
+  fac.stage = FACILITY[kind].stages.length;
+  handOver(st, fac, to);
+}
+// @state facility.fell: the game hour it fell in at the end of its structure; absent until then, and gone once work on it begins again
+//   or it stands. It tells a building fallen in from one given up half built (sim/facilities stateOf). Written only here.
+// ---- walls of stone (VB-370): a farm's outbuilding whose timber walls were taken down and laid in stone (sim/stonewalls) ----
+// @state facility.walls: 'stone' once they are laid, absent for timber; gone when it falls in. Written only here.
+// @tunable WALLED: what stone walls leave of a building's loss of condition a year (`wear`: its roof and doors wear on) and of its
+//   structure's (`lasts`: three times the life). Proposed.
+const WALLED = Object.freeze({ wear: 0.5, lasts: 1 / 3 });
+// ---- ironware (VB-2417): nails, hinges and bands built into it as it was raised (sim/ironware) ----
+// @state facility.ironware: true once it stands with them, absent without; gone when it falls in. Written only here.
+// The condition fac loses a year, and the structure it loses a year while kept whole
+const wearing = (fac: Facility) =>
+  (FACILITY[fac.kind]?.wear ?? 0) * (fac.walls === 'stone' ? WALLED.wear : 1) * (fac.ironware ? FITTED : 1);
+const ageing = (fac: Facility) => lastsOf(fac.kind) * (fac.walls === 'stone' ? WALLED.lasts : 1);
+// The years a building of `kind` stands in timber, kept whole
+const livesOf = (kind: string) => 1 / lastsOf(kind);
+// A facility's condition now: as it was at condAt, less its wear for the years since once it stands. Allocates nothing.
+const soundness = (st: State, fac: Facility) =>
+  fac.built === null
+    ? (fac.condition ?? 1)
+    : Math.max(0, (fac.condition ?? 1) - (wearing(fac) * (st.t - (fac.condAt ?? 0))) / YEAR);
+// The facility that plan has raised has ironware in it; false where the plan is of none (a house's)
+// @reads plan.facility, st.facilities: the record its own plan names
+function fit(st: State, plan: ProjectPlan) {
+  if (plan.facility === undefined) return false;
+  st.facilities[plan.facility].ironware = true;
+  return true;
+}
+// fac's walls laid anew in stone: whole from now
+function wallIn(st: State, fac: Facility) {
+  Object.assign(fac, { walls: 'stone', condition: 1, condAt: st.t, structure: 1 });
+}
 // ---- a record's work: a stage raised, the hours worked on it, a facility mended ----
 // A stage of the facility that plan builds is done (sim/facilities' job kind raisestage; a farm's outbuilding's stage job, through
 // sim/projects stepEnds' effect): the next opens; after the last it stands, whole, and a farm's is drawn anew. Whether it stands now.
 function raiseOn(st: State, plan: ProjectPlan) {
   const fac = plan.facility === undefined ? null : st.facilities[plan.facility];
   if (!fac || fac.built !== null) return false;
+  delete fac.fell;
   fac.stage++;
   fac.done = 0;
   const farm = fac.farm !== undefined;
   if (!farm) st.visualDirty = true;
   if (fac.stage < FACILITY[fac.kind].stages.length) return false;
   Object.assign(fac, { built: st.t, condition: 1, condAt: st.t, structure: 1 });
+  FACILITY[fac.kind].stood?.(st, fac); // a kind with something to do as it stands (a bridge opened, sim/works)
   if (fac.farm !== undefined) {
     const f = st.farmsteads[fac.farm];
     st.biomeDirty.add(f.house);
@@ -167,6 +224,7 @@ function raiseOn(st: State, plan: ProjectPlan) {
 // The hours done on fac's open stage (sim/facilities worked).
 function workedOn(fac: Facility, done: number) {
   fac.done = done;
+  if (done > 0) delete fac.fell; // being built anew
 }
 // fac mended whole (sim/facilities' job kind mendfacility), its structure as it stands now.
 function mend(st: State, fac: Facility, structure: number) {
@@ -200,7 +258,9 @@ const standing = (st: State, f: Farmstead, kind: string) => {
 // its first stage where it stood, the same record (its id kept, so nothing that names it is moved); its holder takes it up as it would
 // a half-built one (stepsOn, foundOn). A kind with its own end (`fell`: a well silts up, sim/wells) is told.
 function fallIn(st: State, fac: Facility) {
-  Object.assign(fac, { built: null, stage: 0, done: 0, condition: 1, condAt: st.t, structure: 1 });
+  delete fac.walls;
+  delete fac.ironware;
+  Object.assign(fac, { built: null, stage: 0, done: 0, condition: 1, condAt: st.t, structure: 1, fell: st.t });
   FACILITY[fac.kind].fell?.(st, fac);
   if (fac.farm !== undefined) {
     st.biomeDirty.add(fac.tile);
@@ -231,6 +291,7 @@ const facilityName = (st: State, plan: ProjectPlan): string | null =>
 function standsWhole(st: State, kind: string, tile: number, of: PartyRef | Farmstead) {
   const had = 'house' in of ? ofFarm(st, of, kind) : at(st, tile),
     fac = had && had.kind === kind ? had : make(st, kind, tile, of);
+  delete fac.fell;
   Object.assign(fac, {
     stage: FACILITY[kind].stages.length,
     done: 0,
@@ -285,8 +346,17 @@ function outbuildingsLoaded(st: State, had: (f: Farmstead, kind: string) => bool
 }
 const X_PAGE = ['standing'] as const;
 export {
+  fit,
   FACILITY,
   fallIn,
+  WALLED,
+  wearing,
+  ageing,
+  livesOf,
+  soundness,
+  stoneOf,
+  become,
+  wallIn,
   declareFacility,
   facilityName,
   at,
@@ -295,6 +365,7 @@ export {
   onFarm,
   villageOf,
   make,
+  handOver,
   raiseOn,
   workedOn,
   mend,

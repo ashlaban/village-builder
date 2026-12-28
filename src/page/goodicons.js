@@ -36,6 +36,8 @@ const GOOD_PATHS = {
   'tool/scythe': ACT_PATHS.mow,
   'tool/axe': ACT_PATHS.chop,
   mending: ACT_PATHS.anvil, // a smith's mending of tools, in the Wanted lens (page/ui2want)
+  ironware:
+    '<path d="M3 4.5h7v15H3zM14 4.5h7v15h-7zM10 7h4M10 12h4M10 17h4"/><path d="M6.5 8v.1M6.5 16v.1M17.5 8v.1M17.5 16v.1"/>', // a hinge
   'cookpot/iron':
     '<path d="M12 1.5v3M5 10.5c0-4 3-6 7-6s7 2 7 6M3 10.5h18"/><path fill="currentColor" d="M5 10.5h14c0 5.5-2 9-7 9s-7-3.5-7-9z"/>' +
     '<path d="M7.5 18l-1 3.5M16.5 18l1 3.5"/>',
@@ -251,6 +253,8 @@ const GOOD_STEN = {
   'tool/scythe': ACT_STEN.mow,
   'tool/axe': ACT_STEN.chop,
   mending: ACT_STEN.anvil,
+  ironware:
+    '<path d="M2.5 4h7.5v16H2.5zM14 4h7.5v16H14zM10.8 5h2.4v3.6h-2.4zM10.8 10.2h2.4v3.6h-2.4zM10.8 15.4h2.4V19h-2.4z"/>',
   'cookpot/iron':
     '<path d="M5 11.5h14c0 5.2-2 8.3-7 8.3s-7-3.1-7-8.3z"/>' +
     '<path class="l" d="M12 1.5v3M5 9.5c0-3.3 3-5 7-5s7 1.7 7 5M3 10h18M7.5 19l-.8 2.5M16.5 19l.8 2.5"/>',
@@ -476,6 +480,24 @@ const GOOD_STEN = {
   marble: '<path d="M4 18l2-7 5-4 6 1 3 6-2 4z"/><path class="c" d="M7 15c2 0 3-3 5-3s3 2 5 1M11 9c0 2-1 3 1 3"/>',
   soapstone: '<path d="M4 15c0-4 4-7 8-7s8 3 8 7-4 5-8 5-8-1-8-5z"/><path class="c" d="M8.5 13c1.5 2 5.5 2 7 0"/>',
 };
+// The embroidered hangings (VB-2280): a cloth with its fringe on a rod, and what each grade shows (sim/hangings MOTIFS): a crooked border,
+// knots, a tree and birds, a ship, a whole saga in three bands
+const HANGING_ART = [
+  'M7 15.5l1.5-1.5 1 1.5 2.5-2 1 2.3 2-1.6 2 1',
+  'M7 13.5c1.7-3 3.3 3 5 0s3.3 3 5 0M7 13.5c1.7 3 3.3-3 5 0s3.3-3 5 0',
+  'M12 16V7M12 9.5l-3-2.5M12 9.5l3-2.5M12 13l-3-2.5M12 13l3-2.5M6.8 15.5c1-1.5 2-1.5 2.7 0M14.5 15.5c1-1.5 2-1.5 2.7 0',
+  'M7 13.5c1 2.5 9 2.5 10 0zM12 13.5V6.5M12 7c3 .5 3.5 3.5 3 5h-3',
+  'M5 8.5h14M5 13.5h14M7 7.5v-2M9.5 7.5v-2M12 7.5v-2M14.5 7.5v-2M17 7.5v-2' +
+    'M7.5 11.8c1 1.2 3 1.2 4 0zM9.5 11.8v-2M14 12.5v-2h3v2M7 16.8l1.5-2 1.5 2 1.5-2 1.5 2 1.5-2 1.5 2',
+];
+const HANGING_ROD = 'M3 3.5h18M7 18.5v2.5M10.3 18.5v2.5M13.7 18.5v2.5M17 18.5v2.5';
+HANGING_ART.forEach((art, grade) => {
+  GOOD_PATHS['hanging/' + grade] = `<path d="${HANGING_ROD}M5 3.5v15h14v-15"/><path d="${art}"/>`;
+  GOOD_STEN['hanging/' + grade] =
+    `<path d="M5 3.5h14v15H5z"/><path class="l" d="${HANGING_ROD}"/><path class="c" d="${art}"/>`;
+});
+GOOD_PATHS.hanging = GOOD_PATHS['hanging/1'];
+GOOD_STEN.hanging = GOOD_STEN['hanging/1'];
 // A good of the simulation by its own name (sim/goods): a kind named with its subtype draws the kind ('whetstone/slate'), and these
 // draw another good's icon until they have their own (the herd's beasts, the larder's meats)
 const GOOD_ALIAS = {

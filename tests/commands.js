@@ -218,7 +218,7 @@ assert.strictEqual(
   }),
   true,
 );
-assert.ok(b.path && b.path.length >= 2 && b.anim === 'walk', 'walking');
+assert.ok(b.path && b.path.length >= 2, 'walking');
 assert.deepStrictEqual(
   b.path[b.path.length - 1].slice(0, 2),
   [st.w.hx[there], st.w.hy[there] + 3],
@@ -247,7 +247,6 @@ assert.strictEqual(snap(), working, 'talk does not interrupt a job');
 b.job = null;
 assert.strictEqual(talking(st.t + 1), true);
 assert.strictEqual(b.path, null);
-assert.strictEqual(b.anim, 'idle');
 assert.strictEqual(b.idleUntil, st.t + 2, 'talk cannot shorten an existing pause');
 talking(st.t + 3);
 assert.strictEqual(b.idleUntil, st.t + 3);
@@ -961,7 +960,6 @@ console.log(
   const walking = JSON.stringify(g.path);
   talk();
   assert.strictEqual(JSON.stringify(g.path), walking, 'a walk on an errand goes on through a talk');
-  assert.strictEqual(g.anim, 'walk');
   R.release(s2, g);
   assert.strictEqual(g.errand, undefined, 'let go of, it is an errand no more');
   talk();
@@ -1032,6 +1030,7 @@ console.log(
   const acts = [
     { verb: 'layOut', target: v.id, args: { what: 'found' } },
     { verb: 'layOut', target: v.id, args: { what: 'commons' } },
+    { verb: 'layOut', target: v.id, args: { what: 'church', kind: 'chapel' } },
     { verb: 'callWorkday', target: v.id },
     { verb: 'chargeTar', target: v.id, args: { household: s2.pawns[holders[0]].household } },
     { verb: 'fillStore', target: v.id },
@@ -1297,19 +1296,28 @@ console.log(
   // still called on the state below, a second guard
   const READS = [
     'stepUnderWay', // a step of the clock rests half done (sim/clock)
+    'courtLots', // the land a household could buy for its great house (sim/courtsale; page/ui2court)
     'save',
+    'villageNameOf', // a village's standing in its parts, its renown and its place among the villages (sim/villagename)
     'dynastyView', // a pawn's dynasty, its legacy and its place among the others (sim/dynasty, VB-2271)
     'fosterOf', // a child living in another house (sim/fosterlings, VB-2259)
     ...['saleTrip', 'buyersOf', 'sellersOf', 'sellWhy', 'salePlanOf', 'saleOutOf'], // a round with ordered goods (sim/selling, VB-2224)
     'smithView', // the way to the smithy with the worn tools (sim/mending, VB-2247)
     ...['marketRound', 'marketWhen', 'marketWalk'], // the market round a gathering (sim/market, VB-2224)
     'villageMap', // the map of the villages (sim/villagemap, VB-2238)
+    ...['setAside', 'claimOf', 'around'], // the hours the faith claims of a household and a pawn (sim/holytime)
+    ...['gatheringsAhead', 'holdOf'], // the next evening and rite (sim/venues), what holds a village to its culture (sim/villagemap): VB-2405
     ...['villageWants', 'smithClient', 'wantedGoods'], // who wants a good on the whole map (sim/market)
     'projectsView', // the household's projects over a year, for the Projects plan mode (sim/projectview; Kim, 18 Dec 2026)
+    'layStep', // a project's step laid at an hour, as the args of the plan op lay (sim/projectview; Kim, 28 Dec 2026)
     'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
     ...['aleView', 'aleGuests', 'wishView'], // the ale evening's act and its guests (sim/venues), a wish for a match (sim/matching)
     ...['wealthOf', 'wealthPlace'], // what a head's household is worth and its place among the farms (sim/wealth, VB-2267)
+    ...['forSale', 'wantedNear'], // the goods on the board a household could buy, and those its neighbours want (sim/trading)
+    ...['notices', 'lookWhy', 'hireOf'], // the paid work a pawn could take today, and the one it is at (sim/notices)
     'tradeView', // what is ordered of a maker, what it pays and what the making lacks (sim/selling, VB-2267)
+    'hangingOwners', // whose own a household's hangings are (sim/heirlooms, VB-2290)
+    'hangingsView', // a household's embroidered hangings, by grade, and the one under way (sim/hangings, VB-2280)
     ...['statusOf', 'giftAdds', 'stoneAdds', 'stoneRenown', 'stoneView', 'stoneTerm'], // a pawn's standing in its parts and its place, and what a gift or a memorial stone (sim/memorial) adds to it (sim/society, VB-2252)
     'debtsOf', // what a household owes and is owed, for the Obligations tab (sim/paying; Kim, 14 Dec 2026)
     'landlordsOf', // whom a household rents land of, for the Obligations tab (sim/debtors; Kim, 25 Dec 2026)
@@ -1429,11 +1437,18 @@ console.log(
     'stakedBegun',
     'buildMenu',
     'placeWhy',
+    'stoneKind', // how stone is got on a tile, and
+    'stoneLies', // the loads it gives (sim/building; the tile's Pick or Quarry, page/ui2wood)
+    'forgingView', // what the household's own smithy can make, and of what (sim/forging; the Forge act, page/ui2forge)
     'greenWhy', // why the played alderman may not lay out the village's green at a tile (sim/routines; the build mode)
     'wellWhy', // why the played alderman may not order the village's well (sim/routines; the build mode)
     'wellCare',
     'wareOrders', // the pots and crockery sets neighbours ordered of the played household (sim/potter; page/ui2cookpot)
     'toolsView', // the played household's five tools, each with its condition, grade and spares (sim/toolset; page/ui2anchor)
+    'goalOf', // the played household's goal (sim/goal; page/ui2goal)
+    'goalPath', // the way to it: what it needs and what gives each (sim/goalpath; page/ui2goal)
+    'orderPath', // the same to the iron a neighbour ordered (sim/goalpath; page/ui2goal)
+    'nextActs', // the acts of that way that may be done now
     'workshopsView', // the workshops the played household may begin, their cost and gain, and what is lacking (sim/workshops; page/ui2smith)
     'crockeryView', // what the played household eats from, and what it may fire or carve (sim/crockery; page/ui2cookpot)
     'kettleView', // the played household's copper kettle: in use, its grade, until when, and what the head reckons one worth (sim/copper)

@@ -3,7 +3,7 @@
 module.exports = function check(st, bad, $) {
   const { idBreaches, knownOf } = $;
   if (st.occasions !== undefined) {
-    const { ALE_EVENING, RITE, DAY: D } = globalThis.VB['sim/rules'],
+    const { ALE_EVENING, RITE, EVENING, DAY: D } = globalThis.VB['sim/rules'],
       aleDays = new Set();
     const O = globalThis.VB['sim/occasions'].OCCASIONS,
       live = new Map();
@@ -16,7 +16,8 @@ module.exports = function check(st, bad, $) {
         if (!Number.isInteger(o.id) || o.id < 0 || o.id >= st.occasionSeq || live.has(o.id))
           bad.push(`${at}: id against occasionSeq ${st.occasionSeq}`);
         live.set(o.id, o);
-        if (!O[o.kind] || o.overrides !== O[o.kind].overrides)
+        // a parish's teaching says whether work stops for its rites and evenings (sim/faith)
+        if (!O[o.kind] || (!['rite', 'evening'].includes(o.kind) && o.overrides !== O[o.kind].overrides))
           bad.push(`${at}: kind ${o.kind}, overrides ${o.overrides}`);
         if (!(o.start < o.end && o.due <= o.end)) bad.push(`${at}: start ${o.start}, end ${o.end}, due ${o.due}`);
         if (
@@ -26,7 +27,7 @@ module.exports = function check(st, bad, $) {
         ) {
           bad.push(`${at}: tile ${o.tile}, village ${o.village}, farm ${o.farm}`);
         }
-        if ((o.kind === 'meeting' || o.kind === 'rite' || o.kind === 'gathering') !== (o.farm === null))
+        if (['meeting', 'rite', 'evening', 'gathering'].includes(o.kind) !== (o.farm === null))
           bad.push(`${at}: a ${o.kind} at farm ${o.farm}`);
         if (o.kind === 'ale') {
           const hh = o.farm === null ? null : st.households[st.farmsteads[o.farm].household];
@@ -41,6 +42,11 @@ module.exports = function check(st, bad, $) {
         }
         if (o.kind === 'rite' && (o.for.length || ((o.start % D) + D) % D !== RITE.hour))
           bad.push(`${at}: a rite for ${o.for.join()} at ${o.start}`);
+        if (
+          o.kind === 'evening' &&
+          (o.for.length || ((o.start % D) + D) % D !== EVENING.hour - (o.overrides ? EVENING.holy : 0))
+        )
+          bad.push(`${at}: a village evening for ${o.for.join()} at ${o.start}`);
         const asked = new Set(o.asked.map((g) => g.id));
         if (
           asked.size !== o.asked.length ||

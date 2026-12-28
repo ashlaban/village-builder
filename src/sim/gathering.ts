@@ -12,6 +12,7 @@ import type {
   VerbArgs,
 } from '../types.ts';
 import * as VB from '../vb.ts';
+import { villageRegard } from './regard.ts';
 import { wordOf } from './goods.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -39,7 +40,7 @@ import { atLeast, ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    gatheringEnds: { host: number; present: number[] };
+    gatheringEnds: { host: number; present: number[]; ale: number };
     gatheringSetOut: { pawn: number; household: number | null; until: number };
   }
 }
@@ -165,7 +166,8 @@ VB.counter(
 // Village v's effective hours to each village that can host within a day's walk (design.md, The gathering, How a village comes to host):
 // the walk between the greens (its own 0), less GATHERING.kin for each household of kin in the villages that went there last winter (at
 // most kinMax), less or plus up to `disposition` by the pull between the two villages, less `held` if it was held last winter, less up
-// to aleMax for the ale its host poured there. The hours added for customs that differ are not counted: opinion carries them (Kim, 12
+// to aleMax for the ale its host poured there, less up to nameMax for the host village's name (sim/villagename).
+// The hours added for customs that differ are not counted: opinion carries them (Kim, 12
 // Nov; VB-520, chemistry's customs term). [[hours, host id]] of those under TRAVEL.dayWalk, fewest first, then by id. One read of v's
 // row of st.villageHours (VB-286); no search.
 function rank(st: State, v: Village, people: Pawn[]) {
@@ -191,6 +193,7 @@ function rank(st: State, v: Village, people: Pawn[]) {
     e -= Math.min(G.kinMax, G.kin * (kin.get(h.id) || 0));
     e -= G.disposition * (disp.get(h.id) || 0);
     if (last) e -= G.held + Math.min(G.aleMax, G.ale * (last.ale || 0));
+    e -= Math.min(G.nameMax, G.name * villageRegard(h));
     if (e < TRAVEL.dayWalk) out.push([e, h.id]);
   }
   return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -217,7 +220,9 @@ function chooseGathering(st: State, s: Settlement, quorum: boolean, people: Pawn
       hosting = g.hosting && canHost(st, v);
     }
   }
-  Questions.actFor(st, s.id, { verb: 'gathering', args: { hosting, prefs, by } }); // through its alderman (VB-2130)
+  // through its alderman (VB-2130); the villages settle this same evening, so with him away or none in office the meeting's word stands at once
+  if (Questions.actFor(st, s.id, { verb: 'gathering', args: { hosting, prefs, by } }) !== true)
+    setGathering(st, s.id, { hosting, prefs, by, village: s.id });
 }
 // Why a choice may not be village vid's, or null (the verb's check).
 function choiceWhy(st: State, vid: number, a: VerbArgs['gathering'] | undefined) {
@@ -245,13 +250,14 @@ VB.counter(
 );
 // ---- the evening's settling, once every village has met (sim/meetings, culture step) ----
 // Which villages go to which gathering this winter (design.md, The gathering; the rules of who comes and lodging): each village goes to its
-// first host in the running (one that offered this year), and a host lodges GATHERING.lodge guests a farm, GATHERING.goers a household
+// first host in the running (one that offered this year), and a host lodges GATHERING.lodge guests a farm, GATHERING.expect a household
 // of each village beyond homeHours' walk, the nearest first; one it cannot lodge goes to its next host. A gathering stands when its host
-// goes to its own and at least `least` villages do. While one does not, the smallest of those (the host with the fewer farms, then the
-// higher id, between equals) is out of the running and its villages choose again, each its next host in the running: every village with
-// a green offers and goes first to its own, so choosing again only once, among those that already stand, would leave every gathering
-// empty (VB-294's decision). Writes every village's year and host; logs each gathering that stands at its host. Work: villages times
-// the hosts each names, a round for each host put out of the running.
+// goes to its own and at least `least` villages do. While one does not, the smallest of those (between equals the host village with the
+// poorer name, sim/villagename, then the fewer farms, then the higher id; Kim, 28 Dec 2026) is out of the
+// running and its villages choose again, each its next host in the running: every village with a green offers and goes first to its own, so
+// choosing again only once, among those that already stand, would leave every gathering empty (VB-294's decision). Writes every village's
+// year and host; logs each gathering that stands at its host. Work: villages times the hosts each names, a round for each host put out of
+// the running.
 function settleGatherings(st: State) {
   const year = cal(st.t).year,
     vs = st.villages,
@@ -269,7 +275,9 @@ function settleGatherings(st: State) {
     prefs.set(v.id, list);
     if (list[0] === v.id) room.set(v.id, G.lodge * farmsOf(st, vs[v.id]));
   }
-  const goers = (v: number) => G.goers * farmsOf(st, vs[v]);
+  const goers = (v: number) => G.expect * farmsOf(st, vs[v]);
+  // what keeps a host in the running beside the villages that come: its name, then its farms, then the lower id
+  const weight = (h: number) => [villageRegard(vs[h]), farmsOf(st, vs[h]), -h];
   let at: Map<number, number>;
   for (;;) {
     const lists = new Map<number, number[]>();
@@ -285,13 +293,7 @@ function settleGatherings(st: State) {
     for (const h of room.keys()) {
       const n = count.get(h) || 0;
       if (at.get(h) === h && n >= G.least) continue;
-      const o = out === null ? null : [count.get(out) || 0, farmsOf(st, vs[out]), out];
-      if (
-        o === null ||
-        n < o[0] ||
-        (n === o[0] && (farmsOf(st, vs[h]) < o[1] || (farmsOf(st, vs[h]) === o[1] && h > o[2])))
-      )
-        out = h;
+      if (out === null || givesWay([n, ...weight(h)], [count.get(out) || 0, ...weight(out)])) out = h;
     }
     if (out === null) break;
     room.delete(out);
@@ -316,6 +318,11 @@ function settleGatherings(st: State) {
       { kind: 'gathering', village: h, n: ids.length },
     );
   }
+}
+// Whether a gives way to b: the smaller at the first place where they differ.
+function givesWay(a: number[], b: number[]) {
+  const i = a.findIndex((x, k) => x !== b[k]);
+  return i >= 0 && a[i] < b[i];
 }
 // x added to the list of key k in m, begun if it has none.
 function listAdd(m: Map<number, number[]>, k: number, x: number) {
@@ -416,7 +423,7 @@ function adultStays(st: State, hh: Household, go: number[], also: number | null)
 }
 // Why pawn id may not choose to go to its village's gathering this winter, or null (the verb goGathering's check, alike for any pawn):
 // its household has a farm and its village a gathering still to pack for; it is old enough and not ill; it does not go already; an adult
-// of its household stays; and a household that lodges in the host village sends GATHERING.goers at most, the room the host counted.
+// of its household stays; and a household that lodges in the host village sends GATHERING.goers at most.
 function goWhy(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
@@ -789,7 +796,7 @@ function dayEnd(st: State, o: { village: number }, present: number[]) {
 // event, whose matches are the unions that it adds): the gathering's second purpose, design.md, The gathering, Marriages between villages.
 function matches(st: State, h: number, present: number[]) {
   const year = cal(st.t).year,
-    d = { host: h, present },
+    d = { host: h, present, ale: choiceOf(st, h)?.ale || 0 },
     unions = st.unions.length;
   for (const id of present) {
     const p = st.pawns[id];

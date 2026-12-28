@@ -1,14 +1,13 @@
 // @sys page/choose: whom to play (VB-339): after a new game is raised, the game itself, paused, in a mode where a farm is clicked on the map,
 // its people are met in a panel and one is played, or none (design.md, Starting a game)
 // ======== whom to play ========
-// The mode is the page's own state, never saved: the farm and the person chosen, the archetype pressed, and the speed to go on at. It
+// The mode is the page's own state, never saved: the farm and the person chosen, and the archetype pressed. It
 // opens after a new game is built (not a load, not the showcase island), in place of the old offer to play the suggested pawn.
 let choose = null;
 const firstName = (id) => st.pawns[id].given;
 function openChoose() {
   const sug = suggestedPawn();
-  choose = { farm: -1, pawn: -1, story: null, sug, speed: speed > 0 ? speed : lastSpeed, msg: '' };
-  setSpeed(0);
+  choose = { farm: -1, pawn: -1, story: null, sug, msg: '' };
   openPanel(null);
   document.body.classList.add('choosing');
   $('choose').hidden = false;
@@ -22,10 +21,9 @@ function openChoose() {
   if (f && intro) intro.y1 += mapOffset() / intro.z1;
   else if (f) cam.y += mapOffset() / cam.z;
 }
-// Leaving the mode: by Play as or Watch only, or because another game is built or loaded. The game takes the speed it had before.
+// Leaving the mode: by Play as or Watch only, or because another game is built or loaded. The game stays paused (Kim, 28 Dec 2026).
 function closeChoose() {
   if (!choose) return;
-  const back = choose.speed;
   choose = null;
   $('choose').hidden = true;
   $('chooseCard').innerHTML = ''; // its rows are the game's own pieces: none is left behind the game, hidden and out of date
@@ -33,7 +31,6 @@ function closeChoose() {
   sel = -1;
   selectionPinned = false;
   hoverDirty = true;
-  setSpeed(back);
 }
 // On a narrow screen the map is the strip above the panels: a farm is brought to the middle of that strip, not of the screen.
 function mapOffset() {
@@ -103,7 +100,7 @@ function renderChoose() {
     if (!hh) {
       const yrs =
         f.emptySince !== null && f.emptySince !== undefined ? Math.floor((st.t - f.emptySince) / Sim.YEAR) : null;
-      const how = f.state === 'ruin' ? 'A ruin' : 'An empty farm';
+      const how = f.ruin ? 'A ruin' : 'An empty farm';
       h += `<p class="hint">${how}${yrs ? `, for ${yrs} ${yrs === 1 ? 'year' : 'years'}` : ''}. No one lives here.</p>`;
     } else {
       const heir = Sim.heirRanking(st, hh)[0];

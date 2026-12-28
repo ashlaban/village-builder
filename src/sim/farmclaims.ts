@@ -37,6 +37,7 @@ import { bufferOf } from './traits.ts';
 import { wishOf, moveWhy as whose } from './wishes.ts';
 import { onFarm, projectsOf } from './projects.ts';
 import { landed, barredWhy, goesWith, contribute } from './holding.ts';
+import { keptHome } from './leave.ts';
 import { opinionOf } from './relations.ts';
 import * as CL from './claims.ts';
 import * as Disputes from './disputes.ts';
@@ -107,6 +108,11 @@ function birthright(st: State, f: Farmstead, holder: number | null | undefined, 
 }
 // The birthright standing on farm f, or null.
 const birthrightOn = (st: State, f: Farmstead) => CL.claimsOn(st, f.house).find((c) => c.why === 'birthright') || null;
+// Whether pawn id takes farm f by right: kin of the old family while its birthright stands, where the custom reads it
+function byRight(st: State, f: Farmstead, id: number) {
+  const right = practice(st, f.village).claims === 'kin' ? birthrightOn(st, f) : null;
+  return right !== null && Number.isFinite(kinDegree(st, id, right.by.id));
+}
 // ---- restoration (Kim, 30 Oct): hours along straight lines through 0 at condition 1, a sixth of a cottage's hours at 0.4 (20 h), half at
 // 0.15 (60 h) and the whole at 0 (120 h): the cottage's row of BUILD.house, VB-2164 ----
 const WHOLE = Object.values(BUILD.house.cottage).reduce((a, h) => a + h, 0);
@@ -127,7 +133,7 @@ function restoreHours(c: number) {
 }
 // A farm that may be claimed: empty, and derelict rather than a ruin (below 15%; left out until the full rebuild, Kim 1 Nov), with no claim
 // under way.
-const claimable = (st: State, f: Farmstead) => f.household === null && f.state === 'derelict' && !onFarm(st, f.id);
+const claimable = (st: State, f: Farmstead) => f.household === null && !f.ruin && !onFarm(st, f.id);
 // ---- who may claim, and in what order ----
 // A pawn of `ids` (st.demand: landless adults who want out) who may claim a farm at all: every bar of sim/holding's table (grown, a home,
 // no farm, no claim under way, no plot coming, no ward to keep). barred says which of these stands in the way, or null.
@@ -168,6 +174,7 @@ function claimants(st: State, f: Farmstead, ids = st.demand, rule = practice(st,
     }
   const keep = (id: number) => {
     if (!free(st, id)) return false;
+    if (keptHome(st, id) && !degree.has(id)) return false; // its played head said no (sim/moving); to the old family's own farm it may go
     if (lettor && (home(id) !== vid || !lets(st, lettor, id))) return false;
     const wish = wishOf(st, id, 'claim');
     if (wish !== null && wish !== f.id) return false; // its wish: no farm, or only the one it names
@@ -222,7 +229,6 @@ const valid = (st: State, f: Farmstead) => {
 function startClaim(st: State, f: Farmstead, id: number, let_: Household | null = null) {
   const p = st.pawns[id],
     sp = spouseOf(st, id),
-    right = birthrightOn(st, f),
     v = st.villages[f.village];
   const hours = restoreHours(f.condition ?? 1);
   emit(st, 'projectBegun', {
@@ -237,7 +243,7 @@ function startClaim(st: State, f: Farmstead, id: number, let_: Household | null 
   });
   CL.addClaim(st, f.house, PAWN(id), 'farm', { state: 'unrealised', until: null }); // the last holder's own birthright is taken up by it
   st.demand = st.demand.filter((q) => q !== id && q !== sp);
-  const kin = right && Number.isFinite(kinDegree(st, id, right.by.id)) && practice(st, f.village).claims === 'kin';
+  const kin = byRight(st, f, id);
   if (let_) {
     const owner = st.farmsteads[let_.farmstead].name;
     personEvent(st, id, 'claim', `Took the tenancy of ${f.name} in ${v.name}, offered by ${owner}`, false); // recorded below
@@ -636,6 +642,8 @@ export {
   claimed,
   birthright,
   birthrightOn,
+  byRight,
+  endClaim,
   restoreHours,
   claimable,
   lettorOf,

@@ -195,7 +195,7 @@ function drawCarts(show, near) {
         const k = home++;
         e.sp.texture = art.cart[c.kind].none[worn];
         e.sp.scale.set(CART_S);
-        e.sp.position.set(hx + YARD.cart[0] - (k % 3) * 12, hy + YARD.cart[1] + ((k / 3) | 0) * 5);
+        e.sp.position.set(hx + yardAt(h.f, 'cart')[0] - (k % 2) * 2, hy + yardAt(h.f, 'cart')[1] + k * 4);
         e.sp.zIndex = e.sp.y;
         continue;
       }
@@ -301,7 +301,8 @@ let drawX = new Float64Array(0),
   drawFacing = new Float64Array(0);
 const ROW_PACE = 3.2; // map units an hour along a field row, unless the kind sets its own pace
 // The place on its rows of a pawn working a field at drawn tick `at`, [x, y, face, distance walked], or null: from the start of its row
-// (where its work leg began, a.leg), along rows 26 units long and 6 apart, five across the tile, turning at each end.
+// (where its work leg began, a.leg), along rows 26 units long and 6 apart, five across the tile, turning at each end; sowing or reaping,
+// along the edge of the part done (page/fieldpart edgeRow), which it walks to first, the hands spread along it.
 function rowPlace(a, at) {
   const j = a.job,
     K = j && a.leg && a.leg.kind === 'work' && !a.inside && a.leg ? Sim.KINDS[j.kind] : null;
@@ -313,7 +314,21 @@ function rowPlace(a, at) {
     sn = Math.sin(th);
   const row0 = Math.round((-sn * (a.leg.x - cx) + c * (a.leg.y - cy) + 12) / 6),
     d = ((K.pace || ROW_PACE) * Math.max(0, at - a.leg.t)) / VB['sim/rules'].TICKS,
-    k = Math.floor(d / 26),
+    edge = edgeRow(j);
+  if (edge !== null) {
+    const row = Math.min(22, edge + 2.5 * (row0 % 3)), // the second and third a little ahead, on ground not worked yet
+      half = Math.min(13, (28 - Math.abs(row)) * 1.4), // the rows are shorter in the tile's corners
+      s = (d + (row0 * 52) / 5) % 52, // out and back again
+      along = ((s < 26 ? s - 13 : 39 - s) * half) / 13,
+      near = Math.min(1, d / 8); // from where the simulation has it stand, over its first steps
+    return [
+      a.leg.x + (cx + c * along - sn * row - a.leg.x) * near,
+      a.leg.y + (cy + sn * along + c * row - a.leg.y) * near,
+      Math.abs(c) > 0.05 ? Math.sign(c * (s < 26 ? 1 : -1)) : a.face,
+      d,
+    ];
+  }
+  const k = Math.floor(d / 26),
     u = d - 26 * k,
     dir = k % 2 ? -1 : 1,
     along = dir > 0 ? -13 + u : 13 - u,
@@ -410,11 +425,7 @@ function updateSettlement(dt) {
   perfPiece('roads and woods');
   refreshOverlays();
   for (const o of fieldSprites) {
-    const s = fieldLook(o.fd);
-    if (s !== o.stage) {
-      o.stage = s;
-      o.sp.texture = fieldTex[s];
-    }
+    showField(o);
     if (hourly && o.ditch) ditchFade(o.ditch, o.fd);
     const on = o.fd.stage === 'stooks';
     if (o.stooks[0].visible !== on) for (const sk of o.stooks) sk.visible = on;

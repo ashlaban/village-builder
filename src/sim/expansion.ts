@@ -7,7 +7,7 @@ import { B, wooded } from '../world/biomes.ts';
 import { kindAt } from '../world/landmarks.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { FIELDS, ECON, SETTLE, SPEED } from './rules.ts';
-import { openGround as farmable, clearable } from './crops.ts';
+import { openGround as farmable, clearable, SOIL } from './crops.ts';
 import { emit, on } from './events.ts';
 import { bfs, hexSteps, cutsOff, rimFull } from './hex.ts';
 import { walkable, cutTests } from './walking.ts';
@@ -28,6 +28,7 @@ import { clearTile, fellAll, FELL_HOURS, GRUB_HOURS } from './forest.ts';
 import { thick, clearScrub, tended } from './spread.ts';
 import * as Stores from './stores.ts';
 import { BREAK_HOURS, clearHours, builtTiles } from './fieldplans.ts';
+import { breakGround, wasBroken } from './fieldrec.ts';
 import { finishFell, finishGrub } from './newground.ts';
 import { onField } from './fieldwork.ts';
 import { doneOf, keptDone } from './progress.ts';
@@ -105,7 +106,9 @@ const { tilesOf } = Projects;
 // Why village v has no wood for one more hearth, or null (sim/territory hearthWhy): its households and the plots under way in it.
 const newHearthWhy = (st: State, v: Village) => hearthWhy(st, v, livePlots(st, v).length);
 const activePlots = (st: State, v: Village) => livePlots(st, v).filter((p: ProjectPlan) => p.open < 1);
-const building = (p: ProjectPlan) => p.open >= 1 && p.to !== null;
+// A household's plot cleared with no one named to have it (Kim, 28 Dec 2026): built all the same, for its head to grant or let.
+const unnamed = (p: ProjectPlan) => p.by !== undefined && !p.split && p.intended === undefined;
+const building = (p: ProjectPlan) => p.open >= 1 && (p.to !== null || unnamed(p));
 // The cottage's stage the plot stands at (as COTTAGE's index; COTTAGE.length once the roof is on), or -1 while it is cleared.
 const cottageAt = (p: ProjectPlan) => {
   if (p.open < 1) return -1;
@@ -113,28 +116,38 @@ const cottageAt = (p: ProjectPlan) => {
   const finished = k.done !== undefined && k.hours !== undefined && k.done >= k.hours;
   return p.open - 1 + (finished && p.open === p.steps.length - 1 ? 1 : 0);
 };
+// Whether the cottage of plot p is finished: its last step stays open until its people move in (sim/cottage), so read this, not the step
+const finished = (p: ProjectPlan) => cottageAt(p) >= COTTAGE.length;
+// Whether the work on plot p is stopped while its household's surplus is gone (plan.paused, sim/projectmenu)
+const stopped = (p: ProjectPlan) => p.paused !== undefined;
 // The cottages being built in village v that need timber, for sim/building's trips (VB-328, VB-1407): {key, site, need, dest, owner}, each
 // plot's (the village's, or a household's for its heir, VB-255), its wood on its walls step.
 const plotTimber = (st: State, v: Village) =>
   livePlots(st, v)
     // a paused torp's walls wait (sim/projectmenu); a settlers' plot fetches its own timber (sim/sites)
-    .filter((p: ProjectPlan) => building(p) && p.paused === undefined && p.siteNo === undefined)
+    .filter((p: ProjectPlan) => building(p) && !stopped(p) && p.siteNo === undefined)
     .map((plot: ProjectPlan) => ({
       key: `timber:v${v.id}.${plot.plot}`,
       site: wallsOf(plot),
-      need: timberNeed(plot.open - 1),
+      need: timberNeed(plot.open - 1, wallsOf(plot)),
       dest: wallsOf(plot).place,
       owner: plot.holder,
     }));
 const stepsFor = (w: World, tile: number, kind: string) => [
   ...(wooded(w, tile) || thick(w, tile) ? ['fell', 'grub'] : []), // thick scrub as forest (VB-091)
   'clear',
-  ...(kind === 'field' ? ['break'] : []),
+  ...(kind === 'field' && !wasBroken(w, tile) ? ['break'] : []), // ground broken before is a field once cleared
 ];
 const stepHours = (st: State, tr: SitePlace) => {
   const s = tr.steps[tr.i];
   return s === 'fell' ? FELL_HOURS : s === 'grub' ? GRUB_HOURS : s === 'clear' ? clearHours(st, tr.tile) : BREAK_HOURS;
 };
+// The hours of clearing on a plot's tiles: those left, or with `all` every step's
+const clearingLeft = (st: State, tiles: SitePlace[], all: boolean) =>
+  tiles.reduce((n, tr) => {
+    for (let i = all ? 0 : tr.i; i < tr.steps.length; i++) n += stepHours(st, { ...tr, i });
+    return n;
+  }, 0);
 // Tile t lies in region reg of world w, or touches it.
 function nearRegion(w: World, t: number, reg: number) {
   if (w.region[t] === reg) return true;
@@ -281,13 +294,15 @@ function splitSite(st: State, v: Village, fields: number[]) {
   return best;
 }
 // A plot begun in village v for pawn `intended`: the village's, or (by, a household id) that household's project for its heir (VB-255).
-// A site with `fields` (splitSite) is a house only, for the fields split off to `intended` (VB-034): the plot's `split`.
+// A site with `fields` (splitSite) is a house only, for the fields split off to `intended` (VB-034): the plot's `split`. `rung`: the farm
+// starts as a farmhouse, not a cottage (a head's own project alone).
 function startPlot(
   st: State,
   v: Village,
-  intended: number,
+  intended: number | undefined,
   by: number | null = null,
   site: { house: number; land?: number; fields?: number[] } | null = findSite(st, v),
+  rung?: 'timber',
 ) {
   if (!site) return false;
   const w = st.w,
@@ -305,7 +320,7 @@ function startPlot(
     }
   }
   // its project plan, made by sim/plans: the clearing of its tiles, then the cottage's stages
-  const cottage = cottageSteps(site.house);
+  const cottage = cottageSteps(site.house, rung);
   emit(st, 'projectBegun', {
     type: by === null ? 'village' : 'household',
     id: by === null ? v.id : by,
@@ -314,16 +329,17 @@ function startPlot(
       village: v.id,
       ...(by === null ? {} : { by }),
       plot: plotNumber(st, v),
-      intended,
+      ...(intended === undefined ? {} : { intended }),
       to: null,
       hours: {},
       started: st.t,
       ...(site.fields ? { split: [...site.fields] } : {}),
+      ...(rung ? { rung } : {}),
       steps: [{ kind: 'clear', places: tiles }, ...cottage],
     },
   });
   st.villageDirty.add(v.id);
-  if (by === null)
+  if (by === null && intended !== undefined)
     log(
       st,
       `${v.name} sets out to ${site.fields ? 'build a house by the fields of' : 'clear a plot for'} ${fullName(st.pawns[intended])}.`,
@@ -390,7 +406,7 @@ function plotJobs(st: State) {
   const out: [string, string, number, PlotWork][] = [];
   for (const v of st.villages)
     for (const plot of activePlots(st, v)) {
-      if (plot.paused !== undefined) continue; // a torp paused while its household's surplus is gone (sim/projectmenu)
+      if (stopped(plot)) continue; // a torp paused while its household's surplus is gone (sim/projectmenu)
       if (plot.siteNo !== undefined) continue; // a settlers' plot is posted for its party (sim/sites siteWork)
       for (const tr of tilesOf(plot)) {
         if (tr.i >= tr.steps.length) continue;
@@ -404,11 +420,11 @@ function plotJobs(st: State) {
     }
   for (const v of st.villages)
     for (const plot of livePlots(st, v).filter(building)) {
-      if (plot.paused !== undefined || plot.siteNo !== undefined) continue;
+      if (stopped(plot) || plot.siteNo !== undefined) continue;
       const k = plot.steps[plot.open],
         { kind, place, hours, done } = M_sim_cottageplan.stageOf(k),
         key = `plot:v${v.id}.${plot.plot}.cottage`;
-      if (cottageAt(plot) >= COTTAGE.length) continue; // the roof is on
+      if (finished(plot)) continue; // the roof is on
       k.done = keptDone(st, key, hours, done); // hours worked on the open stage persist while the job is dropped and posted again
       if (waitsForTimber(wallsOf(plot), plot.open - 1)) continue; // the walls wait for their timber (sim/building)
       out.push([key, kind, place, { plot, cottage: true, done: k.done, hours }]);
@@ -451,7 +467,8 @@ function finishStep(st: State, j: Job) {
 // The open step of tile tr of a new farm is done, a plot's or a settlers' site's (sim/sites): one rule for both; wallsOf, where the
 // felled trees go. Stumps stay after felling,
 // its trees the walls' wood (3 loads a tree, VB-328); grubbing turns the wood into meadow; clearing takes the stones and the scrub below
-// half cover (VB-091); breaking turns the soil, ground never farmed starting fresh (VB-149). Worked on, the tile is kept open from the
+// half cover (VB-091); the last step of a field's, the breaking (or the clearing of ground broken before), makes it farmed land, ground never broken
+// starting fresh (VB-149). Worked on, the tile is kept open from the
 // forest a year (sim/spread); the next step opens.
 function workTile(st: State, tr: SitePlace, wallsOf: () => { wood?: number }) {
   const w = st.w,
@@ -463,10 +480,12 @@ function workTile(st: State, tr: SitePlace, wallsOf: () => { wood?: number }) {
   else if (step === 'clear') {
     setStones(w, tr.tile, 0);
     clearScrub(st, tr.tile);
-  } else if (tr.kind === 'field') {
+  }
+  if (tr.kind === 'field' && tr.i === tr.steps.length - 1) {
     // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or, in an older save,
     // from a given-up site's house (dev 3, VB-789) that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
-    tr.fresh = !Land.ground(st, tr.tile, Land.GROUND.worked);
+    Land.ground(st, tr.tile, Land.GROUND.worked);
+    tr.fresh = breakGround(w, tr.tile) === SOIL.fresh;
   }
   tended(st, tr.tile);
   delete tr.done; // the hours kept of a loaded farm site's open step, spent
@@ -608,6 +627,9 @@ export {
   handToVillage,
   releasePlot,
   cottageAt,
+  finished,
+  stopped,
+  unnamed,
   roomAt,
   findSite,
   newHearthWhy,
@@ -621,4 +643,5 @@ export {
   plotNumber,
   stepsFor,
   stepHours,
+  clearingLeft,
 };

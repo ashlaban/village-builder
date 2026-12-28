@@ -2,11 +2,13 @@
 import type { World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cliffSide } from '../world/cliffs.ts';
-import { MID, FINE, cellAt } from '../world/nested.ts';
+import { MID, FINE, cellAt, placeOf } from '../world/nested.ts';
+import { seat } from '../world/groups.ts';
+import { axialOf } from '../world/grid.ts';
+import { otherHalf, isCourt } from '../world/yards.ts';
 import type { Level } from '../world/nested.ts';
 import { through, stepCost } from './walking.ts';
 import { gatePoint } from './entrances.ts';
-import { Heap } from './routes.ts';
 import { treadCell, layCell, fadeFoot, costsOf, price } from './foot.ts';
 import { FOOTWAYS, waysTo, endKept, keepWay } from './footways.ts';
 import type { Footways } from './footways.ts';
@@ -22,9 +24,74 @@ const GATE = 7; // how far from a gate's middle, in map units, a yard is still e
 
 // ---- the search, a level at a time ----
 VB.counter('smallSearch', 'Routes looked for over the small hexes (sim/smallhex)');
-VB.counter('smallExpand', 'Hexes of the two small levels taken from the heap (sim/smallhex)');
+VB.counter('smallExpand', 'Hexes of the two small levels taken from the queue (sim/smallhex)');
 VB.counter('smallJoined', 'Walks that joined ways already walked to one of their ends (sim/footways)');
 VB.counter('smallMissed', 'Routes over the small hexes not found: the walk goes by the tiles (sim/smallhex)');
+// The searches' queue: the nodes waiting, by their keys in buckets a share of a step wide, so that taking the least is a look at the
+// lowest bucket and no sorting (Kim, 27 Dec 2026: "if the bucket priority queue saves 10% on searches we should build it"; a heap took
+// 12 to 15% longer over the same walks, 25 Dec). Within a bucket the last put in is the first out, so a way found may be dearer than the
+// best by a bucket's width a step at the most. A bucket is a chain: `head` of each, -1 for an empty one, and `next` from entry to entry.
+const BUCKETS = 32; // buckets to a unit of cost: a step over open ground (a seventh of a tile's width at cost 1) spans four or five
+const Q = {
+  head: new Int32Array(1024).fill(-1),
+  next: new Int32Array(1024),
+  node: new Int32Array(1024),
+  n: 0, // entries given out since it was cleared
+  size: 0, // entries waiting
+  at: 0, // no bucket below this one holds any
+  low: 0, // the buckets used since it was cleared lie from `low` to `top`
+  top: -1,
+};
+function qClear() {
+  if (Q.top >= Q.low) Q.head.fill(-1, Q.low, Q.top + 1);
+  Q.n = Q.size = Q.at = 0;
+  Q.low = Q.head.length;
+  Q.top = -1;
+}
+// room for bucket k, and for one entry more
+function qGrow(k: number) {
+  if (k >= Q.head.length) {
+    const head = new Int32Array(Math.max(k + 1, Q.head.length * 2)).fill(-1);
+    head.set(Q.head);
+    Q.head = head;
+  }
+  if (Q.n === Q.node.length) {
+    const next = new Int32Array(Q.n * 2),
+      node = new Int32Array(Q.n * 2);
+    next.set(Q.next);
+    node.set(Q.node);
+    Q.next = next;
+    Q.node = node;
+  }
+}
+function qPush(key: number, e: number) {
+  const k = (key * BUCKETS) | 0;
+  if (k >= Q.head.length || Q.n === Q.node.length) qGrow(k);
+  const i = Q.n++;
+  Q.node[i] = e;
+  Q.next[i] = Q.head[k];
+  Q.head[k] = i;
+  if (Q.size++ === 0 || k < Q.at) Q.at = k;
+  if (k < Q.low) Q.low = k;
+  if (k > Q.top) Q.top = k;
+}
+// The least key waiting, to a bucket's width (its lower edge); only while some wait.
+function qLeast() {
+  const { head } = Q;
+  let a = Q.at;
+  while (head[a] < 0) a++;
+  Q.at = a;
+  return a / BUCKETS;
+}
+function qPop() {
+  qLeast();
+  const i = Q.head[Q.at];
+  Q.head[Q.at] = Q.next[i];
+  Q.size--;
+  return Q.node[i];
+}
+// The queue as one thing, for the tests.
+const Buckets = { clear: qClear, push: qPush, least: qLeast, pop: qPop, size: () => Q.size };
 // Scratch, by slot: the tiles a search may use are numbered as it opens them, so it grows with the route and not the map. Of each slot: its
 // tile, its middle (in tile widths), the slots beside it (-1 none, or barred), and whether a side is a house's gate. `loaded` and `sound`:
 // whether a search has come to it, and whether the kept ways through it still hold (joinWays). `left`, of its 49: what is left from there
@@ -44,7 +111,6 @@ const S = {
   left: new Float64Array(0),
   prev: new Int32Array(0),
   shut: new Uint8Array(0),
-  heap: new Heap(),
 };
 function grow() {
   const n = Math.max(64, S.room * 2),
@@ -99,6 +165,10 @@ function tilesFor(w: World, p: number[]) {
     };
   S.n = 0;
   for (const t of p) if (may[t] !== run) use(t);
+  for (const t of p) {
+    const c = otherHalf(w, t); // a farm's court belongs to its yard
+    if (c >= 0 && may[c] !== run) use(c);
+  }
   for (const t of p)
     for (let k = 0; k < 6; k++) {
       const u = w.nb[t * 6 + k];
@@ -129,6 +199,8 @@ function barred(w: World, t: number, k: number, x?: number, y?: number) {
   if (cliffSide(w, t, k)) return true;
   const u = w.nb[t * 6 + k];
   if (w.dev[t] !== 3 && w.dev[u] !== 3) return false;
+  if (otherHalf(w, t) === u) return false; // the open side between a farm's yard and its court
+  if (isCourt(w, t) || isCourt(w, u)) return true; // a court is entered from its own yard alone
   for (const [h, o] of [
     [t, u],
     [u, t],
@@ -149,7 +221,7 @@ function barred(w: World, t: number, k: number, x?: number, y?: number) {
 // Its step to a hex's neighbours is also spreadJoin's.
 function search(w: World, L: Level, a: number, b: number, within: boolean): number[] | null {
   const { n, side, seat, step, x: LX, y: LY } = L,
-    { g, prev, shut, x: X, y: Y, to: beyond, gate, open, heap } = S,
+    { g, prev, shut, x: X, y: Y, to: beyond, gate, open } = S,
     size = S.n * n,
     small = n === 49,
     { slot, fine, mid } = costsOf(w), // every tile of S was priced as it was opened
@@ -161,14 +233,14 @@ function search(w: World, L: Level, a: number, b: number, within: boolean): numb
     g.fill(Infinity, 0, size);
     shut.fill(0, 0, size);
   } // within: openMids has made ready the tiles it opened
-  heap.clear();
+  qClear();
   g[a] = 0;
   prev[a] = -1;
-  heap.push(0, a);
+  qPush(0, a);
   let taken = 0,
     found = false;
-  while (heap.size) {
-    const c = heap.pop();
+  while (Q.size) {
+    const c = qPop();
     if (shut[c]) continue;
     shut[c] = 1;
     taken++;
@@ -201,7 +273,7 @@ function search(w: World, L: Level, a: number, b: number, within: boolean): numb
       prev[e] = c;
       const dx = x - bx,
         dy = y - by;
-      heap.push(to + PULL * Math.sqrt(dx * dx + dy * dy), e);
+      qPush(to + PULL * Math.sqrt(dx * dx + dy * dy), e);
     }
   }
   VB.count.smallExpand += taken;
@@ -238,21 +310,26 @@ function openMids(mids: number[]) {
     }
   }
 }
+// The small hex (x, y) lies in at a route's end t: in its tile, or in the other half of the yard there.
+function cellBy(w: World, t: number, x: number, y: number) {
+  const c = otherHalf(w, t);
+  return cellAt(w, c >= 0 && Math.hypot(x - w.hx[c], y - w.hy[c]) < Math.hypot(x - w.hx[t], y - w.hy[t]) ? c : t, x, y);
+}
 // The small hexes from (ax, ay) to (bx, by) along the tiles of route p, both ends included; null if there is no way (counted).
 function smallRoute(w: World, p: number[], ax: number, ay: number, bx: number, by: number): number[] | null {
   VB.count.smallSearch++;
   openTiles(w, p);
-  const last = p.length - 1,
-    a = cellAt(w, p[0], ax, ay) - p[0] * 49,
-    b = cellAt(w, p[last], bx, by) - p[last] * 49,
-    end = slotsOf(w).slot[p[last]],
-    mids = search(w, MID, end * 7 + ((b / 7) | 0), (a / 7) | 0, false);
+  const { slot } = slotsOf(w),
+    node = (c: number) => slot[Math.floor(c / 49)] * 49 + (c % 49),
+    a = node(cellBy(w, p[0], ax, ay)),
+    b = node(cellBy(w, p[p.length - 1], bx, by)),
+    mids = search(w, MID, (b / 7) | 0, (a / 7) | 0, false);
   let cells: number[] | null = null;
   if (mids) {
     openMids(mids);
-    cells = search(w, FINE, a, end * 49 + b, true);
+    cells = search(w, FINE, a, b, true);
   }
-  if (!cells) cells = search(w, FINE, a, end * 49 + b, false);
+  if (!cells) cells = search(w, FINE, a, b, false);
   if (!cells) {
     VB.count.smallMissed++;
     return null;
@@ -266,8 +343,8 @@ function smallRoute(w: World, p: number[], ax: number, ay: number, bx: number, b
 // ---- joining the ways of others ----
 // As smallRoute, but by the ways already walked to one of its ends (sim/footways), where the walk meets them; its own is kept with them.
 function sharedRoute(w: World, p: number[], ax: number, ay: number, bx: number, by: number): number[] | null {
-  const a = cellAt(w, p[0], ax, ay),
-    b = cellAt(w, p[p.length - 1], bx, by),
+  const a = cellBy(w, p[0], ax, ay),
+    b = cellBy(w, p[p.length - 1], bx, by),
     end = endKept(w, a, b),
     kept = waysTo(w, end),
     turned = (way: number[]) => (end === b ? way : way.slice().reverse()),
@@ -290,7 +367,7 @@ function startJoin(w: World, p: number[], end: number, kept: Footways) {
     x: w.hx[t] / w.HW + FINE.x[end - t * 49],
     y: w.hy[t] / w.HW + FINE.y[end - t * 49],
   });
-  S.heap.clear();
+  qClear();
 }
 // Tile t's slot in it, opened now if it was not.
 function openJoin(w: World, t: number) {
@@ -309,18 +386,23 @@ function openJoin(w: World, t: number) {
 const PASSED: number[] = []; // the nodes passed, and what the step to each cost
 const STEPS: number[] = [];
 function leftFrom(w: World, c: number) {
-  const { may } = slotsOf(w);
-  let n = 0,
+  const { may } = slotsOf(w),
+    costs = costsOf(w);
+  let at = -1, // the tile the way is in, and its slot
+    i = -1,
+    n = 0,
     was = 0,
     last = -1,
     left = Infinity;
   for (;;) {
     const t = Math.floor(c / 49);
     if (may[t] !== J.run || (last >= 0 && !gated(w, last, c))) break;
-    const i = openJoin(w, t),
-      s = c - t * 49,
-      { slot, fine } = costsOf(w),
-      cost = fine[slot[t] * 49 + s];
+    if (t !== at) {
+      i = openJoin(w, t);
+      at = t;
+    }
+    const s = c - t * 49,
+      cost = costs.fine[costs.slot[t] * 49 + s]; // read off the tables now: opening a tile may have replaced them
     PASSED[n] = i * 49 + s;
     STEPS[n++] = last >= 0 ? (FINE.step * (was + cost)) / 2 : 0;
     if (S.left[i * 49 + s] >= 0) {
@@ -343,11 +425,11 @@ function leftFrom(w: World, c: number) {
   }
   return left;
 }
-// Node c's neighbours reached from it, each kept with its cost so far and put on the heap, but not one the search would stop at (`stop`).
+// Node c's neighbours reached from it, each kept with its cost so far and put in the queue, but not one the search would stop at (`stop`).
 // The same step as in search, where one function for both made the search a tenth slower: a change to the gates' rule or PULL goes in both.
 function spreadJoin(w: World, c: number, stop: number) {
   const { side, seat, step, x: LX, y: LY } = FINE,
-    { g, prev, shut, x: X, y: Y, to: beyond, gate, tile, heap } = S,
+    { g, prev, shut, x: X, y: Y, to: beyond, gate, tile } = S,
     i = (c / 49) | 0,
     s = c - i * 49,
     { slot, fine } = costsOf(w),
@@ -374,7 +456,29 @@ function spreadJoin(w: World, c: number, stop: number) {
     const dx = x - J.x,
       dy = y - J.y,
       key = to + PULL * Math.sqrt(dx * dx + dy * dy);
-    if (key * (1 + FOOTWAYS.join) < stop) heap.push(key, e);
+    if (key * (1 + FOOTWAYS.join) < stop) qPush(key, e);
+  }
+}
+// The ways kept from small hex `from` all the way to `end`, where they hold and stay in the walk's tiles, with no search: most walks
+// start on a way kept (64% of them on a populous island, 26 Dec 2026), and for those the search had only this to find. Null otherwise.
+function followed(w: World, from: number, end: number, kept: Footways): number[] | null {
+  const { may } = slotsOf(w),
+    costs = costsOf(w),
+    cells = [from];
+  for (let c = from, last = -1, at = -1; ;) {
+    const t = Math.floor(c / 49);
+    if (t !== at) {
+      if (may[t] !== J.run || (last >= 0 && !gated(w, last, c))) return null;
+      price(w, costs, t); // its key is as the ground now stands
+      if (kept.ground.get(t) !== costs.key[t]) return null;
+      at = t;
+    }
+    if (c === end) return cells;
+    const next = kept.next.get(c);
+    if (next === undefined) return null;
+    cells.push(next);
+    last = c;
+    c = next;
   }
 }
 // The small hexes from `from` to `end` in the tiles a walk along route p may use: a search until it has met the ways kept to `end` where
@@ -382,17 +486,22 @@ function spreadJoin(w: World, c: number, stop: number) {
 function joinWays(w: World, p: number[], from: number, end: number, kept: Footways): number[] | null {
   VB.count.smallSearch++;
   startJoin(w, p, end, kept);
-  const { heap } = S,
-    ft = Math.floor(from / 49),
+  const all = followed(w, from, end, kept);
+  if (all) {
+    VB.count.smallExpand++;
+    VB.count.smallJoined++;
+    return all;
+  }
+  const ft = Math.floor(from / 49),
     first = openJoin(w, ft) * 49 + from - ft * 49;
   S.g[first] = 0;
   S.prev[first] = -1;
-  heap.push(0, first);
+  qPush(0, first);
   let best = Infinity,
     met = -1;
-  while (heap.size) {
-    const near = heap.k[0],
-      c = heap.pop();
+  while (Q.size) {
+    const near = qLeast(),
+      c = qPop();
     if (near * (1 + FOOTWAYS.join) >= best) break;
     if (S.shut[c]) continue;
     S.shut[c] = 1;
@@ -421,6 +530,45 @@ function joinWays(w: World, p: number[], from: number, end: number, kept: Footwa
   for (let c = cells[cells.length - 1]; c !== end;) cells.push((c = kept.next.get(c) as number));
   return cells;
 }
+// ---- a long walk, a stretch at a time ----
+// A search with no kept way to meet looks at most small hexes of the tiles it may use, so a long walk's costs by its length times their
+// width (26 Dec 2026: a tenth of the walks took a third of the searching). A walk along route p longer than a stretch is therefore found
+// in stretches, each making for the middle of its last tile and ending where it comes into that tile, and joined: of FOOTWAYS.stretch
+// tiles at most, ending sooner at the middle tile of a seven of tiles (world/groups), a few to a walk and the same for every walker, so
+// that the ways of many run together there. Null: a stretch has no way (the whole is then looked for at once).
+function inStretches(w: World, p: number[], ax: number, ay: number, bx: number, by: number): number[] | null {
+  const { stretch, rest } = FOOTWAYS,
+    n = p.length - 1,
+    middle = (t: number) => seat(axialOf(w, t), Math.floor(t / w.COLS)) === 0;
+  let out: number[] = [],
+    x = ax,
+    y = ay;
+  for (let i = 0; i < n;) {
+    let j = Math.min(i + stretch, n);
+    for (let k = i + rest; k < j; k++)
+      if (middle(p[k])) {
+        j = k;
+        break;
+      }
+    if (n - j < rest) j = n;
+    const tx = j === n ? bx : w.hx[p[j]],
+      ty = j === n ? by : w.hy[p[j]],
+      cells = sharedRoute(w, p.slice(i, j + 1), x, y, tx, ty);
+    if (!cells) return null;
+    // a stretch between ends where the walk comes into its last tile, not at the middle it made for: no walk is bent to a middle
+    const into = j === n ? -1 : cells.findIndex((c) => Math.floor(c / 49) === p[j]),
+      part = into < 0 ? cells : cells.slice(0, into + 1);
+    out = out.length ? out.concat(part.slice(1)) : part;
+    [x, y] = j === n ? [tx, ty] : placeOf(w, part[part.length - 1]);
+    i = j;
+  }
+  return out;
+}
+// The small hexes of a walk from (ax, ay) to (bx, by) along route p: a long one in stretches, any other, or one with a stretch that has no
+// way, at once.
+const wayOver = (w: World, p: number[], ax: number, ay: number, bx: number, by: number) =>
+  (p.length > FOOTWAYS.stretch + FOOTWAYS.rest ? inStretches(w, p, ax, ay, bx, by) : null) ??
+  sharedRoute(w, p, ax, ay, bx, by);
 // Whether the step between two small hexes beside each other is open where it goes into or out of a house's yard: by its gate.
 function gated(w: World, a: number, b: number) {
   const t = Math.floor(a / 49),
@@ -438,7 +586,7 @@ type TilePoint = [number, number, number?, number?, number?];
 function smallWay(w: World, p: number[], way: TilePoint[]): TilePoint[] | null {
   const from = way[0],
     to = way[way.length - 1],
-    cells = sharedRoute(w, p, from[0], from[1], to[0], to[1]);
+    cells = wayOver(w, p, from[0], from[1], to[0], to[1]);
   if (!cells || cells.length < p.length + 1) return null;
   const { X, Y, C } = lineOf(w, cells, from, to);
   ease(X, Y, C);
@@ -471,7 +619,7 @@ function lineOf(w: World, cells: number[], from: TilePoint, to: TilePoint) {
     const c = cells[k],
       h = Math.floor(cells[k - 1] / 49),
       i = Math.floor(c / 49),
-      house = h === i ? -1 : w.dev[h] === 3 ? h : w.dev[i] === 3 ? i : -1,
+      house = h === i || otherHalf(w, h) === i ? -1 : w.dev[h] === 3 ? h : w.dev[i] === 3 ? i : -1,
       g = house >= 0 ? gatePoint(w, house) : null;
     if (g) put(g[0], g[1], -1);
     put(w.hx[i] + FINE.x[c - i * 49] * w.HW, w.hy[i] + FINE.y[c - i * 49] * w.HW, c);
@@ -532,4 +680,4 @@ function wearInSmall(w: World, trips: { p: number[]; n: number }[], days: number
 function laySmall(w: World, p: number[], n: number) {
   for (const c of wayAlong(w, p)) layCell(w, c, n);
 }
-export { smallRoute, sharedRoute, smallWay, wearInSmall, laySmall };
+export { Buckets, smallRoute, sharedRoute, wayOver, smallWay, wearInSmall, laySmall };

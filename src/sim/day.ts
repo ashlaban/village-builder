@@ -33,7 +33,7 @@ import * as Offers from './offers.ts';
 import { KINDS, isOpen, carriedOn, dutyTypes } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
-import * as Builders from './builders.ts';
+import * as Hiring from './hiring.ts';
 import { eligible } from './eligibility.ts';
 import { unbound, atWork, tileAt, travelling, tileHere } from './pose.ts';
 import * as Pastimes from './pastimes.ts';
@@ -45,12 +45,13 @@ import { planOf, heads, planOp, planFacade } from './plans.ts';
 import { MORNING } from './plandays.ts';
 import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
+import * as Holy from './holytime.ts';
 import type { OpCmd } from './controller.ts';
 import { onDayCmd } from './controller.ts';
 import { score, urgency, bid, matchBar, joined, allotted, workCommand, jobsFor } from './fit.ts';
 import { windowEnd, doyOf } from './windows.ts';
 import { callOf } from './standing.ts';
-import { minded } from './inmind.ts';
+import { minded, slackOf } from './inmind.ts';
 import { atLeast } from './ages.ts';
 import type { Rests } from './rests.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -83,19 +84,26 @@ type Memo = Map<Job, number>;
 // A day's lists, fits and hours (plan.day's, or an allotment's being made).
 type Lists = Pick<HouseholdDay, 'lists' | 'fits' | 'hours'>;
 // An allotment's pass (man): the lists, and the work left of each task as the head sees it (est), each member's hours left (cap), the
+// hours of them the plan leaves open (slack: only what presses or is due today is given of them), the
 // work given and hands of each task (manned), each member's first task of the first pass with its fit (given), the task due today it
 // is the hand for (due), the entries at the head of its list (heads).
 type Ctx = Lists & {
   est: Map<Job, number>;
   cap: Map<number, number>;
+  slack: Map<number, number>;
   manned: Map<Job, [number, number]>;
   given: Map<number, [number, Job]>;
   due: Map<number, Job>;
   heads: Map<number, number>;
   at: Map<number, number>;
+  house: number | null; // the household's house, where its ways are asked from
+  cut: Map<Job, boolean>; // the tasks asked about, whether no way leads there (cutOff)
   levied: Set<number>; // the levied members: their village's tasks are their own hours' to give, never the levy's
 };
 const capOf = (ctx: Ctx, id: number) => ctx.cap.get(id) ?? 0; // every member weighed has its hours
+// The hours member id has left for task j: what is due today or presses is given its slack too.
+const roomFor = (st: State, ctx: Ctx, id: number, j: Job) =>
+  capOf(ctx, id) - (dueToday(st, j) || pressing(st, j) ? 0 : (ctx.slack.get(id) ?? 0));
 // The household's day where a verb's check has found one (dayWhy, ownDay).
 function dayIn(st: State, hid: number | null): HouseholdDay {
   const day = Steps.householdPlan(st, hid).day;
@@ -118,7 +126,8 @@ function slot(bids: Pair[], from: number, s: number) {
 //   lists: {pawn id: [job keys]}}: for each living member the tasks the head gave it, in the order it takes them; a member too young has
 //   an empty list; fits: {pawn id: [fit or null]} and hours: {pawn id: [hours]}, beside each list, the fit each entry was given at and
 //   the hours of the member's day it was given (given, further: VB-1558); free:
-//   {pawn id: hours}: the working hours of the horizon the head gave each member no task in (VB-470: what it may lend). Written by
+//   {pawn id: hours}: the working hours of the horizon the head gave each member no task in (VB-470: what it may lend, less slack,
+//   {pawn id: hours}, those its plan left open on purpose: sim/inmind slackOf). Written by
 //   allot, whole, and by slotIn, a task put into the lists as they stand; a key whose job is gone is passed over; edited: absent, or
 //   {t (the game hour), by (the actor)} of the head's last change by its verbs dayOrder, assign and call (VB-477), which stands
 //   until the day is next allotted (allot writes the day whole, without it); off: absent, or the ids of the members the head called off
@@ -153,13 +162,15 @@ function allot(st: State, hh: Household, c: Cal, morning = false) {
     fits: w.fits,
     hours: w.hours,
     free: w.free,
+    slack: w.slack,
   };
   plan.day = day;
   // the morning's allotment: the hours of help the head's estimate says the household lacks to finish its field work in its windows
   const ctx = w.ctx;
   if (morning && ctx.est.size) {
-    const tasks: [Job, number, number][] = [];
-    for (const [j, left] of ctx.est) tasks.push([j, left, (ctx.manned.get(j) || [0])[0]]);
+    const tasks: [Job, number, number][] = [],
+      open = 1 - slackOf(st, hh.id); // the slack is worked too where nothing turns up: no help is asked for its hours
+    for (const [j, left] of ctx.est) tasks.push([j, left, Math.min(left, (ctx.manned.get(j) || [0])[0] / open)]);
     const short = Math.max(Hands.shortOf(st, tasks, c), Levies.plannedHelp(st, hh, c)); // and what its season's fit planned (VB-1778)
     st.plans.short = st.plans.short.filter((e) => e[0] !== hh.id); // allotted a second time this morning
     if (short > 0) st.plans.short.push([hh.id, short]);
@@ -232,17 +243,27 @@ function weighDay(st: State, hh: Household, c: Cal, view = false) {
       est: new Map(), // job -> the work left as the head sees it, once an allotment
       // a member's levy left today (sim/levies capacity); the head pair, not levied, their working hours of the horizon (VB-1760)
       cap: new Map(members.map((p: Pawn) => [p.id, Levies.capacity(st, hh, p, c, view)])),
+      slack: new Map(), // the hours of them left open, set below
       manned: new Map(), // job -> [hours of work given, hands]
       given: new Map(), // pawn -> its first task of the first pass, with its fit
       due: new Map(), // pawn -> the task with a deadline today it is the hand for
       heads: new Map(), // pawn -> the tasks that come first at the head of its list (pressing)
       at: new Map(members.map((p: Pawn) => [p.id, tileHere(st, st.agents[p.id])])), // pawn -> where its last task given leaves it
+      house: hh.farmstead === null ? null : st.farmsteads[hh.farmstead].house,
+      cut: new Map(),
       levied: new Set(members.filter((p: Pawn) => Levies.levied(st, hh, p, view)).map((p: Pawn) => p.id)),
     };
+  const share = slackOf(st, hh.id);
+  for (const [id, h] of ctx.cap) ctx.slack.set(id, h * share);
   man(st, H, pairs, ctx);
-  const free: HouseholdDay['free'] = {};
-  for (const p of members) free[p.id] = capOf(ctx, p.id);
-  return { lists, fits, hours, free, members, ctx, memo, stand, H, pairs };
+  const free: HouseholdDay['free'] = {},
+    slack: HouseholdDay['free'] = {};
+  for (const p of members) {
+    free[p.id] = capOf(ctx, p.id);
+    // one given no work has no plan to keep: all its hours are free
+    slack[p.id] = hours[p.id].some((h) => h > 0) ? Math.min(free[p.id], ctx.slack.get(p.id) ?? 0) : 0;
+  }
+  return { lists, fits, hours, free, slack, members, ctx, memo, stand, H, pairs };
 }
 VB.counter(
   'riskWeighed',
@@ -272,7 +293,7 @@ VB.counter(
   'Demands past the levy made by a head of a member: its own at the allotment, an assign or a call (sim/day, VB-1779)',
 );
 // The head weighs a demand for each task at risk (atRisk) that no member's levy left today can take: of the members its allotment would
-// give it, in the allotment's order (its pairs, best fit first), each whose levy left is spent and who has working hours left today,
+// give it, in the allotment's order (its pairs, best fit first), each whose levy left is spent (but for its slack) and who has working hours left today,
 // h hours of it when R > DEMAND.weight × h × V + G (sim/levies demands), one at a time until the work is found or none complies. The
 // demand is an offer to the member on the basis `demand`, which it answers by its judgement (sim/levies complies); a yes puts the task
 // into its list among its tasks given hands, with those hours. A head with no levied member demands nothing; a head on its own
@@ -291,11 +312,16 @@ function demandAtRisk(st: State, hh: Household, H: Head, pairs: Pair[], ctx: Ctx
       for (const [s, id, pj] of pairs) {
         if (pj !== j || u <= 1e-9 || asked.has(id)) continue;
         const p = st.pawns[id];
-        if (capOf(ctx, id) > 1e-9 || !Levies.levied(st, hh, p) || (day.off && day.off.includes(id))) continue;
+        if (
+          capOf(ctx, id) - (ctx.slack.get(id) ?? 0) > 1e-9 ||
+          !Levies.levied(st, hh, p) ||
+          (day.off && day.off.includes(id))
+        )
+          continue;
         if (ctx.lists[id].includes(j.key) && (ctx.fits[id][ctx.lists[id].indexOf(j.key)] ?? 0) > 0) continue;
         const r = Estimate.rateFor(st, H, id, j, true),
           had = ctx.hours[id].reduce((x: number, y: number) => x + y, 0),
-          h = r > 0 ? Math.min(u / r, dayLeft - had) : 0;
+          h = r > 0 ? Math.min(u / r, dayLeft - had - Holy.today(st, id, c.day)[0]) : 0;
         if (h < 1 || !Levies.demands(st, hh, p, h, (R * h * r) / u0)) continue;
         asked.add(id);
         VB.count.demandMade++;
@@ -428,7 +454,7 @@ function vitalFirst(st: State, hh: Household, pairs: Pair[], view = false) {
 }
 // ---- duties (VB-1771; design.md section 7, Plans at four scales: The days ahead; Standing duties) ----
 // The types of recurring work without a window, each with its recurring kinds: of each type of work (KINDS' type), the kinds due each
-// day or that a household lives by (`daily`, `vital`: the fire and the wood, the fodder). A duty of the type
+// day or that a household lives by (`daily`, `vital`: the fire and the wood). A duty of the type
 // gives its holder the first place for those kinds only: none has a window (sim/windows windowEnd: plowing, sowing, reaping, hauling, mowing) or a
 // season (the hay), so no hand comes late to windowed work for its duty, as under MATCH.keep (VB-1553). Kinds are fixed at load: worked
 // out once, never saved.
@@ -628,8 +654,13 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
     const w = M_sim_routes.crow(st, ctx.at.get(id), j.site),
       // the walks home laden after the work, and out again between its loads (loads carried home), are hours of its
       // hand's day too (VB-1582; Kim, 14 Dec: the plan counts every step), and it ends at home
-      L = Estimate.homeLeg(st, j);
-    if (m[1] >= KINDS[j.kind].hands || capOf(ctx, id) - w - (L ? L.back : 0) <= 1e-9 || m[0] >= left) {
+      L = Estimate.homeLeg(st, j),
+      ways = w + (L ? L.back : 0);
+    let room = roomFor(st, ctx, id, j);
+    // one too far off for the hours its plan would fill is given the whole day where it is the member's first: else no day would hold it
+    if (room <= ways + 1e-9 && !ctx.given.has(id)) room = capOf(ctx, id);
+    // no hours for a task no way leads to (cut off by the thaw): its hand would stand idle for them (Kim, 28 Dec 2026)
+    if (m[1] >= KINDS[j.kind].hands || room - ways <= 1e-9 || m[0] >= left || cutOff(st, ctx, j)) {
       spare.push(pair);
       continue;
     }
@@ -639,7 +670,7 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       continue;
     }
     const r = Estimate.rateFor(st, H, id, j, m[1] === 0),
-      [h, walks] = r > 0 && L ? loadsIn(L, capOf(ctx, id) - w, (left - m[0]) / r) : [0, 0];
+      [h, walks] = r > 0 && L ? loadsIn(L, room - w, (left - m[0]) / r) : [0, 0];
     const had = capOf(ctx, id);
     cap.set(id, Math.max(0, had - h - w - walks));
     if (j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, L?.home ?? j.site);
@@ -647,6 +678,13 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
     place(st, ctx, id, j, s, had - capOf(ctx, id));
   }
   for (const [s, id, j] of spare) further(ctx, id, j.key, s);
+}
+// Whether no way leads from the household's house to task j's site, asked once an allotment for a task about to be given hours.
+function cutOff(st: State, ctx: Ctx, j: Job) {
+  if (ctx.house === null || j.site === null || j.site === undefined || j.site < 0) return false;
+  let no = ctx.cut.get(j);
+  if (no === undefined) ctx.cut.set(j, (no = !M_sim_routes.canWalk(st, ctx.house, j.site)));
+  return no;
 }
 // Task j given member id for h hours, at fit s, placed on its list (man's last step): one that presses (pressing: a cold house's fire)
 // heads the list of the member best fit for it. A task with a deadline today that waits unmanned goes first in its hand's list too, after
@@ -685,7 +723,7 @@ const pressing = (st: State, j: Job) => {
 // whose window closes today (sim/windows windowEnd; VB-2121; the slaughter's with the hay: Kim, 25 Dec 2026), which waits for no morning.
 const dueToday = (st: State, j: Job) => {
   const c = cal(st.t);
-  return (j.kind === 'sow' || j.kind === 'slaughter') && windowEnd(st, j, c) === doyOf(c);
+  return j.kind === 'slaughter' && windowEnd(st, j, c) === doyOf(c);
 };
 // The head calls member p (design.md section 7, The head calls): to `dj`, the task with a deadline today it is the hand for, from work,
 // from the road or from idling; else from its work to `top`, the first of its list, when that is much more urgent (switchRatio,
@@ -786,15 +824,24 @@ function slotCtx(st: State, day: HouseholdDay, members: Pawn[], cap: (id: number
     hours: day.hours,
     est: new Map(),
     cap: new Map(members.map((p) => [p.id, cap(p.id)])),
+    slack: new Map(), // what arrives in the day is what the slack is for
     manned: new Map(),
     given: new Map(),
     due: new Map(),
     heads: new Map(),
     at: new Map(members.map((p) => [p.id, lastSite(st, day.lists[p.id]) ?? tileHere(st, st.agents[p.id])])),
+    house: houseOf(st, members),
+    cut: new Map(),
     levied: new Set(
       members.filter((p) => p.household !== null && Levies.levied(st, st.households[p.household], p)).map((p) => p.id),
     ),
   };
+}
+// The house of the household `members` are of, or null.
+function houseOf(st: State, members: Pawn[]) {
+  const hid = members.length ? members[0].household : null,
+    farm = hid === null ? null : st.households[hid].farmstead;
+  return farm === null ? null : st.farmsteads[farm].house;
 }
 // Where a member's list leaves it: the site of the last task in it with one (as man sets ctx.at), or null.
 function lastSite(st: State, list: string[] | undefined) {
@@ -1073,13 +1120,12 @@ function* startDay(st: State, c: Cal): Rests {
 // @state st.plans.short: [[household id, hours]]: the households the morning's allotment has found short of hands so far, and the hours
 //   of help each lacks; emptied as they ask, on the last step of the morning's planning (morningAsks). Empty at any other time.
 // Once every day of the morning is allotted, so that the heads asked answer by their own (VB-470): the households short of hands ask
-// for them, by their ids, then hands are hired for projects, paid in grain (Kim, 13 Dec 2026: grain buys hours).
+// for them, by their ids; then all the paid work there is is on the notice board, and the hands go to it (sim/hiring).
 function morningAsks(st: State, c: Cal) {
   const ask = st.plans.short.sort((x, y) => x[0] - y[0]);
   st.plans.short = [];
   for (const [id, short] of ask) if (!st.households[id].dissolved) Hands.askFor(st, st.households[id], short, c);
-  for (const id of [...(st.liveHouseholds || [])].sort((x, y) => x - y))
-    if (!st.households[id].dissolved) Builders.hire(st, st.households[id]);
+  Hiring.hireAll(st);
 }
 VB.counter(
   'eveningAsk',

@@ -3,6 +3,7 @@
 // adult of a household with a boat stakes a site by the shore of another island; its party rows out together in the one boat, lodges there,
 // builds and comes home; roofed, it moves over in the boat, which goes with it, and its grain follows. Nobody goes while the sea is shut,
 // a household with no boat has a reason to build one, and a save on the way plays on as the unbroken run.
+const { moved } = require('./lib/moved.js');
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -112,11 +113,12 @@ const at = (st, id) => tileAt(st, ...placeOf(st, st.agents[id])),
     if (k % 6 === 0) ok(st, 'on the way over');
   }
   for (const id of farm.members) assert.strictEqual(islandOf(w, at(st, id)), islandOf(w, s.house), 'they live there');
-  const loads = farm.ledger.filter((x) => x.kind === 'provisions' && x.n > 0 && x.from).length;
+  const loads = farm.totals
+    .filter((x) => x.kind === 'provisions' && x.good === 'grain' && x.n > 0)
+    .reduce((n, x) => n + x.count, 0);
   assert(loads > 3, `their grain follows, a load at a time (${loads})`);
   assert(boatless < 5, `nobody waits on the shore with no boat (${boatless} hours)`);
-  const pots = farm.ledger.find((x) => x.kind === 'provisions' && x.good === 'pot');
-  assert(pots && pots.n === 4 && pots.grade === 2, 'the pots left at the old home are fetched over');
+  assert.strictEqual(moved(farm, 'provisions', 'pot'), 4, 'the pots left at the old home are fetched over');
   assert(!(VB['sim/lying'].ownedPiles(st, mine) ?? []).some((l) => l.kind === 'leftGoods'), 'none is left there');
   assert(farm.boat, 'the boat is by the new farm');
   assert.strictEqual(st.routeFallbacks, 0, 'no walk was a line drawn over the sea');

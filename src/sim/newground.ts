@@ -2,10 +2,9 @@
 import type { Household, State, Farmstead, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, ECON, TRAVEL } from './rules.ts';
-import { SOIL } from './crops.ts';
 import { emit } from './events.ts';
 import { LANDMARK, kindAt, nameOf, setLandmark } from '../world/landmarks.ts';
-import { newField } from './fieldrec.ts';
+import { newField, breakGround, wasBroken } from './fieldrec.ts';
 import { log, atFarm } from './records.ts';
 import { woodTaken } from './territory.ts';
 import { realiseStake } from './stakes.ts';
@@ -48,12 +47,14 @@ function finishGrub(st: State, f: Farmstead, hh: Household, plan: ProjectPlan) {
   clearTile(st, tile);
   emit(st, 'stepDone', { type: 'household', id: f.household, plan });
 }
-// Clearing done: the stones go to the household's store, the tile is bare ground; the project's next step, breaking, opens.
+// Clearing done: the stones go to the household's store, the tile is bare ground; the project's next step, breaking, opens. Ground broken
+// before has none (sim/fieldplans breakSteps): its clearing is the last step, and the field is made.
 // `plan` is the household's field plan whose step the job was (sim/projects' onProject).
 function finishClear(st: State, f: Farmstead, hh: Household, plan: ProjectPlan) {
   const tile = plan.steps[plan.open].place;
   if (tile === undefined) throw new Error(`plan ${plan.id}'s open step has no place`);
   clearStones(st, tile, hh);
+  if (plan.open === plan.steps.length - 1) return finishBreak(st, f, plan);
   emit(st, 'stepDone', { type: 'household', id: f.household, plan }); // the project's next step opens (sim/plans)
 }
 // The stones cleared off `tile` go to household hh's heap (VB-332: through the stores; a common field's to the household of the one who
@@ -75,20 +76,22 @@ function ploughUp(st: State, tile: number) {
   emit(st, 'flowersLost', { tile });
   return name;
 }
-// Breaking done: the stake is the household's own land, a field in stubble; on ground never farmed (w.dev 0) its soil starts fresh
-// (SOIL.fresh, VB-149). The project is finished.
+// Breaking done, or the clearing of ground broken before: the stake is the household's own land, a field in
+// stubble; on ground never broken before its soil starts fresh (SOIL.fresh, VB-149). The project is finished.
 function finishBreak(st: State, f: Farmstead, plan: ProjectPlan) {
   if (f.household === null) throw new Error(`farm ${f.id} breaks new ground with no household`);
   const tile = plan.steps[plan.open].place;
   if (tile === undefined) throw new Error(`plan ${plan.id}'s open step has no place`);
   realiseStake(st, st.households[f.household], tile);
-  const lost = ploughUp(st, tile);
+  const again = wasBroken(st.w, tile),
+    lost = ploughUp(st, tile);
   const fd = broken(st, tile, f.fields.length + (f.left ? f.left.gone : 0), plan.ground); // the fields made so far, those let go among them (VB-768)
   f.fields.push(fd); // lint-allow: owner a new field joins its farm's list where its ground is broken (sim/fields' record)
   placeField(st, f, st.households[f.household], fd);
   st.farmDirty.add(f.id); // its new field is drawn (VB-442)
   emit(st, 'stepDone', { type: 'household', id: f.household, plan }); // the project is finished (sim/plans)
-  log(st, lost ? `${f.name} has ploughed up the flower meadow ${lost}.` : `${f.name} has broken a new field.`, {
+  const told = again ? 'has taken an old field in again' : 'has broken a new field';
+  log(st, lost ? `${f.name} has ploughed up the flower meadow ${lost}.` : `${f.name} ${told}.`, {
     kind: 'field',
     ...atFarm(f),
   });
@@ -98,11 +101,10 @@ function finishBreak(st: State, f: Farmstead, plan: ProjectPlan) {
 // save has none: the tile's now).
 function broken(st: State, tile: number, id: number, ground: string | undefined) {
   const w = st.w,
-    fd = newField(w, id, tile, w.dev[tile] ? SOIL.start : SOIL.fresh, st.t, ground);
+    fd = newField(w, id, tile, breakGround(w, tile), st.t, ground);
   fd.used = Math.floor(st.t / DAY); // broken today: its years unused count from now (sim/fields, VB-1527)
   tended(st, tile); // VB-091
   Land.take(st, tile); // a wood tile broken to a field leaves its village's wood (VB-326)
-  const fresh = !w.dev[tile];
   // developed ground walks as open ground (sim/routes, tileCost), also from a given-up site's house (VB-2088)
   Land.ground(st, tile, Land.GROUND.worked);
   st.biomeDirty.add(tile);

@@ -46,7 +46,7 @@ const errors = [],
               'drawn: () => ({ farms: farmDrawn.map((a) => a.slice()), villages: villageDrawn.map((a) => a.slice()), rigs: rigs.slice() }), ' +
               'drawings: () => { const h = app.renderer.graphicsContext._gpuContextHash; let n = 0; for (const k in h) if (h[k]) n++; return n; }, render: () => app.render(), ' +
               'set st(v) { st = v; }, world: () => w, ticker: () => app.ticker, setSpeed: (v) => { speed = v; }, advance: (dt) => advanceSimulation(dt), ' +
-              'place: () => { placePawns(); return { drawX, drawY, stepShare }; }, ' +
+              'rebuilding: () => rebuild.size, standing: (a) => standing(a), place: () => { placePawns(); return { drawX, drawY, stepShare }; }, ' +
               'unplay: () => { Sim.uninhabit(st); followPlayed = false; }, ' +
               'skip: (days) => { for (let d = 0; d < days; d++) Sim.command(st, { actor: null, verb: "skip", args: { hours: Sim.DAY }, source: "debug" }); st.visualDirty = true; } };',
           ),
@@ -99,7 +99,12 @@ const errors = [],
               tick0 = st.tick,
               faults = [],
               last = [];
-            const far = ((R.SPEED * w.HW) / R.TICKS / VB['sim/routes'].ROUTE.minStep) * 1.01 + 1e-6;
+            // the furthest pawn a walks in a step: over the cheapest ground there is, or the cheapest point of its way, which over the small
+            // hexes is longer than from tile to tile and yet takes the same hours (sim/smallhex smallWay)
+            const least = VB['sim/routes'].ROUTE.minStep,
+              farOf = (a) =>
+                ((R.SPEED * w.HW) / R.TICKS / (a.path || []).reduce((m, p) => Math.min(m, p[2] ?? 1), least)) * 1.01 +
+                1e-6;
             P.st = st;
             P.setSpeed(speed);
             let frames = 0,
@@ -120,14 +125,22 @@ const errors = [],
                       faults.push(`frame ${frames}: pawn ${i} off its field's rows`);
                     continue;
                   }
+                  // at a craft with a place of its own it stands there, about its site's tile (page/workart standPlace)
+                  if (P.standing(a)) {
+                    if (!(Math.hypot(x - st.w.hx[a.job.site], y - st.w.hy[a.job.site]) <= 2 * st.w.R))
+                      faults.push(`frame ${frames}: pawn ${i} off the place of its work`);
+                    continue;
+                  }
                   const [ax, ay] = Sim.placeOf(st, a); // a walker's place from its leg (VB-473)
                   // drawn where it is, or ahead along its leg by less than a step, and from one frame to the next never further than a step
-                  const dev = Math.hypot(x - ax, y - ay),
+                  const own = farOf(a),
+                    far = Math.max(own, last[i] ? last[i][3] : 0), // of the way it ended since the last frame, too
+                    dev = Math.hypot(x - ax, y - ay),
                     jump = last[i] ? Math.hypot(x - last[i][0], y - last[i][1]) - far * (st.tick - last[i][2]) : 0;
-                  if (dev > far) faults.push(`frame ${frames}: pawn ${i} more than a step from where it is`);
+                  if (dev > own) faults.push(`frame ${frames}: pawn ${i} more than a step from where it is`);
                   else if (jump > far) faults.push(`frame ${frames}: pawn ${i} jumped`);
                   else if (dev > 0 && d.stepShare > 0) between++;
-                  last[i] = [x, y, st.tick];
+                  last[i] = [x, y, st.tick, own];
                 }
               }
             } finally {
@@ -194,7 +207,7 @@ const errors = [],
   }
   // Whom to play (VB-339): a new game opens the choosing mode, paused, on the scenario's suggestion, a holder (VB-210). A click on another
   // farm's house on the map chooses its household, a click on one of its grown people chooses them, and Play as plays that pawn, shows the new
-  // interface's dock and gives the game back its speed.
+  // interface's dock and leaves the game paused.
   await page.waitForSelector('#choose:not([hidden])');
   const opened = await page.evaluate(() => {
     const { st, Sim, choose } = window.__play;
@@ -246,11 +259,14 @@ const errors = [],
   const left = await page.evaluate(() => ({
     pawn: window.__play.st.player && window.__play.st.player.pawn,
     speed: window.__play.speed,
+    auto: window.__play.Sim.controlOf(window.__play.st, window.__play.st.player.pawn).auto,
     open: !document.getElementById('choose').hidden,
   }));
   if (left.pawn !== chosen) fail(`Play as played ${left.pawn}, not the chosen ${chosen}`);
   if (left.open) fail('the mode stays open after Play as');
-  if (left.speed !== 1) fail(`the game goes on at ${left.speed}, not the speed it had before (1)`);
+  // Kim, 28 Dec 2026: a new game starts paused, and the pawn chosen is planned by hand
+  if (left.speed !== 0) fail(`a new game starts at speed ${left.speed}, not paused`);
+  if (left.auto) fail('a new game starts with automatic planning on');
   // VB-1145: a glide lasts 1.1 s of frame time, and a frame counts for at most 50 ms (page/frame), so under 20 frames a second it
   // outlasts any wait by the clock: the camera is read once the glide has ended, not after a time
   const glided = () => page.waitForFunction(() => !window.__play.gliding(), null, { timeout: 60000 });
@@ -301,6 +317,14 @@ const errors = [],
   // One farm, one village and one rig redrawn alone (VB-442): what they drew is taken down and drawn anew, and every other farm's, village's
   // and pawn's drawing is the very object it was.
   {
+    // the game stands still meanwhile: a step of it may change another farm
+    await page.evaluate(() => {
+      const P = window.__play;
+      P.was = P.speed;
+      P.setSpeed(0);
+    });
+    // what the rebuilds above asked for is drawn over several frames (page/settlement rebuildRound): all of it first
+    await page.waitForFunction(() => !window.__play.st.visualDirty && !window.__play.rebuilding());
     await page.evaluate(() => {
       const P = window.__play,
         st = P.st;
@@ -336,6 +360,8 @@ const errors = [],
         if (id !== 2 && id < was.rigs.length && r !== was.rigs[id])
           out.push(`the rig of pawn ${id} was remade with pawn 2's`);
       });
+      P.setSpeed(P.was);
+      delete P.was;
       delete P.kept;
       return out.slice(0, 5);
     });

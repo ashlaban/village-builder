@@ -96,6 +96,11 @@ for (const iron of [1, 0]) {
     WORN.map((t) => [client.id, t]),
     'now the smith has them to mend, all of them',
   );
+  assert(
+    st.away.some((x) => x.smith && x.back),
+    'its bearer still on the way home',
+  );
+  steady(st);
 
   // meanwhile its work goes at a wooden tool's pace, and wears nothing
   const fell = { kind: 'wood', owner: { type: 'household', id: client.id } },
@@ -134,6 +139,18 @@ for (const iron of [1, 0]) {
   until(st, () => !client.mending, 24, 'home');
   assert(T.rate(st, fell) > 1 - share + share * 0.89, 'and in use again');
   assert(forge.household === smith.id && VB.count.smithTrips === 2 && VB.count.toolsCarried === 2, 'two ways');
+  steady(st);
+}
+
+// the bearer dead on the way home from the smithy: what was laid down lies there still, with its iron
+{
+  const { st, client } = setting({ iron: 1 });
+  send(st, client);
+  until(st, () => client.mending && client.mending.lies !== null, 48, 'laid down');
+  const laid = { ...client.mending };
+  assert(laid.iron > 0, 'with iron');
+  VB['sim/lifecycle'].killPawn(st, st.away.find((x) => x.smith).pawn, 'illness');
+  assert.deepStrictEqual(client.mending, laid, 'the lot at the smithy is as it was');
   steady(st);
 }
 

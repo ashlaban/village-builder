@@ -4,7 +4,7 @@ import * as VB from '../vb.ts';
 import * as Hand from './hand.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
-import { DAY, SPEED, WORK, TICKS, cal, ALE_EVENING, RITE, GATHERING, WORK as WORK_HOURS } from './rules.ts';
+import { DAY, SPEED, WORK, TICKS, cal, ALE_EVENING, RITE, EVENING, GATHERING, WORK as WORK_HOURS } from './rules.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
@@ -16,12 +16,13 @@ import { SOCIAL } from './ties.ts';
 import { unbound, stayOf, tileAt, travelling } from './pose.ts';
 import { seaBetween } from './sea.ts';
 import { release, walkTo, idle, free } from './agents.ts';
-import { pourAle, feast, surplus, warmth, FEAST } from './feast.ts';
+import { pourAle, showTreasures, feast, surplus, warmth, FEAST } from './feast.ts';
 import type { Gains } from './feast.ts';
 import { goingHome } from './standing.ts';
 import { cultureEnv } from './customs.ts';
 import { afterLoad, byName } from './registry.ts';
 import { atLeast } from './ages.ts';
+import * as Holy from './holytime.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -41,30 +42,32 @@ declare module '../types.ts' {
   }
 }
 //   on the green (at its village's turn), the wedding feast and the funeral ale at a farm, a call at a farm (VB-1119: the verb `call`, a
-//   pawn's evening at another household's), and the kinds sim/venues calls (the ale evening, the season's rite); who is asked, who sets
-//   out, and the due-queue that sends and ends them; the villages' turns of the meetings and the moving round. What the host lays out is
-//   sim/feast's.
+//   pawn's evening at another household's), and the kinds sim/venues calls (the ale evening, the season's rite, the evening on the
+//   green); who is asked, who sets out, and the due-queue that sends and ends them; the villages' turns of the meetings and the moving
+//   round. What the host lays out is sim/feast's.
 // @state pawn.called: written here (see st.occasions)
 // @state st.occasions[]: the occasions called and not yet over, sorted by `due` (after those due at the same time), each {id, kind
-//   ('meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'rite' | 'call' | 'gathering': a day of it, VB-295),
-//   for[] (pawn ids it is held for: the couple, the dead, an ale evening's host;
-//   empty for a meeting and a rite), village, farm (farmstead id, or null on a green), tile, x, y (the spot, map units), start, end
-//   (game hours), overrides (work stops for it), asked[] ({id, leave (the game hour it sets out), hours (its walk there)}, in order of
-//   leave, each taken off once it sets out or cannot come), come[] (the ids that set out), due (game hours: the next time the step
-//   looks at it), fresh (a day of the gathering: {pawn id: new contacts made that day}, VB-296)}. Plain data, saved; ended ones are dropped.
+//   ('meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'rite' | 'evening' | 'call' | 'gathering': a day of it, VB-295), for[] (pawn
+//   ids it is held for: the couple, the dead, an ale evening's host; empty for a meeting, a rite and an evening on the green), village,
+//   farm (farmstead id, or null on a green), church (the kind of the church it is held at, absent elsewhere), tile, x, y (the spot, map
+//   units), start, end (game hours), overrides (work stops for it), asked[] ({id, leave (the game hour it sets out), hours (its walk
+//   there)}, in order of leave, each taken off once it sets out or cannot come), come[] (the ids that set out), due (game hours: the next
+//   time the step looks at it), fresh (a day of the gathering: {pawn id: new contacts made that day}, VB-296)}. Plain data, saved; ended
+//   ones are dropped.
 // @state st.occasionSeq: number; the next occasion's id; ids are never reused
 // @state household.harvestIn: absent, or the game year (cal's year) in which the household last called a harvest home: one a year, whatever
 //   the planning days; no later than this year (tests/lib/invariants.js). Written only here.
 // @notstock household.harvestIn: ledgers and statistics of what moved (sim/stores, sim/hunger)
 // @state agent.occasion: the id of the occasion the pawn set out for and stands at until its end or a command sends it elsewhere, or null
 
-/** Where an occasion is held: its village, its farm (null on a green), its tile and spot (map units). */
+/** Where an occasion is held: its village, its farm (null on a green or at a church), its tile and spot (map units), and at a church its kind. */
 export interface OccasionPlace {
   village: number;
   farm: number | null;
   tile: number;
   x: number;
   y: number;
+  church?: string;
 }
 /** One asked to an occasion: the game hour it sets out, and its walk there in hours. */
 export interface Asked {
@@ -102,7 +105,8 @@ const OCCASIONS: Record<OccasionKind, { from: number; to: number; overrides: boo
   wedding: { from: 16, to: 21, overrides: false, at: 'At a wedding', go: 'Walking to a wedding' },
   funeral: { from: 16, to: 21, overrides: true, at: 'At a funeral ale', go: 'Walking to a funeral ale' },
   harvest: { from: 16, to: 21, overrides: false, at: 'At a harvest home', go: 'Walking to a harvest home' },
-  // the ale evening (VB-522): from the end of work to ALE_EVENING.until; the season's rite: at RITE.hour for RITE.hours. Neither stops work.
+  // the ale evening (VB-522): from the end of work to ALE_EVENING.until; the season's rite: at RITE.hour for RITE.hours, a holy day: who
+  // goes leaves its work for it (Kim, 28 Dec 2026). What a parish teaches of holy days can change both (sim/faith; call's `stops`).
   ale: {
     from: WORK_HOURS[1],
     to: ALE_EVENING.until,
@@ -121,9 +125,17 @@ const OCCASIONS: Record<OccasionKind, { from: number; to: number; overrides: boo
   rite: {
     from: RITE.hour,
     to: RITE.hour + RITE.hours,
-    overrides: false,
+    overrides: true,
     at: 'At the rite',
     go: 'Walking to the rite',
+  },
+  // the village evening (Kim, 27 Dec 2026; sim/venues calls it), on the green or at the village's church: on the last day of a game week, after work
+  evening: {
+    from: EVENING.hour,
+    to: EVENING.hour + EVENING.hours,
+    overrides: false,
+    at: 'At the village evening',
+    go: 'Walking to the village evening',
   },
   // a day of the gathering on its host's green (VB-295; sim/gathering calls its days): from GATHERING.from to the end of work
   gathering: {
@@ -151,6 +163,9 @@ function enqueue(st: State, o: Occasion) {
 }
 // When one `hours` away sets out for what begins at `start`: in time, not before the day's work begins.
 const leaveAt = (start: number, hours: number) => Math.max(dayOf(start) + WORK[0], start - Math.floor(hours));
+// Where an occasion held at no farm is, in words: on its village's green, or at its church
+const whereOf = (st: State, o: Occasion) =>
+  `${o.church === undefined ? 'on the green' : o.church === 'chapel' ? 'at the chapel' : 'at the church'} of ${st.villages[o.village].name}`;
 // Calls an occasion of `kind` at a tile and spot, on the day that begins at `day`, for the pawns `ids` with their walking hours; the
 // asked set out, each, `hours` before the start (not before the day's work begins), so that the far arrive in time.
 function call(
@@ -162,6 +177,7 @@ function call(
   hours: number[],
   forIds: number[],
   later = 0,
+  stops = OCCASIONS[kind].overrides,
 ) {
   const K = OCCASIONS[kind],
     start = day + K.from + later,
@@ -177,9 +193,10 @@ function call(
     tile: place.tile,
     x: place.x,
     y: place.y,
+    ...(place.church ? { church: place.church } : {}),
     start,
     end: day + K.to + later,
-    overrides: K.overrides,
+    overrides: stops,
     asked,
     come: [],
     due: asked.length ? asked[0].leave : day + K.to,
@@ -470,12 +487,14 @@ function join(st: State, a: Agent, oid: number) {
     r = 5 + rnd(st.rng.occasions) * 9;
   a.occasion = o.id;
   if (!o.come.includes(a.id)) o.come.push(a.id); // it may have left and come again
+  Holy.went(st, a.id, o);
   return [o.tile, o.x + Math.cos(th) * r, o.y + Math.sin(th) * r * 0.6, o.end];
 }
 // A pawn sent elsewhere by a command (sim/agents' walkTo, goHome, work) is at its occasion no longer: it has no part in its end, no
 // voice at its meeting. A walk on the occasion's own tile does not leave it.
 on('leaves', 'sim/occasions', (st: State, { a, to }) => {
   const o = st.occasions.find((x) => x.id === a.occasion);
+  if (o && o.tile !== to) Holy.left(st, a.id, o.id);
   if (!o || o.tile !== to) a.occasion = null;
 });
 // Whether pawn a can go now: not on the player's hands, not held at another occasion, at home or lodging for it (a gathering's goer at
@@ -568,7 +587,8 @@ const farmEnd = (tell: Tell): End => ({
       after = hh && !hh.dissolved ? warmth(st, hh, present) : null,
       barrels = pourAle(st, f, present),
       laid = feast(st, f, present, barrels),
-      gains = after && after({ barrels, food: laid ? laid.rations : 0, goodwill: laid ? laid.booked : 0 });
+      treasures = after && hh ? showTreasures(st, hh, present) : 0,
+      gains = after && after({ barrels, food: laid ? laid.rations : 0, goodwill: laid ? laid.booked : 0, treasures });
     const ale = barrels ? `; ${barrels === 1 ? 'a barrel' : barrels + ' barrels'} of ale poured` : '';
     tell(st, o, f, n, `${n} came${far ? `, ${far} of them from other villages` : ''}${ale}`, {
       ...atFarm(f),
@@ -720,4 +740,5 @@ export {
   yard,
   dayOf,
   onEnd,
+  whereOf,
 };

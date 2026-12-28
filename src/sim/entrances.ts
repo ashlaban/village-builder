@@ -1,5 +1,6 @@
 // @sys sim/entrances [kernel]: a building's entrance (VB-1951; Kim, 27 Nov 2026): w.gate, the side of a house's hex that walks enter and leave it
 import type { World } from '../types.ts';
+import { COURT } from '../world/yards.ts';
 import { bfs } from './hex.ts';
 import { opens, through, walkable } from './walking.ts';
 import { findRoute } from './routes.ts';
@@ -14,6 +15,26 @@ function initGates(w: World) {
   // @state w.gate: Int8Array per tile; the side of a house (0 to 5, its index in w.nb) that walks enter and leave it by, -1 any side
   // @notstock w.gate: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
   w.gate = new Int8Array(w.N).fill(-1);
+  // @state w.yard: Int8Array per tile; the side a house's yard is laid by (world/yards), its gate's when the house was placed: turning the gate
+  //   moves no building; -1 none
+  // @notstock w.yard: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
+  w.yard = new Int8Array(w.N).fill(-1);
+  // @state w.court: Int8Array per tile; the side open to the other half of a farm's yard, on its house's tile and on its court (world/yards),
+  //   -1 none. The court's own tile has no gate, and in w.yard COURT.open, or COURT.hall once its great house stands
+  // @notstock w.court: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
+  w.court = new Int8Array(w.N).fill(-1);
+}
+// The yard of the house on tile `house` opened onto its side `side`: the tile there is its court from now on.
+function openCourt(w: World, house: number, side: number) {
+  if (!w.court) w.court = new Int8Array(w.N).fill(-1);
+  const t = w.nb[house * 6 + side];
+  w.court[house] = side;
+  w.court[t] = (side + 3) % 6;
+  w.yard[t] = COURT.open;
+}
+// The great house of court `t` stands: walkers go round it.
+function hallStands(w: World, t: number) {
+  w.yard[t] = COURT.hall;
 }
 // The nearest tile within GATE.way steps of `from` worn to a path or more, by a breadth-first search over land a route may cross; -1.
 function nearestWay(w: World, from: number) {
@@ -53,7 +74,7 @@ function gateSide(w: World, house: number, center = -1) {
 function faceGate(w: World, house: number, center = -1) {
   if (!w.gate) initGates(w);
   w.gate[house] = -1;
-  w.gate[house] = gateSide(w, house, center);
+  w.gate[house] = w.yard[house] = gateSide(w, house, center);
   return w.gate[house];
 }
 // Walking steps from a house (or a site for one) out by its gate on `side` (-1: any side), up to maxSteps: a Map of tile to steps, the
@@ -74,9 +95,13 @@ function turnGate(w: World, house: number, side: number) {
   if (!w.gate) initGates(w);
   w.gate[house] = side;
 }
+// The tile `tile` has a gate and a fence, but no farm's yard: a churchyard (sim/works).
+function noYard(w: World, tile: number) {
+  w.yard[tile] = -1;
+}
 // A house moved or gone: its old tile has no gate.
 function clearGate(w: World, tile: number) {
-  if (w.gate) w.gate[tile] = -1;
+  if (w.gate) w.gate[tile] = w.yard[tile] = -1;
 }
 // fn() read as if the house on `tile` had no gate (its farm moving off it: the way from the landing once the house is gone).
 function sansGate<T>(w: World, tile: number, fn: () => T) {
@@ -95,4 +120,18 @@ function gatePoint(w: World, i: number) {
   const n = w.nb[i * 6 + s];
   return [(w.hx[i] + w.hx[n]) / 2, (w.hy[i] + w.hy[n]) / 2];
 }
-export { GATE, initGates, gateSide, faceGate, turnGate, gateSteps, clearGate, sansGate, gatePoint, nearestWay };
+export {
+  GATE,
+  openCourt,
+  hallStands,
+  initGates,
+  gateSide,
+  faceGate,
+  turnGate,
+  gateSteps,
+  clearGate,
+  noYard,
+  sansGate,
+  gatePoint,
+  nearestWay,
+};

@@ -7,7 +7,7 @@ const assert = require('assert');
 const { targets: TG, season: SP } = require('./lib/season.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
-  { DAY } = VB['sim/rules'],
+  { DAY, WORK } = VB['sim/rules'],
   { PLAN_MAX } = VB['sim/controller'];
 const { setAutoOff } = require('./lib/byhand.js')(VB);
 const { tinyWorld, tinyState, wantsField } = require('./lib/tiny.js'),
@@ -109,10 +109,10 @@ VB['sim/jobs'].waitEdits(true);
     VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.map((t) => t.key),
     ['plow:f0.2', 'clear:f0'],
   );
-  assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['fodder', 'nap'] })), /no job kind nap/);
-  assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['fodder', 'fodder'] })), /twice/);
-  assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: 'fodder' })), /list of job kinds/);
-  assert.strictEqual(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['fodder', 'wood'] }), true);
+  assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['grind', 'nap'] })), /no job kind nap/);
+  assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['grind', 'grind'] })), /twice/);
+  assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: 'grind' })), /list of job kinds/);
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['grind', 'wood'] }), true);
   assert.match(String(Sim.plan(st, st.player.pawn, 'sleep', { from: 22, until: 22 })), /cannot sleep/);
   assert.match(String(Sim.plan(st, st.player.pawn, 'sleep', { from: 22, until: 24 })), /cannot sleep/);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'sleep', { from: 22, until: 6 }), true);
@@ -135,7 +135,7 @@ VB['sim/jobs'].waitEdits(true);
   assert.deepStrictEqual(
     v.routine.map((r) => [r.kind, r.done]),
     [
-      ['fodder', false],
+      ['grind', false],
       ['wood', false],
     ],
   );
@@ -147,7 +147,7 @@ VB['sim/jobs'].waitEdits(true);
 // the plan's hours, and the routine again the next morning.
 {
   const st = played(make());
-  Sim.plan(st, st.player.pawn, 'routine', { kinds: ['fodder', 'wood'] });
+  Sim.plan(st, st.player.pawn, 'routine', { kinds: ['grind', 'wood'] });
   Sim.plan(st, st.player.pawn, 'add', { key: 'clear:f0' });
   Sim.plan(st, st.player.pawn, 'sleep', { from: 22, until: 6 });
   const begun = [];
@@ -163,13 +163,16 @@ VB['sim/jobs'].waitEdits(true);
   const day = (d) => begun.filter((b) => b[0] === d && b[1] === 'routine').map((b) => b[2]);
   // wood on the first morning at most once (another member may take it first: a trip worth its days of warmth,
   // sim/value, is given to whoever has the hours; and the next day too, a short trip to the head's nearest tile, sim/woodpick pickWood)
-  assert.ok(day(0).every((k) => k === 'wood') && day(0).length <= 1, `the first morning: ${day(0)}`);
+  assert.ok(
+    day(0).filter((k) => k === 'wood').length <= 1 && day(0).every((k) => k === 'grind' || k === 'wood'),
+    `the first morning: ${day(0)}`,
+  );
   const d1 = day(1);
   assert.ok(
     d1.length > 0 &&
-      d1.indexOf('fodder') <= 0 &&
+      d1.indexOf('grind') <= 0 &&
       d1.length === new Set(d1).size &&
-      d1.every((k) => k === 'fodder' || k === 'wood'),
+      d1.every((k) => k === 'grind' || k === 'wood'),
     `the next day: the routine once each, in order: ${d1}`,
   );
   const task = begun.find((b) => b[1] === 'task');
@@ -359,11 +362,11 @@ VB['sim/jobs'].waitEdits(true);
   const at = (tile) => begun.filter((b) => b[0] === tile).map((b) => b[1]);
   const order = (ks) => ks.every((k, n) => !n || PLANT.indexOf(ks[n - 1]) <= PLANT.indexOf(k));
   assert(
-    order(at(site)) && at(site)[0] === 'clear' && at(site).includes('break') && at(site).includes('sow'),
+    order(at(site)) && at(site)[0] === 'clear' && at(site).includes('break') && at(site).includes('plow'),
     `the steps at the project's tile in order: ${at(site)}`,
   );
   assert(
-    at(broken).length && order(at(broken)) && at(broken).every((k) => k === 'plow' || k === 'sow'),
+    at(broken).length && order(at(broken)) && at(broken).every((k) => k === 'plow'),
     `the broken field: its hoeing and sowing only, ${at(broken)}`,
   );
   assert(stood, 'between the clearing and the breaking the task stood, its next job not yet posted');
@@ -371,9 +374,6 @@ VB['sim/jobs'].waitEdits(true);
     begun.findIndex((b) => b[0] === broken) < begun.findIndex((b) => b[1] === 'break'),
     'the pawn went on to the next task meanwhile',
   );
-  // the sowing is asked the hour after the hoeing (VB-2121): a breaking of 40 hours (Kim, 8 Dec) may end the plan's tasks just before it
-  for (let k = 0; k < 6 && !['sown', 'growing'].includes((f.fields.find((x) => x.tile === site) || {}).stage); k++)
-    Sim.advance(st, 1);
   const fd = f.fields.find((x) => x.tile === site);
   assert(fd && ['sown', 'growing'].includes(fd.stage), `the new field is sown: ${fd && fd.stage}`);
   Sim.advance(st, 0.1); // the task leaves at the controllers' next step after its goal is met (sim/controller tidy)
@@ -419,10 +419,7 @@ VB['sim/jobs'].waitEdits(true);
     .taskPlan(st, st.player.pawn)
     .tasks.find((t) => t.kind === 'plant' && t.site === fd.tile);
   assert(again, 'its window shut, the field unsown: the task waits in the plan for the seed');
-  assert(
-    fd.crop === 'barley' && ['stubble', 'plowed'].includes(fd.stage),
-    'and the field keeps its crop, not moved on',
-  );
+  assert(fd.crop === 'barley' && fd.stage === 'stubble', 'and the field keeps its crop, not moved on');
   Sim.plan(st, st.player.pawn, 'remove', { i: VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.indexOf(again) });
   fd.crop = 'fallow';
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { plant: fd.tile })), /lies fallow/);
@@ -497,16 +494,112 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
   VB['sim/jobs'].waitEdits(false);
   Sim.plan(st, id, 'start', { i: 0, start: null });
   VB['sim/jobs'].waitEdits(true);
+  const twice = (P) => {
+    const on = P.flatMap((e) => (e.laid || []).filter((x) => x.who === b)).sort((x, y) => x.from - y.from);
+    return on.some((x, i) => i && x.from < on[i - 1].to - 1e-9);
+  };
   const laid = (auto) => {
     Sim.setAuto(st, id, auto);
+    assert(!twice(Sim.agenda(st, id).plan), 'a member is never at two tasks at once');
     return Sim.agenda(st, id)
       .plan.slice(0, 2)
       .map((e) => [e.starts, e.ends]);
   };
+  // a head planning by itself leaves slack in its days, the player's plan none (sim/inmind slackOf): without it the same
+  const D = VB['sim/roles'].MATCH.day,
+    slack = D.slack;
+  D.slack = { poor: 0, good: 0 };
   const [byHand, byRule] = [laid(false), laid(true)];
+  D.slack = slack;
   assert(byHand.flat().every(Number.isFinite), `laid: ${byHand}`);
   assert.deepStrictEqual(byRule, byHand, 'the same times either way');
-  assert(byRule[1][0] >= byRule[0][1] - 1e-9, `the second member named is busy too: ${JSON.stringify(byRule)}`);
+  assert(byRule[1][1] > byRule[1][0], `the second task has hours of its own: ${JSON.stringify(byRule)}`);
+}
+// An automatic household's plan is one timetable, a played head's and a computer-run head's alike (Kim, 28 Dec 2026): every task whose work
+// stands and that a member may do has a hand and hours ahead, and no member is at two tasks at once.
+{
+  const st = make(0),
+    { eligible } = VB['sim/eligibility'],
+    { allotted } = VB['sim/fit'];
+  Sim.inhabit(st, FARMER);
+  Sim.setAuto(st, FARMER, true);
+  // clay under every tile, and pots enough that no household is pressed for it: digging for the slack
+  const { N } = st.w;
+  Object.assign(st.w, {
+    deposit: new Uint8Array(N).fill(VB['world/geology'].DEPOSIT.CLAY),
+    depositLeft: new Uint8Array(N).fill(9),
+    depositFull: new Uint8Array(N).fill(9),
+    dugDay: new Int32Array(N),
+  });
+  for (const i of st.liveHouseholds) VB['sim/stores'].put(st, st.households[i], 'cookpot', 4, 'plot');
+  let tasks = 0,
+    heads = 0,
+    spare = 0;
+  for (let k = 0; k < 12; k++) {
+    Sim.advance(st, k % 3 === 0 ? 7 : k % 3 === 1 ? 5 : 12);
+    for (const id of st.liveHouseholds) {
+      const hh = st.households[id],
+        A = hh.holder === null ? null : VB['sim/ahead'].agenda(st, hh.holder, hh.holder, false);
+      if (!A) continue;
+      if (!A.lanes) {
+        assert.deepStrictEqual(A.plan, [], 'only a head with no plan drawn yet has no timetable');
+        continue;
+      }
+      heads++;
+      for (const e of A.plan) {
+        const j = e.key ? st.jobs.get(e.key) : null;
+        // clay and stone no lack makes pressing are for when there is time: on nobody's row, no hour told (Kim, 28 Dec 2026)
+        if (e.spare) {
+          spare++;
+          assert(
+            ['dig', 'quarry', 'pick'].includes(j.kind) && !e.who.length && e.starts === null,
+            `${e.key} on no day`,
+          );
+          assert(!Object.values(A.lanes).some((row) => row.some((x) => x.key === e.key)), `${e.key} in no lane`);
+          continue;
+        }
+        if (!j || !hh.members.some((m) => allotted(st, st.pawns[m]) && eligible(st, j, st.pawns[m]))) continue;
+        tasks++;
+        assert(e.who.length > 0, `${e.key} has a hand at ${st.t}`);
+        assert(
+          e.starts >= st.t - 1e-6 && e.ends >= e.starts,
+          `${e.key} lies ahead of ${st.t}: ${e.starts} to ${e.ends}`,
+        );
+      }
+      for (const [m, row] of Object.entries(A.lanes)) {
+        const on = [...row].sort((x, y) => x.from - y.from);
+        for (let i = 1; i < on.length; i++)
+          assert(on[i].from >= on[i - 1].to - 1e-6, `pawn ${m} at one task at a time: ${JSON.stringify(on)}`);
+      }
+    }
+  }
+  assert(heads > 12 && tasks > 30, `setup: plans looked at (${heads}, ${tasks} tasks)`);
+  assert(spare > 0, 'setup: some clay or stone waits for the time');
+  // a day a member is named to work off its household's levy is kept free of its own household's tasks
+  const hid = st.liveHouseholds.find((i) => {
+      const A = VB['sim/ahead'].agenda(st, st.households[i].holder, st.households[i].holder, false);
+      return A && A.lanes && Object.values(A.lanes).some((r) => r.some((x) => x.from > dayAt(1) && x.to < dayAt(2)));
+    }),
+    hh = st.households[hid],
+    lanes = () => VB['sim/ahead'].agenda(st, hh.holder, hh.holder, false).lanes,
+    onDay = (m) => lanes()[m].some((x) => x.from < dayAt(1) + WORK[1] && x.to > dayAt(1) + WORK[0]),
+    m = hh.members.find((x) => lanes()[x] && onDay(x));
+  function dayAt(n) {
+    return (Math.floor(st.t / DAY) + n) * DAY;
+  }
+  assert(m !== undefined, 'setup: a member with work tomorrow');
+  const owed = VB['sim/obligations'].create(st, {
+    kind: 'days',
+    debtor: { type: 'household', id: hid },
+    creditor: { type: 'household', id: st.liveHouseholds.find((i) => i !== hid) },
+    owes: { days: 1 },
+    due: st.t + 10 * DAY,
+    source: 'debt',
+    terms: { ...VB['sim/days'].TERMS.debt },
+    window: [Math.floor(st.t / DAY), Math.floor(st.t / DAY) + 9],
+  });
+  VB['sim/obligations'].setLevy(st, owed, { named: [{ day: Math.floor(st.t / DAY) + 1, pawn: m }] });
+  assert(!onDay(m), `the day pawn ${m} owes is free of its household's work`);
 }
 {
   const st = alone({ herds: true }),
@@ -572,7 +665,7 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
   const saved = JSON.parse(JSON.stringify(Sim.save(st)));
   const summer = (s) => Sim.cal(s.t).season >= 1;
   const sown = chainRun(st, summer);
-  assert(sown.some((b) => b[0] === 'plant' && b[2] === 'sow') && SOWN(fd), `the field sown on the way: ${fd.stage}`);
+  assert(sown.some((b) => b[0] === 'plant' && b[2] === 'plow') && SOWN(fd), `the field sown on the way: ${fd.stage}`);
   assert(
     VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.site === m.tile),
     'the hay task stood through the spring',
@@ -617,7 +710,10 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
     JSON.stringify(VB['sim/steps'].taskPlan(st, st.player.pawn).last),
   );
   assert.strictEqual(fd.stage, 'stubble');
-  assert(st.households[0].unthreshed.length > 0, 'the sheaves in the barn');
+  assert(
+    st.households[0].ledger.some((e) => e.kind === 'harvest' && e.good === 'grain' && e.n > 0),
+    'the grain in the store',
+  );
   sound(st, 'harvest in');
   // the run saved in spring goes on the same
   const back = Sim.load(tinyWorld(rows), saved),
@@ -736,11 +832,6 @@ function SOWN(fd) {
   Sim.uninhabit(st);
   assert.strictEqual(may('field', a), null, "an unplayed head's verb begins a second");
   played(st);
-  // the byre's daily chore done first, the farmer alone (no member looks for work outside the plan; Kim, 11 Dec)
-  const fodder = () => [...(st.jobsBy.get('household:0') || [])].find((j) => j.kind === 'fodder');
-  if (fodder()) Sim.queue(st, st.player.pawn, { actor: FARMER, verb: 'work', target: fodder().key });
-  for (let n = 0; n < 40 && fodder(); n++) Sim.advance(st, 0.1);
-  assert.ok(!fodder(), 'the byre seen to');
   for (let n = 0; n < 10 && Sim.controlOf(st, st.player.pawn).queue.length; n++) Sim.advance(st, 0.1);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: a }), true, 'no mark needed');
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: b }), true);
@@ -851,7 +942,7 @@ function SOWN(fd) {
   assert(apart >= 3, 'several project steps posted at once, keyed apart: ' + apart);
   const on = (k, t) => begun.some((x) => x[1] === t && x[2] === k);
   assert(on('project', a) && on('project', b) && on('project', m), JSON.stringify(begun));
-  assert(on('sow', a) && on('sow', b) && on('hay', m), `both fields sown and the hay home: ${JSON.stringify(begun)}`);
+  assert(on('plow', a) && on('plow', b) && on('hay', m), `both fields sown and the hay home: ${JSON.stringify(begun)}`);
   const at = (t) => f.fields.find((x) => x.tile === t);
   assert(SOWN(at(a)) && SOWN(at(b)), 'both fields sown');
   assert.strictEqual(f.meadows.find((x) => x.tile === m).stage, 'aftermath');
@@ -957,7 +1048,7 @@ function SOWN(fd) {
   const ops = (st, id) => {
     const by = st.player ? Sim.plan : verb;
     assert.strictEqual(setAutoOff(st, id), true);
-    assert.strictEqual(by(st, id, 'routine', { kinds: ['fodder', 'wood'] }), true);
+    assert.strictEqual(by(st, id, 'routine', { kinds: ['grind', 'wood'] }), true);
     assert.strictEqual(by(st, id, 'add', { key: 'clear:f0' }), true);
     assert.strictEqual(by(st, id, 'sleep', { from: 22, until: 6 }), true);
   };

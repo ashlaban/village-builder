@@ -9,7 +9,9 @@ import * as Norms from './norms.ts';
 import * as Records from './facilityrecords.ts';
 import * as Projects from './projects.ts';
 import * as Workmanship from './workmanship.ts';
+import type { Prereq } from './decisions.ts';
 import { declareMaking } from './makings.ts';
+import { aimOf, declareGoal, goalOf } from './goal.ts';
 import { issue } from './commands.ts';
 import { landRate } from './crops.ts';
 import { DIG, distantClay } from './dig.ts';
@@ -24,6 +26,7 @@ import { stepsApart } from './farmways.ts';
 declare module '../types.ts' {
   interface Household {
     workshops?: Record<string, number>;
+    commission?: Commission;
   }
 }
 // @tunable WORKSHOP: repay, the years within which a workshop is to repay its cost (Kim, 24 Dec 2026: 3 for all); rivals, how many of
@@ -51,6 +54,9 @@ export type Workshop = {
   ready?(st: State, hh: Household): boolean;
   brings(st: State, hh: Household, f: Farmstead): Brings;
 };
+/** Work a neighbour has ordered of a household (sim/commission): n units of a good for household `to`, at `price` rations in all, agreed at
+ *  hour `made`; `what`, the workshop it is still to build for it, or null. */
+export type Commission = { good: string; n: number; to: number; price: number; made: number; what: string | null };
 // What neighbours ask for of a good and no maker has taken on, in units and in rations it pays: registered at load by sim/asks, which keeps
 // the asks and is built on the workshops' goods
 type Unserved = (st: State, hh: Household, good: string) => { n: number; pay: number };
@@ -77,14 +83,17 @@ function declareWorkshop(W: Workshop) {
   Records.declareFacility(W.what, {
     name: W.name,
     farm: true,
+    laid: true,
     may: () => null,
     stages: [{ hours: W.hours, loads: W.takes, timber: W.timber, name: `building the ${W.name}` }],
     can: W.can,
   });
+  declareGoal(W.what, (st, hh, f) => (none(st, hh, f, W.what) ? null : whyNot(st, hh, f, W)));
   // begun through the verb project (sim/makings): a small construction at the house, beside any other project
   declareMaking(W.what, {
     small: true,
     why: (st: State, hh: Household, f: Farmstead) => whyNot(st, hh, f, W),
+    needs: (st: State, hh: Household) => needsOf(st, hh, W),
     begin: (st: State, hh: Household, f: Farmstead) => Records.stepsOn(st, W.what, f),
     made: (st: State, hh: Household, f: Farmstead, plan) => Records.foundOn(st, W.what, f, plan),
   });
@@ -94,21 +103,31 @@ const farmOf = (st: State, hh: Household) => {
   const f = hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   return f && f.household === hh.id ? f : null;
 };
-// How much more of a good household hh needs in its stores for workshop W, beyond what it holds back, what is a buyer's, and what it keeps
-// before the workshop
+// How much of a good household hh is to hold for workshop W: its loads, and before them what the household holds back, what is a buyer's
+// and what it keeps for itself first
+const needed = (st: State, hh: Household, W: Workshop, good: string) =>
+  W.takes[good] + (W.kept ? W.kept(st, hh, good) : 0) + Stores.reserved(st, hh, good) + Targets.heldFor(st, hh, good);
 const short = (st: State, hh: Household, W: Workshop, good: string) =>
-  W.takes[good] +
-  (W.kept ? W.kept(st, hh, good) : 0) +
-  Stores.reserved(st, hh, good) +
-  Targets.heldFor(st, hh, good) -
-  Stores.heldOf(hh, good);
+  needed(st, hh, W, good) - Stores.heldOf(hh, good);
+// What workshop W needs of household hh's stores, as data (sim/makings needs), one a good it takes, `k` the good. What it lacks is said
+// from this list, so the words and the rule are one.
+const needsOf = (st: State, hh: Household, W: Workshop): Prereq[] =>
+  Object.keys(W.takes).map((good) => ({
+    k: good,
+    sort: 'material',
+    have: Stores.heldOf(hh, good),
+    need: needed(st, hh, W, good),
+    unit: WORDS[good][1].split(' ')[0], // loads, or blooms
+    met: short(st, hh, W, good) <= 1e-9,
+  }));
 // What it lacks of all its loads, in words ("a smithy needs 3 more loads of stone and 1 more bloom of iron"), or null for nothing
 function lacks(st: State, hh: Household, W: Workshop) {
-  const out: string[] = [];
-  for (const good in W.takes) {
-    const k = Math.ceil(short(st, hh, W, good) - 1e-9);
-    if (k > 0) out.push(`${k} more ${WORDS[good][k === 1 ? 0 : 1]}`);
-  }
+  const out = needsOf(st, hh, W)
+    .filter((p) => !p.met)
+    .map((p) => {
+      const k = Math.ceil(p.need - p.have - 1e-9);
+      return `${k} more ${WORDS[p.k][k === 1 ? 0 : 1]}`;
+    });
   return out.length ? `a ${W.name} needs ${out.join(' and ')}` : null;
 }
 const none = (st: State, hh: Household, f: Farmstead, what: string) =>
@@ -210,25 +229,78 @@ function wantedNow(st: State, hh: Household, what: string) {
 // @notstock household.workshops: what the head expects a year, no quantity held
 // Whether household hh means to build workshop `what`, as its head reckoned at its last planning day
 const wanted = (hh: Household, what: string) => !!hh.workshops && hh.workshops[what] > 0;
-// The most of a good any workshop household hh means to build still lacks: `beside` the loads it holds
+// @state household.commission: Commission, the one order it has taken of a neighbour (Kim, 28 Dec 2026), absent for none: a goal handed to
+//   it, so the workshop it takes is gathered for as its own goal's, and its good is made beyond its need and kept for the one who ordered
+//   (sim/targets holds). Written only here (commission), as sim/commission asks: taken, brought up to date once a day, ended.
+// @notstock household.commission: what is promised, no quantity held
+const commission = (hh: Household, c: Commission | undefined) => {
+  hh.commission = c;
+};
+const commissionOf = (hh: Household) => hh.commission ?? null;
+// The units of a good household hh has promised a neighbour, and those of them it holds
+const promised = (hh: Household, good: string) => (hh.commission?.good === good ? hh.commission.n : 0);
+// Of the units a neighbour has ordered of household hh, those it does not hold yet: the good and how many, or null with none to make
+const toMake = (hh: Household) => {
+  const c = hh.commission,
+    n = c ? c.n - Stores.heldOf(hh, c.good) : 0;
+  return c && n > 1e-9 ? { good: c.good, n } : null;
+};
+// The units of a good a neighbour makes for household hh to order, not handed over yet
+function dueTo(st: State, hh: Household, good: string) {
+  let n = 0;
+  for (const id of st.liveHouseholds || []) {
+    const c = st.households[id].commission;
+    if (c && c.to === hh.id && c.good === good) n += c.n;
+  }
+  return n;
+}
+Targets.holds((_st, hh, good) => {
+  const n = promised(hh, good);
+  return n > 0 ? Math.min(n, Stores.heldOf(hh, good)) : 0;
+});
+// The workshops household hh gathers for: those its head means to build, its goal, and what a neighbour's order takes
+const meant = (hh: Household) => {
+  const out = Object.keys(hh.workshops ?? {});
+  for (const what of [aimOf(hh), hh.commission?.what])
+    if (what && SHOPS.has(what) && !out.includes(what)) out.push(what);
+  return out;
+};
+// The most of a good any workshop household hh gathers for still lacks: `beside` the loads it holds
 function lacking(st: State, hh: Household, good: string) {
   let n = 0;
-  if (hh.workshops)
-    for (const what in hh.workshops)
-      if (SHOPS.get(what)!.takes[good]) n = Math.max(n, short(st, hh, SHOPS.get(what)!, good));
+  for (const what of meant(hh))
+    if (SHOPS.get(what)!.takes[good]) n = Math.max(n, short(st, hh, SHOPS.get(what)!, good));
   return n;
+}
+// What household hh lacks of a bought good for a workshop its head means to build: `n`, and `over`, the rations it could cost beyond custom's
+// worth and the workshop still repay it; the one with the most to spare, or null
+function lacksFor(st: State, hh: Household, good: string) {
+  let best: { n: number; over: number } | null = null;
+  for (const what in hh.workshops) {
+    const W = SHOPS.get(what)!,
+      n = W.takes[good] ? short(st, hh, W, good) : 0,
+      over = hh.workshops[what] * WORKSHOP.repay - costOf(W);
+    if (n > 1e-9 && over >= 0 && (!best || over > best.over)) best = { n, over };
+  }
+  return best;
 }
 // What of a good (a metal) household hh keeps for the workshops it means to build, beside its own use of it (sim/ironwork's need)
 function keeps(hh: Household, good: string) {
   let n = 0;
-  if (hh.workshops) for (const what in hh.workshops) n += SHOPS.get(what)!.takes[good] || 0;
+  for (const what of meant(hh)) n += SHOPS.get(what)!.takes[good] || 0;
   return n;
 }
 // It gathers the stone it lacks (sim/building wantsStone), and with no clay in its digging ground fetches it from up to a day's walk
 const wantsStone = (st: State, hh: Household) => lacking(st, hh, 'stone') > 1e-9;
+// What of a good its goal still lacks: its work (a stone trip, a burning, a smelting) is given out for that alone, whatever the year's targets
+// say (its stone the player orders by the load, sim/building stonesGoal)
+const goalLacks = (st: State, hh: Household, good: string) => {
+  const what = goalOf(st, hh);
+  return what !== null && SHOPS.get(what)?.takes[good] ? Math.max(0, short(st, hh, SHOPS.get(what)!, good)) : 0;
+};
 distantClay((st: State, hh: Household) => {
   let n = 0;
-  if (hh.workshops) for (const what in hh.workshops) n = Math.max(n, SHOPS.get(what)!.takes.clay || 0);
+  for (const what of meant(hh)) n = Math.max(n, SHOPS.get(what)!.takes.clay || 0);
   return n;
 });
 // The household's planning day: its head reckons each workshop, and begins those it means to build whose loads are free
@@ -286,7 +358,14 @@ export {
   costOf,
   wanted,
   keeps,
+  lacksFor,
+  dueTo,
+  toMake,
   wantsStone,
+  goalLacks,
+  commission,
+  commissionOf,
+  promised,
   bestAt,
   spareHours,
   readsAsks,

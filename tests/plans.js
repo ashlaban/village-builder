@@ -168,39 +168,43 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
 }
 // ---- VB-249: windows and the due-queue, planning days ----
 {
-  // the due-queue opens the time-bound kinds at their hour, with no review: the fodder from 5:00, the shearing from 6:00
+  // the due-queue opens the time-bound kinds at their hour, with no review: the shearing from 6:00
   const st = fresh('populous');
   const W = VB['sim/plandays'].WINDOWED;
-  assert.deepStrictEqual([...W].sort(), ['fodder', 'haul', 'herd', 'shear', 'sow', 'thresh'], 'the time-bound kinds');
+  assert.deepStrictEqual([...W].sort(), ['haul', 'herd', 'shear'], 'the time-bound kinds');
   assert.strictEqual(st.plans.due.length, st.liveHouseholds.length * W.length, 'one entry per household and kind');
   for (const plan of st.plans.households.values()) plan.nextReview = 1e9;
   for (const plan of st.plans.villages.values()) plan.nextReview = 1e9;
   for (const f of st.farmsteads) for (const fd of f.fields) fd.stage = 'growing'; // no field due in the sowing window (VB-322)
   for (const j of [...st.jobs.values()]) VB['sim/agents'].dropJob(st, j);
-  setClock(st, DAY + WORK[0] - 1);
+  // a flock at its fold with its fleeces on: its shearing is the work due at the hour (feeding is no task: Kim, 28 Dec 2026)
+  const fleece = (id) =>
+    st.households[id].herds.map((h) => st.herds[h]).find((h) => h.species === 'sheep' && h.ewes > 0);
+  for (const id of st.liveHouseholds) if (fleece(id)) fleece(id).fleece = 1;
+  setClock(st, 12 * DAY + WORK[0]); // summer day 1
   const reviews = VB.count.planReview;
   refreshJobs(st, cal(st.t));
   assert.strictEqual(VB.count.planReview, reviews, 'no plan was reviewed');
-  const day = cal(st.t).day;
-  const beasts = st.liveHouseholds.filter((id) => st.households[id].herds.length);
-  assert(beasts.length > 1, 'households with animals in the byre');
-  for (const id of beasts) assert(st.jobs.has(`fodder:h${id}:${day}`), `household ${id} has its fodder posted at 5:00`);
+  const flocks = st.liveHouseholds.filter((id) => fleece(id));
+  assert(flocks.length > 1, 'households with sheep to shear');
+  for (const id of flocks) assert(st.jobs.has(`shear:h${id}`), `household ${id} has its shearing posted at 6:00`);
   assert.deepStrictEqual(
     checkState(st).filter((x) => x.startsWith('plans')),
     [],
     'queue invariants after a pop',
   );
-  // the animals fed: the next hour's ask takes the job down and the entry waits for tomorrow's 5:00
-  const id0 = beasts[0],
-    k = W.indexOf('fodder');
-  st.households[id0].fodderDay = day;
-  setClock(st, DAY + WORK[0]);
+  // the sheep shorn: the next hour's ask takes the job down and the entry waits for tomorrow's 6:00
+  const id0 = flocks[0],
+    k = W.indexOf('shear');
+  for (const h of st.households[id0].herds) delete st.herds[h].fleece;
+  for (const p of [...st.jobs.get(`shear:h${id0}`).claims]) VB['sim/agents'].release(st, st.agents[p]); // whoever took it lets go
+  setClock(st, 12 * DAY + WORK[0] + 1);
   refreshJobs(st, cal(st.t));
-  assert(!st.jobs.has(`fodder:h${id0}:${day}`), 'fed: its task taken down');
+  assert(!st.jobs.has(`shear:h${id0}`), 'shorn: its task taken down');
   assert.strictEqual(
     st.plans.due.find((e) => e[1] === id0 && e[2] === k)[0],
-    2 * DAY + WORK[0] - 1,
-    "asked again at tomorrow's 5:00",
+    13 * DAY + WORK[0],
+    "asked again at tomorrow's 6:00",
   );
   // a dissolved household's entries leave the queue with its plan
   Plans.dropPlan(st, 'household', id0);
@@ -320,17 +324,17 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
     assert.strictEqual(VB['sim/plandays'].reviewWhy(st, plan, Math.floor(st.t), cal(st.t)), null, 'once a day');
     const job = st.jobs.get(key);
     for (let h = 0; h < 12 && fd.stage === stage; h++) Sim.advance(st, 1);
-    // a field's reaping takes more than a day's hands at its real hours (Kim, 8 Dec): begun that day
+    // a field's reaping or ploughing takes more than a day's hands at its real hours (Kim, 8 Dec): begun that day
     assert(
-      fd.stage !== stage || (kind === 'reap' && VB['sim/work'].doneOf(st, job) > 0),
+      fd.stage !== stage || VB['sim/work'].doneOf(st, job) > 0,
       `the field ${kind === 'reap' ? 'reaped' : 'sown'} that day (${fd.stage})`,
     );
     assert(hh.members.length, 'the household stands');
   };
   dueDay(setup(1, 3, 'ripe'), 'reap'); // summer, no closing day
-  dueDay(setup(0, 2, 'plowed'), 'sow'); // the sowing window
+  dueDay(setup(0, 2, 'stubble'), 'plow'); // the sowing window
   {
-    // outside the sowing window a hoed or stubble field is not due
+    // outside the sowing window a stubble field is not due
     const s = setup(1, 3, 'stubble');
     setClock(s.st, (s.D + 1) * DAY + FIRST);
     s.fd.stage = 'stubble';
@@ -358,7 +362,7 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
     assert.strictEqual(at('hayWinters', culture, 0), 1.5);
     assert.strictEqual(at('seed', culture, 0), CROPS.barley.seed);
     assert.strictEqual(at('perHand', culture, 0), VB['sim/rules'].FIELDS.perHand);
-    assert(at('order', culture, 0, 'plow') < at('order', culture, 0, 'sow'), 'hoeing before sowing');
+    assert(at('order', culture, 0, 'plow') < at('order', culture, 0, 'clear'), 'sowing before new ground');
     assert.strictEqual(at('order', culture, 3, 'plow'), -1, 'no hoeing in winter');
   }
 }

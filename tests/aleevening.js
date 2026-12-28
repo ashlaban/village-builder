@@ -3,6 +3,7 @@
 // of two farms, 1.75 walking hours apart (14 tiles at 8 an hour)): no barrel, no evening; a barrel kept for a wedding at the farm is not poured; a second host of
 // the village the same day waits; a guest 2 hours away is not asked; the barrel leaves the store once, and only if a guest came; the
 // rite's leader is the most devout respected holder present, and only it gains the ties of those who came.
+const { moved } = require('./lib/moved.js');
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -19,7 +20,7 @@ const live = (st) => st.households.filter((h) => !h.dissolved && h.holder !== nu
 const barrel = (st, hh, n = 1) => VB['sim/stores'].put(st, hh, 'ale', n, 'brew'); // a constructed state's barrel
 const callAle = (st, hh) => issue(st, { actor: hh.holder, verb: 'callAle', source: 'player' });
 const ales = (st) => st.occasions.filter((o) => o.kind === 'ale');
-const pours = (hh) => hh.ledger.filter((e) => e.good === 'ale' && e.kind === 'pour').length;
+const pours = (hh) => -moved(hh, 'pour', 'ale');
 const PIETY = TRAITS.names.indexOf('piety');
 // The occasion o ended now with those of `come` standing at it (arrived: no path left).
 function end(st, o, come) {
@@ -163,6 +164,9 @@ const at = (st, t) => {
   end(st, ales(st)[0], [...host.members]);
   assert.strictEqual(S.aleOf(st, host), 2, 'only its own household came: nothing poured');
   at(st, evening(st) + DAY);
+  assert.strictEqual(Sim.aleView(st, host.holder).expect.treasures, 0, 'no hanging to be up for them');
+  S.put(st, host, 'hanging', 1, { kind: 'plot', grade: 1 });
+  const before = Sim.aleView(st, host.holder).expect.treasures;
   callAle(st, host);
   const o = ales(st)[0];
   end(st, o, [...host.members, ...guest.members]);
@@ -183,6 +187,7 @@ const at = (st, t) => {
     Math.abs(G.status - guest.members.length * VB['sim/rules'].BREW.standing) < 1e-9,
     'and the status it gave, by the guests',
   );
+  assert.ok(G.treasures > 0 && G.treasures === before, 'its hanging was up for them, as told before (VB-2288)');
   assert.strictEqual(G.who, undefined, 'their names kept for the played household alone');
   assert.ok(
     VB['sim/relations'].balance(st, host.holder, guest.holder) > 0,
@@ -375,3 +380,71 @@ console.log('ale evening and rite ok');
     );
   }
 }
+
+// 9. The evening on the green (Kim, 27 Dec 2026): on the last day of every game week each green holds one after work; with every draw
+// won each adult is asked to its own village's, with every draw lost none is called (the most reserved come at half of EVENING.come); it is led as the rite is and told on the record.
+{
+  const V = VB['sim/venues'],
+    { EVENING, WEEK_DAYS, SEASON_DAYS } = VB['sim/rules'],
+    evenings = (st) => st.occasions.filter((o) => o.kind === 'evening');
+  for (let d = 0; d < SEASON_DAYS; d++)
+    assert.strictEqual(
+      V.eveningDay(Sim.cal(d * DAY)),
+      d % WEEK_DAYS === WEEK_DAYS - 1,
+      `the last day of a game week: day ${d}`,
+    );
+  {
+    const st = state(),
+      SOC = TRAITS.names.indexOf('sociability');
+    for (const p of st.pawns) p.traits[SOC] = 0; // lint-allow: owner a constructed state's trait
+    st.rng.occasions.fix = EVENING.come * 0.5; // the chance of the most reserved, so its draw is lost
+    V.callEvenings(st);
+    assert.strictEqual(evenings(st).length, 0, 'nobody comes, no evening');
+  }
+  const st = state();
+  st.rng.occasions.fix = 0;
+  V.callEvenings(st);
+  const ev = evenings(st);
+  assert.strictEqual(ev.length, 2, 'an evening on each green');
+  for (const o of ev) {
+    assert.ok(o.start % DAY === EVENING.hour && o.end - o.start === EVENING.hours, 'after work, for its hours');
+    assert.ok(o.farm === null && !o.overrides && !o.for.length, 'on the green, for nobody, and work is not stopped');
+    const adults = st.pawns.filter(
+      (p) =>
+        p.alive &&
+        VB['sim/ages'].ofAge(st, p) &&
+        p.household !== null &&
+        st.farmsteads[st.households[p.household].farmstead].village === o.village,
+    );
+    assert.deepStrictEqual(
+      o.asked.map((g) => g.id).sort((a, b) => a - b),
+      adults.map((p) => p.id),
+      "its own village's adults, and no others",
+    );
+    assert.ok(
+      o.asked.every((g) => g.hours === 0),
+      'each at home',
+    );
+  }
+  checkState(st);
+  const [o] = ev,
+    come = o.asked.map((g) => g.id),
+    holders = live(st)
+      .map((h) => h.holder)
+      .filter((id) => come.includes(id));
+  for (const id of come) {
+    st.pawns[id].traits[PIETY] = 0.5; // lint-allow: owner a constructed state's trait
+    st.pawns[id].standing = 1; // lint-allow: owner a constructed state's standing
+  }
+  st.pawns[holders[1]].traits[PIETY] = 0.9; // lint-allow: owner a constructed state's trait
+  const before = come.map((id) => stored(st, id, holders[1]));
+  end(st, o, come);
+  const told = st.record.filter((e) => e && e.kind === 'greenEvening');
+  assert.strictEqual(told.length, 1, 'the evening told');
+  assert.strictEqual(told[0].pawn, holders[1], 'led by the most devout respected holder there');
+  assert.strictEqual(told[0].n, come.length);
+  come.forEach((id, i) => {
+    if (id !== holders[1]) assert.ok(stored(st, id, holders[1]) > before[i], `${id} gained a tie to the leader`);
+  });
+}
+console.log('evening on the green ok');

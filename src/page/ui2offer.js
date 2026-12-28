@@ -64,6 +64,14 @@ const OFFER_KINDS = {
   },
   swap: { icon: () => OFFER_SWAP, words: () => 'offers a swap' },
   sale: { icon: (o) => goodIcon(o.wants.good), words: () => 'asks to buy' },
+  orderMade: {
+    icon: (o) => goodIcon(o.wants.good),
+    words: () => 'orders iron of you',
+    facts: (o) => [
+      o.gives.builds ? 'You would build a bloomery for it first.' : '',
+      `They fetch it, and pay, once it is made. You have ${VB['sim/commission'].COMMISSION.years} years.`,
+    ],
+  },
   food: { icon: () => goodIcon('grain'), words: () => 'asks to buy' },
   tenancy: { icon: () => goodIcon('lease'), words: () => 'would let you a field' },
   farmTenancy: { icon: () => goodIcon('lease'), words: (o) => `would let you ${st.farmsteads[o.gives.farm].name}` },
@@ -72,6 +80,11 @@ const OFFER_KINDS = {
     icon: () => goodIcon('field'),
     words: (o) => (o.gives.last ? `would sell you ${st.farmsteads[o.gives.farm].name}` : 'would sell you a field'),
     facts: (o) => [`They farm it on as your tenant, for ${Math.round(o.gives.rent)} grain a year.`],
+  },
+  courtSale: {
+    icon: (o) => goodIcon(o.wants.meadow ? 'meadow' : 'field'),
+    words: (o) => `would buy your ${o.wants.meadow ? 'meadow' : 'field'} to build on`,
+    facts: () => ['It lies beside their yard, for their great house. You give it up for good.'],
   },
   placing: {
     icon: (o) => goodIcon((o.gives.good || o.wants.good) === 'sheep' ? 'sheep' : 'cow'),

@@ -36,7 +36,10 @@ import { addTie } from './ties.ts';
 import * as M_sim_traits from './traits.ts';
 import { book, balance, remember } from './relations.ts';
 import { MOOD, level as moodOf, word as moodWord } from './mood.ts';
-import { herdsOf, hayHeld, canSpare } from './herds.ts';
+import { herdsOf, winterNeed } from './herds.ts';
+import { canSpare, fodderHeld } from './fodder.ts';
+import { cowsOf, hasMore, wantsMore } from './cowgoal.ts';
+import { feedsOneMore } from './meadows.ts';
 import { payInAnimals } from './droving.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
@@ -52,7 +55,7 @@ import { toRef, refOf } from './party.ts';
 declare module './events.ts' {
   interface EventData {
     askRefused: { asker: number; by: number };
-    gift: { giver: number; receiver: number; worth: number };
+    gift: { giver: number; receiver: number; worth: number; food?: boolean };
   }
 }
 // sim/stores and sim/relations, its worth booked as goodwill between the two holders (VB-217); a household's want of a cow, the deal or
@@ -264,7 +267,10 @@ function booked(
         addTie(st, a.id, b.id, HELP.tieGain);
     if (two) book(st, hf.id, ht.id, goodsWorth(good, n)); // the giver is owed the gift's worth (Who books: the two holders)
     // a household's gift is a deed the village sees, the grain carried across it (VB-705): its giver's standing (sim/society)
-    if (two && isHousehold(from)) emit(st, 'gift', { giver: hf.id, receiver: ht.id, worth: goodsWorth(good, n) });
+    if (two && isHousehold(from)) {
+      const food = good === 'grain' || Goods.foodOf(good) !== null; // what feeds is told of in the villages too (sim/villagename)
+      emit(st, 'gift', { giver: hf.id, receiver: ht.id, worth: goodsWorth(good, n), food });
+    }
   }
 }
 VB.counter(
@@ -532,35 +538,20 @@ function kinHouseholds(st: State, hh: Household) {
 }
 // ---- a cow for a household with a meadow and none (VB-390; QUESTION_ARCHIVE.md, VB-284, question 5) ----
 // @state plan.want (a household's standing plan; VB-390): {what: 'cow', from (the household that gives it, or null while none is found),
-//   kind ('heifer' | 'cow', or null), by ('kin': a start in life at a marriage, 'deal', or null)} while the household has HERD.want.hands
-//   working hands or more, holds a meadow and has no cattle; null or absent otherwise. Written only here: at the plan's review (sim/plans
+//   kind ('heifer' | 'cow', or null), by ('kin': a start in life at a marriage, 'deal', or null)} while the household wants a cow
+//   (cowWanted); null or absent otherwise. Written only here: at the plan's review (sim/plans
 //   calls reviewWant), at a marriage (startInLife) and when the animal is led home (the kind `lead`).
 const ASKED: ('heifer' | 'cow')[] = ['heifer', 'cow']; // what a household asks for, the cheaper first
 const wantOf = (st: State, hh: Household): CowWant | null => {
   const plan = st.plans.households.get(hh.id);
   return plan && plan.want ? plan.want : null;
 };
-const hasCattle = (st: State, hh: Household) =>
-  hh.herds.some((id) => st.herds[id].species === 'cattle' && st.herds[id].head.length > 0);
-// The head's choice of a cow (sim/plans' plan.chosen.cow, its verb `target`; VB-253): 0 none, 1 wanted, null the rule's.
-const chosenCow = (st: State, hh: Household) => {
-  const plan = st.plans.households.get(hh.id);
-  return plan && plan.chosen ? plan.chosen.cow : null;
-};
-// A household wants a cow while it has HERD.want.hands working hands (14 to 59, not retired, as sim/fields counts them), holds a hay
-// meadow and has no cattle; its head's choice comes first (none, or wanted whatever its hands while it holds a meadow and has no cattle).
+// A household wants a cow while it has fewer than it aims for (sim/cowgoal, its head's choice first) and holds a hay meadow; one beside
+// those it has, only where its meadows feed them all and one more (sim/meadows).
 function cowWanted(st: State, hh: Household) {
-  const f = hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
-    choice = f ? chosenCow(st, hh) : 0;
-  if (f === null || choice === 0 || !f.meadows.length || hasCattle(st, hh)) return false;
-  if (choice === 1) return true;
-  let hands = 0;
-  for (const id of hh.members) {
-    const p = st.pawns[id],
-      a = age(st, p);
-    if (p.died === null && a >= 14 && a < 60 && !p.retired && ++hands >= HERD.want.hands) return true;
-  }
-  return false;
+  const f = hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+  if (f === null || !f.meadows.length || !wantsMore(st, hh)) return false;
+  return cowsOf(st, hh) === 0 || feedsOneMore(st, f, hh);
 }
 // Whether hh can spare an animal of `kind` above its own plan: sim/herds' giveAnimal's rule read ahead (it keeps a cow, so its own want
 // is met, and its winter's hay); giveAnimal checks it again when the animal is led away.
@@ -580,9 +571,11 @@ const canPay = (st: State, from: Household, hh: Household, n: number) =>
   spare(st, hh, 'pay') + Credit.trusts(st, from, hh) + TOLERANCE >= n;
 // A deal for the want: among the households of its village, kin first (kinHouseholds), then the others in the order of its farms, the first
 // that spares a heifer, or else a cow, and that the household can pay its customary worth (in spare grain and on credit, sim/credit; Kim,
-// 13 Dec 2026) or whose allowance toward it covers that worth (a gift as before). Sets the want's giver, or leaves it open.
+// 13 Dec 2026) or whose allowance toward it covers that worth (a gift as before). A household that has a cow already buys the next from its
+// spare grain alone, and only of a farm with more than it aims for itself. Sets the want's giver, or leaves it open.
 function seek(st: State, hh: Household, w: CowWant) {
   const v = st.villages[st.farmsteads[hh.farmstead].village],
+    first = cowsOf(st, hh) === 0,
     mine = new Set<number>();
   for (const fid of v.farmsteads) {
     const id = st.farmsteads[fid].household;
@@ -593,8 +586,10 @@ function seek(st: State, hh: Household, w: CowWant) {
   for (const id of order) {
     VB.count.cowSeek++;
     const from = st.households[id];
+    if (!first && !hasMore(st, from)) continue;
     for (const kind of ASKED) {
       if (!spares(st, from, kind)) continue;
+      if (!first && spare(st, hh, 'pay') + TOLERANCE < worthOf(kind)) break;
       if (!(
         canPay(st, from, hh, worthOf(kind)) ||
         assessGift(st, { from, to: hh, n: worthOf(kind) }).allowance + TOLERANCE >= worthOf(kind)
@@ -629,7 +624,7 @@ function reviewWant(st: State, plan: HouseholdPlan, hh: Household, why: string) 
 // when promised; the household's own members lead her home.
 function startInLife(st: State, to: Household, from: Household | null) {
   const plan = st.plans.households.get(to.id);
-  if (!plan || !from || from === to || from.dissolved || !cowWanted(st, to)) return false;
+  if (!plan || !from || from === to || from.dissolved || cowsOf(st, to) > 0 || !cowWanted(st, to)) return false;
   if (plan.want && plan.want.from !== null) return false;
   if (st.farmsteads[from.farmstead].village !== st.farmsteads[to.farmstead].village || !spares(st, from, 'heifer'))
     return false;
@@ -691,7 +686,7 @@ const KIND = {
     const w = wantOf(st, hh);
     if (!w || w.from === null || stalled(c)) return;
     const soon = stalled({ doy: (c.doy + HERD.want.leadAhead) % YEAR_DAYS });
-    if (soon && w.kind !== null && hayHeld(st, hh) < HERD.hay[w.kind] * HERD.stallDays) return;
+    if (soon && w.kind !== null && fodderHeld(st, hh) < winterNeed(st, hh) + HERD.hay[w.kind] * HERD.stallDays) return;
     const from = st.households[w.from];
     if (from.dissolved || from.farmstead === null) return;
     post(`lead:h${hh.id}:${w.from}`, st.farmsteads[from.farmstead].house, { farm: f, from: w.from });

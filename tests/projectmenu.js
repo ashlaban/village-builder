@@ -345,12 +345,18 @@ function betrothKids(st, hh) {
   assert.strictEqual(Projects.ownOf(st, hh.id), null, 'no project without idle hands or grain to hire');
 }
 
-// a grown child neither married nor betrothed waits: no torp begun for it yet (Kim, 14 Dec 2026)
+// a child's farm is begun a year before it is of age, promised in marriage or not; before that only for one betrothed (Kim, 27 Dec 2026)
 {
-  const { st, hh } = surplusState();
+  const { st, hh } = surplusState(),
+    kids = VB['sim/records'].childrenOf(st, hh.holder).filter((id) => st.pawns[id].household === hh.id),
+    all = (years) => kids.forEach((id) => aged(st, st.pawns[id], years)),
+    ready = VB['sim/ages'].AGES.adult - A.MENU.ahead;
+  all(ready - 0.5);
   assert.ok(A.heirOf(st, hh) !== null, 'betrothed: an heir for a torp');
   st.betrothals = [];
-  assert.strictEqual(A.heirOf(st, hh), null, 'unpromised: none yet');
+  assert.strictEqual(A.heirOf(st, hh), null, 'unpromised and too young: none yet');
+  all(ready + 0.1);
+  assert.ok(A.heirOf(st, hh) !== null, 'shortly before it is of age: its farm may begin');
 }
 
 // a member betrothed on the promise of a torp (Kim, 8 Dec 2026): its farm is the one project offered
@@ -539,6 +545,8 @@ const roofOn = (st, hh, p) => {
   roofOn(st, hh, p);
   assert.notStrictEqual(p.to, heir, 'not to the married heir');
   assert.strictEqual(Projects.ownOf(st, hh.id), null, "the household's project is over");
+  // a hand lent this morning to the household it has joined is lent no more from the next step; as sim/clock asks it, where one was lent
+  if (st.handsToday) VB['sim/hands'].step(st);
   assert.deepStrictEqual(checkState(st), [], 'invariants');
 }
 {
@@ -705,22 +713,4 @@ console.log(
     !A.menu(dry.st, dry.plan, dry.hh, dry.f).some((x) => x.what === 'fair'),
     'no fair fish where nobody fishes',
   );
-}
-
-// VB-2027: the threshing names the building that keeps the grain: the storehouse, or the house of a farm without one (it keeps it, at the whole loss)
-{
-  const st = make(),
-    hh = st.households[0],
-    f = st.farmsteads[hh.farmstead];
-  const K = VB['sim/kinds'].KINDS.thresh,
-    job = { farm: f };
-  assert.ok(
-    VB['sim/kinds'].PLACES.storehouse && K.at.includes('storehouse'),
-    'the storehouse is a place the threshing is declared at',
-  );
-  VB['sim/facilityrecords'].seedOn(st, f, 'storehouse');
-  assert.match(K.words(st, job).verb, /storehouse/, 'with a storehouse the job says where the grain goes');
-  VB['sim/facilityrecords'].raze(st, f, 'storehouse');
-  assert.match(K.words(st, job).verb, /house/, 'without one it goes to the house');
-  assert.doesNotMatch(K.words(st, job).verb, /storehouse/);
 }

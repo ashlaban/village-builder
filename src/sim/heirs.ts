@@ -37,6 +37,7 @@ import { hoursBetween, byLand } from './villagehours.ts';
 import { aboard } from './boating.ts';
 import { moveWhy, wishOf } from './wishes.ts';
 import { landed } from './holding.ts';
+import { headAsked, keptHome } from './leave.ts';
 import { passGoodwill } from './relations.ts';
 import { dropStakes } from './stakes.ts';
 import * as Lying from './lying.ts';
@@ -52,11 +53,13 @@ import * as M_sim_memorial from './memorial.ts';
 import { stayOf } from './pose.ts';
 import { stopWorkFor } from './agents.ts';
 import * as Terms from './terms.ts';
+import * as Heirlooms from './heirlooms.ts';
 import { dropPlan } from './plans.ts';
 import { heirsPlace, heirRanking, ownFirstOf } from './heirranking.ts';
 import { divide } from './heirland.ts';
 import { ofAge } from './ages.ts';
 import { layDown } from './ironwork.ts';
+import { unpick } from './hangings.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -154,6 +157,38 @@ function bookKeep(st: State, hh: Household, id: number, held = false) {
   });
   VB.count.keepsBooked++;
 }
+// What each sibling is still due in goods of its `share` of the estate: less the advance it had, the fields it takes (`land`) and the hangings
+// dealt it, a piece each in turn, the heir first (Kim, 27 Dec 2026: shared out among the children)
+function lotsOf(
+  st: State,
+  hh: Household,
+  heir: number,
+  sibs: number[],
+  land: Map<number, number>,
+  share: (q: number) => number,
+) {
+  const lots = sibs.map((q) => {
+    const fields = land.get(q) || 0;
+    return {
+      id: q,
+      fields,
+      lot: Math.max(0, Math.round(share(q)) - Terms.advanceOf(st, q, hh) - fields * SHARES.perField),
+    };
+  });
+  const hung = Heirlooms.deal(st, hh, heir, lots);
+  return lots.map(({ id, fields, lot }) => ({ q: id, fields, due: lot - (hung.get(id) ?? 0) }));
+}
+// A sibling's share of `due` rations paid now: in grain, never the seed or the floor's food; grain short, a household of their own is led
+// animals at their customary worth (VB-140), less what the chest can pay it in `metal`, which stays owed until the reckoning (sim/paying).
+// `promised`: the chest's metal owed to others. Nothing is paid where the heir pays for itself (`own`).
+function payShare(st: State, hh: Household, q: number, due: number, own: boolean, promised: number) {
+  const paid = own ? 0 : Math.min(due, payable(st, hh)),
+    to = own ? null : st.pawns[q].household;
+  Stores.move(st, hh, st.pawns[q], 'grain', paid, { kind: 'share', pawn: q });
+  const metal = to === null ? 0 : Terms.fromChest(hh, due - paid, promised),
+    lead = due - paid - metal;
+  return { paid, metal, animals: to !== null && lead > 0 ? payInAnimals(st, hh, st.households[to], lead) : 0 };
+}
 function transfer(st: State, hh: Household, heir: number, reason: string, from = null) {
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),
@@ -234,17 +269,11 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
       own = unplanned(st, heir); // a played heir pays the shares when it chooses (sim/paying)
     // under "split" the siblings who want land take fields as their share, at SHARES.perField each, the rest in goods (VB-034)
     const land = cu.heirCount === 'split' ? divide(st, hh, heir, sibs, wt) : new Map();
-    for (const q of sibs) {
-      const fields = land.get(q) || 0;
-      const due = Math.max(
-          0,
-          Math.round((value * wt(q)) / total) - Terms.advanceOf(st, q, hh) - fields * SHARES.perField,
-        ),
-        paid = own ? 0 : Math.min(due, payable(st, hh)); // never the seed or the floor's food
-      Stores.move(st, hh, st.pawns[q], 'grain', paid, { kind: 'share', pawn: q });
-      const qh = st.pawns[q].household; // grain short: animals (at their customary worth) go to a sibling's household of their own (VB-140)
-      const animals = !own && due > paid && qh !== null ? payInAnimals(st, hh, st.households[qh], due - paid) : 0,
+    let promised = 0;
+    for (const { q, fields, due } of lotsOf(st, hh, heir, sibs, land, (q) => (value * wt(q)) / total)) {
+      const { paid, metal, animals } = payShare(st, hh, q, due, own, promised),
         owed = due - paid - animals;
+      promised += metal;
       if (owed) oweShare(st, hh, q, owed); // the farm that pays, at each moving round (sim/obligations; sim/paying payDues)
       Terms.settleAdvance(st, q, hh);
       if (fields)
@@ -355,11 +384,13 @@ function kinHomeFor(st: State, id: number, hh: Household) {
 // restores the farm when it is founded there (passEstate, from sim/membership); what nobody takes rots at the frost, as lying loads do.
 function takeEstate(st: State, hh: Household) {
   layDown(st, hh); // the tools in use, with the spare ones (VB-2243)
-  const parts: Record<string, number> = {},
+  unpick(st, hh); // the yarn of a hanging under way (VB-2280)
+  const own = Heirlooms.takeOut(st, hh), // its members' own hangings are no part of the estate
+    parts: Record<string, number> = {},
     grain = Stores.grainOf(hh) > 1e-9 ? Stores.take(st, hh, 'grain', Stores.grainOf(hh), ESTATE, parts) : 0,
     trips = Math.floor(Stores.heldOf(hh, 'wood') / ECON.woodPerTrip);
   if (trips > 0) Stores.take(st, hh, 'wood', trips * ECON.woodPerTrip, ESTATE);
-  return { grain, parts, trips, goods: takeGoods(st, hh) };
+  return { grain, parts, trips, goods: takeGoods(st, hh), own };
 }
 // The goods of a household's stores handed on, by the store's field and the good a take names, as each good declares (sim/goods
 // `store`, `estate`: shoes are not, each walker carrying its own); stone and cloth are by kind and grade, below. `whole`: counted in whole pieces, the frost's
@@ -380,6 +411,7 @@ type EstateGoods = { [good: string]: number | number[] | EstateLots['larder'] | 
   cookpot?: number[];
   'crockery/clay'?: number[];
   kettle?: number[];
+  hanging?: number[];
   'cookpot/iron'?: number[];
   'tool/ploughshare'?: number[];
   'tool/spade'?: number[];
@@ -458,7 +490,7 @@ function layEstate(
   st: State,
   hh: Household,
   f: Farmstead,
-  { grain, parts, trips, goods }: ReturnType<typeof takeEstate>,
+  { grain, parts, trips, goods, own }: ReturnType<typeof takeEstate>,
   to: number | null,
 ) {
   const heir = to === null ? null : st.households[to],
@@ -486,6 +518,12 @@ function layEstate(
     if (here) Stores.put(st, heir, 'wood', trips * ECON.woodPerTrip, ESTATE);
     else Lying.leave(st, 'leftTimber', trips * TRAVEL.load, f.house, { type: 'household', id: heir ? heir.id : hh.id });
   }
+  // each member's own hangings to where it lives now, laid at the house to be fetched
+  Heirlooms.restore(st, hh, own, (at, grade) => {
+    if (at && at.farmstead === hh.farmstead) return void Stores.put(st, at, 'hanging', 1, { ...ESTATE, grade });
+    const owner = at ? { type: 'household', id: at.id } : { type: 'village', id: f.village };
+    Lying.leaveGoods(st, { good: 'hanging', grade }, 1, f.house, owner);
+  });
 }
 // A farm held in trust by a household that died out: its own household's holder takes it back (VB-309, sim/trust).
 function trustGoesBack(st: State, g: Farmstead) {
@@ -508,7 +546,6 @@ function trustsEnd(st: State, hh: Household) {
 function standEmpty(st: State, f: Farmstead) {
   keepHouse(st, f);
   f.household = null;
-  f.state = 'derelict';
   f.emptySince = st.t;
   abandoned(f);
 }
@@ -779,6 +816,29 @@ function handOn(st: State, hh: Household, giver: number, home: number, reason = 
     for (const id of added) away.delete(id);
   }
 }
+// The landless adult of household hh's village who has waited longest for land, then the oldest, who may take its farm; or undefined
+function landlessFor(st: State, hh: Household): number | undefined {
+  const v = st.farmsteads[hh.farmstead].village,
+    at = (id: number) => st.pawns[id];
+  return st.demand
+    .filter((id) => {
+      const q = at(id),
+        sp = spouseOf(st, id);
+      return (
+        q.alive &&
+        ofAge(st, q) &&
+        q.household !== null &&
+        q.household !== hh.id &&
+        st.farmsteads[st.households[q.household].farmstead].village === v &&
+        !isHolder(st, id) &&
+        (sp === null || !isHolder(st, sp)) &&
+        !(st.liveHouseholds ?? []).some((hid) => st.households[hid].guardian === id) &&
+        !keptHome(st, id) &&
+        (wishOf(st, id, 'claim') ?? hh.farmstead) === hh.farmstead
+      ); // its wish: no farm, or only the one it names (VB-212, VB-680)
+    })
+    .sort((a, b) => (at(b).landWait || 0) - (at(a).landWait || 0) || at(a).born - at(b).born || a - b)[0];
+}
 // handOnNow's arguments, in order (kept positional; the signature stays on one line).
 type HandOnArgs = [State, Household, number, number, string, number | null, boolean];
 function handOnNow(...[st, hh, giver, home, reason, spouse, follows]: HandOnArgs) {
@@ -790,27 +850,9 @@ function handOnNow(...[st, hh, giver, home, reason, spouse, follows]: HandOnArgs
       hh.members.some(
         (id) => id !== giver && (!follows || id !== spouse) && st.pawns[id].alive && ofAge(st, st.pawns[id]),
       ));
-  const v = st.farmsteads[hh.farmstead].village,
-    at = (id: number) => st.pawns[id];
-  const claim = keeps
-    ? undefined
-    : st.demand
-        .filter((id) => {
-          const q = at(id),
-            sp = spouseOf(st, id);
-          return (
-            q.alive &&
-            ofAge(st, q) &&
-            q.household !== null &&
-            q.household !== hh.id &&
-            st.farmsteads[st.households[q.household].farmstead].village === v &&
-            !isHolder(st, id) &&
-            (sp === null || !isHolder(st, sp)) &&
-            !(st.liveHouseholds ?? []).some((hid) => st.households[hid].guardian === id) &&
-            (wishOf(st, id, 'claim') ?? hh.farmstead) === hh.farmstead
-          ); // its wish: no farm, or only the one it names (VB-212, VB-680)
-        })
-        .sort((a, b) => (at(b).landWait || 0) - (at(a).landWait || 0) || at(a).born - at(b).born || a - b)[0];
+  const first = keeps ? undefined : landlessFor(st, hh);
+  // one of a played head's house asks its head first (Kim, 28 Dec 2026): the farm falls empty, and it may claim it, which asks (sim/moving)
+  const claim = first !== undefined && headAsked(st, first) !== null ? undefined : first;
   const stays = keeps || (claim === undefined && heir !== null) ? heir : null;
   const kids = [
     ...new Set([...childrenOf(st, giver), ...(follows && spouse !== null ? childrenOf(st, spouse) : [])]),

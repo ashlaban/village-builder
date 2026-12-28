@@ -3,28 +3,40 @@
 // drawn by its kind (page/craftart CRAFT), greyed as it falls out of repair. A village's stands on a tile of its own (drawFacilities); a
 // farm's stands in the yard, drawn with its farm (drawYardFacilities). The barn, the byre and the storehouse are page/settlement's, the
 // wells the map's own (`unseen`).
-const OUTBUILDING = { barn: 'barn', byre: 'byre', storehouse: 'harbre' }; // an outbuilding's kind to its key in YARD
+const OUTBUILDING = new Set(['barn', 'byre', 'storehouse']); // the kinds with a place of their own in the yard (world/yards)
 const HALF_ROOFED = { barn: 'lada', byre: 'byre', storehouse: 'harbre' }; // the art of each when it stands, for its width
 const WORN_TINT = 0xb8aca0; // a building due for mending
-function stakes(x, y, fac, K) {
+// `half`: half its front, and `deep` its depth: a church's plot is as large as the church (page/churchart)
+function stakes(x, y, fac, K, half = 9, deep = 9) {
   const g = new PIXI.Graphics(),
     n = Math.max(4, K.stages.length);
-  g.poly([x - 9, y - 2, x + 9, y - 2, x + 9, y + 7, x - 9, y + 7]).stroke({ width: 0.5, color: INK, alpha: 0.5 });
+  g.poly([x - half, y + 7 - deep, x + half, y + 7 - deep, x + half, y + 7, x - half, y + 7]).stroke({
+    width: 0.5,
+    color: INK,
+    alpha: 0.5,
+  });
   for (let k = 0; k < n; k++) {
-    const sx = x - 9 + (18 * k) / (n - 1),
+    const sx = x - half + (2 * half * k) / (n - 1),
       raised = k < fac.stage;
-    g.rect(sx - 0.6, y - 5, 1.2, 6).fill({ color: raised ? 0x7a5636 : 0xb89a72 });
+    g.rect(sx - 0.6, y + 4 - deep, 1.2, 6).fill({ color: raised ? 0x7a5636 : 0xb89a72 });
     g.rect(sx - 0.6, y + 4, 1.2, 6).fill({ color: raised ? 0x7a5636 : 0xb89a72 });
   }
   return g;
 }
+// The art `name` of CRAFT, its fire out and its fire lit, by facility fac's walls
+const craftLook = (name, fac) => (fac.walls === 'stone' ? [stoneArt(name, 0), stoneArt(name, 1)] : art.craft[name]);
+// The art `name` of CRAFT for facility fac with its foot at (x, y), greyed as fac is worn, its roof under the snow of its tile
+function drawPart(name, fac, x, y) {
+  const C = CRAFT[name],
+    sp = place(craftLook(name, fac)[0], x, y, 0.5, C.foot, L.objects, C.sc);
+  if (VB['sim/facilities'].conditionOf(st, fac) < 0.5) sp.tint = WORN_TINT;
+  return roofSprite(sp, fac.tile);
+}
 // A craft building with its foot at (x, y); one with a fire smokes and shows it while someone works there (page/animate).
 function drawCraft(fac, x, y) {
   const C = CRAFT[fac.kind],
-    [dark, lit] = art.craft[fac.kind],
-    sp = place(dark, x, y, 0.5, C.foot, L.objects, C.sc);
-  if (VB['sim/facilities'].conditionOf(st, fac) < 0.5) sp.tint = WORN_TINT;
-  const roof = roofSprite(sp, fac.tile);
+    [dark, lit] = craftLook(fac.kind, fac),
+    roof = drawPart(fac.kind, fac, x, y);
   if (!C.jobs) return;
   const px = x + (C.hole[0] - dark.width / 2) * C.sc,
     py = y + (C.hole[1] - dark.height * C.foot) * C.sc;
@@ -37,13 +49,27 @@ function drawCraft(fac, x, y) {
     show: (on) => roofBase(roof, on ? lit : dark),
   });
 }
+// The foot of farm f's craft building of `kind`, from its tile's middle: the first the farm began at the forge's place, the next at the
+// kiln's (world/yards), any more a step before those; null for a kind with a tile of its own.
+function craftAt(f, kind) {
+  if (!CRAFT[kind].yard) return null;
+  const R = VB['sim/facilityrecords'],
+    had = Object.keys(CRAFT)
+      .map((k) => CRAFT[k].yard && R.ofFarm(st, f, k))
+      .filter(Boolean)
+      .sort((a, b) => a.id - b.id),
+    n = had.findIndex((fac) => fac.kind === kind),
+    k = n < 0 ? had.length : n,
+    [dx, dy] = yardAt(f, k % 2 ? 'kiln' : 'forge');
+  return [dx + 4 * (k >> 1), dy - 5 * (k >> 1)];
+}
 // Farm f's facilities in its yard: the craft buildings standing, and the plot of one half built where it will stand, so gone when it stands.
 function drawYardFacilities(wd, f) {
   const R = VB['sim/facilityrecords'],
     at = (dx, dy) => [wd.hx[f.house] + dx, wd.hy[f.house] + dy];
-  for (const kind of [...Object.keys(OUTBUILDING), ...Object.keys(CRAFT)]) {
+  for (const kind of [...OUTBUILDING, ...Object.keys(CRAFT)]) {
     const fac = R.ofFarm(st, f, kind),
-      foot = OUTBUILDING[kind] ? yardAt(f, OUTBUILDING[kind]) : CRAFT[kind].at;
+      foot = OUTBUILDING.has(kind) ? yardAt(f, kind) : craftAt(f, kind);
     if (!fac || !foot) continue;
     const [x, y] = at(...foot);
     if (fac.built === null && /roof$/.test(R.FACILITY[kind].stages[fac.stage].job || ''))
@@ -55,10 +81,10 @@ function drawYardFacilities(wd, f) {
     } else if (CRAFT[kind]) drawCraft(fac, x, y);
   }
 }
-// Where on its tile a village's building stands: a water mill over the water, where the river runs nearest the tile's middle.
+// Where on its tile a village's building stands: a water mill over the water, where the river runs nearest the tile's middle, and a bridge as it.
 function standsAt(wd, fac) {
   const mid = [wd.hx[fac.tile], wd.hy[fac.tile]];
-  if (fac.kind !== 'mill') return mid;
+  if (!fac.kind.startsWith('mill') && !fac.kind.startsWith('bridge')) return mid;
   const from = (p) => Math.hypot(p[0] - mid[0], p[1] - mid[1]),
     course = Rivers.lines(wd, fac.tile).find((l) => !l.trib);
   return course ? course.reduce((a, p) => (from(p) < from(a) ? p : a)) : mid;
@@ -68,10 +94,13 @@ function drawFacilities(wd) {
     const K = VB['sim/facilityrecords'].FACILITY[fac.kind];
     if (!K || K.unseen || fac.farm !== undefined) continue;
     const [x, y] = standsAt(wd, fac);
-    if (fac.built !== null) drawCraft(fac, x, y + 13);
+    if (fac.replaced !== undefined) continue; // a larger church stands in its place
+    const church = VB['sim/works'].isChurch(fac.kind);
+    if (church && fac.built !== null) drawChurchyard(wd, fac);
+    else if (fac.built !== null) drawCraft(fac, x, fac.kind.startsWith('bridge') ? y + 5 : y + 13);
     else {
-      const g = stakes(x, y, fac, K);
-      g.zIndex = y + 6;
+      const g = church ? churchStakes(x, y, fac, K) : stakes(x, y, fac, K);
+      g.zIndex = church ? y + CHURCH.line : y + 6;
       L.objects.addChild(g);
     }
   }

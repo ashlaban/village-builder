@@ -1,5 +1,5 @@
 // @sys sim/facilities [material]: built things on sites (VB-361; target-v2 4.3, Facility, cut to slice 6): a facility's condition, found,
-import type { State, Job, Village, Facility, ProjectPlan, Farmstead, OwnerRef } from '../types.ts';
+import type { State, Job, Agent, Village, Facility, ProjectPlan, Farmstead, OwnerRef } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -14,9 +14,10 @@ import * as Projects from './projects.ts';
 import * as Stores from './stores.ts';
 import { wordOf } from './goods.ts';
 import * as R from './facilityrecords.ts';
-import { makeProject } from './projectplans.ts';
+import { makeProject, drop as dropProject } from './projectplans.ts';
 import { trustOf } from './ownership.ts';
-import { lastsOf, upkeepArea, structureWorn, belongingOf } from './belongings.ts';
+import { byHand } from './steps.ts';
+import { upkeepArea, structureWorn, belongingOf } from './belongings.ts';
 import { jobs, sharedRule } from './tasks.ts';
 import { toRef } from './party.ts';
 import type { PartyRef } from './party.ts';
@@ -41,30 +42,43 @@ const { FACILITY, at, ofOwner, make } = R;
 // @tunable FACILITIES: a built facility's upkeep (VB-361); its wear and the hours that mend it are its belongings row's (sim/belongings).
 // `mend`: below this condition, or its row's own `mend`, its owner is offered its upkeep on its planning day (mendBelow). `held`: below
 // this a trustee mends the outbuildings of a farm it holds in trust (Kim, 1 Dec: told of their state, it acts only when it gets really
-// bad).
-const FACILITIES = { mend: 0.6, held: 0.3 };
+// bad). `near`: the structure left below which the page says that a building falls in soon: about a year (Proposed).
+const FACILITIES = { mend: 0.6, held: 0.3, near: 0.04 };
 const ownerKey = (ref: { type: string; id: number }) => `${ref.type}:${ref.id}`;
 const all = (st: State) => st.facilities || [];
-// A facility's condition now: as it was at condAt, less its kind's wear for the years since once it stands. Allocates nothing.
-function conditionOf(st: State, fac: Facility) {
-  if (fac.built === null) return fac.condition ?? 1;
-  const F = FACILITY[fac.kind];
-  return Math.max(0, (fac.condition ?? 1) - ((F ? (F.wear ?? 0) : 0) * (st.t - (fac.condAt ?? 0))) / YEAR);
-}
+// A facility's condition now (sim/facilityrecords soundness)
+const conditionOf = R.soundness;
 // fac's structure now (VB-2137 part 2): fac.structure at fac.condAt, worn since at its kind's `lasts` times 1 + STRUCTURE.neglect (1 -
 // upkeep), over its upkeep's line (sim/belongings); whole as it stood while it is being raised.
 function structureOf(st: State, fac: Facility) {
   if (fac.built === null) return fac.structure ?? 1;
   const hours = Math.max(0, st.t - (fac.condAt ?? 0)),
-    area = upkeepArea(fac.condition ?? 1, (FACILITY[fac.kind]?.wear ?? 0) / YEAR, hours);
-  return structureWorn(fac.structure ?? 1, hours, area, lastsOf(fac.kind));
+    area = upkeepArea(fac.condition ?? 1, R.wearing(fac) / YEAR, hours);
+  return structureWorn(fac.structure ?? 1, hours, area, R.ageing(fac));
 }
-// The plan building facility fac, or null.
+// The plan of the one who builds facility fac that names it (its owner's; a farm's outbuilding its household's, or its trustee's), or null.
 function buildPlan(st: State, fac: Facility) {
-  if (!fac.owner) return null; // a farm's outbuilding: none asks (it stands on no tile of the index)
-  for (const plan of Projects.projectsOf(st, fac.owner.type, fac.owner.id))
-    if (plan.what === 'facility' && plan.facility === fac.id) return plan;
-  return null;
+  const home = fac.farm === undefined ? null : st.farmsteads[fac.farm].household,
+    by = keeper(st, fac);
+  const named = (type: PartyRef['type'], id: number) =>
+    Projects.projectsOf(st, type, id).find((plan: ProjectPlan) => plan.facility === fac.id) ?? null;
+  return (by && named(by.type, by.id)) || (home === null ? null : named('household', home));
+}
+// ---- the state a facility is in ----
+// One name for what a facility is, worked out from its record and its builder's plans, never stored:
+//   standing  built, whole or worn
+//   building  not yet built, and a plan is raising it
+//   left      half built (or only staked out) and given up: no plan names it, until one takes it up again
+//   fallen    fallen in at the end of its structure, not yet taken up again (a well silted up: until it stands, as its digging is a
+//             making of the household's that names no facility)
+//   replaced  a smaller church in whose place a larger one stands: the record alone is kept (sim/works replace)
+// @asks st.facilities[].replaced: sim/works, which writes it, stands above this module
+type FacilityState = 'standing' | 'building' | 'left' | 'fallen' | 'replaced';
+function stateOf(st: State, fac: Facility): FacilityState {
+  if (fac.replaced !== undefined) return 'replaced';
+  if (fac.built !== null) return 'standing';
+  if (buildPlan(st, fac)) return 'building';
+  return fac.fell === undefined ? 'left' : 'fallen';
 }
 // The loads of each good the stages from fac's open one on still take (fac null: the whole kind's).
 function loadsLeft(F: R.FacilityKind, from: number) {
@@ -177,17 +191,28 @@ function mending(st: State, fac: Facility) {
     )
   );
 }
+// Why one that does not stand is not mended
+const NOT_STANDING: Record<Exclude<FacilityState, 'standing'>, string> = {
+  building: 'it is still being built',
+  left: 'it was given up half built',
+  fallen: 'it has fallen in',
+  replaced: 'a larger one stands in its place',
+};
 // Why facility id may not be mended now, or null: it stands, worn below whole, its kind asks upkeep, none under way.
 function upkeepWhy(st: State, id: number) {
   const fac = Number.isInteger(id) ? all(st)[id] : null;
   if (!fac) return `there is no facility ${id}`;
-  if (fac.built === null) return 'it is still being built';
+  const state = stateOf(st, fac);
+  if (state !== 'standing') return NOT_STANDING[state];
   if (!(FACILITY[fac.kind] && (FACILITY[fac.kind].upkeep ?? 0) > 0)) return 'it asks no upkeep';
   if (conditionOf(st, fac) >= 1) return 'it is whole';
   return mending(st, fac) ? 'it is being mended' : null;
 }
+// The hours that mend facility fac now: its kind's upkeep for the share worn
+const mendHours = (st: State, fac: Facility) => (FACILITY[fac.kind].upkeep ?? 0) * (1 - conditionOf(st, fac));
 // upkeep(facility id): its owner's head (or alderman) begins its mending, a small project of one step of the job kind mendfacility, of its
-// kind's upkeep hours for the share worn.
+// kind's upkeep hours for the share worn. Begun by the ways of a household planned by hand, not by its player, it is only offered: its job
+// is a suggestion until the plan takes it up (sim/jobs byHandStep).
 register('upkeep', {
   name: 'Mend',
   does: 'The owner begins mending a worn facility.',
@@ -197,13 +222,14 @@ register('upkeep', {
   },
   run: (st, c) => {
     const fac = st.facilities[c.target],
-      hours = (FACILITY[fac.kind].upkeep ?? 0) * (1 - conditionOf(st, fac)),
+      hours = mendHours(st, fac),
       by = keeper(st, fac);
     if (!by) return; // the check found its household
     makeProject(st, by.type, by.id, {
       what: 'upkeep',
       facility: fac.id,
       small: true,
+      ...(c.source === 'pawn' && by.type === 'household' && byHand(st, by.id) ? { offered: true as const } : {}),
       steps: [{ kind: 'mendfacility', place: fac.tile, hours }],
     });
   },
@@ -221,9 +247,61 @@ function offerUpkeep(st: State, of: PartyRef | Farmstead, actor: number, below?:
     VB.count.facilityAsk++;
     const fac = st.facilities[id];
     const at = below ?? mendBelow(fac.kind);
+    // a well has an act and a warning of its own, by which a player keeps it (sim/routines wellCare)
+    if (fac.kind === 'well' && 'house' in of && of.household !== null && byHand(st, of.household)) continue;
     if (fac.built === null || conditionOf(st, fac) >= at || upkeepWhy(st, id)) continue;
     issue(st, { actor, verb: 'upkeep', target: id, args: {}, source: 'pawn' });
   }
+}
+// The upkeep offered to a household planned by hand and not begun: its hours follow the wear, so that a mending put off is not the cheaper.
+function reckonOffered(st: State, hid: number) {
+  for (const plan of Projects.projectsOf(st, 'household', hid)) {
+    if (!plan.offered || plan.facility === undefined) continue;
+    const jobs = [...(st.jobsBy.get(`household:${hid}`) || [])].filter((j) => j.project === plan.id);
+    if (jobs.some((j) => j.done > 0 || j.claims.length)) continue;
+    const hours = mendHours(st, st.facilities[plan.facility]);
+    plan.steps[plan.open].hours = hours;
+    for (const j of jobs) j.hours = hours;
+  }
+}
+// What job `key` mends, for the page: {name (its kind's), condition (0 to 1)}, or null for a job that mends no facility.
+function mendingOf(st: State, key: string) {
+  const j = st.jobs.get(key),
+    plan = j && j.kind === 'mendfacility' ? planOf(st, j) : null,
+    fac = plan && plan.facility !== undefined ? st.facilities[plan.facility] : null;
+  return fac ? { name: FACILITY[fac.kind].name, condition: conditionOf(st, fac) } : null;
+}
+// Of the jobs a household was suggested (sim/jobs suggestedTo), those that mend its worn outbuildings and workshops, the worst first, for the
+// page's warning: [{key (the suggestion that mends it), tile, kind, name, condition}].
+// Only a household planned by hand has any: another's head sees to its own.
+function wornOf(st: State, offered: Job[]) {
+  const out: { key: string; tile: number; kind: string; name: string; condition: number }[] = [];
+  for (const j of offered) {
+    if (j.kind !== 'mendfacility') continue;
+    const plan = planOf(st, j);
+    if (!plan || plan.facility === undefined) continue;
+    const fac = st.facilities[plan.facility];
+    out.push({
+      key: j.key,
+      tile: j.site,
+      kind: fac.kind,
+      name: FACILITY[fac.kind].name,
+      condition: conditionOf(st, fac),
+    });
+  }
+  return out.sort((a, b) => a.condition - b.condition);
+}
+// The standing outbuildings and workshops of farm f close to the end of their structure, which mending slows and never mends: each falls
+// in soon, to be built again. The nearest first, for the page's warning; a well has its own.
+function oldOf(st: State, f: Farmstead) {
+  const out: { tile: number; name: string; left: number }[] = [];
+  for (const id of R.onFarm(st, f)) {
+    const fac = st.facilities[id];
+    if (fac.built === null || fac.kind === 'well') continue;
+    const left = structureOf(st, fac);
+    if (left < FACILITIES.near) out.push({ tile: fac.tile, name: FACILITY[fac.kind].name, left });
+  }
+  return out.sort((a, b) => a.left - b.left);
 }
 VB.reviewStage({
   at: 90,
@@ -233,23 +311,34 @@ VB.reviewStage({
   run: (st: State, d) => {
     if (d.plan.holder.type !== 'household' || !st.facilities || !st.facilities.length) return;
     const hh = st.households[d.plan.holder.id];
-    if (Projects.heldOff(st, hh.id)) return;
     const actor = hh.holder;
     if (actor === null) return; // a household acts through its head (VB-2130); a live one always has one
+    // time spares nobody: a building falls in whoever plans, and whatever the head holds off
+    if (hh.farmstead !== null) fallen(st, st.farmsteads[hh.farmstead]);
+    // planned by hand it is offered, a suggestion for the player's tap (Kim, 28 Dec 2026)
+    if (byHand(st, hh.id)) reckonOffered(st, hh.id);
+    else if (Projects.heldOff(st, hh.id)) return;
     offerUpkeep(st, d.plan.holder, actor);
     // its farm's outbuildings, fixed property its household keeps (VB-2137: everything wears, so it is mended; at the end of its
     // structure one falls in, to be built again where it stood)
     if (hh.farmstead === null) return;
-    fallen(st, st.farmsteads[hh.farmstead]);
     offerUpkeep(st, st.farmsteads[hh.farmstead], actor);
   },
 });
+// The mending of fac under way or offered ends with it
+function endMending(st: State, fac: Facility) {
+  const by = keeper(st, fac);
+  if (!by) return;
+  for (const plan of [...Projects.projectsOf(st, by.type, by.id)])
+    if (plan.what === 'upkeep' && plan.facility === fac.id) dropProject(st, plan);
+}
 // Farm f's outbuildings at the end of their structure fall in (VB-2137 part 2c): each stands no more, built again from its first stage
 // where it stood once its household takes it up (sim/facilityrecords fallIn), as a half-built one. Told on the record.
 function fallen(st: State, f: Farmstead) {
   for (const id of R.onFarm(st, f)) {
     const fac = st.facilities[id];
     if (fac.built === null || structureOf(st, fac) > 0) continue;
+    endMending(st, fac);
     R.fallIn(st, fac);
     log(
       st,
@@ -285,8 +374,6 @@ function villageUpkeep(st: State, v: Village, a: number) {
   villageFallen(st, v);
   offerUpkeep(st, { type: 'village', id: v.id }, a);
 }
-// Facility fac stands no more and nobody is building it: fallen in, or left half-built.
-const fallenIn = (st: State, fac: Facility) => fac.built === null && !buildPlan(st, fac);
 // ---- the work: a stage raised, a facility mended ----
 // The owner's plan whose open step job j is (sim/projects planAt), a facility's by its kind, or null.
 const planOf = (st: State, j: Job) =>
@@ -303,6 +390,7 @@ function ends(st: State, j: Job, effect: (st: State, fac: Facility, plan: Projec
 function raised(st: State, fac: Facility, plan: ProjectPlan) {
   const F = FACILITY[fac.kind];
   if (!R.raiseOn(st, plan)) return;
+  if (FACILITY[fac.kind] !== F) return; // a mill given, the village's from now: told as a gift (sim/works)
   const hh = fac.owner?.type === 'household' ? st.households[fac.owner.id] : null,
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null,
     farm = fac.farm !== undefined ? st.farmsteads[fac.farm] : null,
@@ -321,20 +409,21 @@ function raised(st: State, fac: Facility, plan: ProjectPlan) {
 const mended = (st: State, fac: Facility) => R.mend(st, fac, structureOf(st, fac));
 // The hours worked on the open stage, kept on the facility as the task is reckoned (sim/work): the stage's hours less the step's,
 // where it was taken up again half-built, and the job's hours done.
-function worked(st: State, j: Job) {
+function worked(st: State, j: Job, dt: number, a: Agent | null) {
   const plan = planOf(st, j);
   if (!plan || plan.facility === undefined) return;
   const fac = st.facilities[plan.facility],
     s = FACILITY[fac.kind].stages[fac.stage];
   if (j.hours === undefined) throw new Error(`Job ${j.key} has no hours for its raisestage step`);
   if (s) R.workedOn(fac, Math.min(s.hours, s.hours - j.hours + j.done));
+  if (a) FACILITY[fac.kind].worked?.(fac, dt, a.id);
 }
 // A village's facility steps (asked at the village, sim/kinds ASK): the open step of each of its plans that names a facility, owned by
 // the village. A household's are posted with its other project steps (sim/projects landProject).
 function villageWork(st: State, v: Village, at: number, c: Cal, post: Post) {
   for (const plan of Projects.projectsOf(st, 'village', v.id)) {
     const s = plan.facility !== undefined ? plan.steps[plan.open] : null;
-    if (!s) continue;
+    if (!s || !Projects.supplied(s)) continue; // its timber or its stone is fetched first (sim/parish, sim/churchstone)
     const { kind, place, hours } = Projects.workStep(s);
     post(`${kind}:v${v.id}.p${plan.id}`, place, { village: v.id, hours, project: plan.id }, kind, {
       type: 'village',
@@ -405,11 +494,14 @@ function view(st: State, fac: Facility) {
           : o && st.households[o.id].farmstead !== null
             ? `${st.farmsteads[st.households[o.id].farmstead].name} household`
             : 'a household';
-  const s = fac.built === null ? F.stages[fac.stage] : null,
+  const state = stateOf(st, fac),
+    s = state === 'building' || state === 'left' ? F.stages[fac.stage] : null,
     named = s && s.name ? `, ${s.name}` : '';
   const stage = s
-    ? `being built: stage ${fac.stage + 1} of ${F.stages.length}${named}, ${Math.round(fac.done)} of ${s.hours} hours`
-    : `standing, in ${Math.round(conditionOf(st, fac) * 100)}% condition`;
+    ? `${state === 'left' ? 'given up' : 'being built'}: stage ${fac.stage + 1} of ${F.stages.length}${named}, ${Math.round(fac.done)} of ${s.hours} hours`
+    : state === 'standing'
+      ? `standing, in ${Math.round(conditionOf(st, fac) * 100)}% condition`
+      : NOT_STANDING[state];
   return { name: F ? F.name : fac.kind, owner: who, stage };
 }
 jobs('sim/facilities', KINDS, { raisestage: 990, mendfacility: 1000 });
@@ -419,12 +511,15 @@ export {
   KINDS,
   conditionOf,
   structureOf,
-  fallenIn,
+  stateOf,
   foundWhy,
   found,
   mendBelow,
   offerUpkeep,
   upkeepWhy,
+  mendingOf,
+  wornOf,
+  oldOf,
   villageUpkeep,
   villageWork,
   view,

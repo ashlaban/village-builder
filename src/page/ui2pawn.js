@@ -25,7 +25,6 @@ const FACE_WORK = {
   tilling: 'plow',
   tending: 'weed',
   harvest: 'reap',
-  threshing: 'thresh',
   wood: 'fell',
   upkeep: 'mend',
   household: 'pot',
@@ -118,11 +117,13 @@ const STATUS_ROWS = {
   followers: ['Followers', () => goodIcon('people')],
   house: ['House', () => actIcon('home')],
   stones: ['Memorial stones', () => goodIcon('memorial')],
+  works: ['Bridges and churches', () => actIcon('build')],
   gifts: ['Gifts', () => actIcon('gift')],
   office: ['Alderman', () => goodIcon('standing')],
   ale: ['Ale poured', () => goodIcon('ale')],
   others: ['Lives on others', () => goodIcon('rent')],
   fine: ['Fine things', () => goodIcon('crockery')],
+  treasures: ['House treasures', () => goodIcon('hanging')],
   craft: ['Craft', () => actIcon('anvil')],
   days: ['Work days', () => actIcon('hoe')],
   shame: ['Shame', () => actIcon('no')],
@@ -253,7 +254,7 @@ function faceSummary(id, p, me) {
     `<div class="u2-facts">${factChips([...facts, crown, known, purse], 'finfo')}</div>${factWords([...facts, known], 'finfo')}` +
     (S && ui.finfo === 'status' ? faceStatus(id, S) : '') +
     (W && ui.finfo === 'wealth' ? faceWealth(id, W) : '') +
-    (id !== me && me >= 0 ? faceWish(id, me) : '') +
+    (id !== me && me >= 0 ? kidActs(id, me) + faceWish(id, me) : '') +
     (id === me
       ? `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="follow" aria-pressed="${followPlayed}">` +
         `${actIcon('target')} Follow</button>${faceStay(me)}</div>`
@@ -509,10 +510,17 @@ const DEBT_WORDS = {
 const payWords = (n) => Math.ceil(n * 10 - 1e-9) / 10;
 const debtName = (x) => (x.kind === 'loan' && x.source === 'credit' ? 'Credit' : DEBT_WORDS[x.kind] || x.kind);
 // The played pawn's panel opened at its Obligations tab (from an alert, page/ui2conds, or a life event's card, page/ui2life)
+// The panel's pawn is now id; the tab stays, but a child the played head can settle opens at its Summary, where its match
+// and the grant are (Kim, 27 Dec 2026)
+function faceShow(id) {
+  const me = played();
+  ui.face = id === me ? null : id;
+  ui.finfo = ui.kidAct = null;
+  if (id !== me && me >= 0 && kidActs(id, me)) ui.ftab = 'sum';
+}
 // A person's portrait panel, opened from outside the panels (a guest in a card, page/ui2life)
 function openFace(id) {
-  ui.face = id === played() ? null : id;
-  ui.finfo = null;
+  faceShow(id);
   u2Fold('face');
   redraw('facep');
   renderHud();
@@ -580,6 +588,15 @@ function faceDebts(id, p, me) {
               )
               .join('') +
             '</li>';
+        // a rent or a wage in goods that suit both, butter for one (sim/tender)
+        if (head && x.goods.length) {
+          const worth = x.goods.reduce((s, g) => s + g.worth, 0),
+            icons = x.goods.map((g) => `${g.n}${goodIcon(g.good)}`).join(' ');
+          pay +=
+            `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${x.left}" ` +
+            `data-good="${x.goods.map((g) => esc(g.good)).join(' and ')}" data-w="1" aria-label="Pay in goods worth ${worth}">` +
+            `${actIcon('purse')} ${icons} for ${worth}${goodIcon('grain')}</button></li>`;
+        }
         // a loan of goods lacked: all it can of it in grain at the good's worth and the premium (sim/loans grainEach)
         if (head && owe && goods && x.payGrain > 0) {
           const k = x.payGrain,
@@ -999,7 +1016,9 @@ function faceRender(me) {
     repay = ui.repay ? `${ui.repay.id}:${ui.repay.n}` : '',
     owes = `${ui.letAll}|${ui.oweEach}|${ui.oweActs}|${ui.oweAsk ? Object.values(ui.oweAsk).join() : ''}`, // the tenants' and debtors' list
     wish = me >= 0 ? Sim.wishesOf(st, me).match : '',
-    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${repay}|${ui.loanList || ''}|${(st.cases || []).length}|${owes}|${wish}`;
+    hid = me >= 0 ? st.pawns[me].household : null,
+    kid = `${wish}|${ui.kidAct}|${hid === null ? '' : st.households[hid].goal}`,
+    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${repay}|${ui.loanList || ''}|${(st.cases || []).length}|${owes}|${kid}`;
   if (!needsDraw('facep', key)) return;
   const occ = VB['sim/occupations'].occupationName(st, p),
     kin = id !== me && me >= 0 ? Sim.bond(st, me, id) : null;

@@ -47,6 +47,7 @@ const OWNERS = [
   'births',
   'fostering',
   'dynasty',
+  'villagename',
   'relations',
   'legs',
   'spread',
@@ -214,6 +215,22 @@ function checkState(st) {
       !(k1 && Number.isInteger(k1.grade) && k1.grade >= 0 && k1.grade <= 4 && Number.isFinite(k1.end))
     )
       bad.push(`households[${h.id}]: kettle ${JSON.stringify(k1)}`);
+    // the hanging under way (VB-2280): absent, or {done a whole number of stints, skill their sum, order}
+    const w1 = h.stitching;
+    if (
+      w1 !== undefined &&
+      !(
+        w1 &&
+        Number.isInteger(w1.done) &&
+        w1.done > 0 &&
+        w1.skill >= 0 &&
+        w1.skill <= w1.done + 1e-9 &&
+        typeof w1.order === 'boolean'
+      )
+    )
+      bad.push(`households[${h.id}]: stitching ${JSON.stringify(w1)}`);
+    if (h.ironset !== undefined && !(h.ironset && Number.isFinite(h.ironset.end)))
+      bad.push(`households[${h.id}]: ironset ${JSON.stringify(h.ironset)}`);
     // the iron pot in use (VB-2229): as the kettle
     if (h.ironpot !== undefined && !(h.ironpot && okWare(h.ironpot)))
       bad.push(`households[${h.id}]: ironpot ${JSON.stringify(h.ironpot)}`);
@@ -329,7 +346,7 @@ function checkState(st) {
     ])
       if (h.goods[k] !== undefined && !(Number.isInteger(h.goods[k] * by) && h.goods[k] >= 0))
         bad.push(`households[${h.id}]: ${k} is ${h.goods[k]}`);
-    for (const k of ['cookpots', 'claysets', 'kettles', 'ironpots'])
+    for (const k of ['cookpots', 'claysets', 'kettles', 'ironpots', 'hangings'])
       if (
         h[k] !== undefined &&
         !(Array.isArray(h[k]) && h[k].length === 5 && h[k].every((n) => Number.isInteger(n) && n >= 0))
@@ -533,7 +550,7 @@ function checkState(st) {
   // the catch by the drying rack and the fish hung on it (VB-300), fresh food (VB-119)
   FISHES.push('flour');
   // VB-100: a village's common fields: each on its own tile, the village's, in use, with a stage a field has, its ids in order; and no farm's
-  const STAGES = ['stubble', 'plowed', 'sown', 'growing', 'ripe', 'stooks', 'fallow', 'scrub'],
+  const STAGES = ['stubble', 'sown', 'growing', 'ripe', 'stooks', 'fallow', 'scrub'],
     farmFields = new Set();
   for (const f of st.farmsteads) for (const fd of f.fields) farmFields.add(fd.tile);
   // the village's wood (VB-326): every tile wooded (forest, or scrub the forest has grown on open land, VB-091), in no other village's wood
@@ -771,8 +788,12 @@ function checkHerds(st, bad) {
       const C = CROPS[fd.crop] || {},
         at = `farmsteads[${f.id}].fields[${fd.id}]`,
         standing = ['sown', 'growing', 'ripe'].includes(fd.stage);
-      if (C.fallow && (fd.sown !== null || fd.stage === 'plowed' || standing || fd.stage === 'stooks'))
+      if (C.fallow && (fd.sown !== null || fd.patches || standing || fd.stage === 'stooks'))
         bad.push(`${at}: fallow but ${fd.stage}, sown ${fd.sown}`);
+      if (fd.patches !== undefined && !(fd.stage === 'stubble' && fd.patches > 0 && fd.patches <= 49))
+        bad.push(`${at}: ${fd.patches} patches sown, ${fd.stage}`);
+      if (fd.cut !== undefined && !(fd.stage === 'ripe' && fd.cut > 0 && fd.cut <= 49 && fd.held >= 0))
+        bad.push(`${at}: ${fd.cut} patches reaped, ${fd.stage}, ${fd.held} held`);
       if (fd.sown !== null && !(C.seed > 0)) bad.push(`${at}: sown with ${fd.crop}, which has no seed`);
       if (
         standing &&
@@ -826,17 +847,6 @@ function checkHerds(st, bad) {
     if (!ROTATIONS[v.rotation]) bad.push(`villages[${v.id}]: rotation ${v.rotation}`);
     for (const fd of v.commonFields || []) rotOk(fd, `villages[${v.id}].commonFields[${fd.id}]`, 'every');
   }
-  // the barn's crops (VB-348): absent, or one known crop for each unthreshed entry
-  for (const h of st.households)
-    if (
-      h.sheafCrops !== undefined &&
-      !(
-        Array.isArray(h.sheafCrops) &&
-        h.sheafCrops.length === h.unthreshed.length &&
-        h.sheafCrops.every((c) => LOADED['sim/stores'].CROP_LIST.includes(c))
-      )
-    )
-      bad.push(`households[${h.id}]: sheafCrops ${JSON.stringify(h.sheafCrops)}`);
 }
 // Goodwill balances (sim/relations, VB-217): none for the dead or with them, at most GOODWILL.cap, each {v, t} with v non-zero and finite,
 // t no later than now, mirrored exactly on the other pawn ({v: -v, t}).
@@ -1156,7 +1166,7 @@ const IDS = Object.entries(require('../../src/owners.json').ids).map(([path, spe
   const [kind, as, unique] = spec.split(' ');
   return { path, steps: path.slice(3).match(/[^.[{<]+|\[\]|\{\}|<>/g), kind, live: as === 'live', unique: !!unique };
 });
-// a household's stores (sim/stores field, sim/larder, sim/pot, sim/leather, sim/quern), and the sheaves not yet threshed
+// a household's stores (sim/stores field, sim/larder, sim/pot, sim/leather, sim/quern)
 const STORE_FIELDS = [
   'grain',
   'stone',
@@ -1167,7 +1177,6 @@ const STORE_FIELDS = [
   'manure',
   'larder',
   'fresh',
-  'unthreshed',
   'quern',
   'whetstones',
 ];

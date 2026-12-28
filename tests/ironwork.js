@@ -5,12 +5,13 @@
 // head's rule, where it may stand); a mending takes a tool's part of TOOLS.mendIron and restores TOOLS.mend. Iron's target is its
 // mending need; it is a keeping good of the fair. Populous at seed 1 on the small island (8 until frost hollows and south slopes
 // went into the normal, 21 Dec 2026: there the household's own hands raised nothing in the half year) of tests/lib/probe.js.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { island } = require('./lib/probe.js'),
   I = VB['sim/ironwork'],
   T = VB['sim/toolset'];
-const { setTools, layTools, setHours, toolsAt } = require('./lib/tools.js');
+const { fitHomes, setTools, layTools, setHours, toolsAt } = require('./lib/tools.js');
 const { KINDS, ASK } = VB['sim/kinds'],
   Targets = VB['sim/targets'],
   Goods = VB['sim/goods'];
@@ -67,9 +68,14 @@ check(
 check(VB['sim/fair'].FAIR.goods.includes('metal/iron'), 'iron is a good of the fair');
 
 const st = Sim.seed(island(SEED), SEED, 'populous');
+fitHomes(st); // no iron wanted for a set at home: the tools' alone
 const hh = st.liveHouseholds.map((id) => st.households[id]).find((h) => h.farmstead !== null);
 const f = st.farmsteads[hh.farmstead];
-const job = (kind, owner = { type: 'household', id: hh.id }) => ({ kind, owner });
+const job = (kind, owner = { type: 'household', id: hh.id }) => ({
+  kind,
+  owner,
+  ...(kind === 'plow' && { field: { crop: 'fallow' } }), // all of it ploughing: a crop's sowing wears no ploughshare
+});
 
 // --- the condition and the rate: sound at the start, a tooled kind slowed by wear, never barred, other kinds untouched
 check(
@@ -204,11 +210,7 @@ check(
     hh.goods.wood === wood0,
   `a bloom from ${I.oreLoads('bog')} ore and ${IRON.charcoal} sacks of charcoal, no firewood`,
 );
-check(
-  hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'metal' && e.n === 1) &&
-    hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'ore' && e.n === -I.oreLoads('bog')),
-  'through the ledger',
-);
+check(moved(hh, 'smelt', 'metal') === 1 && moved(hh, 'smelt', 'ore') === -I.oreLoads('bog'), 'through the ledger');
 check(I.smelted(st, hh) === 0 && hh.metal.iron === 1, 'no ore left: nothing smelted');
 hh.ore.bog = I.oreLoads('bog');
 check(posted(S, 2).length === 1, 'holding its need, a household that smelts smelts on for its reserve');
@@ -553,7 +555,9 @@ check(
     {
       const was = [b.metal.iron, b.stone, b.goods.clay];
       b.metal.iron = SMITHY.iron + I.mendingNeed(st, b);
-      b.stone = { granite: SMITHY.stone };
+      // (beside what the half year played has it hold back for other work: a project's stone, a target's)
+      const kept = VB['sim/stores'].reserved(st, b, 'stone') + VB['sim/targets'].heldFor(st, b, 'stone');
+      b.stone = { granite: SMITHY.stone + kept };
       b.goods.clay = 0;
       const why = VB['sim/makings'].makingOf('smithy').why(st, b, fb);
       check(why === null, `with no clay it may be begun: ${why}`);

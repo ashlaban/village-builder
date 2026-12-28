@@ -75,18 +75,23 @@ check(
   );
 }
 
-// --- fodder puts the day's dung on the heap
+// --- a stall day fed puts the day's dung on the heap, with no task of it (Kim, 28 Dec 2026); a day short of hay none
 const animals = H.herdsOf(st, hh0),
   cattle = animals.filter((h) => h.species === 'cattle').reduce((s, h) => s + h.head.length, 0);
 const sheep = animals.filter((h) => h.species === 'sheep').reduce((s, h) => s + h.ewes + h.rams + h.lambs, 0);
-hh0.manure = 0;
-Y.fodderDone(st, hh0, cal(40));
-check(
-  near(hh0.manure, S.cattle * cattle + S.sheep * sheep),
-  `fodder: ${hh0.manure} loads for ${cattle} cattle and ${sheep} sheep`,
-);
-check(hh0.fodderDay === 40, 'fodder does not mark the day');
-
+const rotted = Math.pow(1 - S.rot, 1 / 48); // the heap's own day
+for (const [hay, fed] of [
+  [1e4, 1],
+  [0, 0],
+]) {
+  hh0.goods.hay = hay;
+  hh0.manure = 1;
+  Y.byreDay(st, cal(Sim.HERD.stall[0] + 1));
+  check(
+    near(hh0.manure, rotted + fed * (S.cattle * cattle + S.sheep * sheep)),
+    `fed ${fed}: ${hh0.manure} loads for ${cattle} cattle and ${sheep} sheep`,
+  );
+}
 // --- carting: spring days 1-6 only, a load or more on the heap, the poorest field not yet sown; a load raises it 0.04 to the cap
 for (const [k, q] of f0.fields.entries()) {
   q.stage = 'stubble';
@@ -121,9 +126,10 @@ check(
 VB['sim/soil'].manureDone(st, f0.fields[2], hh0, 100);
 check(near(hh0.manure, 0) && f0.fields[2].nutrients <= S.cap + 1e-9, 'spreading more than the heap holds');
 
-// --- founders seed 3, a year on: the heap of a farm that wintered animals is carted onto its fields in spring days 1-6, the poorest first
+// --- founders seed 2, a year on: the heap of a farm that wintered animals is carted onto its fields in spring days 1-6, the poorest first
 // (seed 2; 7 until the tools were separate, VB-2243, 3 until heads looked at their projects each season, 27 Dec 2026: over seeds 1-20 94 of
-// 155 farms with a heap cart before, 83 of 155 after)
+// 155 farms with a heap cart before, 83 of 155 after; no pastime a stroll, the same day: over seeds 1-8 31 and 34 of about 63 after, by
+// the dice, 32 to 39 before)
 st = scenario('founders', 2);
 Sim.advance(st, Sim.YEAR);
 // a farm without a heap to compare: since a cow is bought on credit (sim/credit, 13 Dec 2026) every farm of seed 7 keeps cattle by now,
@@ -187,7 +193,7 @@ for (const x of fed.filter(carted)) {
   const poorest = x.soils.indexOf(Math.min(...x.soils));
   // the poorest field not yet sown when the carting began: with five or six fields some are sown first (VB-353), so no manured field is
   // richer than an unsown one left bare
-  const bareOpen = x.f.fields.filter((q, k) => up[k] <= 1e-9 && (q.stage === 'stubble' || q.stage === 'plowed'));
+  const bareOpen = x.f.fields.filter((q, k) => up[k] <= 1e-9 && q.stage === 'stubble');
   if (!(
     up[poorest] > 1e-9 || bareOpen.every((q) => x.soils.every((v, k) => up[k] <= 1e-9 || v <= x.soils[q.id] + 1e-9))
   ))
@@ -212,7 +218,7 @@ for (const x of bare)
   check(!bad.length, 'founders after the carting: ' + bad.slice(0, 3).join('; '));
 }
 console.log(
-  `soil ok: founders 3, spring of year 2: ${fed.map((x) => `${x.f.name} heap ${x.heap.toFixed(1)} -> ${x.h.manure.toFixed(1)}`).join('; ')}`,
+  `soil ok: founders 2, spring of year 2: ${fed.map((x) => `${x.f.name} heap ${x.heap.toFixed(1)} -> ${x.h.manure.toFixed(1)}`).join('; ')}`,
 );
 
 // --- at night: founders seed 7 (small map), 10 years: the soil of farms with and without cattle

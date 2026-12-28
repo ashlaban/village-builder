@@ -95,12 +95,11 @@ assert(html.includes('window.__dyn'), 'page hook exists');
     if (kids) {
       other = await page.locator('.u2-trow.kids button.u2-tnode span').first().innerText();
       await page.locator('.u2-trow.kids button.u2-tnode').first().click();
-      await page.waitForFunction((g) => document.querySelector('.u2-tnode.me span').innerText === g, other);
-      assert.strictEqual(
-        await page.locator('.u2-ftab[data-k="dyn"]').getAttribute('aria-selected'),
-        'true',
-        'the Dynasty tab stays open for the child',
-      );
+      // a child of the played head opens at its Summary, where its farm and its match are arranged (Kim, 27 Dec 2026); else the tab stays
+      const own = await page.evaluate(() => window.__dyn(`kidActs(ui.face, played()) !== ''`));
+      await page.locator(`.u2-ftab[data-k="${own ? 'sum' : 'dyn'}"][aria-selected="true"]`).waitFor();
+      if (own) await page.click('.u2-ftab[data-k="dyn"]');
+      await page.waitForFunction((g) => document.querySelector('.u2-tnode.me span')?.innerText === g, other);
     }
     // the whole tree, full screen, with the three views Kim kept
     await page.click('.u2-twhole');

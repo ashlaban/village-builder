@@ -5,6 +5,7 @@
 // basis), then hoed, sown with seed from the village store, reaped and hauled to the green, its grain into the village store. The priority
 // of its tasks is the village's custom `commons`: the village duty's less 2, as it, or plus 2. Help a household was given leans its people
 // towards the next higher option. On a small constructed state; the invariants hold, and a save keeps it.
+const { moved } = require('./lib/moved.js');
 const assert = require('assert');
 const routinesOf = (plan) => VB['sim/steps'].routinesOf(plan); // a village's routines, its year's steps
 const VB = require('../src/load.js'),
@@ -142,7 +143,7 @@ const fd = Commons.fieldsOf(v)[0];
 assert.ok(fd, 'the ground is broken: a common field');
 assert.strictEqual(st.owner[fd.tile], -v.id - 1, "the field is the village's");
 assert.ok(sown, 'it is sown');
-const seed = v.ledger.filter((e) => e.kind === 'seed').reduce((n, e) => n - e.n, 0);
+const seed = -moved(v, 'seed');
 assert.ok(seed > 0, 'its seed came from the village store');
 assert.ok(
   harvest > 0,
@@ -237,4 +238,29 @@ console.log(
   u.grain.barley = 0; // the decision stands within the year
   assert.strictEqual(posted(sowDay(3) + DAY), 0, 'decided once a year');
   assert.strictEqual(posted(sowDay(4)), 1, 'the year after, under the target: it is sown');
+}
+
+// VB-2383: a common field on ground broken before asks its clearing alone, which makes the field
+{
+  const s3 = tinyState(
+      tinyWorld(Array(16).fill('.'.repeat(24)), { seed: 3 }),
+      [{ at: [11, 8], farms: 3, sizes: [6, 6, 5] }],
+      { seed: 5 },
+    ),
+    u = s3.villages[0],
+    t = Commons.site(s3, u);
+  s3.w.broken[t] = 1;
+  const steps = VB['sim/fieldplans'].breakSteps(s3.w, t);
+  assert.deepStrictEqual(steps, [], 'no breaking');
+  VB['sim/projectplans'].makeProject(s3, 'village', u.id, {
+    what: 'commons',
+    started: s3.t,
+    ground: 'meadow',
+    steps: [{ kind: 'clear', place: t, hours: 10, stake: 'field' }, ...steps],
+  });
+  const hh = s3.households[s3.farmsteads[u.farmsteads[0]].household];
+  Sim.KINDS.clear.done(s3, { kind: 'clear', key: 'test', common: true, village: u.id, site: t }, hh);
+  assert.strictEqual(Commons.fieldsOf(u).length, 1, 'cleared, it is a common field');
+  assert.strictEqual(Commons.fieldsOf(u)[0].nutrients, VB['sim/crops'].SOIL.start, 'no fresh soil');
+  assert.strictEqual(Commons.underWay(s3, u) ?? null, null, 'and its project is done');
 }

@@ -111,16 +111,27 @@ function lifeRow(ev, me, hhs) {
     if (two.some((id) => id === me || lifeChildOf(id, me)))
       return { kind: 'marriage', ev, faces: two, title: `${lifeGiven(ev.pawn)} weds ${lifeGiven(ev.other)}` };
   }
+  // a child who moves out, and anyone else who leaves the played house (Kim, 28 Dec: a relative who inherits a farm goes, and is told);
+  // of a marriage only the children who follow, as the wedding tells the pair
+  const leaves = k === 'joined' && ev.fromFarm !== undefined,
+    ours = leaves && hhs.has(st.farmsteads[ev.fromFarm].household),
+    weds = leaves && ev.reason === 'marriage';
   if (
-    ((k === 'joined' && ev.fromFarm !== undefined && ev.reason !== 'marriage') || k === 'left') &&
-    lifeChildOf(ev.pawn, me)
+    (leaves && (weds ? ours && ev.t - st.pawns[ev.pawn].born < 18 * Sim.YEAR : ours || lifeChildOf(ev.pawn, me))) ||
+    (k === 'left' && lifeChildOf(ev.pawn, me))
   ) {
     const to = ev.farm !== undefined ? st.farmsteads[ev.farm].name : '';
     const who = lifeGiven(ev.pawn);
     if (ev.reason === 'foster') return { kind: 'move', ev, faces: [ev.pawn], title: `${who} goes to live at ${to}` };
     if (ev.reason === 'home' && hhs.has(ev.household))
       return { kind: 'move', ev, faces: [ev.pawn], title: `${who} comes home`, words: [`${ev.text}.`] };
-    return { kind: 'move', ev, faces: [ev.pawn], title: `${who} moves out${to ? ` to ${to}` : ''}` };
+    return {
+      kind: 'move',
+      ev,
+      faces: [ev.pawn],
+      title: `${who} moves out${to ? ` to ${to}` : ''}`,
+      words: ev.reason === 'heir' ? [`To the farm ${to}, which passed to a new holder in line for it.`] : [],
+    };
   }
   if (
     k === 'died' &&
@@ -180,6 +191,12 @@ const LIFE_GAIN = [
   },
   { k: 'guests', icon: () => goodIcon('people'), short: (n) => `${n}`, long: (n) => `${plural(n, 'guest')} came` },
   {
+    k: 'treasures',
+    icon: () => goodIcon('hanging'),
+    short: (n) => `+${n}`,
+    long: (n) => `the hangings were up: each guest thinks about ${n} better of you for them`,
+  },
+  {
     k: 'liked',
     icon: () => goodIcon('friend'),
     short: (n) => `${n}`,
@@ -193,9 +210,10 @@ const LIFE_GAIN = [
   },
   { k: 'status', icon: () => goodIcon('standing'), short: (n) => `+${n}`, long: (n) => `your standing rose by ${n}` },
 ];
+const LIFE_POINTS = ['status', 'treasures']; // kept as shares of one, shown as points
 function lifeOutcomeRow(ev) {
   const got = LIFE_GAIN.map(({ k, icon, short, long }) => {
-    const v = ev.gains[k] === undefined ? 0 : k === 'status' ? 100 * ev.gains[k] : ev.gains[k],
+    const v = ev.gains[k] === undefined ? 0 : LIFE_POINTS.includes(k) ? 100 * ev.gains[k] : ev.gains[k],
       n = v > 0 ? Math.max(1, Math.round(v)) : 0;
     return n ? { chip: `${icon()}<b>${short(n)}</b>`, words: long(n) } : null;
   }).filter(Boolean);
@@ -375,6 +393,7 @@ function lifeGatheringRow(g, me, hhs) {
         funeral: 'A funeral ale',
         ale: 'An ale evening',
         rite: "The season's rite",
+        evening: 'The village evening',
         harvest: 'A harvest home',
       }[g.kind] || 'A gathering',
     words: [g.text],

@@ -1,5 +1,5 @@
 // @suite integration
-// Fresh land (VB-149): a field broken on ground never farmed (w.dev 0) starts with soil SOIL.fresh, above manure's cap, and yields more at
+// Fresh land (VB-149): a field broken on ground never broken before (w.broken 0) starts with soil SOIL.fresh, above manure's cap, and yields more at
 // its first harvest; each crop wears it as any field, so without manure both it and an old field reach the floor after 9 crops; manure
 // never lowers it. A plot's field broken on fresh ground keeps it when its farmstead is made.
 const VB = require('../src/load.js'),
@@ -34,6 +34,7 @@ for (const [t] of VB['sim/hex'].bfs(w, f.house, 8, VB['sim/walking'].walkable(w)
 check(free.length >= 2, 'two free tiles near the farm');
 const [freshTile, oldTile] = free;
 w.dev[oldTile] = 1;
+w.broken[oldTile] = 1;
 const breakOn = (tile) => {
   VB['sim/projectplans'].makeProject(st, 'household', f.household, {
     what: 'field',
@@ -42,8 +43,20 @@ const breakOn = (tile) => {
   VB['sim/newground'].finishBreak(st, f, VB['sim/projects'].ownOf(st, f.household));
   return f.fields[f.fields.length - 1];
 };
+// old ground has no breaking left: its clearing makes the field (VB-2383)
+const clearOn = (tile) => {
+  const plan = VB['sim/fieldplans'].fieldProject(st, hh, tile),
+    n = f.fields.length;
+  VB['sim/projectplans'].makeProject(st, 'household', f.household, plan);
+  VB['sim/newground'].finishClear(st, f, hh, VB['sim/projects'].ownOf(st, f.household));
+  check(
+    f.fields.length === n + 1 && !VB['sim/projects'].ownOf(st, f.household),
+    'cleared, old ground is a field, its project done',
+  );
+  return f.fields[f.fields.length - 1];
+};
 const fresh = breakOn(freshTile),
-  old = breakOn(oldTile);
+  old = clearOn(oldTile);
 // the scenario's rotation (VB-353) staggers the crops of a farm's fields, populous's among them: a field may bear a crop with another yield or
 // fallow; the check is of soil wear, so both fields bear barley
 for (const fd of [fresh, old]) {
@@ -54,7 +67,7 @@ check(
   near(fresh.nutrients, S.fresh) && near(old.nutrients, S.start),
   `soil on fresh ground ${fresh.nutrients}, on old ground ${old.nutrients}`,
 );
-check(w.dev[freshTile] === 1, 'the fresh tile is farmed now');
+check(w.dev[freshTile] === 1 && w.broken[freshTile] === 1, 'the fresh tile is farmed now, and new ground no more');
 // the first harvest: the fresh field yields more, in proportion to its soil
 const reap = Sim.KINDS.reap.done,
   ratio = (fd) => fd.held / (CROPS.barley.yield * fd.inherent * VB['sim/weather'].cropFactor(st, 'barley'));

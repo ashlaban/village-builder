@@ -7,7 +7,7 @@ module.exports = function check(st, bad, $) {
   // the tools in use (VB-2243, sim/toolset): of its five kinds, each a condition in [0, 1], a grade of sim/workmanship or none, and the
   // game day it was forged or none; the spare ones five whole counts by grade
   const { KIT } = globalThis.VB['sim/toolset'],
-    trips = (st.away || []).filter((j) => j.smith).map((j) => j.smith);
+    trips = (st.away || []).filter((j) => j.smith && !j.smith.laid).map((j) => j.smith); // its bearer walks home without what is laid down
   for (const hh of st.households) {
     for (const [t, x] of Object.entries(hh.tools || {}))
       if (
@@ -48,6 +48,28 @@ module.exports = function check(st, bad, $) {
       )
     )
       bad.push(`household ${hh.id}: toolHours ${JSON.stringify(T)}`);
+  }
+  // the household's goal (sim/goal): absent, or a thing that may be one
+  for (const hh of st.households)
+    if (hh.goal !== undefined && !VB['sim/goal'].GOALS.has(hh.goal))
+      bad.push(`household ${hh.id}: goal ${JSON.stringify(hh.goal)}`);
+  // what a neighbour has ordered of it (sim/workshops commission): absent, or whole units of a good for another household, at a price
+  for (const hh of st.households) {
+    const c = hh.commission;
+    if (
+      c !== undefined &&
+      !(
+        c.good === 'metal/iron' &&
+        Number.isInteger(c.n) &&
+        c.n > 0 &&
+        c.to !== hh.id &&
+        st.households[c.to] &&
+        c.price > 0 &&
+        c.made <= st.t &&
+        (c.what === null || VB['sim/workshops'].SHOPS.has(c.what))
+      )
+    )
+      bad.push(`household ${hh.id}: commission ${JSON.stringify(c)}`);
   }
   for (const p of st.pawns) {
     const w = p.wish;

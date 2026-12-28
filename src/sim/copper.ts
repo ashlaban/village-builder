@@ -24,7 +24,7 @@ import * as Workmanship from './workmanship.ts';
 import { gradeWorth, wornWare } from './wornware.ts';
 import { kind, jobs } from './tasks.ts';
 import { landRate } from './crops.ts';
-import { DIG, found } from './dig.ts';
+import { DIG, found, waitedBy } from './dig.ts';
 import { declareWorkshop, smelting } from './workshops.ts';
 import { isHand } from './ages.ts';
 
@@ -269,6 +269,11 @@ Charcoal.burntBy(
     smeltsHere(st, hh) &&
     copperWanted(st, hh),
 );
+// Its ore goes before other work likewise while the furnace stands without it (sim/dig DIG.waited)
+waitedBy(
+  (st: State, hh: Household, good: string) =>
+    good === 'ore/copper' && Stores.heldOf(hh, 'ore/copper') < oreLoads() && smeltsHere(st, hh) && copperWanted(st, hh),
+);
 // A smelting finished: the ore and the charcoal taken and a bar put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
   if (!canSmelt(st, hh)) return 0;
@@ -364,7 +369,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
-        beaten(st, hh, by);
+        if (beaten(st, hh, by)) Iron.pieceMade(st, hh, j, 'kettle');
       },
     },
   }),
@@ -400,6 +405,7 @@ export {
   kettlePays,
   standing,
   ownForge,
+  freeCopper,
   beaten,
   smelted,
   kettleView,

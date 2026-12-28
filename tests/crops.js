@@ -15,15 +15,15 @@ const f = st.farmsteads[0],
   hh = st.households[f.household],
   fd = f.fields[0];
 assert(fd, 'test farm needs a field');
-const j = { farm: f, field: fd };
-KINDS.plow.done(st, j);
-hh.grain = { barley: CROPS.barley.seed - 1 };
+const j = { farm: f, field: fd, owner: { type: 'household', id: hh.id } };
+hh.grain = {};
 const before = structuredClone(fd);
-KINDS.sow.done(st, j, hh, cal(0));
-assert.deepStrictEqual(fd, before, 'insufficient seed must leave the hoed field untouched');
+KINDS.plow.done(st, j, hh, cal(0));
+assert.deepStrictEqual(fd, before, 'a field with no seed is not sown');
 hh.grain = { barley: CROPS.barley.seed };
-KINDS.sow.done(st, j, hh, cal(0));
-assert.equal(Sim.grainOf(hh), 0, 'sowing consumes the seed');
+KINDS.plow.done(st, j, hh, cal(0));
+assert(fd.stage === 'sown' && fd.part === undefined, 'with a field of seed it is sown whole');
+assert(Sim.grainOf(hh) < 1e-9, 'sowing consumes the seed');
 
 // Growth: a sown field is growing from day 3.
 setClock(st, 3 * DAY);
@@ -39,7 +39,9 @@ const held = fd.held;
 assert(held > 0);
 const hand = { id: -1, hand: null };
 KINDS.haul.ops.pitch.run(st, j, null, fd.tile, hand, 1e9); // the whole field in one load (VB-1812: the stooks pitched)
+const grain0 = Sim.grainOf(hh);
 VB['sim/doing'].said('haul').deliver(st, j, hh, f, hand);
+assert.equal(Sim.grainOf(hh), grain0 + held, 'the sheaves are grain once home');
 // the harvest's task ends with its sheaves in, though the frost has come before the last load (stooks stand through it)
 const { harvest } = VB['sim/kinds'].GOALS;
 assert(VB['sim/weather'].frostSeenAt(st, fd.tile) !== null, 'the frost has come');
@@ -49,8 +51,9 @@ assert.equal(
   'lost',
   'a crop never reaped is lost',
 );
-const waiting = { ...fd, id: f.fields.length, stage: 'stooks', sown: 0, held: 17, bin: undefined };
+const waiting = { ...fd, id: f.fields.length, stage: 'stooks', sown: 0, held: 17, home: undefined };
 f.fields.push(waiting);
+const grainHome = Sim.grainOf(hh);
 const spoiltBefore = st.record.filter((e) => e.kind === 'spoilt').length;
 fieldsDay(st, c);
 fieldsFrost(st); // the final autumn midnight (sim/clock, CALENDAR)
@@ -58,7 +61,7 @@ assert.equal(waiting.stage, 'stooks', 'the frost leaves the stooks standing (VB-
 setClock(st, Math.ceil(st.t / YEAR) * YEAR + (SEASON_DAYS + 4) * DAY); // the next summer: warm, the stooks spoil
 waiting.reaped = cal(st.t).day - 1;
 VB['sim/fields'].stooksDecay(st, 200); // many summer days at once (sim/clock, each day)
-assert(hh.unthreshed.includes(held), 'delivered sheaves survive the final autumn midnight');
+assert.equal(Sim.grainOf(hh), grainHome, 'what is home does not spoil with the stooks');
 assert.equal(fd.stage, 'stubble');
 assert.equal(waiting.stage, 'stubble');
 assert.equal(waiting.held, 0, 'undelivered sheaves spoil away');
@@ -131,13 +134,12 @@ for (const crop of ['wheat', 'oats']) {
   const farm = run.farmsteads[0],
     field = farm.fields[0],
     owner = run.households[farm.household];
-  const job = { farm, field, crop },
+  const job = { farm, field, crop, owner: { type: 'household', id: owner.id } },
     hand = { id: -1, hand: null };
   Object.assign(field, { crop, rotation: crop, step: 1 });
   owner.grain = { [crop]: CROPS[crop].seed };
-  KINDS.plow.done(run, job);
-  KINDS.sow.done(run, job, owner, cal(0));
-  assert.equal(Sim.grainOf(owner), 0);
+  KINDS.plow.done(run, job, owner, cal(0));
+  assert(Sim.grainOf(owner) < 1e-9);
   for (let day = 1; day < 40 && field.stage !== 'ripe'; day++) {
     setClock(run, day * DAY);
     fieldsDay(run, cal(run.t));
@@ -146,6 +148,5 @@ for (const crop of ['wheat', 'oats']) {
   KINDS.reap.done(run, job, owner, cal(run.t));
   KINDS.haul.ops.pitch.run(run, job, null, job.site, hand, 1e9); // VB-1812: the stooks pitched (the work leg of its goal)
   VB['sim/doing'].said('haul').deliver(run, job, owner, farm, hand);
-  VB['sim/stores'].thresh(run, owner);
   assert(Sim.grainOf(owner, crop) > 0, crop);
 }

@@ -10,6 +10,7 @@ import { YEAR_DAYS, DAY, PEAT, SPEED, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { targetOf, plansIn, taskAt, goalGot } from './steps.ts';
 import { bfs, hexSteps } from './hex.ts';
+import { canWalk } from './routes.ts';
 import { walkable, reachTiles } from './walking.ts';
 import { isOutland } from './territory.ts';
 import * as Stores from './stores.ts';
@@ -49,8 +50,22 @@ export interface DigAt {
 // a year, up to its first amount; urgency, the job's weight in a bid (MATCH.urgency's scale): the house's upkeep's, so that it is
 // done in the household's slack; blooms, the most blooms' ore a household keeps for its iron target (22 Dec 2026, Proposed); bare, the
 // weight of the first load of clay of a household with no pot to cook in (VB-2227); distant, the walking steps (a day's walk, there and
-// back) a household with no clay in reach goes for the few loads a lasting thing takes (distantClay; VB-2233, Proposed).
-const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5, blooms: 3, bare: 2, distant: 27 };
+// back) a household with no clay in reach goes for the few loads a lasting thing takes (distantClay; VB-2233, Proposed); ore, the walking
+// steps an ore a furnace takes is fetched from (Kim, 27 Dec 2026: "fetch it from farther away"; the number Proposed: by the fifteenth year a
+// third of the smelters had emptied the bog they may dig within 12); waited, the urgency of ore a furnace waits for (Kim, 27 Dec 2026; the
+// number is a burning's, sim/charcoal).
+const DIG = {
+  hours: 3,
+  reach: 12,
+  ore: 20,
+  stock: 4,
+  regrow: 1,
+  urgency: 0.5,
+  waited: 1.5,
+  blooms: 3,
+  bare: 2,
+  distant: 27,
+};
 // @tunable MINE: rock ore dug from a found vein by fire-setting (VB-736; Proposed, the plan of VB-702): a load takes `hours` and `wood`
 // units of firewood from the household's pile (the pile's unit, a third of a back load, as a firing of pots takes one) at the surface,
 // `deepHours` and `deepWood` once the tile holds less than `deep` of what it began with (the pit goes down).
@@ -71,9 +86,11 @@ type Dug = (typeof GOODS)[keyof typeof GOODS];
 // and peat last. Tin and lead-silver ore wait for their furnace (VB-738): with no one to smelt them none is wanted, though a task of the plan
 // digs them (the act is always there; the want is the head's).
 const DUG = ['clay', 'ore/bog', 'ore/iron', 'ore/copper', 'peat'] as const;
-type Good = (typeof DUG)[number];
+export type Good = (typeof DUG)[number];
 const wanted = (g: string | undefined): g is Good => DUG.some((d) => d === g);
 const dugGood = (g: string | undefined): g is Dug => Object.values(GOODS).some((d) => d === g);
+// The walking steps from the house within which good g is dug
+const reachOf = (g: string) => (g.startsWith('ore/') ? DIG.ore : DIG.reach);
 // a world made without the ground layers has nothing to dig
 const goodOf = (w: World, i: number): Dug | null => (w.deposit ? GOODS[w.deposit[i]] || null : null);
 // A rock ore, dug by fire-setting (MINE).
@@ -216,11 +233,11 @@ VB.counter(
   'Tiles within reach of a house searched for its digging ground, when its want opens, at most once a year (sim/dig; VB-359)',
 );
 // @state household.digAt: {house, year, clay, 'ore/bog', 'ore/iron', 'ore/copper', peat, far, distant} or undefined: the household's digging ground, searched
-//   from its house in the game year named, for each good the nearest tile it may dig within DIG.reach walking steps (-1 with none). Searched
+//   from its house in the game year named, for each good the nearest tile it may dig within reachOf walking steps (-1 with none). Searched
 //   when the want opens and kept (rule 4): again only for a new house, a new year with a good not found, or a tile no longer to be dug.
 function search(st: State, hh: Household, f: Farmstead): DigAt {
   const w = st.w,
-    { dist } = bfs(w, f.house, DIG.reach, walkable(w)),
+    { dist } = bfs(w, f.house, Math.max(DIG.reach, DIG.ore), walkable(w)),
     at: DigAt = {
       house: f.house,
       year: Math.floor(today(st) / YEAR_DAYS),
@@ -235,23 +252,25 @@ function search(st: State, hh: Household, f: Farmstead): DigAt {
   // the village's wood is far when none of it lies within PEAT.far steps of the house (VB-367)
   const wood = st.villages[f.village].wood || [];
   at.far = !wood.some((t) => dist.has(t) && (dist.get(t) ?? Infinity) <= PEAT.far);
-  for (const t of dist.keys()) {
+  for (const [t, d] of dist) {
     const good = goodOf(w, t);
-    if (good && wanted(good) && at[good] < 0 && diggable(st, hh, f, t, good)) at[good] = t;
+    if (good && wanted(good) && at[good] < 0 && d <= reachOf(good) && diggable(st, hh, f, t, good)) at[good] = t;
   }
   hh.digAt = at;
   return at;
 }
 // The nearest tile household hh may dig good `good` on, by the walk, its steps and the loads the reachable ground has left of it, or
-// null: a question, read only (it neither searches into hh.digAt nor counts as the household's own look; sim/ways reads it).
+// null (`within`: other steps than the good's own reach): a question, read only (it neither searches into hh.digAt nor
+// counts as the household's own look; sim/ways and sim/goalpath read it).
 function nearestDig(
   st: State,
   hh: Household,
   f: Farmstead,
   good: Good,
+  within = reachOf(good),
 ): { tile: number; steps: number; loads: number } | null {
   const w = st.w,
-    { dist } = bfs(w, f.house, DIG.reach, walkable(w));
+    { dist } = bfs(w, f.house, within, walkable(w));
   let best: { tile: number; steps: number; loads: number } | null = null,
     loads = 0;
   for (const [t, d] of dist) {
@@ -270,11 +289,11 @@ function distantClay(fn: (st: State, hh: Household) => number) {
   Rules.atLoad();
   DISTANT.push(fn);
 }
-// The loads of clay household hh keeps for them, having none in its digging ground as last searched
-const clayKept = (st: State, hh: Household) =>
-  hh.digAt && hh.digAt.clay < 0 ? DISTANT.reduce((n, fn) => n + fn(st, hh), 0) : 0;
-// Whether household hh is short of the clay it keeps for them (whatever its head's target for clay)
-const distantWanted = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') < clayKept(st, hh);
+// The loads of clay household hh keeps for them, wherever it is dug: none of it is fired to pots
+const clayKept = (st: State, hh: Household) => DISTANT.reduce((n, fn) => n + fn(st, hh), 0);
+// Whether household hh, with no clay in its digging ground as last searched, is short of what it keeps for them (whatever its head's target)
+const distantWanted = (st: State, hh: Household) =>
+  !!hh.digAt && hh.digAt.clay < 0 && Stores.heldOf(hh, 'clay') < clayKept(st, hh);
 // The nearest clay within DIG.distant walking steps household hh may dig, or -1; searched once a digging ground (household.digAt distant)
 function distantTile(st: State, hh: Household, f: Farmstead) {
   const at = hh.digAt!;
@@ -290,8 +309,31 @@ function distantTile(st: State, hh: Household, f: Farmstead) {
   }
   return at.distant;
 }
-// The tile the household would dig next, and its good, or null: the good it holds fewer loads of among those it wants and has in reach
-// (a rock ore only with the firewood it burns at home).
+// ---- ore a furnace waits for (Kim, 27 Dec 2026) ----
+// Whether household hh's furnace stands still for want of ore `good`, registered at load by the crafts that smelt (sim/ironwork, sim/copper)
+type Waits = (st: State, hh: Household, good: string) => boolean;
+const WAITS: Waits[] = [];
+function waitedBy(fn: Waits) {
+  Rules.atLoad();
+  WAITS.push(fn);
+}
+const waited = (st: State, hh: Household, good: string) => WAITS.some((w) => w(st, hh, good));
+// The hours a bloom's ore of kind g still takes household hh from tile t: the loads it lacks, each dug and carried home
+const oreHours = (st: State, hh: Household, f: Farmstead, g: Good, t: number) =>
+  Math.max(1, stockOf(g) - Stores.heldOf(hh, g)) * (cost(st, t).hours + (2 * hexSteps(st.w, f.house, t)) / SPEED);
+// The iron ore household hh leaves lying, of the bog's and the rock's: with both wanted and in reach, the one whose bloom takes more hours,
+// so that it mines the rock where that pays and never gathers two halves of a bloom; null with one or none
+function leaves(st: State, hh: Household, f: Farmstead, want: Good[], at: DigAt): Good | null {
+  const can = (g: Good) => want.includes(g) && at[g] >= 0 && fireHome(st, hh, at[g]);
+  if (!can('ore/bog') || !can('ore/iron')) return null;
+  return oreHours(st, hh, f, 'ore/iron', at['ore/iron']) <= oreHours(st, hh, f, 'ore/bog', at['ore/bog'])
+    ? 'ore/bog'
+    : 'ore/iron';
+}
+// The tile the household would dig next, and its good, or null: the clay a workshop it is to build lacks (28 Dec 2026: ore from a day's walk
+// off, for a furnace not built for want of a load of clay by the door), then the ore its furnace waits for (28 Dec 2026: clay, fired to pots as it came
+// home, was always the good held least, and no ore was dug), else the good it holds fewer loads of among those it wants and has in reach (a
+// rock ore only with the firewood it burns at home).
 function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: Good } | null {
   const want = DUG.filter((g) => wants(st, hh, g));
   if (!want.length) return null;
@@ -303,30 +345,32 @@ function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: 
     want.some((g) => (known[g] >= 0 ? !diggable(st, hh, f, known[g], g) : known.year !== year)) ||
     (want.includes('peat') && known.year !== year); // far is read again a year on
   const at = stale ? search(st, hh, f) : known;
+  // a ground reached over winter's ice is out of reach once it thaws (Kim, 28 Dec 2026)
+  const there = (g: Good) => at[g] >= 0 && canWalk(st, f.house, at[g]);
   // peat first, when the wood is far or summer is ending; else the good it holds fewest loads of
-  if (want.includes('peat') && at.peat >= 0 && (at.far || cal(st.t).sday >= PEAT.late))
+  if (want.includes('peat') && (at.far || cal(st.t).sday >= PEAT.late) && there('peat'))
     return { tile: at.peat, good: 'peat' };
+  const passed = leaves(st, hh, f, want, at),
+    can = want.filter((g) => g !== 'peat' && g !== passed && fireHome(st, hh, at[g]) && there(g)),
+    late =
+      can.includes('clay') && Stores.heldOf(hh, 'clay') < clayKept(st, hh)
+        ? (['clay'] as Good[])
+        : can.filter((g) => waited(st, hh, g));
   let best: Good | null = null;
-  for (const g of want)
-    if (
-      g !== 'peat' &&
-      at[g] >= 0 &&
-      fireHome(st, hh, at[g]) &&
-      (!best || Stores.heldOf(hh, g) < Stores.heldOf(hh, best))
-    )
-      best = g;
+  for (const g of late.length ? late : can) if (!best || Stores.heldOf(hh, g) < Stores.heldOf(hh, best)) best = g;
   return best ? { tile: at[best], good: best } : null;
 }
 // ---- digging as a task of the plan (Kim, 14 Dec 2026: "Fix it!", an act on any tile with clay, bog iron or peat, as Fell is on any
 // forest: the action always there, the want the head's; n loads dug there, each a trip of the kind dig, carried home) ----
 const DIGGING_MAX = 20;
 const digKey = (hid: number, tile: number) => `dig:h${hid}:${tile}`; // the rule's own key at that tile: one job, whoever posts it
-// Why household hh of farm f may not dig at tile t, or null: a deposit it digs with loads left, ground it may dig, within DIG.reach steps.
+// Why household hh of farm f may not dig at tile t, or null: a deposit it digs with loads left, ground it may dig, within reachOf steps.
 function digWhy(st: State, hh: Household, f: Farmstead, t: number) {
-  if (!goodOf(st.w, t)) return 'there is no clay, ore or peat here';
+  const g = goodOf(st.w, t);
+  if (!g) return 'there is no clay, ore or peat here';
   if (left(st, t) <= 0) return 'it is dug out';
   if (!mayDig(st, hh, f, t)) return "it is another's land";
-  if (!reachTiles(st.w, f.house, DIG.reach).includes(t)) return `it lies beyond ${DIG.reach} steps of the house`;
+  if (!reachTiles(st.w, f.house, reachOf(g)).includes(t)) return `it lies beyond ${reachOf(g)} steps of the house`;
   return null;
 }
 // The digging tasks of household hid's members' plans with loads left.
@@ -394,9 +438,9 @@ const KIND = {
   // peat weighs the pile's shortfall of its goal, as the firewood does, but never less than the upkeep's
   urgency: (st: State, j: Job) => {
     if (j.good === 'clay') return bare(st, st.households[j.farm.household]) ? DIG.bare : DIG.urgency;
-    if (j.good !== 'peat') return DIG.urgency;
-    const hh = st.households[j.farm.household],
-      goal = targetOf(st.plans.households.get(hh.id), 'wood').seasons[1],
+    const hh = st.households[j.farm.household];
+    if (j.good !== 'peat') return j.good && waited(st, hh, j.good) ? DIG.waited : DIG.urgency;
+    const goal = targetOf(st.plans.households.get(hh.id), 'wood').seasons[1],
       free = Stores.fuelFree(st, hh);
     return goal > 0 ? Math.max(DIG.urgency, (goal - free) / goal) : DIG.urgency; // (the player may set a goal of none)
   },
@@ -406,10 +450,13 @@ const KIND = {
   make: (st: State, a: Agent, j: Job, frac: number, hh: Household) => {
     if (!dugGood(j.good)) throw new Error('sim/dig: a digging job names no dug good');
     const planned = !!taskAt(st, hh.id, 'digging', j.site), // a task of the plan digs whatever the stock (Kim: the want is the head's)
-      want = planned || (wanted(j.good) && (wants(st, hh, j.good) || (j.good === 'clay' && distantWanted(st, hh))));
+      // a cart takes no more than is still wanted, which may be less than when the trip was posted
+      short = !planned && wanted(j.good) && wants(st, hh, j.good) ? Math.ceil(lacks(st, hh, j.good)) : 0,
+      want = planned || short > 0 || (j.good === 'clay' && distantWanted(st, hh)),
+      most = Math.min(Carts.loadsOf(j), short || Infinity);
     // a rock ore's fire-setting burns its firewood from the pile (MINE): without the wood the rock does not crack and nothing is got
     let loads = 0;
-    for (; want && loads < Carts.loadsOf(j); loads++) {
+    for (; want && loads < most; loads++) {
       const { wood } = cost(st, j.site);
       if (wood > 0 && !(left(st, j.site) > 0 && fireHome(st, hh, j.site))) break;
       if (wood > 0) Stores.take(st, hh, 'wood', wood, 'dig');
@@ -436,7 +483,7 @@ const KIND = {
     }
     if (distantWanted(st, hh)) {
       const t = distantTile(st, hh, f);
-      if (t >= 0) post(`dig:h${hh.id}:${t}`, t, { farm: f, good: 'clay', hours: DIG.hours });
+      if (t >= 0 && canWalk(st, f.house, t)) post(`dig:h${hh.id}:${t}`, t, { farm: f, good: 'clay', hours: DIG.hours });
     }
   },
 };
@@ -467,6 +514,7 @@ export {
   inReach,
   clayHours,
   distantClay,
+  waitedBy,
   clayKept,
   found,
   DIG,

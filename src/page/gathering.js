@@ -4,6 +4,7 @@
 const OCC_WORDS = {
   meeting: 'The village meeting',
   rite: 'The rite',
+  evening: 'The village evening',
   wedding: 'A wedding',
   funeral: 'A funeral ale',
   harvest: 'A harvest home',
@@ -11,7 +12,8 @@ const OCC_WORDS = {
   call: 'A call at a farm',
   gathering: 'The gathering',
 };
-const OCC_LIFT = 30; // how far over the spot a gathering's mark floats, in map units: over the heads
+// How far over the spot a gathering's mark floats, in map units: over the heads, at a church over its roof
+const occLift = (o) => (o.church ? 48 : 30);
 const occOn = () => (st ? st.occasions.filter((o) => st.t >= o.start && st.t < o.end) : []);
 const occScale = () => 1 / Math.max(cam.z, 0.35); // the same size on screen down to a far view, then smaller with the map
 // Each frame (page/animate): the loads on the green of each occasion that is on. Its mark is the new interface's pin (page/ui2occ); the old

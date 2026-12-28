@@ -18,7 +18,8 @@ const ACT_PATHS = {
   reduce: '<path d="M14 4v6h6M10 20v-6H4M20 4l-6 6M4 20l6-6"/>',
   qfront: '<path d="M10 11h10M10 16h10M10 21h10M5 10V3M2 6l3-3 3 3"/>',
   qback: '<path d="M10 3h10M10 8h10M10 13h10M5 14v7M2 18l3 3 3-3"/>',
-  walk: '<circle cx="13" cy="4" r="1.8"/><path d="M13 7l-3 5 3 3v5M10 12l-3 1M13 10l3 2 2-1M10 15l-2 5"/>',
+  // a traveller in mid-stride with a staff: going somewhere on foot
+  walk: '<circle cx="12" cy="4" r="2.2"/><path d="M11.5 9l-1 5.5 3 3 1 4M10.5 14.5l-.8 3.5-3.7 3.5M11.5 9l-3.7 2.2-.8 3.3M11.5 9l2.8 3 4.2-.5M18.5 7v14.5"/>',
   idle: '<path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5z"/>',
   round: '<path d="M3 11l7-6 7 6M5 10v9h7M15 14h6M18 11l3 3-3 3"/>',
   offer: '<path d="M4 5h16v10H10l-4 4v-4H4z"/>',
@@ -31,7 +32,7 @@ const ACT_PATHS = {
     '<ellipse cx="16.2" cy="12.2" rx="2.3" ry="4.5" transform="rotate(-18 16.2 12.2)"/><path d="M7.5 10.2l-1.7 3.8M20 7l1.5-1.7M21.3 11h1.2"/>',
   gift: '<path d="M4 10h16v10H4zM12 10v10M3 7h18v3H3zM12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>',
   // the field and farm tools, each its own outline at 20 pixels (Kim, 23 Dec 2026): an axe's flared head; the hoe's blade in the soil;
-  // seed falling on the furrows (the sprout is fertility's and the seed's, SPROUT); the scythe; the sickle; the flail; a haystack on its
+  // seed falling on the furrows (the sprout is fertility's and the seed's, SPROUT); the scythe; the sickle; a haystack on its
   // pole; a mallet; a dung fork and a spade upright; a thistle for ground growing over; a stump for land cleared
   chop: '<path d="M4.5 21.5L14 2.5"/><path d="M12.8 5C16 6.2 19 6.2 21.6 5c.6 3.9-1.1 7.7-4.2 10.2-.6-2.8-3-5-6.5-6.2"/>',
   hoe: '<path d="M21 2.5L6.5 11.5"/><path d="M6.5 11.5l-3 2 1.5 6.5 6.5-1.5-1.8-6.5z"/><path d="M14.5 21h7"/>',
@@ -43,9 +44,6 @@ const ACT_PATHS = {
   mow: '<path d="M8.5 21.5L16 3.8M12.6 13l3.6 1.5"/><path d="M16 3.8C10.5 2 4.8 4 2.5 10.2 6.2 6.9 10.2 6 14.7 7"/>',
   sickle:
     '<path d="M9.5 15.5L5 21.5"/><path d="M9.5 15.5c5.5 1.2 10.3-2 10.3-6.7C19.8 4.5 15.5 2 10.5 3c4.3 1 6 3.2 5.6 6-.4 2.9-3 4.5-6.6 4.5z"/>',
-  flail:
-    '<path d="M4 21.5L11.5 4.5l3 1"/><path d="M13.4 6.6a1.5 1.5 0 0 1 2.7-1.2l4.3 9.4a1.5 1.5 0 0 1-2.7 1.2z"/>' +
-    '<path d="M11.5 20.5h.01M15 19.5h.01M18.5 20.8h.01"/>',
   stump:
     '<ellipse cx="12" cy="8" rx="5.5" ry="2.5"/>' +
     '<path d="M12 8h.01M6.5 8v6.5c0 2.5-1.5 4-4 5M17.5 8v6.5c0 2.5 1.5 4 4 5M10 14c.3 2.5-.3 4.5-2 6M14.5 13.5c-.2 2.7.3 4.7 1.5 6.5"/>',
@@ -85,6 +83,8 @@ const ACT_PATHS = {
   vok: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.8 2.8L16.5 9"/>',
   vtight: '<circle cx="12" cy="12" r="8.5"/><path fill="currentColor" d="M12 12V6.5A5.5 5.5 0 0 0 7.2 9.3z"/>',
   vlate: '<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  // a board on two posts, a notice pinned to it (page/ui2notice)
+  notice: '<path d="M5 3v18.5M19 3v18.5M3 5.5h18v9.5H3z"/><path d="M8 8.5h8M8 12h5"/>',
   clock: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.8 2M10 2.8h4M12 2.8V6"/>',
   // a game day, the unit of the status line's count (Kim, 29 Nov: units are icons): the sun on the horizon
   day: '<path d="M6.5 16.5a5.5 5.5 0 0 1 11 0M2.5 16.5h19M12 5v3M5.3 8.3l2 2M18.7 8.3l-2 2M7 20h10"/>',
@@ -129,6 +129,9 @@ const ACT_PATHS = {
   mill:
     '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>' +
     '<path d="M12 4v6M12 14v6M4 12h6M14 12h6M6.3 6.3l4.3 4.3M13.4 13.4l4.3 4.3M17.7 6.3l-4.3 4.3M10.6 13.4l-4.3 4.3"/>',
+  bridge: '<path d="M2 11c6-5 14-5 20 0M2 15c6-5 14-5 20 0M5.5 9v4.2M12 7.3v4M18.5 9v4.2M6 14v6M18 14v6"/>',
+  chapel: '<path d="M7 21v-7.5L12 8l5 5.5V21zM5 15.5L12 8l7 7.5M12 8V2.5M10 4.5h4M10.8 21v-3.5h2.4V21"/>',
+  churchsmall: '<path d="M3 21v-7l5-6 5 6v7M8 8V3M6.3 4.8h3.4M8 8h8l5 6v7H3M13 14h8M6.8 21v-3.5h2.4V21"/>',
   church: '<path d="M4 21V9l3-6 3 6v12M10 21h11v-7l-5.5-4.5L10 13M4 9h6M7 14v3M14.5 21v-3.5h2V21"/>',
   manor: '<path d="M2.5 21V11.5h19V21M1.5 11.5L6 6h12l4.5 5.5M6.5 21v-5.5H9V21M12 15h2M17 15h2M12 18.3h2M17 18.3h2"/>',
   townhouses:
@@ -139,6 +142,7 @@ const ACT_PATHS = {
   furnace:
     '<path d="M6 21L8 6h8l2 15zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4M7.3 11h9.4"/><path d="M12 5c-1.5-1.5-1-3 0-4 1 1 1.5 2.5 0 4z"/>',
   charcoal: '<path d="M2.5 20c1-6 5-9 9.5-9s8.5 3 9.5 9zM12 11V8.5M12.5 6.5c-1.2-1-.3-2.2 1-2.8M8 16.5h8"/>',
+  flag: '<path d="M6 2.5V21.5M6 4c4-2 8 2 13 0v9c-5 2-9-2-13 0"/>',
   pick: '<path d="M13 8L6.5 21"/><path d="M3.5 8.5C7 4.5 15 3 20.5 6 15 5.5 8.5 6.5 3.5 8.5z"/>',
   tongs: '<path d="M4 21L14 7l1-4M10 21L12 9l5-5"/><circle cx="12.7" cy="9" r="1"/>',
   scales:
@@ -172,7 +176,9 @@ const ACT_STEN = {
     '<circle cx="4.8" cy="6.2" r="1.8"/><rect x="8.5" y="4.6" width="12.5" height="3.2" rx=".6"/>' +
     '<circle cx="4.8" cy="12" r="1.8"/><rect x="8.5" y="10.4" width="12.5" height="3.2" rx=".6"/>' +
     '<circle cx="4.8" cy="17.8" r="1.8"/><rect x="8.5" y="16.2" width="12.5" height="3.2" rx=".6"/>',
-  walk: '<path class="l" d="M13 8.5l-2.5 5 3 3v5M10.5 13.5L8 20.5M13 9.5l3.5 2.5 2.5-1M12.5 9l-4 2.5"/><circle cx="13.5" cy="4.3" r="2.5"/>',
+  walk:
+    '<path class="l" d="M11.5 9l-1 5.5 3 3 1 4M10.5 14.5l-.8 3.5-3.7 3.5M11.5 9l-3.7 2.2-.8 3.3M11.5 9l2.8 3 4.2-.5M18.5 7v14.5"/>' +
+    '<circle cx="12" cy="4.2" r="2.6"/>',
   idle: '<path d="M19.5 14.8A8.5 8.5 0 1 1 9.2 4.5a7 7 0 0 0 10.3 10.3z"/>',
   round: '<path d="M2 11.5l6.5-6 6.5 6h-2v8H4v-8z"/><path class="l" d="M16.5 15H22M19.5 12l3 3-3 3"/>',
   offer: '<path d="M3.5 4.5h17v11H11l-4.5 4.5v-4.5h-3z"/>',
@@ -199,9 +205,6 @@ const ACT_STEN = {
   sickle:
     '<path class="l" d="M9.5 15.5L5 21.5"/>' +
     '<path d="M9.5 15.5c5.5 1.2 10.3-2 10.3-6.7C19.8 4.5 15.5 2 10.5 3c4.3 1 6 3.2 5.6 6-.4 2.9-3 4.5-6.6 4.5z"/>',
-  flail:
-    '<path class="l" d="M4 21.5L11.5 4.5l3 1"/><path d="M13.2 6.7a1.7 1.7 0 0 1 3.1-1.4l4.3 9.4a1.7 1.7 0 0 1-3.1 1.4z"/>' +
-    '<path class="l" d="M11.5 20.5h.01M15 19.5h.01M18.5 20.8h.01"/>',
   stump:
     '<path d="M6 8c0-1.7 2.7-2.9 6-2.9S18 6.3 18 8v6.5c0 2.5 1.5 4 4 5l-5.5 1.5-1.5-3-1.5 3h-3L9 18l-1.5 3L2 19.5c2.5-1 4-2.5 4-5z"/>' +
     '<ellipse class="c" cx="12" cy="8.2" rx="3.4" ry="1.3"/>',
@@ -244,6 +247,8 @@ const ACT_STEN = {
   vok: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M7.8 12.5l3 3L16.5 9"/>',
   vtight: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M12 5.5V12L6.4 8.8"/>',
   vlate: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M8.7 8.7l6.6 6.6M15.3 8.7l-6.6 6.6"/>',
+  notice:
+    '<path d="M4 2.5h2.4v2.5h11.2V2.5H20V5h1.5v10.5H20v6h-2.4v-6H6.4v6H4v-6H2.5V5H4z"/><path class="c" d="M7.5 8.5h9M7.5 12h5.5"/>',
   clock: '<circle cx="12" cy="13.5" r="8"/><path class="c" d="M12 9.5v4l2.8 2"/><path class="l" d="M10 2.5h4"/>',
   day: '<path d="M6.5 16.5a5.5 5.5 0 0 1 11 0z"/><path class="l" d="M2.5 16.5h19M7 20h10"/><path class="c" d="M12 5v3M5.3 8.3l2 2M18.7 8.3l-2 2"/>',
   pin: '<path d="M12 21.8s-7-6.5-7-11.6a7 7 0 0 1 14 0c0 5.1-7 11.6-7 11.6z"/><circle class="c" cx="12" cy="10" r="2.3"/>',
@@ -290,6 +295,12 @@ const ACT_STEN = {
   mill:
     '<circle class="l" cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.8"/>' +
     '<path class="l" d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7"/>',
+  bridge: '<path d="M1.5 11.5c6-5.5 15-5.5 21 0V16c-6-5.5-15-5.5-21 0z"/><path class="l" d="M6 13v8M18 13v8"/>',
+  chapel:
+    '<path class="l" d="M12 8V2M10 4h4"/><path d="M5 15l7-7.5 7 7.5-1.5 1V21h-11v-5z"/><path class="c" d="M10.8 21v-3.5h2.4V21"/>',
+  churchsmall:
+    '<path class="l" d="M8 8V2.5M6.2 4.5h3.6"/><path d="M8 7.5h8l5.5 6.5v7H14v-7z"/><path d="M2.5 14L8 7.5l5.4 6.5v7H2.5z"/>' +
+    '<path class="c" d="M6.8 21v-3.5h2.4V21"/>',
   church:
     '<path d="M4 21V9l3-6.5L10 9v12z"/><path d="M10.6 21v-7.8l5-4.2 5.4 4.4V21z"/><path class="c" d="M7 14v3M14.5 21v-3.5H17V21"/>',
   manor:
@@ -310,6 +321,7 @@ const ACT_STEN = {
     '<path d="M12 5c-1.6-1.5-1.2-3 0-4 1.2 1 1.6 2.5 0 4z"/>',
   charcoal:
     '<path d="M2.5 20c1-6 5-9 9.5-9s8.5 3 9.5 9z"/><path class="l" d="M12 10.5V8.5M12.5 6.5c-1.2-1-.3-2.2 1-2.8"/><path class="c" d="M8 16.5h8"/>',
+  flag: '<path class="l" d="M6 2.5V21.5"/><path d="M6 4c4-2 8 2 13 0v9c-5 2-9-2-13 0z"/>',
   pick: '<path class="l" d="M13 8L6.5 21"/><path d="M3 9C6.5 4.5 15 2.6 21 6 15 5.6 8.5 6.6 3 9z"/>',
   tongs: '<path class="l" d="M4 21L14 7l1-4M10 21L12 9l5-5"/><circle cx="12.7" cy="9" r="1.6"/>',
   scales:
@@ -342,6 +354,8 @@ const actIcon = (k) =>
       : drawings(svgIcon(24, 24, ACT_PATHS.hoe, ICON_STROKE), { stencil: ACT_STEN.hoe });
 // a job kind's icon (sim/kinds); a kind not named here takes the hoe
 const KIND_ICON = {
+  rite: 'church',
+  evening: 'church',
   sell: 'walk',
   smith: 'walk',
   visit: 'walk',
@@ -354,7 +368,6 @@ const KIND_ICON = {
   rake: 'rake',
   haul: 'hay',
   hay: 'hay',
-  fodder: 'hay',
   wood: 'chop',
   fell: 'chop',
   grub: 'stump',
@@ -362,10 +375,14 @@ const KIND_ICON = {
   pick: 'stone',
   quarry: 'pick',
   raise: 'build',
+  wallstone: 'build',
   raisestage: 'build',
   mendfacility: 'build',
+  enlargechurch: 'build',
+  givewalls: 'mill',
+  wallchurch: 'wall',
+  churchstone: 'stone',
   brew: 'ale',
-  thresh: 'flail',
   salt: 'salt',
   slaughter: 'meat',
   restore: 'build',
@@ -377,12 +394,15 @@ const KIND_ICON = {
   smeltcopper: 'furnace',
   kettle: 'kettle',
   ironpot: 'cookpot/iron',
+  ironware: 'ironware',
+  ironload: 'ironware',
   mendtools: 'anvil',
   poles: 'chop',
   cobble: 'shoes',
   harness: 'harness',
   spin: 'spindle',
   weave: 'loom',
+  stitch: 'hanging',
   loom: 'loom',
   workfence: 'fence',
   plow: 'hoe',
@@ -463,6 +483,7 @@ const KIND_ICON = {
   hewQuern: 'quern',
   hewMillstones: 'millstones',
   dressStones: 'millstones',
+  wallMill: 'mill',
   millstuff: 'mill',
   millgrain: 'mill',
   grindAtMill: 'mill',

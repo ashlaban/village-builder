@@ -30,6 +30,7 @@ import * as M_sim_debtors from './sim/debtors.ts';
 import * as M_sim_wealth from './sim/wealth.ts';
 import * as M_sim_farmoffered from './sim/farmoffered.ts';
 import * as M_sim_landsale from './sim/landsale.ts';
+import * as M_sim_courtsale from './sim/courtsale.ts';
 import * as M_sim_dig from './sim/dig.ts';
 import * as M_sim_facilityrecords from './sim/facilityrecords.ts';
 import * as M_sim_hunger from './sim/hunger.ts';
@@ -54,8 +55,12 @@ import * as M_sim_routines from './sim/routines.ts';
 import * as M_sim_pottery from './sim/pottery.ts';
 import * as M_sim_crockery from './sim/crockery.ts';
 import * as M_sim_copper from './sim/copper.ts';
+import * as M_sim_hangings from './sim/hangings.ts';
+import * as M_sim_heirlooms from './sim/heirlooms.ts';
 import * as M_sim_toolset from './sim/toolset.ts';
 import * as M_sim_workshops from './sim/workshops.ts';
+import * as M_sim_goal from './sim/goal.ts';
+import * as M_sim_forging from './sim/forging.ts';
 import * as M_sim_potter from './sim/potter.ts';
 import * as M_sim_drying from './sim/drying.ts';
 import * as M_sim_memorial from './sim/memorial.ts';
@@ -88,14 +93,19 @@ import * as M_sim_placed from './sim/placed.ts';
 import * as M_sim_matching from './sim/matching.ts';
 import * as M_sim_visits from './sim/visits.ts';
 import * as M_sim_venues from './sim/venues.ts';
+import * as M_sim_holytime from './sim/holytime.ts';
 import * as M_sim_selling from './sim/selling.ts';
 import * as M_sim_mending from './sim/mending.ts';
 import * as M_sim_market from './sim/market.ts';
+import * as M_sim_notices from './sim/notices.ts';
+import * as M_sim_trading from './sim/trading.ts';
+import * as M_sim_goalpath from './sim/goalpath.ts';
 import * as M_sim_opportunities from './sim/opportunities.ts';
 import { actorView, forPawn } from './sim/opportunities.ts';
 import * as M_sim_overview from './sim/overview.ts';
 import { villageSummary } from './sim/overview.ts';
 import * as M_sim_society from './sim/society.ts';
+import * as M_sim_villagename from './sim/villagename.ts';
 import * as M_sim_lifecycle from './sim/lifecycle.ts';
 import * as M_sim_meetings from './sim/meetings.ts';
 import * as M_sim_round from './sim/round.ts';
@@ -152,8 +162,12 @@ const PAGE_MODULES = [
   ['sim/pottery', M_sim_pottery],
   ['sim/crockery', M_sim_crockery],
   ['sim/copper', M_sim_copper],
+  ['sim/heirlooms', M_sim_heirlooms],
+  ['sim/hangings', M_sim_hangings],
   ['sim/toolset', M_sim_toolset],
   ['sim/workshops', M_sim_workshops],
+  ['sim/goal', M_sim_goal],
+  ['sim/forging', M_sim_forging],
   ['sim/potter', M_sim_potter],
   ['sim/drying', M_sim_drying],
   ['sim/memorial', M_sim_memorial],
@@ -170,6 +184,7 @@ const PAGE_MODULES = [
   ['sim/wealth', M_sim_wealth],
   ['sim/farmoffered', M_sim_farmoffered],
   ['sim/landsale', M_sim_landsale],
+  ['sim/courtsale', M_sim_courtsale],
   ['sim/feast', M_sim_feast],
   ['sim/fair', M_sim_fair],
   ['sim/plans', M_sim_plans],
@@ -187,12 +202,17 @@ const PAGE_MODULES = [
   ['sim/placed', M_sim_placed],
   ['sim/visits', M_sim_visits],
   ['sim/venues', M_sim_venues],
+  ['sim/holytime', M_sim_holytime],
   ['sim/selling', M_sim_selling],
   ['sim/mending', M_sim_mending],
   ['sim/market', M_sim_market],
+  ['sim/notices', M_sim_notices],
+  ['sim/trading', M_sim_trading],
+  ['sim/goalpath', M_sim_goalpath],
   ['sim/opportunities', M_sim_opportunities],
   ['sim/overview', M_sim_overview],
   ['sim/society', M_sim_society],
+  ['sim/villagename', M_sim_villagename],
   ['sim/lifecycle', M_sim_lifecycle],
   ['sim/meetings', M_sim_meetings],
   ['sim/round', M_sim_round],
@@ -317,7 +337,7 @@ function replay(st: State, entries: { tick: number; cmd: Command }[]) {
 }
 
 // The ops of the verb `plan` on a list of tasks (sim/controller taskOps).
-const TASK_OPS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'start'];
+const TASK_OPS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'start', 'lay'];
 const composed = {
   landing: M_sim_landing,
   Culture: M_culture,

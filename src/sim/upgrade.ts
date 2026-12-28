@@ -1,15 +1,16 @@
 // @sys sim/upgrade [agency]: the main building built up a rung as a task of the player's plan (VB-1660; Kim, 24 Nov 2026: "It should then be
-import type { Household, State, ProjectPlan, Farmstead, PlanStep, PawnTask } from '../types.ts';
+import type { Command, Household, State, ProjectPlan, Farmstead, PlanStep, PawnTask } from '../types.ts';
 import type { GoalStep } from './kinds.ts';
 import type { FarmSite } from './sites.ts';
 import * as VB from '../vb.ts';
 import { BUILD, ECON, cal } from './rules.ts';
 import { crowded, decorOf, tiled } from './house.ts';
-import { taskAt } from './steps.ts';
+import { taskAt, householdTasks, startsAt } from './steps.ts';
 import { register, issue } from './commands.ts';
 import { notLivingWhy } from './records.ts';
 import { fillFromHome } from './building.ts';
 import * as Projects from './projects.ts';
+import { stoneKey } from './churchstone.ts';
 import { makingOf } from './makings.ts';
 import * as Stores from './stores.ts';
 import { hands } from './targets.ts';
@@ -17,14 +18,16 @@ import * as Facilities from './facilityrecords.ts';
 import { COTTAGE, cottageSteps } from './cottageplan.ts';
 import * as M_sim_expansion from './expansion.ts';
 import { byreWhy } from './byrehouse.ts';
+import { wantsMore } from './cowgoal.ts';
 import { timberWhy } from './timberhouse.ts';
 import * as Camp from './camp.ts';
 import * as M_sim_sites from './sites.ts';
 import { KINDS, headCmd } from './kinds.ts';
 import { ROOF, GOOD as TILES, roofWhy, askedFor as tilesAsked, key as roofKey } from './roof.ts';
-import { rungWhy, foundationWhy, tileroofWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
+import * as Stonewalls from './stonewalls.ts';
+import { rungWhy, foundationWhy, tileroofWhy, stonewallsWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
 import { goals } from './tasks.ts';
-import { roundOf } from './greathouse.ts';
+import { roundOf, hallWhy } from './greathouse.ts';
 //   possible to upgrade the main building"): the goal `upgrade` (the shelter to a cottage today), declared as goal kinds (sim/tasks goals, VB-1777) at
 //   load; the head's verb that begins the cottage (beginCottage: its plan made as sim/settle and sim/scenarios make it); and the timber
 //   held at home taken into the walls of a cottage so begun before any is fetched; a camp's household left to itself placing its
@@ -35,10 +38,10 @@ import { roundOf } from './greathouse.ts';
 //   task of the plan (the goal `upgrade`, what 'timber': the making `timberhouse`, sim/timberhouse, the timber at home first) and by a
 //   crowded household's head's own rule (ownTimber)
 
-const { projectsOf, lacks } = Projects;
+const { projectsOf, lacks, stoneShort } = Projects;
 
 // The `g` of an upgrade or an outbuilding goal: the rung or outbuilding to build (`what`).
-type WhatArg = { what?: string | null };
+type WhatArg = { what?: string | null; site?: number };
 // The place of the upgrade goal (its `at`): the farm, its household, the house's tile, the rung the task builds, the cottage's site
 // once begun (or null) and the timber house's project once begun (or null).
 type UpgradeWhere = {
@@ -46,6 +49,7 @@ type UpgradeWhere = {
   hh: Household;
   tile: number;
   what: string | undefined; // a task without one reads as none
+  on?: number; // the hex chosen for its great house
   cottage: FarmSite | null;
   project: ProjectPlan | null;
 };
@@ -115,6 +119,7 @@ function ownRung(st: State) {
   for (const hid of live) {
     VB.count.campLook++;
     const f = farmOf(st, hid);
+    ownPlanned(st, st.households[hid]);
     if (f && !Facilities.standing(st, f, 'byre') && f.rung !== 'shelter') ownByre(st, st.households[hid]);
     if (f && f.rung !== 'shelter' && f.rung !== 'timber' && f.rung !== 'hall') ownTimber(st, st.households[hid]);
     if (!f || f.camp === undefined || f.rung !== 'shelter' || Projects.heldOff(st, hid)) continue;
@@ -124,11 +129,27 @@ function ownRung(st: State) {
       issue(st, { actor: hh.holder, verb: 'beginCottage', target: f.house, source: 'pawn' });
   }
 }
-// The byre (VB-1665; one rule for every household, Kim): a head not held off projects whose farm has its cottage, animals and no byre
+// The rungs its player planned (VB-2371): a played head with automatic behaviour on begins each upgrade task of its plan from its day
+// on, by the task's own act, as the plan's feeder (sim/controller) does with it off.
+function ownPlanned(st: State, hh: Household) {
+  const id = hh.holder;
+  if (id === null || !st.pawns[id].control?.auto) return;
+  const view = householdTasks(st, hh.id, false);
+  if (!view) return;
+  view.tasks.forEach((t, i) => {
+    if (t.kind !== 'upgrade' || t.site === undefined || startsAt(view.steps[i]) > st.t) return;
+    const where = upgrade.at(st, hh.id, t.site, t),
+      act = where && upgrade.act(st, id, where, t.site);
+    if (act) issue(st, act as Command);
+  });
+}
+// The byre (VB-1665; one rule for every household, Kim): a head not held off projects whose farm has its cottage, no byre, and animals, or
+// a meadow made for the cows it aims for (sim/cowgoal; Kim, 27 Dec 2026),
 // begins one (the making `byre`, sim/byrehouse, under byreWhy) as soon as its hands are free of any other large project (its prudence,
 // its own choice and not a refusal, VB-1668), before its first winter if it can: its animals winter in the open until it stands.
 function ownByre(st: State, hh: Household) {
-  if (!hh.herds.length || hh.holder === null || Projects.heldOff(st, hh.id) || Projects.ownOf(st, hh.id)) return;
+  if (hh.holder === null || Projects.heldOff(st, hh.id) || Projects.ownOf(st, hh.id)) return;
+  if (!hh.herds.length && !(st.farmsteads[hh.farmstead].meadows.length && wantsMore(st, hh))) return;
   if (byreWhy(st, hh) !== null) return;
   issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'byre' }, source: 'pawn' });
 }
@@ -165,6 +186,9 @@ const stands = (f: Farmstead, what: string | undefined) =>
         ? f.rung === 'timber' || f.rung === 'hall'
         : f.rung !== 'shelter';
 const trips = (lack: number) => Math.max(1, Math.ceil(lack / ECON.woodPerTrip - 1e-9));
+// Whether the great house of a plan waits for its land: the hex its head chose (any, where none is) can be planned on but not taken yet
+const landWaits = (st: State, { hh, what, on, project }: UpgradeWhere) =>
+  what === 'hall' && !project && hallWhy(st, hh, on) !== null && hallWhy(st, hh, on, true) === null;
 const upgrade = {
   noun: 'upgrade',
   // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
@@ -196,7 +220,10 @@ const upgrade = {
   args: (g: WhatArg, st: State, id: number) => {
     if (g.what === undefined || g.what === null) return 'name the rung to build (what)';
     const why = rungWhy(st, id, farmOf(st, st.pawns[id].household), g.what);
-    return why === null ? { what: g.what } : why;
+    if (why !== null) return why;
+    if (g.what !== 'hall' || g.site === undefined) return { what: g.what };
+    // the hex its great house is to stand on, where the head names one (sim/court)
+    return hallWhy(st, st.households[st.pawns[id].household!], g.site, true) ?? { what: g.what, on: g.site };
   },
   at: (st: State, hid: number, tile: number, task?: PawnTask): UpgradeWhere | null => {
     const f = farmOf(st, hid);
@@ -208,6 +235,7 @@ const upgrade = {
       hh: st.households[hid],
       tile,
       what,
+      on: t?.on,
       cottage: siteOfHome(st, hid),
       project: openMaking(st, hid, what),
     };
@@ -249,12 +277,18 @@ const upgrade = {
     }
     return out;
   },
+  // a great house whose land still bears its crop or its hay waits for it
+  hold: (st: State, hid: number, where: UpgradeWhere) => (landWaits(st, where) ? ['court'] : null),
   gone: (st: State, { f, what }: UpgradeWhere) => (stands(f, what) ? 'roof' : null),
   deadline: () => null,
   act: (st: State, id: number, where: UpgradeWhere, tile: number) =>
     makingFor(where.what)
-      ? !where.project && where.f.rung !== 'shelter' && !stands(where.f, where.what)
-        ? headCmd(id, where.hh.id, { what: makingFor(where.what)! })
+      ? !where.project && where.f.rung !== 'shelter' && !stands(where.f, where.what) && !landWaits(st, where)
+        ? headCmd(id, where.hh.id, {
+            what: makingFor(where.what)!,
+            // the hex chosen, while it can still be taken; else the head's own pick
+            ...(where.on !== undefined && hallWhy(st, where.hh, where.on) === null ? { site: where.on } : {}),
+          })
         : null
       : !where.cottage && where.f.rung === 'shelter' && where.what === 'cottage'
         ? { actor: id, verb: 'beginCottage', target: tile, args: null, source: 'player' }
@@ -375,6 +409,89 @@ const tileroof = {
   },
 };
 goals('sim/upgrade', { tileroof: [tileroof, 2135] });
+// ---- the goal: stonewalls, the walls of a building laid in stone (VB-370) ----
+// A building that stands at the farm (`what`, the task's: the house or one beside it, sim/stonewalls BUILDINGS) given walls of stone as a
+// task of the plan, one building at a time. While the head's plan holds it the building step brings its stone home (sim/building
+// buildStep), as the foundation's; the laying is posted once all of it is, outside the slack of the year. It leaves when the walls are laid
+// ('laid') or the building or its household is gone ('gone').
+type WallsWhere = {
+  f: Farmstead;
+  hh: Household;
+  tile: number;
+  what: string;
+  step: { kind: string | null; tile: number } | null;
+};
+const wallsShort = (hh: Household, f: Farmstead, what: string) =>
+  Math.max(0, Stonewalls.rowOf(f, what).stone - Stores.heldOf(hh, 'stone'));
+const stonewalls = {
+  noun: 'stone walls',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Lay stone walls',
+    icon: 'good:stone',
+    offer: 'Build',
+    done: 'stone gathered and the building walled in it',
+    recipe: { at: ['house'], needs: ['stone'], gives: ['house'] },
+  },
+  mark: null,
+  kinds: ['pick', 'quarry', 'wallstone'],
+  which: ['laid', 'gone'],
+  args: (g: WhatArg, st: State, id: number) => {
+    if (g.what === undefined || g.what === null) return 'name the building to wall in stone (what)';
+    const f = farmOf(st, st.pawns[id].household);
+    if (!f) return 'the household has no farm';
+    const why = stonewallsWhy(st, id, f, g.what);
+    return why === null ? { what: g.what } : why;
+  },
+  at: (st: State, hid: number, tile: number, task?: PawnTask): WallsWhere | null => {
+    const f = farmOf(st, hid);
+    if (!f || f.house !== tile || f.household !== hid) return null;
+    const t = task && task.kind === 'stonewalls' ? task : taskAt(st, hid, 'stonewalls', tile),
+      what = t?.what ?? 'house';
+    if (t && what !== 'house' && !Facilities.standing(st, f, what)) return null; // fallen in meanwhile
+    return { f, hh: st.households[hid], tile, what, step: st.plans.households.get(hid)?.build || null };
+  },
+  none: (tile: number) => `the household's house is not at ${tile}`,
+  why: () => null,
+  // the loads the heap lacks (of the step's kind; picked before the step opens), then the laying
+  steps: (st: State, hid: number, { f, hh, what, step }: WallsWhere): GoalStep[] => {
+    if (Stonewalls.wallsWhy(st, hh, f, what) !== null) return [];
+    const lack = wallsShort(hh, f, what),
+      out: GoalStep[] = [];
+    if (lack > 0) {
+      const kind = step?.kind || 'pick';
+      out.push({
+        kind,
+        hours: KINDS[kind].hours,
+        n: lack,
+        from: -Infinity,
+        keys: [`${kind}:h${hid}`, `${kind}:h${hid}b`],
+      });
+    }
+    out.push({
+      kind: 'wallstone',
+      hours: Stonewalls.rowOf(f, what).hours,
+      n: 1,
+      from: -Infinity,
+      keys: [Stonewalls.key(f, what)],
+    });
+    return out;
+  },
+  gone: (st: State, { f, what }: WallsWhere) => (Stonewalls.inStone(st, f, what) ? 'laid' : null),
+  deadline: () => null,
+  // the household's rule that holds the stone back: no source in reach of the house
+  hold: (st: State, hid: number, { step }: WallsWhere, y: GoalStep) =>
+    y.kind !== 'wallstone' && step && step.tile < 0 ? ['stone'] : null,
+  // no building step open yet: the plan asks its head for a review (at most one a day, sim/stores)
+  ask: (st: State, hid: number) => {
+    const f = farmOf(st, hid),
+      hh = st.households[hid],
+      plan = st.plans.households.get(hid),
+      what = f ? Stonewalls.askedOf(st, hh, f) : null;
+    return !!f && !!what && !!plan && !plan.build && !plan.dirty && Stonewalls.stoneShort(st, hh, f) > 0;
+  },
+};
+goals('sim/upgrade', { stonewalls: [stonewalls, 2137] });
 // ---- the goal: outbuilding (VB-1663) ----
 // Any outbuilding of sim/ladder's OUTBUILDINGS (`what`, the task's: a storehouse, a barn, a byre) built as a task of the plan: its act begins it by the
 // head's verb `project` and the making of its name (sim/makings; a barn: sim/projectmenu, under barnWhy), as the head's own rule would; then its
@@ -399,9 +516,11 @@ function beginSteps(st: State, hh: Household, f: Farmstead, what: string): PlanS
 }
 // The stages left of making `what`'s project p at farm f (all of them before it is begun, as its making would begin it), each that
 // carries timber after the trips it lacks: before it opens, what the timber at home will not cover (an outbuilding's; the timber house's).
-function makingSteps(st: State, f: Farmstead, hh: Household, what: string, p: ProjectPlan | null): GoalStep[] {
-  const list: PlanStep[] = p ? p.steps.slice(p.open) : beginSteps(st, hh, f, what),
-    out: GoalStep[] = [];
+const makingSteps = (st: State, f: Farmstead, hh: Household, what: string, p: ProjectPlan | null): GoalStep[] =>
+  withTrips(f, hh, p ? p.steps.slice(p.open) : beginSteps(st, hh, f, what), p);
+// The steps `list` of project p at farm f (null: not begun) as a goal's, the timber trips before each that lacks its timber.
+function withTrips(f: Farmstead, hh: Household, list: PlanStep[], p: ProjectPlan | null): GoalStep[] {
+  const out: GoalStep[] = [];
   let home = Stores.heldOf(hh, 'timber');
   list.forEach((s, i: number) => {
     if (s.timber) {
@@ -421,6 +540,15 @@ function makingSteps(st: State, f: Farmstead, hh: Household, what: string, p: Pr
           keys: p ? [`timber:b${f.id}.${p.id}`, `timber:b${f.id}.${p.id}b`] : [],
         });
     }
+    const stone = stoneShort(s);
+    if (stone > 0)
+      out.push({
+        kind: 'churchstone',
+        hours: KINDS.churchstone.hours,
+        n: stone,
+        from: -Infinity,
+        keys: p ? [stoneKey(f.id, p), `${stoneKey(f.id, p)}b`] : [],
+      });
     out.push({ kind: s.kind, hours: s.hours, n: 1, from: -Infinity });
   });
   return out;
@@ -468,4 +596,4 @@ const outbuilding = {
     y.kind === 'timber' && !st.villages[where.f.village].wood.length ? ['wood', where.what] : null,
 };
 goals('sim/upgrade', { outbuilding: [outbuilding, 2140] });
-export { ownRung };
+export { ownRung, withTrips };

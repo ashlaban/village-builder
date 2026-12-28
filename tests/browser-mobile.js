@@ -16,7 +16,7 @@ const rawHTML = builtPage().replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__mobile = { get st() { return st; }, get speed() { return speed; }, ' +
     'get cam() { return { ...cam }; }, ' +
     'get shown() { return !!(start && start.shown); }, ' +
-    'play: (id) => playAs(id), lines: () => { drawLens(); return lens.getLocalBounds().width > 0; }, ' +
+    'play: (id) => Sim.inhabit(st, id), lines: () => { drawLens(); return lens.getLocalBounds().width > 0; }, ' +
     'houseRow: () => { const h = playedHouse().f.house; return [...u2Anchor].filter(([k, a]) => a.tile === h && !a.anchor).map(([k, a]) => [k, a.off]); }, ' +
     'later: (d) => { Sim.advance(st, d * Sim.DAY); }, ' +
     'faceNow: () => faceOf(st.player.pawn) === document.querySelector("#u2Face img").src, ' +
@@ -163,7 +163,7 @@ assert(html.includes('window.__mobile'), 'page hook exists');
       timeout: 120000,
     });
     // Whom to play on a phone (VB-339): the map's strip first, the household under it, the archetypes last, the bar at the bottom of the
-    // screen; no sideways scroll; paused, the new interface put away. Watch only closes it with no one played and the game at its speed
+    // screen; no sideways scroll; paused, the new interface put away. Watch only closes it with no one played and the game still paused
     await page.waitForSelector('#choose:not([hidden])');
     const tops = await page.evaluate(() =>
       ['chooseMap', 'chooseCard', 'chooseTitle'].map((id) => document.getElementById(id).getBoundingClientRect().top),
@@ -210,8 +210,8 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     assert.strictEqual(await page.evaluate(() => window.__mobile.st.player), null, 'Watch only plays a pawn');
     assert.strictEqual(
       await page.evaluate(() => window.__mobile.speed),
-      1,
-      'Watch only does not give the game its speed back',
+      0,
+      'Watch only starts the game: a new game waits, paused (Kim, 28 Dec 2026)',
     );
     await setPace(page, 0);
     await page.evaluate(() => window.__mobile.village());
@@ -296,7 +296,7 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     await page.evaluate(() => {
       const st = window.__mobile.st,
         hh = st.households.find((h) => !h.dissolved && h.holder !== null && h.farmstead !== null);
-      return window.__mobile.play(hh.holder);
+      return window.__mobile.play(hh.holder); // on automatic planning, so that the strip has bars
     });
     await setPace(page, 0);
     await page.waitForSelector('#u2Bottom:visible');
@@ -363,6 +363,8 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     // the portrait's corner is the pawn's picture of today: it takes the winter hood off with the season
     await page.evaluate(() => window.__mobile.later(31));
     await page.waitForFunction(() => window.__mobile.faceNow(), null, { timeout: 10000 });
+    // a month on, somebody may have wed, borne or died: its card is read and put away
+    while (await page.locator('#u2Life [data-life-ok]').isVisible()) await page.click('#u2Life [data-life-ok]');
     await page.setViewportSize({ width: 390, height: 844 });
     // the plan strip (Kim, 22 Dec 2026): bars tall enough for a finger, and a clash's "!" small, on the bar's upper edge, off the middle
     // of the icon under it

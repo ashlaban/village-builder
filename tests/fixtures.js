@@ -25,7 +25,10 @@ for (const name of Object.keys(F.FIXTURES)) {
   for (const f of st.farmsteads) {
     for (const fd of f.fields) marks.add(fd.tile);
     if (f.household !== null)
-      for (const p of VB['sim/projects'].projectsOf(st, 'household', f.household)) marks.add(p.steps[p.open].place);
+      for (const p of VB['sim/projects'].projectsOf(st, 'household', f.household)) {
+        const { place } = p.steps[p.open];
+        if (place !== undefined) marks.add(place); // a step of no place marks none (a trail's)
+      }
   }
   const X = VB['sim/expansion'];
   for (const v of st.villages)

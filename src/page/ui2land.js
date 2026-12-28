@@ -105,13 +105,12 @@ function fieldPin(fd) {
   // its window on its own tile (sim/windows sowSpan: moved by the tile's warmth, closed by the frost)
   const span = VB['sim/windows'].sowSpan(fd.crop, st.w, fd.tile) || [Infinity, -Infinity],
     open = c.doy >= span[0] && c.doy <= span[1],
-    left = span[1] - c.doy + 1,
-    plowed = fd.stage === 'plowed';
+    left = span[1] - c.doy + 1;
   return [
-    actIcon(plowed ? 'sow' : 'hoe'),
+    actIcon('hoe'),
     open ? left : '',
     open ? (left <= 3 ? 2 : 1) : 0,
-    `Waits to be ${plowed ? 'sown' : 'hoed, then sown'} with ${fd.crop}` +
+    `${fd.patches ? 'Being' : 'Waits to be'} hoed and sown with ${fd.crop}` +
       (open
         ? `: ${fmtDays(left)} of the sowing ${left === 1 ? 'is' : 'are'} left (the number).`
         : ': the sowing is not open now.'),
@@ -225,7 +224,7 @@ function recipeFact(kind, k = 'recipe') {
 // within the automatic head's reach (its walk, REACH_FIELD or REACH_MEADOW steps; the player may plant further, Kim 14 Dec) that the
 // rule's own check (fieldWhy, meadowWhy) lets through, the same as the verb's. With them, for
 // when there is none, why: the rule's reason that refuses the most tiles within reach (the house's own tile aside), in the rule's words.
-const PLAN_REACH = { field: 4, meadow: 6 };
+const PLAN_REACH = { field: 4, meadow: 12 };
 function planSites(what, hh) {
   const f = st.farmsteads[hh.farmstead],
     why = what === 'field' ? VB['sim/fieldplans'].fieldWhy : VB['sim/meadows'].meadowWhy,
@@ -302,98 +301,86 @@ function ownerFact(i, hh, f) {
     fact: { k: 'owner', icon: ICON.land, n: '', why, label: tag, cls },
   };
 }
-// The crops field i may bear out of its turn, as acts of the ring's Crop group (Kim, 14-15 Dec: the head chooses the crop at any time,
-// fallow too, and it is sown at its next sowing): "Plant rye" picks the crop (the head's verb sowOutOfTurn, sim/rotations turnWhy: the
-// field free) and puts the field's Plant task in the plan, one tap (Kim, 15 Dec); "Rest" only picks. A crop with no field's seed in the
-// store now says so behind the tile's "i": its sowing waits for the seed. Then what the head's own rule would do with the fields while
-// the household is planned by hand (plan.idea, sim/plans): offered here, never done unasked (Kim, 15 Dec).
-function cropActs(i, facts) {
+// The crops the played head may set field i to bear at its next sowing, fallow too, or null where it may not set any now (another's field,
+// one under a crop). Set in one place, the crop's row of the field's panel (page/ui2place placeField; Kim, 28 Dec 2026: one place
+// suffices, and the ring is not the place to configure a rotation). A choice is the head's verb sowOutOfTurn (sim/rotations turnWhy)
+// with the field's Plant task put in the plan in the same tap (page/ui2hud sowTurn; Kim, 15 Dec). A choice that is doubtful is offered and
+// marked, never refused (Kim, 19 Dec 2026), its reason in `notes`: too cold here, too late now, no field's seed of it in the store. `idea`: what
+// the head's own rule would do with the fields while the household is planned by hand (plan.idea, sim/plans), offered, never done unasked.
+function cropChoices(i) {
   const id = st.player.pawn,
     hh = st.households[st.pawns[id].household],
     FV = Sim.fieldView ? Sim.fieldView(st, i) : null;
-  if (!FV || !hh || hh.holder !== id) return [];
-  const CROPS = VB['sim/crops'].CROPS,
-    grain = VB['sim/stores'].grainOf,
+  if (!FV || !hh || hh.holder !== id) return null;
+  const { CROPS, ROTATIONS } = VB['sim/crops'],
     P = planNow(),
     planted = !!P && P.tasks.some((t) => t.kind === 'plant' && t.site === i),
-    out = [];
-  // sowing now, while the ground is open: too late for a crop that would not ripen before the frost (sim/weather sownLate; Kim, 19 Dec
-  // 2026: the player sows any day, warned, not refused); out of season the sowing waits for the thaw
-  const W = VB['sim/weather'],
+    // sowing now, while the ground is open: too late for a crop that would not ripen before the frost (sim/weather sownLate; Kim, 19 Dec
+    // 2026: the player sows any day, warned, not refused); out of season the sowing waits for the thaw
+    W = VB['sim/weather'],
     today = Math.floor(st.t / Sim.DAY),
-    lateNow = (k) => W.groundOpen(st, i, Sim.cal(st.t)) && W.sownLate(w, i, k, today);
-  if (['stubble', 'plowed'].includes(FV.stage) && lateNow(FV.crop))
-    facts.push({
-      k: `late-${FV.crop}`,
-      icon: '<i class="u2-fixbang">!</i>' + u2CropIcon(FV.crop),
-      n: '',
-      why: `${cap(FV.crop)}: too late to sow now, it would not ripen before the frost.`,
-      chip: false,
-    });
-  for (const { crop, why, cold: tooCold } of FV.crops) {
-    if (why !== null) continue;
-    const late = !tooCold && lateNow(crop),
-      cold = tooCold || late;
-    const C = CROPS[crop],
-      name = C.fallow ? 'Rest' : `Plant ${crop}`,
-      icon = C.fallow ? goodIcon('fallow') : u2CropIcon(crop);
-    out.push(
-      act({ hud: 'sowturn', tile: i, what: crop, plant: C.fallow || planted ? '' : '1' }, icon, name, {
-        group: 'crop',
-        say: C.fallow
-          ? 'Let the field rest a year'
-          : cold
-            ? `${late ? 'Too late now' : 'Too cold here'}: ${crop} would not ripen before the frost`
-            : planted
-              ? `Sow ${crop} here in place of ${FV.crop}, at its next sowing`
-              : `Plant ${crop} here: into the plan, sown at its next sowing`,
-        plan: !C.fallow && !planted,
-      }),
-    );
-    // a crop that would not ripen on this field is offered, with a warning (Kim, 19 Dec 2026: the player is warned, not refused)
-    if (cold)
-      facts.push({
-        k: `cold-${crop}`,
-        icon: '<i class="u2-fixbang">!</i>' + icon,
-        n: '',
-        why: `${cap(crop)}: ${late ? 'too late to sow now' : 'too cold here'}, it would not ripen before the frost.`,
-        chip: false,
-      });
-    if (!C.fallow && grain(hh, crop) < (C.seed ?? 0))
-      facts.push({
-        k: `crop-${crop}`,
-        icon: actIcon('no') + icon,
-        n: '',
-        why: `${cap(crop)}: no seed of it in the store now; a field takes ${C.seed} rations.`,
-        chip: false,
-      });
-  }
-  const plan = st.plans.households.get(hh.id),
-    idea = plan && plan.idea,
+    lateNow = (k) => FV.stage === 'stubble' && W.groundOpen(st, i, Sim.cal(st.t)) && W.sownLate(w, i, k, today),
+    idea = st.plans.households.get(hh.id)?.idea,
+    A = idea && idea.args,
     mine =
       idea &&
       (idea.verb === 'rotation' ||
-        (idea.verb === 'courses' && (idea.args.a === i || idea.args.b === i)) ||
-        (idea.verb === 'sowOutOfTurn' && idea.args.tile === i));
-  if (mine) {
-    const R = VB['sim/crops'].ROTATIONS,
-      words =
-        idea.verb === 'rotation'
-          ? [`Take ${R[idea.args.rotation].label}`, `Your rule would farm ${R[idea.args.rotation].label}`]
-          : idea.verb === 'courses'
-            ? ['Swap rest', 'Your rule would rest the poorer of two fields and sow the better']
-            : [`Plant ${idea.args.crop}`, `Your rule would sow ${idea.args.crop} here out of turn`];
-    out.push(act({ hud: 'idea' }, actIcon('offer'), words[0], { group: 'crop', say: `Suggested: ${words[1]}` }));
-    facts.push({ k: 'idea', icon: actIcon('offer'), n: '', why: `Suggested: ${words[1]}.`, chip: false });
-  }
-  return out;
+        (idea.verb === 'courses' && (A.a === i || A.b === i)) ||
+        (idea.verb === 'sowOutOfTurn' && A.tile === i)),
+    open = FV.crops.some((x) => x.why === null);
+  if (!open && !mine) return null;
+  const crops = open
+      ? FV.crops
+          .filter((x) => x.why === null || x.crop === FV.crop)
+          .map(({ crop, cold }) => {
+            const C = CROPS[crop];
+            return {
+              crop,
+              icon: C.fallow ? goodIcon('fallow') : u2CropIcon(crop),
+              name: C.fallow ? 'Fallow' : cap(crop),
+              now: crop === FV.crop,
+              plant: !C.fallow && !planted,
+              doubt: C.fallow
+                ? null
+                : cold
+                  ? 'cold'
+                  : lateNow(crop)
+                    ? 'late'
+                    : VB['sim/stores'].grainOf(hh, crop) < (C.seed ?? 0)
+                      ? 'seed'
+                      : null,
+            };
+          })
+      : [],
+    names = (why) =>
+      crops
+        .filter((x) => x.doubt === why)
+        .map((x) => x.name.toLowerCase())
+        .join(', ');
+  return {
+    crops,
+    notes: [
+      ['cold', 'Too cold here'],
+      ['late', 'Too late to sow now'],
+      ['seed', 'No seed in store'],
+    ]
+      .filter(([k]) => names(k))
+      .map(([k, words]) => `${words}: ${names(k)}`),
+    idea: !mine
+      ? null
+      : idea.verb === 'rotation'
+        ? `Take ${ROTATIONS[A.rotation].label}`
+        : idea.verb === 'courses'
+          ? 'Rest the poorer field'
+          : `Sow ${A.crop}`,
+  };
 }
 // The goals the tile ring offers as chains of the plan, in this order (the others have acts of their own: Fell, Give, Build).
 const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
-  if (ui.place) return placingView(i);
-  if (ui.bmode) return buildView(i, hh, f); // the construction ring (page/ui2bmode)
+  const torp = torpPlotView(i, hh);
+  if (ui.bmode && torp) return { name: torp.title, body: torp.body, facts: torp.facts, acts: [] };
   const P0move = (planNow() || { tasks: [] }).tasks.some((t) => t.kind === 'farmstead');
   const V = Sim.headView(st, hh.id),
     fi = f.fields.findIndex((q) => q.tile === i),
@@ -409,8 +396,8 @@ function placeView(i, id, hh, f) {
         o.kind !== 'firewood' && // the house offers its cutting as a task of its own (page/ui2wood)
         !(MOVE_STEPS[o.kind] && P0move) && // the move's loads are the farmstead task's to fetch
         !(o.kind === 'raiseStone' && stones.length) && // the house's own act (page/ui2stone)
-        !seen.has(o.kind) &&
-        seen.add(o.kind),
+        !seen.has(jobName(o.kind, o.target)) && // one of a kind; of the mendings, one of each building
+        seen.add(jobName(o.kind, o.target)),
     );
   let title,
     aside = '', // beside the title: whose land the tile is (ownerFact)
@@ -447,14 +434,6 @@ function placeView(i, id, hh, f) {
       build = act({ tab: 'build' }, actIcon('build'), 'Build', { say: 'The build menu', go: true }); // the camp's main act
     const FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
     facts.unshift(...houseTabs(hh, f, FV, camp, i)); // its people, its farm and its tile, first in the bar (page/ui2anchor)
-    if (FV) {
-      // the yard, unfolded in the panel when the build-up pin beside the house was tapped; Build on the ring for its open card
-      if (ui.up) {
-        body += `<div class="u2-ladder">${ladderHTML(f, 'cinfo', false)}</div>`;
-        const up = yardAct(FV);
-        if (up) build = up; // the main act, before the jobs (below)
-      }
-    }
     const wood = houseWood(camp ? null : Sim.fireView(st, st.player.pawn));
     if (wood.fact) facts.push(wood.fact);
     if (wood.act) acts.push(wood.act);
@@ -469,10 +448,21 @@ function placeView(i, id, hh, f) {
   } else if (fi >= 0) {
     title = fieldName(f.fields[fi]);
     body += placeField(f.fields[fi]); // the field's own group says its state
-    acts.push(...cropActs(i, facts));
   } else if (mi >= 0) {
     title = 'Hay meadow';
     say('meadow', actIcon('hay'), 'Mown in summer for the winter’s hay.', { label: 'Mown in summer' });
+  } else if (workView(i, id, hh, f)) {
+    // a bridge or a church given (page/ui2work)
+    const x = workView(i, id, hh, f);
+    title = x.title;
+    body += x.body;
+    facts.push(...x.facts);
+    acts.push(...x.acts);
+  } else if (torp) {
+    // a farm cleared for a child (page/ui2torp)
+    title = torp.title;
+    body += torp.body;
+    facts.push(...torp.facts);
   } else if (otherFarm(i, f)) {
     // another farm's house: its name, its people, and Give (page/ui2give)
     const g = otherFarm(i, f);
@@ -516,8 +506,8 @@ function placeView(i, id, hh, f) {
   jobs.sort((a, b) => +fixing.has(b.target) - +fixing.has(a.target));
   jobs.slice(0, 3).forEach((o, n) => {
     const inPlan = P && P.tasks.some((t) => t.key === o.target),
-      name = Sim.KINDS[o.kind].name,
-      group = GROUP_OF_TYPE[Sim.KINDS[o.kind].type] || 'more', // its group on the ring (page/ui2place)
+      name = jobName(o.kind, o.target),
+      group = o.kind === 'mendfacility' ? 'work' : GROUP_OF_TYPE[Sim.KINDS[o.kind].type] || 'more', // its group on the ring (page/ui2place)
       icon = actIcon(KIND_ICON[o.kind] || 'hoe'),
       now = `Do it now: ${name.toLowerCase()}`;
     if (P && !inPlan)
@@ -542,39 +532,25 @@ function placeView(i, id, hh, f) {
   });
   const keep = wellAct(i); // the well's Maintain or Rebuild, on the well's own tile (page/ui2well)
   if (keep) acts.push(keep);
+  acts.push(...mendActs(hh, i));
   if (i === f.house) {
     const brew = tripActs('brew', i, facts);
     if (brew) acts.push(brew);
     const cull = cullAct(hh); // the animals that go to slaughter, any time of the year (page/ui2cull)
     if (cull) acts.push(cull);
-    // threshing at the farmstead whenever sheaves lie in the barn (Kim 11 Dec): a hand-planned household's thresh is only suggested
-    // (sim/fieldwork), so it never reaches the opportunities above; the act puts it into the plan.
-    const thresh = st.jobs.get(`thresh:h${hh.id}`),
-      sheaves = (hh.unthreshed || []).reduce((t, x) => t + (+x || 0), 0);
-    if (
-      thresh &&
-      sheaves > 0 &&
-      !(P && P.tasks.some((t) => t.key === thresh.key)) &&
-      !jobActs.some((a) => a.data.target === thresh.key)
-    )
-      acts.push(
-        act({ hud: 'planadd', target: thresh.key }, actIcon(KIND_ICON.thresh || 'hoe'), Sim.KINDS.thresh.name, {
-          group: GROUP_OF_TYPE[Sim.KINDS.thresh.type] || 'land',
-          say: `${Sim.KINDS.thresh.name}: ${Math.round(sheaves)} rations of sheaves, add to the plan`,
-          plan: true,
-        }),
-      );
+    const forge = forgeAct(hh); // what the smithy makes for the store (page/ui2forge)
+    if (forge) acts.push(forge);
   }
   if (i === f.house) acts.push(...stones); // a stone for the dead (page/ui2stone)
   if (i === f.house && hh.holder === id) {
-    const torp = torpAct(hh); // a torp for a grown child of the head (sim/projectmenu heirWhy), the head's project
-    if (torp) acts.push(torp);
-    if (!campOf(f)) acts.push(...aleAct(id, f, facts), ...workshopActs(hh)); // an ale evening tonight; the workshops (page/ui2smith)
+    const clear = torpAct(hh); // a torp for a grown child of the head (sim/projectmenu heirWhy), the head's project
+    if (clear) acts.push(clear);
+    if (!campOf(f)) acts.push(...aleAct(id, f, facts)); // an ale evening tonight
   }
   if (i !== f.house) {
     const fell = woodActs(i, f, facts);
     if (fell) acts.push(fell);
-    for (const of of ['fish', 'hunt', 'dig']) {
+    for (const of of ['fish', 'hunt', 'dig', 'stone']) {
       const a = tripActs(of, i, facts);
       if (a) acts.push(a);
     }
@@ -604,9 +580,8 @@ function placeView(i, id, hh, f) {
       `Nothing in the plan sees to it, and ${fmtDays(gap.days)} ${gap.days === 1 ? 'is' : 'are'} left: ${gap.deadline.what}.`,
       { n: String(Math.max(0, gap.days)), cls: 'v2', label: `Nothing planned: ${fmtDays(gap.days)} left` },
     );
-  const cropOffered = acts.some((a) => a.group === 'crop' && a.data.hud === 'sowturn'); // a field's Plant <crop> stands for Plant
   for (const c of open)
-    if (why.get(c) !== null && K.GOALS[c].at(st, hh.id, i) && !(c === 'plant' && cropOffered))
+    if (why.get(c) !== null && K.GOALS[c].at(st, hh.id, i))
       say(
         `nochain-${c}`,
         actIcon('no') + TILE_CHAINS[c].icon(),
@@ -656,6 +631,8 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
+  const gv = i === f.house ? forgeView(hh) : null; // the forge's panel, open from its act (page/ui2forge)
+  if (gv) return { ...gv, acts };
   const farm = otherFarm(i, f),
     pv = farm ? keeperView(i, farm, hh) : null; // the trade in animals, open from its act (page/ui2keeper)
   if (pv) return { ...pv, acts };
@@ -696,16 +673,19 @@ function landMarks(id, hh, f) {
       site,
       JSON.stringify(V.projects || 0),
       V.tiles.field,
+      torpPlans(hh)
+        .map((p) => `${p.id}${torpDone(p)}${p.granted}`)
+        .join(),
       V.tiles.meadow,
       JSON.stringify(ui.panel || 0),
       JSON.stringify(ui.cull || 0),
+      JSON.stringify(ui.forge || 0),
       JSON.stringify(ui.keeper || 0),
       ui.ainfo,
       ui.dinfo,
       ui.planOff ? 'off' : 'on', // the plan's pins follow the plan strip's button (Kim, 14 Dec)
       ui.lpop || '',
       ui.badge || '',
-      ui.yard || '', // a building's card in the build-up panel
       ui.cinfo || '', // the yield's reckoning in a crop mark's panel
       ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
@@ -745,8 +725,23 @@ function landMarks(id, hh, f) {
           : null,
       });
   });
+  // a torp finished and empty: a house of the household's no one lives in, gold where the one it was built for has gone elsewhere
+  const unused = new Set(VB['sim/torpgrant'].unusedTorps(st, hh).map((x) => x.plan));
+  for (const p of torpPlans(hh))
+    if (torpDone(p) && p.granted === undefined && torpHouse(p) !== ui.at) {
+      const press = unused.has(p.id) ? 1 : 0,
+        why = press ? 'An unused house: let it or give it away' : 'A new farm, finished and empty';
+      marks.push({
+        id: `torp${p.id}`,
+        tile: torpHouse(p),
+        cls: `u2-round ${toneCls(press)}`,
+        html: roundIcon(goodIcon('torp'), press ? '!' : ''),
+        why,
+        note: press && { icon: goodIcon('torp'), name: 'Unused house', n: '!', press },
+      });
+    }
   for (const p of V.projects || [])
-    if (p.tile >= 0 && p.tile !== ui.at)
+    if (p.tile >= 0 && p.tile !== ui.at && !marks.some((m) => m.id === `torp${p.id}`))
       marks.push({
         id: `site${p.id}`,
         tile: p.tile,
@@ -789,9 +784,7 @@ function landMarks(id, hh, f) {
     const days = t.e && Number.isFinite(t.e.ends) ? daysTo(t.e.ends) : '',
       v = (t.e && entryVerdict(t.e)) || '';
     // a field's sowing planned (Kim): the gap's red pin turns gold, its badge still the days left to sow, until it is sown
-    const sowing =
-        t.kind === 'plant' &&
-        f.fields.some((x) => x.tile === t.site && (x.stage === 'stubble' || x.stage === 'plowed')),
+    const sowing = t.kind === 'plant' && f.fields.some((x) => x.tile === t.site && x.stage === 'stubble'),
       d = sowing && laneDeadline(t.e);
     if (d) {
       const left = daysTo(d.t);
@@ -855,15 +848,6 @@ function landMarks(id, hh, f) {
   marks.push(...planned.values());
   const F = fireWarn(),
     FV = campOf(f) ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
-  if (FV && FV.rung !== 'camp' && f.house !== ui.at)
-    marks.push({
-      id: 'up',
-      tile: f.house,
-      cls: 'u2-round up',
-      off: [24, -4], // beside the gauges, on the farmstead's tile
-      html: roundIcon(actIcon('build')),
-      why: `Build up the farmstead: what can follow the ${ladderOf(FV.rung).name.toLowerCase()}, and what it takes.`,
-    });
   marks.push(...fixPins(alertsNow(hh, f))); // where an alert's fix is: its level's "!" (Kim, 2 Dec)
   const mv = movingFact(hh, f);
   if (mv && mv.tile !== ui.at)
@@ -932,7 +916,7 @@ function landMarks(id, hh, f) {
       ),
   );
   marks.unshift(
-    ...[...yieldMarks(f), ...hsSiteMarks(f)].map((m) =>
+    ...[...yieldMarks(f), ...hsSiteMarks(f), ...suitMarks()].map((m) =>
       m.cls === 'u2-ylab' && pinned.has(m.tile) ? { ...m, off: [0, 18] } : m,
     ),
   );
@@ -972,8 +956,7 @@ function closePlace() {
   ui.at = -1;
   ui.badge = null;
   ui.panel = ui.band = null;
-  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
-  ui.up = false;
+  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
   ui.tapAt = performance.now();
   ui.msg = null;
   redraw('marks');
@@ -991,6 +974,8 @@ function onBadge(p, sx, sy) {
 function mapTap(sx, sy) {
   const { id, f } = playedHouse();
   if (id < 0 || !f) return false;
+  if (ui.tpick) return trayTap(loc(...toWorld(sx, sy), [0, 0])); // the build menu's card is open
+  if (projPicking()) return projTap(loc(...toWorld(sx, sy), [0, 0])); // a place for work being added
   // a mark under the finger is its tile's (it stands above the tile, often over another): its callout opens with the mark's words
   // the pin whose box (its badges with it, which stand out over its rim) holds the finger, the nearest by its centre where pins overlap
   // (Kim, 15 Dec: the badge of a pin, and a pin beside the farmstead, did not take the tap)
@@ -1026,12 +1011,13 @@ function mapTap(sx, sy) {
     return true;
   }
   if (pin && pin.task !== undefined && planPinTap(pin.task)) return true;
-  const i = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]);
-  if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
+  const at = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]),
+    i = pin ? at : VB['world/yards'].homeTile(w, at); // a court is its farm's yard
+  if (ui.bmode && !torpPlotView(i, playedHouse().hh)) return trayHex(i); // what can be built there (page/ui2tray)
+  if (anchorTap(pin, at, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.band = pin && ui.at >= 0 ? pin : null;
-  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
-  ui.up = !!ui.band && ui.band.mark === 'up';
+  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
   ui.tapAt = performance.now();
   ui.pop = ui.at >= 0 ? { t: ui.tapAt, k: 'tile' } : null;
   ui.msg = null;
@@ -1118,21 +1104,27 @@ function aleExpect(X) {
       label: 'Standing to expect',
       why: `Your standing rises by 1 for every ${each} guests who come, for ${BREW.years} years.`,
     },
+    ...(X.treasures > 0
+      ? [
+          {
+            k: 'alehang',
+            icon: goodIcon('hanging'),
+            n: `+${Math.max(1, Math.round(100 * X.treasures))}`,
+            label: 'Your hangings',
+            why: `Your hangings are up for the guests: each thinks about ${Math.max(1, Math.round(100 * X.treasures))} better of you for them.`,
+          },
+        ]
+      : []),
   ];
 }
-// The act Torp at the house of the played head (tenant playtest, Kim 21 Dec 2026): clearing a torp for the first child of the head after
-// the heir, by the custom's ranking, that may have one now (sim/projectmenu heirWhy: grown, holding no farm nor plot, the alderman's
-// leave and a site); the head's project, as the automatic head's menu begins it. None while no child may.
+// The act New farm at the house of the played head (tenant playtest, Kim 21 Dec 2026), while a child at home may have a farm cleared: the
+// choosing of its place on the map, as the build mode's button (page/ui2torp; Kim, 27 Dec 2026).
 function torpAct(hh) {
-  const PM = VB['sim/projectmenu'],
-    rank = VB['sim/heirranking'].heirRanking(st, hh),
-    heir = rank
-      .slice(1)
-      .find((k) => st.pawns[k].alive && st.pawns[k].household === hh.id && PM.heirWhy(st, hh, k) === null);
-  if (heir === undefined) return null;
-  const name = st.pawns[heir].given;
-  return act({ hud: 'torp', heir }, actIcon('home'), 'Torp', {
-    group: 'home',
-    say: `Clear a torp for ${name}: a cottage on the outland, theirs to be granted when it is roofed`,
-  });
+  const kid = kidsHome(hh.holder).find((k) => kidSiteWhy(hh, k) === null);
+  return kid === undefined
+    ? null
+    : act({ hud: 'torpsite', pawn: kid }, goodIcon('torp'), 'New farm', {
+        group: 'home',
+        say: `Choose a farm site for ${st.pawns[kid].given}`,
+      });
 }

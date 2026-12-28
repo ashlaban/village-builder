@@ -31,7 +31,6 @@ const ROLES: Record<string, Role> = {
       tilling: 10,
       tending: 10,
       harvest: 8,
-      threshing: 8,
       wood: 7,
       upkeep: 6,
       crafts: 6,
@@ -51,7 +50,6 @@ const ROLES: Record<string, Role> = {
       tilling: 2,
       tending: 5,
       harvest: 6,
-      threshing: 2,
       wood: 2,
       upkeep: 2,
       crafts: 2,
@@ -70,7 +68,6 @@ const ROLES: Record<string, Role> = {
       tilling: 9,
       tending: 6,
       harvest: 8,
-      threshing: 8,
       wood: 9,
       upkeep: 7,
       crafts: 7,
@@ -90,7 +87,6 @@ const ROLES: Record<string, Role> = {
       tilling: 1,
       tending: 4,
       harvest: 6,
-      threshing: 2,
       wood: 2,
       upkeep: 1,
       crafts: 1,
@@ -109,7 +105,6 @@ const ROLES: Record<string, Role> = {
       tilling: 9,
       tending: 6,
       harvest: 8,
-      threshing: 8,
       wood: 9,
       upkeep: 7,
       crafts: 7,
@@ -129,7 +124,6 @@ const ROLES: Record<string, Role> = {
       tilling: 1,
       tending: 4,
       harvest: 6,
-      threshing: 2,
       wood: 2,
       upkeep: 1,
       crafts: 1,
@@ -146,7 +140,6 @@ const ROLES: Record<string, Role> = {
     work: {
       workday: 8,
       tending: 2,
-      threshing: 2,
       upkeep: 2,
       crafts: 5,
       household: 3,
@@ -205,7 +198,10 @@ const MATCH = {
   // `within` (VB-1926): the hours within which a member called while it has a load in hand, the call not urgent, aims to be at the
   // task it is called to, its load brought in first (design.md, A load in hand): a target its plan aims at, shown on its card; nothing
   // lapses if it is later.
-  day: { horizon: 1, afternoon: 14, evening: 20, within: 1 },
+  // `slack` (Kim, 28 Dec 2026): the share of each member's hours a head planning by itself leaves open, for the work that turns up in the
+  // day: `poor` for a head of no skill, `good` for one of full skill; where none turns up, the member goes on with the rest of its list
+  // (sim/inmind slackOf).
+  day: { horizon: 1, afternoon: 14, evening: 20, within: 1, slack: { poor: 0.7, good: 0.3 } },
   floor: 0.1, // a good fit (priority above poorFit) always bids at least the floor
   distanceWeight: 0.15,
   join: 0.8,
@@ -215,15 +211,21 @@ const MATCH = {
   // asked lends its adults of `minAge` or more for work of the `kinds` when `factor`, plus `kin` for near kin of the asker, plus its
   // opinion of the asker, is above nothing. The tie of a helper with each adult helped rises by `tie` for each `tieHours` it gave.
   help: {
-    kinds: ['plow', 'sow', 'reap', 'haul', 'thresh', 'clear', 'break', 'mend'],
+    kinds: ['plow', 'reap', 'haul', 'clear', 'break', 'mend'],
     factor: 0.5,
     kin: 1,
     tie: 0.2,
     tieHours: 4,
   },
+  // Everyday work a neighbour may be hired for by the day (sim/daywork; Proposed, 27 Dec 2026): any task of these types, but for the crafts
+  // whose work is known by its maker (`trades`): those are ordered from who does them best (sim/asks).
+  daywork: {
+    types: ['wood', 'husbandry', 'harvest', 'tilling', 'tending', 'household', 'upkeep', 'foraging', 'herding'],
+    trades: ['weaving', 'pottery', 'smithing', 'casting', 'stonework', 'building'],
+  },
   urgency: {
     field: 1,
-    fieldPerDay: 8, // plow and sow: a worth rises through the window by 1 + sday / 8, the whole urgency where there is no worth
+    fieldPerDay: 8, // plow: a worth rises through the window by 1 + sday / 8, the whole urgency where there is no worth
     reap: 1.3,
     reapFrostPerDay: 5,
     reapFrostWindow: 10, // days before the expected frost when reaping and hauling outrank the foraging of a household short of food (VB-2029)
@@ -236,8 +238,6 @@ const MATCH = {
     other: 1,
     mow: 1,
     mowPerDay: 12, // mow: 1 + days into the haymaking window / 12 (sim/meadows)
-    threshLater: 0.5, // threshing whose grain is not wanted within THRESH_AHEAD (sim/fieldwork): it waits for slack hours
-    fodder: 1.5,
     slaughter: 1.2, // both slaughters, + the days gone of a season ending with the hay / reapFrostPerDay (sim/byre hayNear)
     shear: 1.4, // shearing at the fold (VB-679): the flock is kept in until it is done
     slaughterNow: 3,

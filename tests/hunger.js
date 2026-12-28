@@ -68,9 +68,9 @@ for (const [order, check] of [
   // Kim 8 Dec: seed is eaten only when someone is starving; a fed day mends health, so each day here begins below the line
   const starving = () => (man.health = VB['sim/rules'].HEALTH.seedBelow - 1);
   f.fields.forEach((fd, k) => {
-    fd.stage = k < 3 ? 'plowed' : 'growing';
+    fd.stage = k < 3 ? 'stubble' : 'growing';
   });
-  assert.strictEqual(f.fields.filter((fd) => fd.stage === 'plowed').length, 3);
+  assert.strictEqual(f.fields.filter((fd) => fd.stage === 'stubble').length, 3);
   const R = 1 / st.ECON.uncooked; // with no meals, a ration of need is R of grain, eaten uncooked (VB-119)
   hh.grain = { barley: 50 };
   const log0 = st.record.length;

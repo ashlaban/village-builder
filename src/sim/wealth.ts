@@ -10,7 +10,7 @@ import * as Stores from './stores.ts';
 import * as Toolset from './toolset.ts';
 import { worthLeft } from './enforcement.ts';
 import { FOOD, foodSum } from './foodneed.ts';
-import { movableWorth } from './terms.ts';
+import { herdWorth } from './terms.ts';
 import { cal, YEAR } from './rules.ts';
 
 declare module '../types.ts' {
@@ -30,7 +30,7 @@ VB.counter(
 // past due (`late`, told apart: most of those are never paid in full); what it owes counts whole.
 const FROM = ['food', 'animals', 'goods', 'tools', 'lent', 'owes'] as const;
 type From = (typeof FROM)[number];
-const LARDER = FOOD.flour | FOOD.meals | FOOD.sheaves | FOOD.larder;
+const LARDER = FOOD.flour | FOOD.meals | FOOD.larder;
 
 // The worth of n of a good, in rations: a food its rations, any other good custom's worth of it (none: 0)
 const isFood = (good: string) => Goods.isGrain(good) || good in Goods.FOODS || good === 'flour' || good === 'meals';
@@ -69,7 +69,7 @@ function worth(st: State, hh: Household) {
   const { late, ...due } = debts(st, hh),
     parts: Record<From, number> = {
       food: Stores.grainOf(hh) + foodSum(st, hh, LARDER),
-      animals: movableWorth(st, hh) - Stores.grainOf(hh),
+      animals: herdWorth(st, hh),
       goods: goodsWorth(hh),
       tools: toolsWorth(hh),
       ...due,

@@ -61,6 +61,7 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
     await page.click('#u2Modes [data-mode="social"]');
     await page.click('#u2Modes [data-sub="household"]');
     await page.waitForSelector('.u2-astore li');
+    await page.waitForTimeout(500); // a tap that soon after the one that opened the panel presses nothing in it (page/ui2hud)
     const rows = await page.locator('.u2-astore li:has(.u2-aday)').count();
     assert.strictEqual(rows, want, 'a row for each good the head reckons');
     const chip = page.locator('.u2-astore .u2-aday').first();
@@ -88,6 +89,24 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
     const kinds = await page.locator('.u2-astore li:has([data-k="food-amount"])').innerHTML();
     assert(/Salt meat/.test(kinds), `the salt meat has its row: ${kinds}`);
     await amount.click();
+    // the hangings (VB-2280): a row a grade, each with its own picture and what it shows, and the one under way
+    const motifs = await page.evaluate(() => {
+      const { st, VB } = window.__storesTest,
+        hh = st.households[st.pawns[window.__storesTest.played()].household];
+      for (const grade of [0, 1, 2, 3, 4]) VB['sim/stores'].put(st, hh, 'hanging', 1, { kind: 'plot', grade });
+      hh.stitching = { done: 9, skill: 4, order: false };
+      return VB['sim/hangings'].MOTIFS;
+    });
+    for (const kind of ['food-amount', 'food-amount']) await page.locator(`.u2-astore [data-k="${kind}"]`).click(); // paused, drawn again
+    await page.waitForFunction(() => document.querySelectorAll('.u2-astore [data-hanging]').length === 6);
+    const hung = page.locator('.u2-astore [data-hanging]');
+    assert.deepStrictEqual(
+      (await hung.allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()),
+      [...motifs.map((m) => `Hanging: ${m} 1`), 'Hanging under way 25%'],
+    );
+    const icons = await hung.locator('.u2-aico').evaluateAll((els) => els.map((e) => e.innerHTML));
+    assert.strictEqual(new Set(icons.slice(0, 5)).size, 5, 'each grade its own picture');
+    if (process.env.VB_SHOT) await page.locator('.u2-astore').screenshot({ path: process.env.VB_SHOT });
     // the five tools, each a row of its own with its condition in hundredths (VB-2243); a worn one red
     const tools = await page.evaluate(() => {
       const { st, Sim } = window.__storesTest,

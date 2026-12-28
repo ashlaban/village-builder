@@ -137,7 +137,7 @@ on('paid', 'sim/class', (st: State, { o, part }) => {
 on('keepGrain', 'sim/class', (st: State, { hh, n }) => {
   if (!hh.dissolved) lv(hh).keep += n;
 });
-// A load of sheaves into a barn: on a field the household owns and works, the share of the year's work hours that hands not of its own gave
+// A load of sheaves home: on a field the household owns and works, the share of the year's work hours that hands not of its own gave
 // (sim/fields' hoursOther against hoursOwn) is income from others, and from land.
 on('sheavesIn', 'sim/class', (st: State, { hh, field, n }) => {
   const total = (field.hoursOwn || 0) + (field.hoursOther || 0);

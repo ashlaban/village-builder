@@ -325,7 +325,6 @@ const newAgent = (id: number, rand: () => number) =>
     journey: null,
     job: null,
     inside: true,
-    anim: 'idle',
     hand: null,
     face: 1,
     stride: rand() * 6,
@@ -351,7 +350,6 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     metal: {}, // the metal by kind (Kim, 21 Dec 2026; sim/stores)
     ledger: [],
     totals: [],
-    unthreshed: [],
     hungryDays: 0,
     seedSeason: -1,
     hunger: 0,
@@ -367,7 +365,6 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     cartMiss: 0, // carts, cartMiss: sim/carts; rack, boat: VB-300 (sim/drying)
     larder: [],
     fresh: [],
-    fodderDay: -1,
     aleSour: 0, // the souring ale's tally (sim/stores spoilAle)
     aleTried: null, // the day an ale evening was last tried in vain (sim/venues)
     poured: [],
@@ -377,7 +374,6 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
   if (R.liveHouseholds) R.liveHouseholds.push(id);
   f.household = id;
   f.line = holder;
-  f.state = 'occupied';
   noteLine(R, f);
   for (const m of members) R.pawns[m].household = id;
   Graph.made(R, hh, f.village);
@@ -933,7 +929,11 @@ const X_PAGE = [
   'membersOf',
   'voiceOf',
 ] as const;
+// The grown who want a farm and have none in prospect, in id order
+// @asks st.demand: written by sim/heirs and the claims, which load after most who ask
+const landless = (st: State): readonly number[] => st.demand ?? [];
 export {
+  landless,
   X_PAGE as PAGE,
   newAgent,
   noSettlementWhy,

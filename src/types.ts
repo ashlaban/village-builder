@@ -258,8 +258,6 @@ export interface State {
   lyingBy?: Map<string, LyingLoad[]>;
   /** @state src/sim/lying.ts */
   lying?: LyingLoad[];
-  /** @state src/sim/relations.ts */
-  idlers?: any;
   /** @state src/sim/stories.ts */
   stories?: Map<number, Story>;
   /** @state src/sim/stories.ts */
@@ -447,6 +445,9 @@ export interface World {
   waterDepth: Float32Array;
   /** @state src/sim/entrances.ts */
   gate: Int8Array;
+  yard: Int8Array;
+  /** the side open to the other half of a yard, on a farm's house and on its court, -1 none (sim/entrances) */
+  court?: Int8Array;
   /** @state src/sim/land.ts */
   dev: Uint8Array;
   /** @state src/sim/walking.ts */
@@ -475,6 +476,8 @@ export interface World {
   freshWalk: Float32Array;
   /** @state src/sim/spread.ts */
   tended: Int32Array;
+  /** @state src/sim/fieldrec.ts */
+  broken?: Uint8Array;
   /** @state src/sim/dig.ts */
   dugDay?: Int32Array;
   /** @state src/sim/dig.ts */
@@ -583,7 +586,7 @@ export type PawnRecord = Omit<
 >;
 
 /** A field's stage in its year (sim/fields; sim/landyear TASKS). */
-export type FieldStage = 'stubble' | 'plowed' | 'sown' | 'growing' | 'ripe' | 'stooks' | 'fallow' | 'scrub';
+export type FieldStage = 'stubble' | 'sown' | 'growing' | 'ripe' | 'stooks' | 'fallow' | 'scrub';
 
 /** A field of a farm, or of a village's commons (@state farmstead.fields[], sim/fields; village.commonFields, sim/commons). */
 export interface Field {
@@ -621,12 +624,14 @@ export interface Field {
   /** the year's work hours by its own household and by others (VB-462) */
   hoursOwn?: number;
   hoursOther?: number;
-  /** the barn entry of its harvest, or -1 when it rotted in the stooks with none home (sim/fields) */
-  bin?: number;
+  /** whether a load of its latest harvest is home: absent before the first, false when it rotted in the stooks (sim/fields) */
+  home?: boolean;
   /** times cattle or deer got into the standing crop since it was sown (VB-136) */
   trampled?: number;
   browsed?: number;
   part?: number; // the share of the field hoed and sown, absent for the whole (partial sowing, Kim, 7 Dec)
+  patches?: number; // while it is being sown, how many of its 49 patches are (sim/fields PATCHES); absent: none
+  cut?: number; // while it is being reaped, how many of its patches are (sim/fields patchesReaped); absent: none
 }
 
 /** A meadow of a farm (@state farmstead.meadows[], sim/meadows). */
@@ -678,7 +683,7 @@ export interface Farmstead {
   fence: any;
   /** this year's hay places off its own land (sim/meadows wildHay; Kim, 2 Dec): unclaimed land and its village's outland, mown first come */
   line?: number | null;
-  state?: string;
+  ruin?: boolean; // an empty farm's house worn to nothing (sim/clock); who holds it is `household`
   condition?: number;
   structure?: number; // the house's long life at condAt (sim/house houseStructure, VB-2137)
   emptySince?: number | null;
@@ -817,6 +822,9 @@ export interface Facility {
   condAt?: number;
   structure?: number; // its long life at condAt (sim/facilityrecords structureOf, VB-2137)
   built?: number | null;
+  walls?: 'stone'; // its walls laid in stone (sim/facilityrecords wallIn), absent for timber
+  ironware?: true; // ironware built in as it was raised (sim/facilityrecords fit)
+  fell?: number; // the game hour it fell in, until work on it begins again (sim/facilityrecords fallIn)
 }
 
 /** A site's step at one of its tiles (sim/sites plot.places): its kind, its steps, the step it is at, the hours kept on its open step. */
@@ -874,6 +882,9 @@ export interface Job {
   plot?: any;
   /** a site's job: the pawns of its party (sim/sites, its `party.all`) */
   party?: number[];
+  // of a field's ploughing and sowing, how many of its patches are sown once it is done (sim/fieldwork plowJob); of its reaping, how many were
+  // still to reap when it was posted (reapJob)
+  patches?: number;
   part?: number; // a hoeing of part of its field (partial sowing, Kim, 7 Dec); a mowing of part of its meadow (sim/meadows mowPart)
   /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
   claim?: { by: number; since: number };
@@ -883,6 +894,8 @@ export interface Job {
   boothId?: number;
   /** a roofless household's job, before other work (VB-1544) */
   shelter?: boolean;
+  /** asked for the whole island, whoever owns it (sim/building timberWork; sim/jobs islandJob) */
+  isle?: boolean;
   /** timber fetched to a site of felling (sim/building) */
   onSite?: boolean;
   /** a building's timber at the farm, set down on its household's timber pile (sim/building drawHome) */
@@ -892,8 +905,8 @@ export interface Job {
   /** what was left at a landing when a house moved, and the grain's kinds by share (VB-1667) */
   moving?: boolean;
   parts?: Record<string, number>;
-  /** the barn entry of the harvest a lying load came from (sim/lying lay, VB-1814) */
-  bin?: number;
+  /** the day the harvest a lying load came from was reaped (sim/lying lay, VB-1814) */
+  reaped?: number;
   /** @state src/sim/methods.ts */
   made?: number;
   from?: number;
@@ -957,12 +970,16 @@ export interface PlanStep {
   state?: string;
   wood?: number;
   timber?: number;
+  /** the loads of timber the walls of a new farm take where it starts as a farmhouse; absent, a cottage's (sim/cottageplan) */
+  takes?: number;
   spends?: Record<string, number>;
   places?: SitePlace[];
   done?: number;
   /** a green's well step: the loads its lining takes, and those carried to the green (sim/green, VB-1584) */
   stone?: number;
   brought?: number;
+  /** where the stone a step waits for is broken (sim/churchstone) */
+  rock?: number;
 }
 // The last task that left a pawn's own plan (sim/steps, @state plan.lastTask): by key {key, kind, t}, or a goal at a tile {kind, site,
 // t, which}.
@@ -992,7 +1009,7 @@ export interface GiftStop {
     parts: Record<string, number>;
     lots?: { good: string; n: number; grade?: number }[];
     days?: number;
-    ware?: { good: string; n: number }[]; // the metal a client brings its smith, for that much less (sim/asks, VB-2244)
+    ware?: { good: string; n: number }[]; // goods paid with (sim/tender), and the metal a client brings its smith, for that much less (sim/asks, VB-2244)
   };
   party?: number; // the trading party it is fetched for, shared out by stake on its return (sim/tradeparty)
   hold?: boolean; // still in its seller's store, held for the buyer until taken up there (bought; sim/targets holds)
@@ -1044,6 +1061,7 @@ export interface SaleDone {
   household: number;
   lots: SaleLot[];
   grain: number;
+  ware?: { good: string; n: number }[]; // the goods paid beside the grain (sim/tender)
   debt: number;
   gift: number;
 }
@@ -1070,6 +1088,8 @@ export interface SmithTrip {
   to: number | null;
   grain: number;
   parts: Record<string, number>;
+  ware?: { good: string; n: number }[]; // the goods paid beside the grain (sim/tender)
+  laid?: true; // the worn tools are laid down at the smithy: its bearer walks home without them
 }
 // A pawn's stay away from home (sim/journeys, @state st.away[]): a journey or a lodging; the fields sim/journeys describes.
 // A cooking pot packed for the road (sim/journeys, sim/pottery): its good (a clay cooking pot or an iron one) and its grade
@@ -1142,6 +1162,7 @@ export interface PawnTask {
   from?: number;
   by?: number;
   sowBy?: number; // a plant task planned after its year's sowing shut: the end of the next sowing it waits for (game hours; sim/fieldwork)
+  on?: number; // an upgrade task to a great house: the tile its head chose for it (sim/court)
   mown?: number; // a hay task at a tile of wild grass mown before this year: the mowings done there when it was planned (sim/meadows)
 }
 export interface RecordStep {
@@ -1213,6 +1234,7 @@ export interface HouseholdDay {
   fits: Record<string, (number | null)[]>;
   hours: Record<string, number[]>;
   free: Record<string, number>;
+  slack?: Record<string, number>;
   edited?: { t: number; by: number | null };
   off?: number[];
   risk?: [string, number][];
@@ -1312,7 +1334,7 @@ export interface Fit {
 export interface Proposal {
   by: number;
   year: number;
-  what: 'routine' | 'lots';
+  what: 'routine' | 'lots' | 'churchgoing';
   value: string;
 }
 export interface VillagePlan extends PlanBase {
@@ -1326,6 +1348,8 @@ export interface VillagePlan extends PlanBase {
   lotsHad: Record<number, Record<string, number>> | null;
   routineLeft: { by: any; days: Record<string, number> } | null;
   lotsRule: string | null;
+  /** whether going to the rite is a duty, once the meeting has voted on it (sim/customs churchRule) */
+  churchRule: string | null;
 }
 // st.plans (sim/plans): the standing plans by holder, the pawns' plan records (sim/steps), the due-queue (sim/plandays), the project
 // plans (sim/projects) and the counters of their ids.
@@ -1378,6 +1402,10 @@ export interface ProjectPlan {
   open: number;
   /** the facility a facility plan builds or mends (sim/facilities, sim/facilityrecords) */
   facility?: number;
+  /** the stone, clay and metal laid at the site of the workshop it raises, by good and kind, and not yet built in (sim/projectplans) */
+  laid?: Record<string, number>;
+  /** the lots of ironware built into what it raises (sim/ironware) */
+  ironware?: number;
   reserved: Record<string, any>;
   reasons: Record<string, string>;
   water?: number;
@@ -1392,6 +1420,8 @@ export interface ProjectPlan {
   by?: number;
   /** a head's torp on new land: the village it was begun from; a new village is founded at the move-in (sim/torp) */
   newLand?: number;
+  /** a head's torp that starts as a farmhouse: the rung its farm is raised at; absent, a cottage (sim/expansion) */
+  rung?: 'timber';
   /** a settlers' plot: the id of its site, whose party builds it and moves in (sim/sites, VB-787) */
   siteNo?: number;
   /** a cleared plot nobody has: the game hour it was first found unclaimed (sim/allotment) */
@@ -1411,10 +1441,14 @@ export interface ProjectPlan {
   /** a restoring pawn's project: the game hour it was begun (sim/farmclaims) */
   since?: number;
   guests?: number[];
+  /** an upkeep nobody asked for, of a household planned by hand: its job is a suggestion until its plan takes it up (sim/facilities) */
+  offered?: true;
   /** true when begun beside a plan (sim/projectplans) */
   side?: boolean;
   /** a gate's plan: the side of the house it turns to, 0 to 5 (sim/gateturn) */
   gateSide?: number;
+  /** a great house's plan: the tile its head named for it, taken as the plan is made (sim/court) */
+  site?: number;
 }
 /** A culture (culture.ts makeCulture; @state st.cenv). */
 export interface Culture {
@@ -1584,7 +1618,8 @@ export type Obligation = DaysObligation | KeepObligation | LoanObligation | Plai
 export type ObligationSide = 'debtor' | 'creditor';
 
 /** The kinds of occasion (sim/occasions OCCASIONS). */
-export type OccasionKind = 'meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'call' | 'rite' | 'gathering';
+export type OccasionKind =
+  'meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'call' | 'rite' | 'evening' | 'gathering';
 /** An occasion called and not yet over (sim/occasions, @state st.occasions[]). */
 export interface Occasion extends OccasionPlace {
   id: number;
@@ -1597,6 +1632,8 @@ export interface Occasion extends OccasionPlace {
   come: number[];
   due: number;
   fresh?: Record<number, number>;
+  /** the households whose village has made it a duty to come (sim/venues) */
+  bound?: number[];
 }
 /** An answer an offer waits for (sim/offers): its key, the pawn who gives it, and yes, no or not yet (null). */
 export interface Answer {
@@ -1760,7 +1797,7 @@ export interface LyingLoad {
 export interface LyingOf {
   src?: number;
   cart?: string | { kind: string; built: number };
-  field?: { crop?: string; bin?: number };
+  field?: { crop?: string; reaped?: number | null };
   meadow?: unknown;
   farm?: number;
   village?: number;
@@ -1775,6 +1812,6 @@ export interface LyingOf {
   kept?: boolean;
   walk?: number;
   crop?: string;
-  bin?: number;
+  reaped?: number;
   goods?: EstateGoods;
 }

@@ -4,6 +4,7 @@
 // village's outland or wilderness, searched when the want opens and kept; an endless tile stays endless; bog iron regains a load a year up
 // to its first amount, clay nothing; a save keeps the tiles and the stores, and one without them loads with none dug.
 // Populous at seed 9 on the small island of tests/lib/probe.js (VB-855), half a year: households dig and the state keeps its invariants.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { island } = require('./lib/probe.js'),
@@ -39,14 +40,13 @@ check(
   'dig: upkeep, 1 hand, 3 hours, carried home',
 );
 check(
-  K.urgency(null, { good: 'ore/bog' }, null, MATCH.urgency) === MATCH.urgency.repair,
-  "dig weighs as the house's upkeep: done in the slack",
-);
-check(
   ASK.farmAfterPlans.some((e) => e[0] === 'dig'),
   'dig is asked at the farm',
 );
-check(DIG.reach === 12 && DIG.stock === 4 && DIG.regrow === 1, 'reach 12, stock 4, regrowth 1 a year');
+check(
+  DIG.reach === 12 && DIG.ore === 20 && DIG.stock === 4 && DIG.regrow === 1,
+  'reach 12, ore 20, stock 4, regrowth 1 a year',
+);
 
 const w = world(SEED),
   st = Sim.seed(w, SEED, 'populous');
@@ -99,8 +99,7 @@ if (hc) {
     w.depositLeft[t] === before - 1 && hc.goods.clay === 1,
     `a load: the tile ${before} -> ${w.depositLeft[t]}, the store ${hc.goods.clay}`,
   );
-  const e = hc.ledger[hc.ledger.length - 1];
-  check(e.kind === 'dig' && e.good === 'clay' && e.n === 1, `through the ledger: ${JSON.stringify(e)}`);
+  check(moved(hc, 'dig', 'clay') === 1, `booked with its reason: ${moved(hc, 'dig', 'clay')}`);
   check(
     w.depositFull[t] === before && w.dugDay[t] === Math.floor(st.t / DAY) + 1,
     'its first amount and the day are kept',
@@ -270,11 +269,20 @@ if (hc && bog >= 0) {
     if (!f) continue;
     hh.goods.clay = 1;
     hh.goods.wood = 50;
+    hh.ore.bog = 12; // bog ore enough
     const first = D.digSite(s, hh, f);
     if (!first || first.good !== 'clay') continue;
     seen = true;
+    // a cart's trip posted for two loads, one of them brought in meanwhile by another: it digs the one still wanted
+    hh.goods.clay = DIG.stock - 1;
+    const cartful = { kind: 'dig', good: 'clay', site: first.tile, loads: 2, owner: { type: 'household', id: hh.id } };
+    check(VB['sim/kinds'].KINDS.dig.make(s, {}, cartful, 1, hh) === 1, 'a cart is not filled past the stock');
+    hh.goods.clay = 1;
+    const walks = (i) => VB['sim/routes'].canWalk(s, f.house, i); // no way there: not dug (Kim, 28 Dec 2026)
     // a test's write: rock iron ore on a tile it may dig, wanted, of which none is held
-    const t = Array.from({ length: s.w.N }, (_, i) => i).find((i) => !s.w.deposit[i] && D.mayDig(s, hh, f, i));
+    const t = Array.from({ length: s.w.N }, (_, i) => i).find(
+      (i) => !s.w.deposit[i] && D.mayDig(s, hh, f, i) && walks(i),
+    );
     [s.w.deposit[t], s.w.depositLeft[t]] = [DEPOSIT.IRON, 100];
     hh.digAt['ore/iron'] = t;
     for (const x of s.plans.households.get(hh.id).season)
@@ -285,6 +293,32 @@ if (hc && bog >= 0) {
       D.digSite(s, hh, f)?.good === 'ore/iron',
       `the ore it holds least of: ${JSON.stringify(D.digSite(s, hh, f))}`,
     );
+    // with bog ore in reach too, the ore whose bloom takes fewer hours, never half a bloom of each
+    const bog = Array.from({ length: s.w.N }, (_, i) => i).find(
+      (i) => i !== t && !s.w.deposit[i] && D.mayDig(s, hh, f, i) && walks(i),
+    );
+    [s.w.deposit[bog], s.w.depositLeft[bog]] = [DEPOSIT.BOG_IRON, 100];
+    hh.goods.clay = 4;
+    hh.ore.bog = 3;
+    [hh.digAt['ore/bog'], hh.digAt['ore/iron']] = [bog, t];
+    check(D.digSite(s, hh, f)?.good === 'ore/bog', 'the bloom one load short is finished');
+    hh.ore.bog = 0;
+    const hours = (g, i) => D.stockOf(g) * (3 + (2 * VB['sim/hex'].hexSteps(s.w, f.house, i)) / VB['sim/rules'].SPEED);
+    check(
+      D.digSite(s, hh, f)?.good === (hours('ore/iron', t) <= hours('ore/bog', bog) ? 'ore/iron' : 'ore/bog'),
+      'then the ore of fewer hours a bloom',
+    );
+    // it weighs as the house's upkeep, done in the slack, but for a furnace that stands without it
+    const weighs = () => K.urgency(s, { good: 'ore/iron', farm: f });
+    check(weighs() === DIG.urgency && DIG.urgency === MATCH.urgency.repair, 'ore no furnace waits for: upkeep');
+    VB['sim/facilityrecords'].standsWhole(s, 'furnace/bloomery', f.house, f);
+    check(weighs() === DIG.waited, 'ore the bloomery waits for goes first');
+    hh.ore.iron = 3;
+    check(weighs() === DIG.urgency, 'and no longer once it holds a bloom of it');
+    hh.ore.iron = 0;
+    hh.goods.clay = 1;
+    s.w.deposit[bog] = 0;
+    hh.digAt['ore/bog'] = -1;
     hh.goods.wood = 0;
     check(D.digSite(s, hh, f)?.good === 'clay', `no firewood: clay meanwhile ${JSON.stringify(D.digSite(s, hh, f))}`);
     hh.goods.peat = 0;

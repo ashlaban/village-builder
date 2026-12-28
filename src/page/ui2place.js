@@ -241,7 +241,7 @@ function ringSteady(rest, tile) {
       return k < 0 ? Infinity : k;
     },
     out = rest
-      .map((a, i) => [a, i])
+      .map((a, i) => /** @type {[Act, number]} */ ([a, i]))
       .sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j)
       .map(([a]) => a);
   ui.ringOrder = { tile, keys: [...o, ...out.map(actKey).filter((k) => !o.includes(k))] };
@@ -251,20 +251,19 @@ function ringSteady(rest, tile) {
 // an act's group is its `group` (a job's: its kind's type, GROUP_OF_TYPE), else 'more'.
 const RING_GROUPS = {
   land: [() => goodIcon('field'), 'Land'],
-  crop: [() => goodIcon('seed'), 'Crop'], // what a field bears this year (page/ui2land cropActs)
   wood: [() => goodIcon('timber'), 'Wood'],
   home: [() => goodIcon('meals'), 'Home'],
   beasts: [() => goodIcon('beast'), 'Animals'],
   wild: [() => goodIcon('fish'), 'Wild'],
   work: [() => actIcon('build'), 'Upkeep'],
   look: [() => actIcon('me'), 'See'],
+  gift: [() => actIcon('gift'), 'Give'],
   more: [() => actIcon('queue'), 'More'],
 };
 const GROUP_OF_TYPE = {
   tilling: 'land',
   tending: 'land',
   harvest: 'land',
-  threshing: 'land',
   wood: 'wood',
   household: 'home',
   husbandry: 'beasts',
@@ -289,8 +288,12 @@ function ringHTML(acts, tile) {
       acts.filter((a) => !a.walk).sort((a, b) => +!!b.go - +!!a.go), // go may be absent: undefined - true is NaN, no order
       tile,
     ),
-    main = steady[0] || null,
-    rest = steady.slice(1);
+    // the main act on the right: the tile's own (`go`, drawn as such), else the first, unless it is one of a group: with no main act a
+    // group stays whole, its first act not alone on the ring a level above the others (Kim, 28 Dec 2026)
+    lone = (a) => a.go || a.keep || !a.group || steady.filter((x) => x.group === a.group).length < 2,
+    main = steady.length && lone(steady[0]) ? steady[0] : null,
+    rest = main ? steady.slice(1) : steady,
+    arc = main ? RING_ARC : [0, ...RING_ARC];
   // an act that is `keep` stands on the ring itself, never folded into a group (Kim, 2 Dec: Cut firewood always in sight); the others
   // by their group, in the order first seen; a group of one is its act
   const groups = new Map();
@@ -299,24 +302,25 @@ function ringHTML(acts, tile) {
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push(a);
   }
-  // Home the first group (Kim, 2 Dec), the others as first seen
+  const alerts = alertsPlayed(),
+    fixOf = (a) => fixLevel(alerts, a, tile);
+  // Home the first group (Kim, 2 Dec), then one that holds an alert's fix, so that it is not folded away, the others as first seen
+  const first = ([g, list]) => (g === 'home' ? 2 : list.some((x) => fixOf(x) >= 0) ? 1 : 0);
   let items = [
     ...rest.filter((x) => x.keep),
     ...[...groups]
-      .sort(([a], [b]) => +(b === 'home') - +(a === 'home'))
+      .sort((a, b) => first(b) - first(a))
       .map(([g, list]) => (list.length === 1 ? list[0] : { group: g, acts: list })),
   ];
-  const max = walk.length ? 2 : 3;
+  const max = arc.length - walk.length; // Walk has the left corner
   if (items.length > max) {
     const folded = items.slice(max - 1).flatMap((x) => (x.acts ? x.acts : [x]));
     items = [...items.slice(0, max - 1), { group: 'more', acts: folded }];
   }
   const slots = [];
   if (main) slots.push([0, main]);
-  items.forEach((x, k) => slots.push([RING_ARC[k], x]));
+  items.forEach((x, k) => slots.push([arc[k], x]));
   if (walk[0]) slots.push([180, walk[0]]);
-  const alerts = alertsPlayed(),
-    fixOf = (a) => fixLevel(alerts, a, tile);
   let h = '';
   for (const [deg, a] of slots) {
     if (!a.acts) {
@@ -444,7 +448,6 @@ function engineFact(i) {
 // Its rows as the ground's below it; the expected yield a chip whose reckoning unfolds from it (as a store's, page/ui2anchor).
 const FIELD_STAGE = {
   stubble: ['hoe', 'To hoe'],
-  plowed: ['sow', 'Hoed'],
   sown: ['sow', 'Sown'],
   growing: ['seed', 'Growing'],
   ripe: ['sickle', 'Ripe'],
@@ -484,16 +487,48 @@ function rotationRows(fd) {
       : '';
   return rot + next;
 }
+// The crop's row, the one place where a field's crop is set (Kim, 28 Dec 2026): where the played head may set it (page/ui2land
+// cropChoices) its name is a button, whose tap unfolds the crops under it, the one set now marked; one tap sets another.
+function cropRow(fd, icon, name) {
+  const X = cropChoices(fd.tile),
+    // the crop it has is doubtful (no seed, too cold, too late): marked on the row itself, the words with the choices
+    val =
+      (fd.turn ? 'Out of turn' : '') +
+      (X && X.crops.some((c) => c.now && c.doubt) ? '<i class="u2-fixbang">!</i>' : '');
+  if (!X) return placeRow(icon, name, val);
+  const open = ui.cinfo === 'crop',
+    row =
+      `<li class="u2-acrop"><button type="button" data-hud="pinfo" data-slot="cinfo" data-k="crop" aria-expanded="${open}" ` +
+      `aria-label="${esc(name)}: change the crop"><span class="u2-aico">${icon}</span><span>${esc(name)}</span>` +
+      `<span class="u2-anum">${val}</span><i class="u2-achev">${actIcon('next')}</i></button></li>`;
+  if (!open) return row;
+  const btns = X.crops
+    .map(
+      (c) =>
+        `<button type="button" class="u2-chip" data-hud="${c.now ? 'pinfo' : 'sowturn'}" ` +
+        (c.now
+          ? 'data-slot="cinfo" data-k="crop"' // the crop it has: folds the choices again
+          : `data-tile="${fd.tile}" data-what="${c.crop}" data-plant="${c.plant ? '1' : ''}"`) +
+        ` aria-pressed="${c.now}">${c.icon}<span>${esc(c.name)}</span>${c.doubt ? '<i class="u2-fixbang">!</i>' : ''}</button>`,
+    )
+    .join('');
+  return (
+    row +
+    '<li class="u2-acrops">' +
+    (btns && `<div class="u2-crops">${btns}</div>`) +
+    X.notes.map((n) => `<p>${esc(n)}</p>`).join('') +
+    (X.idea
+      ? `<button type="button" class="u2-chip" data-hud="idea" title="Suggested">${actIcon('offer')}<span>${esc(X.idea)}</span></button>`
+      : '') +
+    '</li>'
+  );
+}
 function placeField(fd) {
   const C = VB['sim/crops'].CROPS[fd.crop],
     crop = C && !C.fallow,
     [icon, word] = FIELD_STAGE[fd.stage] || ['hoe', cap(fd.stage)];
   let rows =
-    placeRow(
-      crop ? u2CropIcon(fd.crop) : goodIcon('fallow'),
-      crop ? cap(fd.crop) : 'Fallow',
-      fd.turn ? 'Out of turn' : '',
-    ) +
+    cropRow(fd, crop ? u2CropIcon(fd.crop) : goodIcon('fallow'), crop ? cap(fd.crop) : 'Fallow') +
     placeRow(actIcon(icon), 'Work', word) +
     rotationRows(fd);
   if (crop && (fd.stage === 'sown' || fd.stage === 'growing')) {

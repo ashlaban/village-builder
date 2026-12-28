@@ -39,7 +39,7 @@ function setup(newLand) {
     k = Customs.IDX.newLand;
   st.cenv.settlements[0].practice[k] = Customs.DIMS[k].opts.findIndex((o) => o[0] === newLand);
   // village A's empty farm could be claimed, and nobody who may claim a farm gets a plot (VB-033, tests/farmclaims.js); here it is a ruin
-  for (const f of st.farmsteads) if (f.household === null) f.state = 'ruin';
+  for (const f of st.farmsteads) if (f.household === null) f.ruin = true;
   for (const p of [a, b, c]) VB['sim/farmclaims'].askLand(st, p.id, v.id, { plot: v.id }, st.t);
   return { st, v, a, b, c };
 }

@@ -118,7 +118,9 @@ Sim.setAuto(st, hh.holder, false);
 assert.strictEqual(proposed(hh.id), 0, 'none adopted once the head plans by hand');
 assert.strictEqual(Steps.householdTasks(st, hh.id).tasks.length, before, "kept, as the head's own");
 assert.ok(
-  Steps.householdTasks(st, hh.id).steps.every((s) => s.author === 'pawn' || (s.why && s.why.custom === 'ways')),
+  Steps.householdTasks(st, hh.id).steps.every(
+    (s) => s.author === 'pawn' || (s.why && s.why.custom === 'ways') || s.tookBack,
+  ),
   'written by the head (its warmth, planned by the needs graph, stays as it was)',
 );
 Sim.advance(st, 3 * DAY);

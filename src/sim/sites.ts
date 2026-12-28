@@ -46,7 +46,7 @@ import {
   sitePlan,
   stageOf,
 } from './cottageplan.ts';
-import { stepsFor, stepHours, workTile, plotNumber, cottageAt } from './expansion.ts';
+import { stepsFor, stepHours, workTile, plotNumber, cottageAt, finished } from './expansion.ts';
 import { on, emit } from './events.ts';
 import { fetchTimber, cottageWaits, woodBy } from './building.ts';
 import type { TimberSite } from './building.ts';
@@ -61,6 +61,7 @@ import { toRef } from './party.ts';
 declare module './events.ts' {
   interface EventData {
     plotFor: { plot: ProjectPlan; to: number };
+    siteLeft: { plan: ProjectPlan; farm: Farmstead | null }; // a site given up, its plan gone; the empty farm left there, or null
   }
 }
 declare module '../types.ts' {
@@ -164,6 +165,11 @@ const ofFarm = (st: State, fid: number): FarmSite | null =>
   st.sites && st.sites.length ? index(st).farms.get(fid) || null : null;
 const staked = (s: Site): s is StakedSite => s.farm === undefined;
 const byId = (st: State, id: number) => (st.sites || []).find((s) => s.id === id) || null;
+// The shore a party over the sea lands at for site `id`; undefined for one reached on foot, or none
+const landingOf = (st: State, id: number) => {
+  const s = byId(st, id);
+  return s && staked(s) ? s.landing : undefined;
+};
 // The tiles of a site a stake or a house move holds: its house, and its field where it has one.
 const tilesOf = (s: Site): number[] => (s.field === null ? [s.house] : [s.house, s.field]);
 const leaderClaim = (s: StakedSite) => toRef('pawn', s.leader);
@@ -353,7 +359,7 @@ function farmWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
     post(key, tr.tile, { ...base, tr, hours, ...(tr.done ? { done: tr.done } : {}) }, tr.steps[tr.i]);
     return;
   }
-  if (cottageAt(plan) >= COTTAGE.length || waitsForTimber(planWalls(plan), plan.open - 1)) return;
+  if (finished(plan) || waitsForTimber(planWalls(plan), plan.open - 1)) return;
   const k = plan.steps[plan.open],
     key = `site:s${s.id}.cottage`;
   if (k.hours === undefined) throw new Error(`sim/sites: site ${s.id}'s stage ${k.kind} has no hours`);
@@ -416,10 +422,11 @@ const jobKeys = (s: Site) => [
   `timber:s${s.id}`,
   `timber:s${s.id}b`,
 ];
-// Whether member id of site s works there: of 14 and over, and not a mother who nurses (design.md, Settling in steps, 3).
+// Whether member id of site s works there: of 14 and over, and not a mother who nurses (design.md, Settling in steps, 3); nobody once its
+// plan has gone with the household it was made in, its leader married out of it, until the day's prune gives the site up (VB-2312).
 const worksAt = (st: State, s: Site, id: number) => {
   const p = st.pawns[id];
-  return p.alive && atLeast(st, p, 'youth') && !((p.nursingUntil ?? 0) > st.t);
+  return p.alive && atLeast(st, p, 'youth') && !((p.nursingUntil ?? 0) > st.t) && findPlan(st, s) !== null;
 };
 // The nearest tile with trees within 4 steps of the house, for the walls' timber where the site's own felling gave too little; over the
 // sea, where no village's wood is in reach instead, within a farm's own wood's reach.
@@ -608,9 +615,11 @@ function end(st: State, s: Site, why: string | null = null) {
   let kept = '';
   // over the sea nobody of the old village would come to it: its work stands for the next party
   if (staked(s) && s.stage === 'roofed' && plot && s.landing === undefined) {
-    emptyFarm(st, s, v, plot);
+    const farm = emptyFarm(st, s, v, plot);
+    if (plan) emit(st, 'siteLeft', { plan, farm });
     kept = ', its roofed cottage an empty farm';
   } else {
+    if (plan) emit(st, 'siteLeft', { plan, farm: null });
     if (staked(s)) Land.raze(st, s.house); // the ground marked a house's from the stake (stakeSite): walked over again
     if (hours > 0) {
       st.given = st.given.filter((g) => g.house !== s.house);
@@ -633,7 +642,6 @@ function emptyFarm(st: State, s: StakedSite, v: Village, plot: SitePlot) {
   if (broken && ftr.fresh) f.fields[0].nutrients = M_sim_crops.SOIL.fresh; // lint-allow: owner as sim/settle settleFarm: broken on ground never farmed
   newHouse(st, f);
   f.emptySince = st.t;
-  f.state = 'derelict';
   st.farmsteads.push(f);
   v.farmsteads.push(f.id);
   const rand = names.tileRand(f.house),
@@ -709,6 +717,7 @@ VB.migration(90, sitesLoaded); // an older save has no sites under way (VB-787)
 sharedRule('sim/sites', 'farmAfterPlans', 30, farmWork);
 sharedRule('sim/sites', 'island', 70, siteWork);
 export {
+  landingOf,
   lapsedSites,
   sitesLoaded,
   siteOf,

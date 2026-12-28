@@ -11,7 +11,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
-const { setTools, layTools } = require('./lib/tools.js');
+const { fitHomes, setTools, layTools } = require('./lib/tools.js');
 const { YEAR, DAY, TICKS, cal } = VB['sim/rules'];
 const Asks = VB['sim/asks'],
   I = VB['sim/ironwork'],
@@ -44,6 +44,7 @@ function setting(iron = 0) {
     Stores.take(st, h, IRON, Stores.heldOf(h, IRON), 'plot');
     Stores.put(st, h, 'grain', 400, { kind: 'plot' }, { barley: 400 });
   }
+  fitHomes(st);
   T.setCondition(client, 'axe', 0.3);
   if (iron) Stores.put(st, client, IRON, iron, 'plot');
   VB.resetCounts();
@@ -169,6 +170,26 @@ const work = I.forgeHoursOf('axe') * I.smithRate(),
   assert(near(Stores.heldOf(smith, IRON) - left, I.takesOf('axe')), 'the iron came home with the seller');
   assert(T.gradeOf(client, 'axe') === grade || Stores.gradeHeld(client, AXE, grade) === 1, 'its grade kept');
   steady(st);
+}
+
+// at the gathering, the client's load full: the axe stays with the smith, and ordered (founders seed 42, year 26: a load of 248)
+{
+  const { st, smith, client } = setting();
+  Asks.review(st, client);
+  const full = VB['sim/goods'].weightOf(AXE) / 2;
+  for (const [h, good, cap] of [
+    [smith, AXE, 40],
+    [client, 'grain', full],
+  ]) {
+    const lots = good === AXE ? [{ good, n: 1, grade: 3 }] : [];
+    st.pawns[h.holder].load = { household: h.id, until: st.t + DAY, cap, lots }; // lint-allow: owner a test packs a load
+    (st.fair ??= { loads: [], round: 0 }).loads.push(h.holder); // lint-allow: owner a test packs a load
+    st.agents[h.holder].occasion = 99; // lint-allow: owner a test stands them at a gathering
+  }
+  VB['sim/events'].emit(st, 'fairMeets', { dealers: [smith.holder] });
+  assert.strictEqual(Fair.inHand(st, client.holder, AXE), 0, 'no room for the axe');
+  assert.strictEqual(Fair.inHand(st, smith.holder, AXE), 1, 'the smith keeps it');
+  assert.strictEqual(Asks.openOf(st, AXE).length, 1, 'and it is ordered still');
 }
 
 // at the gathering: out of the smith's load into the client's hands, the iron the other way, and paid in full by grain, debt and goodwill

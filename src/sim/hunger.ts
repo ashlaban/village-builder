@@ -22,7 +22,7 @@ import * as Dress from './dress.ts';
 import * as Pottery from './pottery.ts';
 import * as Crockery from './crockery.ts';
 import * as Storehouse from './storehouse.ts';
-import { isOpen } from './landyear.ts';
+import { isOpen, shareSown } from './landyear.ts';
 import { atLeast, rationOf } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -86,8 +86,9 @@ function seedNeed(st: State, hh: Store, crop: string | undefined) {
     if (!isOpen(fd)) continue;
     const k = sownNext(fd);
     if (k === null || (crop !== undefined && k !== crop)) continue;
-    if (k === 'barley') barley++;
-    else other += CROPS[k].seed ?? 0;
+    const left = 1 - shareSown(fd); // of a field being sown, the patches still to sow
+    if (k === 'barley') barley += left;
+    else other += (CROPS[k].seed ?? 0) * left;
   }
   const R = !village && fields.length ? ROTATIONS[fields[0].rotation].courses : null;
   if (R && R.length > 1)
@@ -497,9 +498,23 @@ const spareUrgency = (st: State, j: Job, U: Record<string, number>) => {
     lean = d >= U.spareCalmDays ? U.spareCalm : U.spareLean - ((U.spareLean - U.spareCalm) * d) / U.spareCalmDays;
   return d >= U.needDays ? lean : Math.max(lean, U.need * (1 - d / U.needDays));
 };
+// The days of the window on which someone of the household ate short: the last `window` entries of each member's hunger log (a day's
+// meal each, the newest last), a day counted once whoever went short.
+function hungryDaysOf(st: State, hh: Household) {
+  const W = HUNGER.days,
+    day = new Uint8Array(W);
+  for (const id of hh.members) {
+    const L = st.pawns[id].alive ? st.pawns[id].hungerLog : null;
+    if (L) for (let k = 0; k < W && k < L.length; k++) if (L[L.length - 1 - k] > 1e-9) day[k] = 1;
+  }
+  let n = 0;
+  for (let k = 0; k < W; k++) n += day[k];
+  return n;
+}
 const X_PAGE = ['seedReserve'] as const;
 export {
   X_PAGE as PAGE,
+  hungryDaysOf,
   spareDays,
   spareUrgency,
   storeRoom,

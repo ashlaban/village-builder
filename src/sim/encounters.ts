@@ -1,7 +1,8 @@
 // @sys sim/encounters [social]: who meets whom (VB-521; design.md, Where pawns meet; target-v2, section 4.4): a table of encounter kinds, each saying
 import type { State, Household, Agent, Occasion, OccasionKind } from '../types.ts';
 import * as VB from '../vb.ts';
-import { ALE_EVENING, RITE, GATHERING } from './rules.ts';
+import { spotOn } from '../world/grid.ts';
+import { ALE_EVENING, RITE, EVENING, GATHERING } from './rules.ts';
 import { next as rnd } from './rng.ts';
 import { SOCIAL } from './ties.ts';
 //   who is present, whom a pawn may draw as a partner, how strangers mix and what is said to all; the talk round (sim/relations) asks it for
@@ -95,7 +96,8 @@ function atHome(st: State, a: Agent) {
     hh = hid === null ? undefined : st.households[hid];
   if (!hh) return false;
   const h = st.farmsteads[hh.farmstead].house;
-  return Math.hypot(a.x - (st.w.hx[h] - 12), a.y - (st.w.hy[h] + 14)) <= st.w.R + 12;
+  const [x, y] = spotOn('door', st.w, a, h);
+  return Math.hypot(a.x - x, a.y - y) <= st.w.R + 12;
 }
 // The household a pawn sits with as a caller (design.md, Own time: a visit; VB-1559), or null: a rule sim/pastimes contributes at load,
 // since it keeps the visit and loads after this module. Read once a talk hour for each pawn out of doors, in the pass `outdoors` makes.
@@ -117,6 +119,7 @@ const occasionOf = (st: State, id: number | null) => {
 const OCCASION_MIX: Partial<Record<OccasionKind, { mix?: number }>> = {
   ale: ALE_EVENING,
   rite: RITE,
+  evening: EVENING,
   gathering: GATHERING,
 };
 const ENCOUNTERS = {

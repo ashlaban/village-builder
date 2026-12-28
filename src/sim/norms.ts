@@ -39,6 +39,7 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   'metal/bronze': 42,
   kettle: 150, // a copper kettle (VB-739; Kim 22 Dec 2026, precious): its three bars and two days of the smith's beating
   'cookpot/iron': 40, // an iron cooking pot (VB-2229; Proposed): its bloom and a day of the smith's work
+  ironware: 9, // a lot of ironware (VB-2417; Proposed): a quarter of a bloom and two hours of the smith's work
   salt: 20, // a sack of 10 measures, boiled at a spring (VB-700; Proposed): it salts 100 rations of meat, which then keep a year
   // the smith's tools (VB-2244; Proposed): each its part of half a bloom and of 12 hours of the smith's work (sim/toolset TOOLSET)
   'tool/ploughshare': 7,
@@ -57,6 +58,7 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   yarn: 3, // a hank, a quarter of a fleece spun (VB-362; Proposed, slice 6's plan: 12 a fleece's yarn)
   // a length of woollen cloth woven from eight hanks, two fleeces' yarn (VB-362; Proposed), a sound one: custom's multiplier by grade beside
   cloth: 40, // a hand quern's stone, hewn of sandstone or granite (VB-009; Proposed, slice 6's plan): a good of place
+  hanging: 270, // an embroidered hanging (VB-2280; Proposed): four fleeces' wool and some 456 hours at what an hour at the cloth pays, by grade
   // VB-733 (Proposed; design.md, "A good, its material and its kind", D14: custom's row for each good and kind, never computed from the properties): a
   // quern by its rock,
   // granite's slower grit worth less; a load of stone by its rock, the common building stones least, those with a use of their own more

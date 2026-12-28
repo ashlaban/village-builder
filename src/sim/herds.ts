@@ -109,26 +109,6 @@ function hayWinters(st: State, hh: Household) {
 }
 // The ewes of household hh's flock at its farm (0 with none)
 const ewesOf = (st: State, hh: Household) => herdOf(st, hh, 'sheep')?.ewes || 0;
-// Beasts a household keeps back for one of its own (a wife's morning gift: sim/terms), by kind. Code, never saved.
-const KEPT: Array<(st: State, hh: Household, kind: string) => number> = [];
-function keepBack(count: (typeof KEPT)[number]) {
-  KEPT.push(count);
-}
-const kept = (st: State, hh: Household, kind: string) => KEPT.reduce((n, count) => n + count(st, hh, kind), 0);
-// Whether household hh may part with a beast of `kind` (given, sold, led away): a cow is never its last, and the hay held still feeds
-// the beasts that stay through the winter (one rule for sim/droving's gift and sim/exchange's offer); a household with no cow may still
-// part with a ewe or a young beast (Kim, 8 Dec 2026).
-function canSpare(st: State, hh: Household, kind: string) {
-  const own = kept(st, hh, kind);
-  if (kind === 'cow' || own > 0) {
-    let n = 0;
-    for (const hd of herdsOf(st, hh))
-      if (hd.species === 'sheep') n += kind === 'ewe' ? hd.ewes : 0;
-      else for (const h of hd.head) if (h.kind === kind) n++;
-    if (n < Math.max(kind === 'cow' ? 2 : 1, own + 1)) return false;
-  }
-  return hayHeld(st, hh) >= winterNeed(st, hh) - HERD.hay[kind] * HERD.stallDays;
-}
 // Room the cattle take in the byre: a calf half a place.
 const byreRoom = (herd: Herd) =>
   herd.species === 'cattle' ? herd.head.reduce((s, h) => s + (h.kind === 'calf' ? 0.5 : 1), 0) : 0;
@@ -589,9 +569,6 @@ export {
   winterNeed,
   hayHeld,
   hayWinters,
-  canSpare,
-  keepBack,
-  kept,
   ewesOf,
   stalled,
   byreRoom,

@@ -1,6 +1,7 @@
 // @sys sim/fieldplans [material]: field demand, site selection, clearing projects and the head's harvest estimate
 import type { Field, Household, State, World, Farmstead, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
+import { shareUncut } from './landyear.ts';
 import * as Own from './ownership.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
@@ -8,11 +9,12 @@ import * as Land from './land.ts';
 import { CROPS, ROTATIONS, groundClear, SOIL, farmable, fertility, wetLoss, landFactor, warmthOf } from './crops.ts';
 import { targetOf } from './steps.ts';
 import { bfs } from './hex.ts';
+import { otherHalf } from '../world/yards.ts';
 import { walkable } from './walking.ts';
 import { gateSteps } from './entrances.ts';
-import { groundKey } from './fieldrec.ts';
+import { groundKey, wasBroken } from './fieldrec.ts';
 import { nextTo, farmedLand, useFieldScore } from './layout.ts';
-import { age } from './records.ts';
+import { age, unplanned } from './records.ts';
 import * as M_sim_weather from './weather.ts';
 import * as Projects from './projects.ts';
 import { freeFor } from './territory.ts';
@@ -58,7 +60,7 @@ function handsOf(st: State, hh: Household) {
 const HIRE = Object.freeze({ wage: 3, day: 8, most: 2 });
 function hiredFields(st: State, hh: Household) {
   const H = CROPS.barley.hours,
-    perField = ((H.plow + H.sow + H.reap + H.thresh) / HIRE.day) * HIRE.wage,
+    perField = ((H.plow + H.sow + H.reap) / HIRE.day) * HIRE.wage,
     rotting = Stores.grainOf(hh) - yearlyRations(st, hh);
   return rotting > 0 ? Math.min(HIRE.most, Math.floor(rotting / perField)) : 0;
 }
@@ -98,13 +100,19 @@ VB.counter(
   "Jobs read to see whether a field a household might let go has a task on it, on its head's planning day after the harvest " +
     '(sim/fieldplans letGoWhy, VB-768)',
 );
+// Why field fd is not farm f's own to give up, whatever stands on it, or null.
+function notOwnWhy(st: State, f: Farmstead, fd: Field) {
+  if (!f.fields.includes(fd)) return `field ${fd.id} is not a field of ${f.name}`;
+  const t = Own.titles(st).get(fd.tile) || Own.titles(st).get(f.house); // its own title, else its farm's
+  return t && !(t.owner.type === 'household' && t.owner.id === f.household)
+    ? 'the field is not its own: only its owner lets it go (VB-2118)'
+    : null;
+}
 // Why field fd of farm f cannot be let go now, or null: the farm's household owns it, it bears no crop and no sheaves (stubble, fallow or
 // scrub, nothing held), and no job of the household stands on it (VB.count.letGoJobs), so letting it go touches no work and no store.
 function letGoWhy(st: State, f: Farmstead, fd: Field) {
-  if (!f.fields.includes(fd)) return `field ${fd.id} is not a field of ${f.name}`;
-  const t = Own.titles(st).get(fd.tile) || Own.titles(st).get(f.house); // its own title, else its farm's
-  if (t && !(t.owner.type === 'household' && t.owner.id === f.household))
-    return 'the field is not its own: only its owner lets it go (VB-2118)';
+  const why = notOwnWhy(st, f, fd);
+  if (why) return why;
   if (!IDLE.has(fd.stage) || fd.held > 0)
     return `the field is ${fd.stage}: only a field with no crop and no sheaves is let go`;
   const mine = st.jobsBy.get(`household:${f.household}`);
@@ -122,6 +130,27 @@ const alone = (st: State, plan: HouseholdPlan, hh: Household) =>
 // alone): its ambition then breaks no field beyond the target (sim/projectmenu), which it would let go again.
 const freesFields = (st: State, plan: HouseholdPlan, hh: Household) =>
   alone(st, plan, hh) > targetOf(plan, 'fields').level;
+// The fields household hh hoes and sows in a year (sim/fieldwork underHands): as many as its hands can till, less those its other sources free,
+// and never fewer than it wants (Proposed, 27 Dec 2026). So a household that comes to live partly by its craft, its animals or its days of
+// work leaves a field in stubble at once, before it lets it go. A head its controller plans sows what it chooses.
+function fieldsSown(st: State, hh: Household) {
+  const plan = st.plans.households.get(hh.id),
+    T = targetOf(plan, 'fields');
+  if (!plan || !T) return Math.max(1, fieldsWorkable(st, hh));
+  if (hh.farmstead === null || (hh.holder !== null && unplanned(st, hh.holder))) return Math.max(1, T.workable);
+  // the fields it wants and holds count those lying fallow in their turn (fieldsWanted); here the sown ones of them
+  const R = ROTATIONS[rotationOf(st, hh)].courses,
+    share = R.filter((k) => !CROPS[k].fallow).length / R.length,
+    sown = (n: number) => Math.floor(n * share + 1e-9);
+  let held = 0;
+  for (const g of [st.farmsteads[hh.farmstead], ...Own.heldFarms(st, hh.id)]) held += g.fields.length;
+  const want = sown(T.level),
+    freed = Math.max(0, sown(alone(st, plan, hh)) - want);
+  return Math.max(
+    1,
+    Math.min(T.workable, Math.max(want, Math.min(T.workable, Math.ceil(held * share - 1e-9)) - freed)),
+  );
+}
 // The field the head lets go this year, or null (at its planning day after the harvest, sim/plans): only the fields its other sources
 // free, those it would want on its fields alone (fieldsWanted with others false; so a household shrunk by a death or a marriage keeps
 // its fields, as before), over those it wants now; none while its head has chosen its fields (the head's own target governs, VB-253), and
@@ -147,12 +176,21 @@ const clearHours = (st: Pick<State, 'w'>, tile: number) =>
   (wooded(st.w, tile) ? 0 : scrubHours(st, tile));
 // Hours of felling and grubbing a tile before its clearing, as a plot's are (sim/expansion's stepHours): a wood's, none elsewhere.
 const woodHours = (w: World, tile: number) => (wooded(w, tile) ? FELL_HOURS + GRUB_HOURS : 0);
+// Hours of breaking a tile: none on ground broken before (sim/fieldrec, w.broken), which is a field once it is cleared (Kim, 28 Dec 2026).
+const breakHours = (w: World, tile: number) => (wasBroken(w, tile) ? 0 : BREAK_HOURS);
+// The steps after a new field's clearing: the breaking, or none where its clearing is the last (sim/newground finishClear, sim/commons).
+const breakSteps = (w: World, tile: number) =>
+  wasBroken(w, tile) ? [] : [{ kind: 'break', place: tile, hours: BREAK_HOURS, stake: 'field' }];
 // The wood a tile yields when it is felled, in the woodpile's units: its whole trees, ECON.woodPerTrip each (sim/forest's fellAll).
 const woodOn = (w: World, tile: number) => (wooded(w, tile) ? Math.floor(w.trees[tile]) * ECON.woodPerTrip : 0);
 // Houses and greens, standing or planned (a plot's house): no field is made next to one (VB-113).
 function builtTiles(st: State) {
   const out = new Set(st.villages.map((v) => v.center));
-  for (const f of st.farmsteads) out.add(f.house);
+  for (const f of st.farmsteads) {
+    out.add(f.house);
+    const court = otherHalf(st.w, f.house); // its yard's second hex (sim/court)
+    if (court >= 0) out.add(court);
+  }
   for (const v of st.villages) {
     // plots built, and under way (their village's project plans, VB-123)
     for (const p of v.plots || []) for (const tr of p.tiles) if (tr.kind === 'house') out.add(tr.tile);
@@ -194,7 +232,7 @@ function siteTerms() {
 // (clearHours, groundClear) and the breaking, less the worth of a wood's timber in hours (SITE.wood, VB-1525), at least nothing.
 // Allocates nothing.
 const makingHours = (st: Pick<State, 'w'>, t: number) =>
-  Math.max(0, woodHours(st.w, t) + clearHours(st, t) + BREAK_HOURS - SITE.wood * woodOn(st.w, t));
+  Math.max(0, woodHours(st.w, t) + clearHours(st, t) + breakHours(st.w, t) - SITE.wood * woodOn(st.w, t));
 // `crops`: the sown courses of the farm's rotation, whose answer to the land (sim/crops landFactor, Kim 11 Dec) the head weighs, by their
 // mean: a farm in wheat seeks the rich land, one in oats takes the poor or wet. The generator places before the crops are drawn, by the
 // reference crop (barley), as does a farm with none.
@@ -205,7 +243,7 @@ function siteScore(st: Pick<State, 'w'>, t: number, d: number, k = siteTerms(), 
   for (const c of crops) land += landFactor(c, fert, loss);
   land *= warmthOf(st.w, t) / crops.length; // and the warmth of its summers (Kim, 19 Dec 2026)
   return (
-    (k.grain * land * (st.w.dev && st.w.dev[t] ? k.start : k.fresh) - flowerHay(st.w, t)) /
+    (k.grain * land * (wasBroken(st.w, t) ? k.start : k.fresh) - flowerHay(st.w, t)) /
     (k.work + makingHours(st, t) / SITE.years + (2 * SITE.trips * d) / SPEED)
   );
 }
@@ -281,7 +319,7 @@ function pickField(st: State, f: Farmstead, hh: Household, built = builtTiles(st
   return tile >= 0 ? tile : chooseTile(st, f, (t) => contestable(st, t, f.village, hh.id) !== null, built);
 }
 // The project plan of a new field on `tile`, as sim/plans makes it (makeProject; VB-123): on a wood, felling and grubbing first (VB-1525,
-// as a plot's tile is felled and grubbed: sim/expansion), then clearing, then breaking, all under the household's stake; it holds back the
+// as a plot's tile is felled and grubbed: sim/expansion), then clearing, then breaking (breakSteps), all under the household's stake; it holds back the
 // seed the field will want (released when the field is made, when the standing plan's seed counts it).
 const fellSteps = (st: State, tile: number, stake?: string) =>
   wooded(st.w, tile)
@@ -296,7 +334,7 @@ const fieldProject = (st: State, hh: Household, tile: number) => ({
   steps: [
     ...fellSteps(st, tile, 'field'),
     { kind: 'clear', place: tile, hours: clearHours(st, tile), stake: 'field' },
-    { kind: 'break', place: tile, hours: BREAK_HOURS, stake: 'field' },
+    ...breakSteps(st.w, tile),
   ],
   hold: newFieldSeed(st, hh),
 });
@@ -333,7 +371,7 @@ function harvestEstimate(st: State, hh: Household) {
       const row = CROPS[fd.crop];
       if (row.fallow)
         throw new Error(`ripe field ${fd.id} of farmstead ${hh.farmstead} holds the fallow course, not a crop`);
-      hours += row.hours.reap;
+      hours += row.hours.reap * shareUncut(fd); // the patches reaped are done
     }
   if (!n) return null;
   const hands = handsOf(st, hh),
@@ -348,10 +386,12 @@ export {
   yearlyRations,
   fieldsWorkable,
   fieldsWanted,
+  fieldsSown,
   clearHours,
   makingHours,
   SITE,
   BREAK_HOURS,
+  breakSteps,
   builtTiles,
   fieldWhy,
   pickField,
@@ -364,6 +404,7 @@ export {
   newFieldSeed,
   harvestEstimate,
   letGoWhy,
+  notOwnWhy,
   fieldToLetGo,
   freesFields,
 };

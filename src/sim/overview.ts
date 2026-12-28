@@ -10,7 +10,7 @@ import { freeToWed } from './unwed.ts';
 import { ofMarryingAge } from './ages.ts';
 import * as Traits from './traits.ts';
 import * as Stores from './stores.ts';
-import { dailyNeed } from './hunger.ts';
+import { dailyNeed, hungryDaysOf } from './hunger.ts';
 import { spare } from './spare.ts';
 import * as Targets from './targets.ts';
 import { toHarvest, foodSum, grainWorth, FOOD_ALL } from './foodneed.ts';
@@ -97,29 +97,16 @@ function estimateOf(st: State, id: number) {
     perHand = F && F.perHand > 0 ? F.perHand : FIELDS.perHand;
   return { pawn: id, horizon: hz, days: Math.min(harvest, ahead), toHarvest: harvest, perHand };
 }
-// A household's food in rations: all it holds (sim/foodneed's foodSum: grain, flour, meals, the sheaves in its barn, larder, fresh food)
+// A household's food in rations: all it holds (sim/foodneed's foodSum: grain, flour, meals, larder, fresh food)
 // less the seed held back, a unit of it worth what the sum counts grain at (grainWorth: less where nobody can grind it).
 function foodOf(st: State, hh: Household) {
   return Math.max(0, foodSum(st, hh, FOOD_ALL) - Stores.reserved(st, hh, 'grain') * grainWorth(st, hh));
 }
-// The rations a holder's harvest brought in calendar year `year` (0 the first): a household's sheaves, the village's grain (its ledger, kept three years).
+// The rations a holder's harvest brought in calendar year `year` (0 the first): a household's or the village's grain (its ledger, kept three years).
 function harvestOf(holder: Household | Village, year: number, good: string) {
   let n = 0;
   for (const e of holder.ledger || [])
     if (e.kind === 'harvest' && e.good === good && e.n > 0 && Math.floor(e.t / YEAR) === year) n += e.n;
-  return n;
-}
-// The days of the window on which someone of the household ate short: the last `window` entries of each member's hunger log (a day's
-// meal each, the newest last), a day counted once whoever went short.
-function hungryDaysOf(st: State, hh: Household) {
-  const W = OVERVIEW.window,
-    day = new Uint8Array(W);
-  for (const id of hh.members) {
-    const L = st.pawns[id].alive ? st.pawns[id].hungerLog : null;
-    if (L) for (let k = 0; k < W && k < L.length; k++) if (L[L.length - 1 - k] > 1e-9) day[k] = 1;
-  }
-  let n = 0;
-  for (let k = 0; k < W; k++) n += day[k];
   return n;
 }
 // The hours its hands worked in the last SEASON_DAYS days, from sim/agents' count (this season's hours, and the season before's taken
@@ -203,7 +190,7 @@ function villageSummary(st: State, vid: number, viewer: number | null = null): V
       f = st.farmsteads[hh.farmstead];
     out.food.rations += food;
     out.food.need += need;
-    out.harvest.rations += harvestOf(hh, year, 'sheaves');
+    out.harvest.rations += harvestOf(hh, year, 'grain');
     const hungry = hungryDaysOf(st, hh);
     if (hungry > 0) out.hungry.households.push(hh.id);
     if (hungry >= OVERVIEW.hungry) out.warnings.hunger.push(hh.id);
@@ -267,4 +254,4 @@ const villageOutlookOf = (st: State, vid: number, viewer: number | null = null) 
   M_sim_outlook.villageOutlook(st, vid, viewerOf(st, st.villages[vid], viewer));
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['villageSummary', 'OVERVIEW', ['villageOutlook', 'villageOutlookOf']] as const;
-export { OVERVIEW, foodOf, hungryDaysOf, villageSummary, viewerOf, estimateOf, villageOutlookOf, X_PAGE as PAGE };
+export { OVERVIEW, foodOf, villageSummary, viewerOf, estimateOf, villageOutlookOf, X_PAGE as PAGE };

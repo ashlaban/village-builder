@@ -6,8 +6,8 @@
 // the top of it; behind it its deadline, a mark. Icons first; every piece opens the task's card (page/ui2plan planCard), where the words are.
 // Kim (2 Dec): a lane a person, by the role acted in (page/
 // ui2bmode bRole): a pawn its own lane; the household's head a lane for each member; the alderman a lane for each household of the village
-// full: the game days ahead within which a task tight with its deadline is marked at risk
-const LANE = { full: 6 };
+// full: the game days ahead within which a task tight with its deadline is marked at risk; row: a lane's height in px (src/ui2.css .u2-lrow)
+const LANE = { full: 6, row: 38 };
 // The span the strip shows, chosen by a small button in its corner: a game day, or a game week (4 game days, the default). Kim, 18 Dec:
 // the plan strip is for tasks, a day and a week; broader planning over the season against the harvest windows belongs to a plan mode
 // of its own (projects, to come). Page state only: ui.laneSpan.
@@ -47,12 +47,13 @@ const LANE_NOUN = {
   upgrade: 'The building',
   stonebase: 'The foundation',
   tileroof: 'The tile roof',
+  stonewalls: 'The stone walls',
   outbuilding: 'The outbuilding',
 };
 const laneNoun = (t) =>
   (t.kind === 'upgrade' || t.kind === 'outbuilding') && t.what && LADDER[t.what]
     ? `The ${LADDER[t.what].name.toLowerCase()}`
-    : LANE_NOUN[t.kind] || `“${kindName(t.kind)}”`;
+    : giftNoun(t) || forgeNoun(t) || LANE_NOUN[t.kind] || `“${kindName(t.kind)}”`;
 // The deadline an entry is judged against: the whole chain's (a field broken now, sown in time?), else its own.
 const laneDeadline = (e) => (e && e.then && e.then.deadline) || (e && e.deadline) || null;
 // The plan's task steps, by the tasks' index (at risk: state 'at-risk', risk.short in hours).
@@ -117,9 +118,11 @@ function laneTicks(S) {
   if (S.n === 1) night.push({ a: at(0, h0), b: at(0, Sim.WORK[0]) }, { a: at(0, Sim.WORK[1]), b: at(0, h1) });
   return { major, minor, hours, night };
 }
-// A lane's row: the person's portrait at its left, in the gutter, and its bars (a household's lane: its head's, named by its farm).
+// A lane's row: the person's portrait at its left, in the gutter (a tap opens their panel), and its bars (a household's lane: its head's, named by its farm).
 const laneOf = (id, bars, name = '') =>
-  `<div class="u2-lrow u2-lane" data-m="${id}"><i class="u2-lwho" title="${esc(name || st.pawns[id].given)}">${faceImg(id, 'face')}</i>${bars}</div>`;
+  `<div class="u2-lrow u2-lane" data-m="${id}"><i class="u2-lwho" role="button" data-hud="faceof" data-pawn="${id}" ` +
+  `title="${esc(name || st.pawns[id].given)}">` +
+  `${faceImg(id, 'face')}</i>${bars}</div>`;
 // The other lanes the role shows: the household's head, its other members; the alderman, the head of each other household of the
 // village. [{id, name, hid}]
 function laneOthers() {
@@ -227,7 +230,11 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
     sleep = (planNow() || {}).sleep || null,
     at = (h) => VB['sim/ahead'].past(st.t, h, sleep),
     bar = laneBarOf(L, S, pins, iv),
-    laid = laneLaid(L.id, played());
+    laid = laneLaid(L.id, played()),
+    // the hours its faith claims today, its work laid round them (sim/holytime)
+    holy = VB['sim/holytime'].claimOf(st, L.id),
+    rite =
+      holy && holy.to > st.t ? bar(holy.kind, holy.from, holy.to, 'h', 'Work rests while the parish gathers.') : '';
   if (laid)
     return laid
       .filter((g) => (g.what === 'day' || g.what === 'task') && !mine.has(g.key))
@@ -236,7 +243,8 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
   if (row && row.list && row.list.entries.length)
     return row.list.entries
       .filter((e) => e.end.mid > e.start.mid && !mine.has(e.key)) // the plan's own tasks: drawn as its bars
-      .map((e) => bar(e.kind, at(e.start.mid), at(e.end.mid)))
+      .flatMap((e) => VB['sim/holytime'].around(st, L.id, at(e.start.mid), at(e.end.mid)).map((x) => bar(e.kind, ...x)))
+      .concat(rite)
       .join('');
   const A = Sim.agenda(st, L.id);
   return A
@@ -245,8 +253,26 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
           (e) => e.kind && Number.isFinite(e.starts) && Number.isFinite(e.ends) && e.ends > st.t && !mine.has(e.key),
         )
         .map((e) => bar(e.kind, e.starts, e.ends))
+        .concat(rite)
         .join('')
-    : '';
+    : rite;
+}
+// Who works the job of `key` though nobody is named for it, in words; '' with none.
+function laneAtIt(key) {
+  const j = key ? st.jobs.get(key) : null,
+    names = j ? j.claims.map((m) => st.pawns[m].given) : [];
+  return names.length ? `${names.join(' and ')} ${names.length > 1 ? 'are' : 'is'} free and at it now.` : '';
+}
+// The hours [from, to] the household's day gives the task of `key` on the lane of a member who does it, from now, or null.
+function laneDayAt(key) {
+  const { hh } = playedHouse(),
+    T = hh && Sim.strip(st, { type: 'household', id: hh.id }, 'today', played()),
+    sleep = (planNow() || {}).sleep || null;
+  for (const r of (T && T.rows) || [])
+    for (const e of (r.list && r.list.entries) || [])
+      if (e.key === key && e.end.mid > e.start.mid)
+        return [e.start.mid, e.end.mid].map((h) => VB['sim/ahead'].past(st.t, h, sleep));
+  return null;
 }
 // The other lanes' bars, kept: a lane is worked out again when what lays it has changed (its person's job, own plan or orders, its household's
 // plan or day, the played pawn's tasks), when the player acts or the strip's days turn, and at most LANE_KEEP_MS of the player's time after
@@ -277,6 +303,49 @@ function laneKept(L, S, pins, iv, mine) {
   for (const id of K.pins) pins.drawn.add(id);
   return K.bars;
 }
+// The bar of a task of the plan (X: the scale S, the task t, its entry e, its place i, its verdict v, its name, its kept mark, its share
+// done in words) from its pin's start to its end, striped on to `hiT`, the top of its range (null: none), never over the lane's next bar;
+// `cls` its look beside. {html, c (its right edge, %)}
+function laneTaskBar({ S, t, i, v, name, keep, doneWord }, pin, hiT, cls = '') {
+  const a = S.x(pin.t0),
+    b = Math.max(a + 0.5, S.x(pin.t1)),
+    hi = hiT === null ? null : Math.max(Math.min(hiT, pin.next ?? Infinity), pin.t1),
+    c = hi === null ? b : Math.max(b, S.x(hi)),
+    more = (hi === null ? pin.t1 : hi) >= S.end,
+    w = Math.max(0.01, c - a);
+  const html =
+    `<button type="button" class="u2-lbar mine${cls} v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}` +
+    `%SEL%" data-lp="%LP%" data-i="${i}" ` +
+    `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(c - a)};--mid:${(((b - a) / w) * 100).toFixed(1)}%;` +
+    `--done:${(((b - a) / w) * pin.frac * 100).toFixed(1)}%${laneRoom(S, pin)}" ` +
+    `aria-label="${esc(`${name}: ${laneDate(pin.t0)} to ${laneDate(pin.t1)}${v ? `, ${v}` : ''}${doneWord}`)}" title="${esc(name)}">` +
+    `${taskIcon(t)}${keep}</button>`;
+  return { html, c };
+}
+// The bar of a task not laid in the days ahead: a dashed square at the lane's start.
+const laneUnlaidBar = ({ t, i, name, keep }) =>
+  `<button type="button" class="u2-lbar mine unlaid%SEL%" data-lp="%LP%" data-i="${i}" style="left:0;width:22px" ` +
+  `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>`;
+// A task done when there is time (sim/ahead spareWork), on the row of its own: a chip, no hour told for it.
+const laneSpareBar = ({ t, i, name, keep }) =>
+  `<button type="button" class="u2-lbar mine spare%SEL%" data-lp="%LP%" data-i="${i}" ` +
+  `aria-label="${esc(`${name}: when there is time`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>`;
+// What a row that is no person's holds, told by a tap on the mark in its gutter (Kim, 28 Dec 2026: "Why are they there?").
+const LANE_SAY = {
+  unset: 'Planned work given to nobody by name: whoever is free takes it. Drag it onto a person to give it to them.',
+  spare:
+    'Clay and stone nobody is waiting for: dug when there is time, on no day. Drag it onto a person to give it to them.',
+  sugg: 'Work your household could do now. It is not in the plan, so nobody does it. Tap one to plan it.',
+};
+// A row's mark in the gutter, a button to its panel: `key` the row's, its icon, name and sentence.
+function laneMark(key, icon, name, say) {
+  const lp = `why:${key}`;
+  LANE_POPS[lp] = { icon: actIcon(icon), name, say };
+  return (
+    `<i class="u2-lwho none" role="button" data-lp="${lp}" title="${name}" aria-label="${name}: what this row is" ` +
+    `aria-expanded="${ui.lpop === lp}">${actIcon(icon)}</i>`
+  );
+}
 // The lane's HTML: the days' heads, a lane a person, a row a window with nothing planned.
 function laneHTML(A, P) {
   const S = laneScale(),
@@ -292,7 +361,12 @@ function laneHTML(A, P) {
         (k) => k !== undefined && k !== null,
       ),
     ),
-    others = laneOthers().map((L) => ({ ...L, bars: laneKept(L, S, pins, ivOf(L.id), mine) })); // the other lanes' bars: the strip shows for them alone too
+    table = laneTable(A, P), // an automatic household's timetable, its members' bars (page/ui2pins)
+    others = laneOthers().map((L) => ({
+      ...L,
+      bars: table && table.has(L.id) ? '' : laneKept(L, S, pins, ivOf(L.id), mine), // the table's own: laid below
+    })); // the other lanes' bars: the strip shows for them alone too
+  if (table) (laneSettle(pins, table), laneTrimDone(pins, table));
   // shown even with nothing on it: its button beside the mode selector puts it away (Kim, 2 Dec), and its lanes show who there is
   const D = Sim.DAY,
     now = S.x(st.t);
@@ -327,32 +401,14 @@ function laneHTML(A, P) {
       ` aria-label="${esc(`${name}: deadline, ${d.what}, ${laneDate(d.t)}`)}" title="${esc(`${d.what}, ${laneDate(d.t)}`)}">${laneDeadIcon(d)}</button>`
     );
   };
-  // the lanes a task of the plan is drawn on: the members it is given to (the plan's step), else those the household's day gives hours
-  // of it to; else the row of work no one is given yet, 'u' (Kim, 3 Dec: "a task should only be shown in the lane it is assigned to; if
-  // it is defined, but currently unassigned, it should sit in an unassigned row"). A member given it whose lane the role does not show
-  // gets a lane of its own.
+  // the lanes a task of the plan is drawn on: the members it is given to by name (the plan's step), else the row of work given to no one,
+  // 'u', also while whoever is free works it (Kim, 3 Dec: "a task should only be shown in the lane it is assigned to; if it is defined,
+  // but currently unassigned, it should sit in an unassigned row"; 28 Dec: a task dragged there stays there). A member given it whose
+  // lane the role does not show gets a lane of its own.
   const shown = new Set([played(), ...others.map((L) => L.id)]),
-    { hh: H } = playedHouse(),
-    day = (H && st.plans.households.get(H.id) && st.plans.households.get(H.id).day) || null,
-    // given hours of it in the day (a key on a member's list with none given is kept for later: sim/strip listOf's rest)
-    given = (m, key) => {
-      const i = day.lists[m].indexOf(key);
-      return (
-        i >= 0 && !!day.hours && day.hours[m][i] > 0 && !(day.fits && day.fits[m][i] !== null && day.fits[m][i] < 0)
-      );
-    },
     own = VB['sim/steps'].headOf(st, played()) === null, // the plan is the played pawn's own, not its household's: its lane
-    laneFor = (t, s) => {
-      if (s && s.who && s.who.length) return s.who;
-      if (own) return [played()];
-      const by =
-        t.key && day && day.lists
-          ? Object.keys(day.lists)
-              .map(Number)
-              .filter((m) => st.pawns[m] && st.pawns[m].died === null && given(m, t.key))
-          : [];
-      return by.length ? by : ['u'];
-    };
+    laneFor = (t, s) => (s && s.who && s.who.length ? s.who : own ? [played()] : ['u']),
+    free = []; // the unassigned row's lines, each by the end (%) of its last bar: bars at the same hours stand under one another
   let rows = '';
   const laidMe = VB['sim/steps'].headOf(st, played()) === null ? laneLaid(played(), played()) : null, // its concrete plan
     lanes = new Map(); // a lane's bars of the plan's tasks, by pawn: the played pawn's tasks one after another, as it follows them
@@ -368,43 +424,91 @@ function laneHTML(A, P) {
       frost = frostRisk(e, P), // ends after the earliest frost (page/ui2alerts)
       risk = (s && s.state === 'at-risk') || late || near || !!frost,
       riskWord = frost && !late && !near && !(s && s.state === 'at-risk') ? 'Frost may come first' : 'At risk',
-      name = `${i + 1}. ${kindName(t.kind)}`,
+      name = `${i + 1}. ${jobName(t.kind, t.key)}`,
       pc = `t:${i}`,
       keep = s && s.kept ? `<i class="u2-lkeep" aria-label="Kept">${actIcon('pin')}</i>` : '',
       riskMark = (left) =>
         `<button type="button" class="u2-lrisk" data-pc="${pc}" style="left:${left}" ` +
         `aria-label="${esc(`${name}: ${late ? 'too late' : riskWord.toLowerCase()}`)}" title="${late ? 'Too late' : riskWord}">!</button>`;
+    // its bars in the table: one a stretch, on each lane it is worked on (none: its work is gone, or stands for another task's)
+    const bars = table
+      ? [...table].flatMap(([m, row]) => row.filter((b) => b.i === i).map((b) => ({ ...b, m })))
+      : null;
     const laid = e && Number.isFinite(e.ends) && Number.isFinite(e.starts),
       // the work left, the chain's steps to sowing counted in (as the card's work fact)
       left = e && e.hours ? e.hours.mid + (e.then ? e.then.steps.reduce((n, x) => n + x.hours.mid, 0) : 0) : NaN,
+      // done by another member: its hours in the household's day, as that member's lane lays them
+      dayAt = !bars && !laid && t.key ? laneDayAt(t.key) : null,
       // laid now, its pin laid or extended; not laid now (under way, or waiting), its pin as it stands: the plan set holds
       // a task the player dropped at an hour stands there (step.start, Kim, 17 Dec), for the hours the estimate gives it
-      pin = laid
-        ? lanePin(pins, lanePinId(t), Math.max(st.t, e.starts), e.ends, left, t.key ?? null, s ? s.start : undefined)
-        : pins.map.get(lanePinId(t)) || null;
-    if (pin && !laid && st.t > pin.t1) pin.t1 = st.t; // still in the plan past its end: it takes longer
+      pin = bars
+        ? (bars.find((b) => b.first) || {}).pin || null
+        : laid
+          ? lanePin(pins, lanePinId(t), Math.max(st.t, e.starts), e.ends, left, t.key ?? null, s ? s.start : undefined)
+          : dayAt
+            ? lanePin(pins, lanePinId(t), ...dayAt, left, t.key, s ? s.start : undefined)
+            : pins.map.get(lanePinId(t)) || null;
+    if (pin && bars) lanePinDone(pin, left);
+    if (pin && !laid && !bars && st.t > pin.t1) pin.t1 = st.t; // still in the plan past its end: it takes longer
     LANE_POPS[pc] = {
       icon: taskIcon(t),
       name: laneShort(t),
       i,
-      hands: s && s.who ? [...s.who] : [],
+      hands: s && s.who && s.who.length ? [...s.who] : (bars && e && e.who) || [],
       hours: e && e.hours ? e.hours.mid : undefined,
+      spare: !!(e && e.spare),
       t0: pin ? pin.t0 : undefined,
       t1: pin ? pin.t1 : e ? e.ends : undefined,
       frac: pin ? pin.frac : 0, // its share done: the green ring round its icon, as its pin's on the map
+      say: s && s.who && s.who.length ? '' : laneAtIt(e ? e.key : t.key),
       steps: laneTaskSteps(t, e, lanePinId(t)), // its steps in order, done ones too (page/ui2lpop)
     };
+    const X = {
+        S,
+        t,
+        e,
+        i,
+        v,
+        name,
+        keep,
+        doneWord: pin && pin.frac >= 0.01 ? `, ${Math.round(pin.frac * 100)}% done` : '',
+      },
+      hiT = laid ? laneHi(e, P) : null,
+      mark = d ? dead(d, pc, v === 'late', name) : '',
+      put = (m, bar) => {
+        let html = bar;
+        if (m === 'u') {
+          const a = pin ? Math.min(S.x(pin.t0), 93) : 0, // one that starts past the days shown stands at their end
+            k = free.findIndex((end) => end <= a + 0.01),
+            line = k < 0 ? free.length : k;
+          free[line] = Math.max(a + 7, pin ? S.x(pin.t1) : 0); // 7: a bar's least width, its icon's, on a phone
+          html = `<span class="u2-lsub" style="top:${line * LANE.row}px">${bar}</span>`;
+        }
+        const key = m === played() || m === 'u' || m === 'w' ? pc : `${pc}@${m}`;
+        LANE_POPS[key] = LANE_POPS[pc];
+        lanes.set(
+          m,
+          (lanes.get(m) || '') +
+            html.replaceAll('%LP%', key).replaceAll('%SEL%', ui.pc === pc || ui.lpop === key ? ' sel' : ''),
+        );
+      };
+    if (bars) {
+      // an automatic household's: a bar a stretch, on the lane it is worked on, those within the days shown; the mark of its deadline and
+      // of its risk with the first; the striped hours beyond its middle estimate with the last
+      const shownBars = bars.filter((b) => b.pin.t0 < S.end);
+      shownBars.forEach((b, k) => {
+        ivOf(b.m).push({ a: b.pin.t0, b: b.pin.t1, name: kindName(t.kind) });
+        b.pin.lanes = [b.m];
+        const { html, c } = laneTaskBar(X, b.pin, b.to === e.ends ? hiT : null, b.first ? '' : ' ghost');
+        put(b.m, (k ? '' : mark) + html + (risk && !k ? riskMark(`min(${lanePct(c)}, 100% - 9px)`) : ''));
+      });
+      if (e && e.spare) put('w', laneSpareBar(X));
+      else if (!bars.length && e && e.stands && e.hours && !e.who.length) put('u', mark + laneUnlaidBar(X));
+      return;
+    }
     let r = '',
       bar = ''; // the bar alone: a ghost of it on the other participants' lanes
     if (pin) {
-      const a = S.x(pin.t0),
-        b = Math.max(a + 0.5, S.x(pin.t1)),
-        hiT = laid ? laneHi(e, P) : null,
-        hi = hiT === null ? null : Math.max(hiT, pin.t1),
-        c = hi === null ? b : Math.max(b, S.x(hi)),
-        more = (hi === null ? pin.t1 : hi) >= S.end,
-        w = Math.max(0.01, c - a),
-        doneWord = pin.frac >= 0.01 ? `, ${Math.round(pin.frac * 100)}% done` : '';
       pin.lanes = laneFor(t, s);
       // a member's own task laid round its household's (laneLaid): the hours it is laid in, piece by piece, count to the overlaps
       const parts = laidMe && e ? laidMe.filter((g) => g.what === 'task' && g.key === e.key) : [];
@@ -412,31 +516,18 @@ function laneHTML(A, P) {
         if (m === played() && parts.length)
           for (const g of parts) ivOf(m).push({ a: g.from, b: g.to, name: kindName(t.kind) });
         else if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1, name: kindName(t.kind) });
-      bar =
-        `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}` +
-        `%SEL%" data-lp="%LP%" data-i="${i}" ` +
-        `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(c - a)};--mid:${(((b - a) / w) * 100).toFixed(1)}%;` +
-        `--done:${(((b - a) / w) * pin.frac * 100).toFixed(1)}%" ` +
-        `aria-label="${esc(`${name}: ${laneDate(pin.t0)} to ${laneDate(pin.t1)}${v ? `, ${v}` : ''}${doneWord}`)}" title="${esc(name)}">` +
-        `${taskIcon(t)}${keep}</button>`;
+      const B = laneTaskBar(X, pin, hiT);
+      bar = B.html;
       r += bar;
-      if (risk) r += riskMark(`min(${lanePct(c)}, 100% - 9px)`);
+      if (risk) r += riskMark(`min(${lanePct(B.c)}, 100% - 9px)`);
     } else {
-      bar =
-        `<button type="button" class="u2-lbar mine unlaid%SEL%" data-lp="%LP%" data-i="${i}" style="left:0;width:22px" ` +
-        `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>`;
+      bar = laneUnlaidBar(X);
       r += bar + (risk ? riskMark('24px') : '');
     }
-    if (d) r = dead(d, pc, v === 'late', name) + r;
+    r = mark + r;
     // its lane: the played pawn's, or each member's the plan gives it to (Kim, 2 Dec); a bar a lane, its panel keyed by the lane. Worked by
     // several, it is an ordinary task on the first's lane and a ghost (dashed, paler) on the others' (Kim, 15 Dec)
-    laneFor(t, s).forEach((m, k) => {
-      const key = m === played() || m === 'u' ? pc : `${pc}@${m}`,
-        on = ui.pc === pc || ui.lpop === key ? ' sel' : '',
-        html = k ? bar.replace('class="u2-lbar mine', 'class="u2-lbar mine ghost') : r;
-      LANE_POPS[key] = LANE_POPS[pc];
-      lanes.set(m, (lanes.get(m) || '') + html.replaceAll('%LP%', key).replaceAll('%SEL%', on));
-    });
+    laneFor(t, s).forEach((m, k) => put(m, k ? bar.replace('class="u2-lbar mine', 'class="u2-lbar mine ghost') : r));
   });
   // a round with ordered goods under way (page/ui2sell)
   const sale = sellBar(S);
@@ -450,23 +541,33 @@ function laneHTML(A, P) {
         b = Math.max(a + 0.5, S.x(p.t1)),
         g =
           `<i class="u2-lbar mine finished" ` +
-          `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" title="Done"></i>`;
+          `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}${table ? ';min-width:0' : ''}" title="Done"></i>`;
       for (const m of p.lanes || ['u']) lanes.set(m, g + (lanes.get(m) || '')); // on the lanes it was drawn on
     }
+  const tableBars = (m) => (table && table.has(m) ? laneTableOthers(S, m, table.get(m), ivOf(m)) : '');
   rows += laneOf(
     played(),
     (lanes.get(played()) || '') +
+      tableBars(played()) +
       laneDayBars(S, pins, ivOf(played()), laidMe) +
       laneOverHTML(S, ivOf(played()), played()),
   );
   rows += others
-    .map((L) => laneOf(L.id, L.bars + (lanes.get(L.id) || '') + laneOverHTML(S, ivOf(L.id), L.id), L.name))
+    .map((L) =>
+      laneOf(L.id, L.bars + tableBars(L.id) + (lanes.get(L.id) || '') + laneOverHTML(S, ivOf(L.id), L.id), L.name),
+    )
     .join('');
-  for (const [m, bars] of lanes) if (m !== 'u' && !shown.has(m)) rows += laneOf(m, bars + laneOverHTML(S, ivOf(m), m));
+  for (const [m, bars] of lanes)
+    if (m !== 'u' && m !== 'w' && !shown.has(m)) rows += laneOf(m, bars + laneOverHTML(S, ivOf(m), m));
+  // the clay and stone dug when there is time (Kim, 28 Dec): chips side by side, on no day; a row only while there are any
+  if (lanes.has('w'))
+    rows +=
+      `<div class="u2-lrow u2-lane spare" data-m="w">` +
+      `${laneMark('w', 'wait', 'When there is time', LANE_SAY.spare)}<span class="u2-lspare" style="left:${lanePct(now)}">${lanes.get('w')}</span></div>`;
   // the row of the plan's work no one is given yet: shown always, empty too
   rows +=
-    `<div class="u2-lrow u2-lane unset" data-m="u"><i class="u2-lwho none" title="Not assigned" aria-label="Not assigned">` +
-    `${actIcon('queue')}</i>${lanes.get('u') || ''}</div>`;
+    `<div class="u2-lrow u2-lane unset" data-m="u" style="height:${Math.max(1, free.length) * LANE.row}px">` +
+    `${laneMark('u', 'queue', 'Not assigned', LANE_SAY.unset)}${lanes.get('u') || ''}</div>`;
   for (const g of gaps) {
     const pc = `g:${g.tile}`,
       name = TILE_CHAINS[g.goal].name,
@@ -499,15 +600,25 @@ function laneHTML(A, P) {
   const sugg = laneSuggested();
   if (sugg.length)
     rows +=
-      `<div class="u2-lrow u2-lane sugg"><i class="u2-lwho none" title="Suggested" aria-label="Suggested, not in the plan">` +
-      `${actIcon('plus')}</i><span class="u2-lsugg" style="left:${lanePct(now)}">` +
+      `<div class="u2-lrow u2-lane sugg">${laneMark('s', 'plus', 'Suggested', LANE_SAY.sugg)}` +
+      `<span class="u2-lsugg" style="left:${lanePct(now)}">` +
       sugg
         .map((j) => {
-          const pc = `s:${j.key}`;
+          const lp = `s:${j.key}`,
+            on = ui.lpop === lp,
+            icon = actIcon(KIND_ICON[j.kind] || 'hoe'),
+            name = jobName(j.kind, j.key);
+          LANE_POPS[lp] = {
+            icon,
+            name,
+            hours: j.hours ?? Sim.KINDS[j.kind].hours,
+            say: 'Only suggested: nobody does it until you plan it.',
+            add: j.key,
+            site: j.site,
+          };
           return (
-            `<button type="button" class="u2-lgap sugg${ui.pc === pc ? ' sel' : ''}" data-pc="${esc(pc)}" ` +
-            `aria-label="${esc(`Suggested: ${kindName(j.kind)}`)}" title="${esc(kindName(j.kind))}">` +
-            `${actIcon(KIND_ICON[j.kind] || 'hoe')}</button>`
+            `<button type="button" class="u2-lgap sugg${on ? ' sel' : ''}" data-lp="${esc(lp)}" aria-expanded="${on}" ` +
+            `aria-label="${esc(`Suggested: ${name}`)}" title="${esc(name)}">${icon}</button>`
           );
         })
         .join('') +
@@ -534,7 +645,7 @@ function laneHTML(A, P) {
 // The plan strip is shown or put away by its button beside the mode selector (Kim, 2 Dec; ui.planOff, page state); shown, it is drawn
 // whether the plan is followed or the household plans for the pawn (automatic behaviour on).
 function renderAhead(A, P) {
-  const on = !ui.planOff && !ui.planAside;
+  const on = !ui.planOff && !ui.planAside && !ui.proj.on;
   patchHTML(u2.planbtn, actIcon('queue')); // the lanes of work ahead, apart from the Plan mode's own icon
   u2.planbtn.setAttribute('aria-pressed', String(on));
   u2.planbtn.setAttribute('aria-label', on ? 'The plan: tap to put it away' : 'The plan: tap to show it');
@@ -570,12 +681,14 @@ const LANE_SHORT = {
   upgrade: 'Build',
   stonebase: 'Foundation',
   tileroof: 'Tile roof',
+  stonewalls: 'Stone walls',
   outbuilding: 'Outbuilding',
+  publicwork: 'Gift',
 };
 const laneShort = (t) =>
   (t.kind === 'upgrade' || t.kind === 'outbuilding') && t.what && LADDER[t.what]
     ? LADDER[t.what].name
-    : LANE_SHORT[t.kind] || kindName(t.kind);
+    : giftName(t) || (forgeWare(t) && forgeName(forgeWare(t))) || LANE_SHORT[t.kind] || jobName(t.kind, t.key);
 // The day of the season a game hour falls on: the chip's number for a date.
 const laneDayN = (t) => String(Sim.cal(t).sday + 1);
 // A second date after a first: its day alone in the same season ("10"), else in full.
@@ -697,7 +810,7 @@ function laneTaskFacts(t, e, i) {
           ? '.' // no other hand in the household to take it back (the playtest of 11 Dec: a lone settler was told the household would)
           : s.kept
             ? '. Kept: the household will not take it back, so it stays yours to finish or to leave undone.'
-            : '. Unless it is kept, it may leave your plan once that day is past, and the household sees to it instead.') +
+            : '. It may leave your plan once that day is past, and the household sees to it instead.') +
         ' On the lane, the red mark.',
     });
   }
@@ -804,38 +917,14 @@ function laneLyingCard(arg) {
       `<button type="button" class="u2-chip" data-hud="fly" data-tile="${x.tile}">${actIcon('target')}Show</button>`,
   };
 }
-// The card of a window with nothing planned: its icon, its deadline and the days left, and the act that plans it, the callout's own.
 // The jobs the played head's household was suggested (sim/jobs: a household planned by hand; job.suggested), in the order posted; none
 // for a pawn that is no head, or a household planned automatically.
 function laneSuggested() {
   const { hh } = playedHouse();
   if (!hh || hh.holder !== st.player.pawn) return [];
-  return [...(st.jobsBy.get(`household:${hh.id}`) || [])].filter((j) => j.suggested).sort((a, b) => a.id - b.id);
+  return VB['sim/jobs'].suggestedTo(st, hh.id);
 }
-// The card of suggestion `key`: what it is, why nobody does it, and its acts (into the plan; its place on the map).
-function laneSuggestCard(key) {
-  const j = st.jobs.get(key);
-  if (!j || !j.suggested) return null;
-  const icon = `<span class="gap">${actIcon(KIND_ICON[j.kind] || 'hoe')}</span>`;
-  return {
-    title: kindName(j.kind),
-    icon,
-    facts: [
-      {
-        k: 'sugg',
-        chip: false,
-        icon,
-        why: 'Suggested by the household’s ways: it is not in the plan, so nobody does it. Add it, and it is done.',
-      },
-    ],
-    acts:
-      `<button type="button" class="u2-chip go" data-hud="planadd" data-target="${esc(key)}" ` +
-      `aria-label="Add to the plan">${actIcon('plus')}Plan</button>` +
-      (j.site >= 0
-        ? `<button type="button" class="u2-chip" data-hud="fly" data-tile="${j.site}">${actIcon('target')}Show</button>`
-        : ''),
-  };
-}
+// The card of a window with nothing planned: its icon, its deadline and the days left, and the act that plans it, the callout's own.
 function laneGapCard(tile) {
   const g = planGapsShown().find((x) => x.tile === tile);
   if (!g) return null;
@@ -894,22 +983,13 @@ function laneKnock(from, to) {
 const laneKnockWords = (k) =>
   `${k.noun} becomes ${k.to === 'late' ? 'late' : 'tight'} for ${k.deadline.what} (${laneDate(k.deadline.t)}).`;
 
-// ---- keep (VB-1755: the verb plan's op keep) ----
-// The Keep toggle of the plan's task i: the pin, pressed while kept (the household never takes it back).
-function laneKeepButton(i) {
-  const s = laneSteps()[i],
-    on = !!(s && s.kept);
-  return (
-    `<button type="button" class="u2-chip keep" data-hud="pkeep" data-i="${i}" data-on="${on ? '' : '1'}" aria-pressed="${on}" ` +
-    `aria-label="${on ? 'Kept: tap to let go' : 'Keep: the household never takes it back'}" title="Keep">${actIcon('pin')}Keep</button>`
-  );
-}
 // Whether the played pawn is its household's only living member: no one else could take a task back from its plan.
 const loneHand = () => {
   const { id, hh } = playedHouse();
   return !!hh && hh.members.every((m) => m === id || st.pawns[m].died !== null);
 };
 UI_CLICKS.planstrip = () => {
+  if (ui.proj.on) return planOver(); // the Projects panel stood in its place (page/ui2proj)
   if (ui.planAside) return planAside(false); // asked for again while it stood aside
   ui.planOff = !ui.planOff;
   ui.aheadHTML = null;

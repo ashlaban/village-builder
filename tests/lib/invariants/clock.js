@@ -187,7 +187,44 @@ module.exports = function check(st, bad, $) {
         bad.push(`agent ${a.id}: at the spot of ${j.key} on tile ${tileAt(st, x, y)}, not its tile ${j.site}`);
     }
   }
-  // ground on the quern (VB-009): a store moved as the foods are
+  // the goods a store's movement may name (ground on the quern, VB-009: moved as the foods are)
+  const GOODS_MOVED = [
+    'grain',
+    'hay',
+    'meals',
+    'sheaves',
+    'meat',
+    'salt meat',
+    'smoked meat',
+    'milk',
+    'butter',
+    'ale',
+    'clay',
+    'ore',
+    'peat',
+    'tar',
+    'charcoal',
+    'hide',
+    'shoes',
+    'salt',
+    'metal',
+    'pot',
+    'cookpot',
+    'rooftile',
+    'crockery/clay',
+    'kettle',
+    'hanging',
+    'cookpot/iron',
+    'ironware',
+    ...globalThis.VB['sim/toolset'].KIT.map((t) => 'tool/' + t),
+    'poles',
+    'whetstone',
+    'wool',
+    'yarn',
+    'cloth',
+    ...FISHES,
+    ...WOODS,
+  ];
   for (const holder of [...st.households, ...st.villages]) {
     if (!Array.isArray(holder.ledger)) {
       bad.push(`stores[${holder.id}]: missing ledger`);
@@ -199,47 +236,12 @@ module.exports = function check(st, bad, $) {
         !Number.isFinite(e.n) ||
         !Number.isFinite(e.t) ||
         e.t > st.t ||
-        (e.good !== undefined &&
-          ![
-            'grain',
-            'hay',
-            'meals',
-            'sheaves',
-            'meat',
-            'salt meat',
-            'smoked meat',
-            'milk',
-            'butter',
-            'ale',
-            'clay',
-            'ore',
-            'peat',
-            'tar',
-            'charcoal',
-            'hide',
-            'shoes',
-            'salt',
-            'metal',
-            'pot',
-            'cookpot',
-            'rooftile',
-            'crockery/clay',
-            'kettle',
-            'cookpot/iron',
-            ...globalThis.VB['sim/toolset'].KIT.map((t) => 'tool/' + t),
-            'poles',
-            'whetstone',
-            'wool',
-            'yarn',
-            'cloth',
-            ...FISHES,
-            ...WOODS,
-          ].includes(e.good)) ||
+        (e.good !== undefined && !GOODS_MOVED.includes(e.good)) ||
         (e.stake && !st.pawns[e.pawn])
       ) {
         bad.push(`stores[${holder.id}]: invalid ledger entry ${JSON.stringify(e)}`);
       }
-    // VB-204: routine kinds are yearly totals, one per year, kind and good, in year order, none after this year or before the last three
+    // VB-204: routine kinds are yearly totals, one per year, kind, good and way (in or out), in year order, none after this year or before the last three
     const S = globalThis.VB['sim/stores'],
       year = S.yearNow(st),
       seen = new Set();
@@ -249,7 +251,7 @@ module.exports = function check(st, bad, $) {
     }
     for (let i = 0; i < holder.totals.length; i++) {
       const x = holder.totals[i],
-        key = `${x.year}:${x.kind}:${x.good}`;
+        key = `${x.year}:${x.kind}:${x.good}:${x.n > 0}`;
       if (
         !S.ROUTINE.includes(x.kind) ||
         !Number.isInteger(x.year) ||
@@ -258,15 +260,7 @@ module.exports = function check(st, bad, $) {
         !Number.isFinite(x.n) ||
         !Number.isInteger(x.count) ||
         x.count < 1 ||
-        (![
-          ...'grain meals sheaves meat milk butter ale peat hide shoes'.split(' '),
-          'salt meat',
-          'smoked meat',
-          'salt',
-          ...FISHES,
-          ...WOODS,
-        ].includes(x.good) &&
-          x.good !== 'hay') || // VB-1910: hay lying out lost after the frost; VB-1706: the barn's hay mown, fed and spoilt
+        !GOODS_MOVED.includes(x.good) ||
         seen.has(key) ||
         (i && holder.totals[i - 1].year > x.year)
       )
@@ -276,13 +270,16 @@ module.exports = function check(st, bad, $) {
     if (holder.dissolved && (holder.ledger.length || holder.totals.length))
       bad.push(`households[${holder.id}]: dissolved with a ledger`);
   }
-  // the memorial stones (VB-745): at most MEMORIAL.most a farm, each of a kind of the good, a grade 0 to 4, made not after now, for a dead pawn
+  // the memorial stones (VB-745): at most MEMORIAL.most a farm that have not faded yet, each of a kind of the good, a grade 0 to 4, made not after now, for a dead pawn
   // by a pawn of the farm's village; read in closed form, so none is stored beyond the list
   for (const f of st.farmsteads)
     if (f.memorials !== undefined) {
       const M = globalThis.VB['sim/memorial'];
-      if (!Array.isArray(f.memorials) || f.memorials.length > M.MEMORIAL.most)
-        bad.push(`farmsteads[${f.id}]: ${f.memorials && f.memorials.length} memorial stones`);
+      const R = globalThis.VB['sim/rules'],
+        fresh = Array.isArray(f.memorials)
+          ? f.memorials.filter((m) => st.t - m.made < M.MEMORIAL.fade * R.YEAR).length
+          : Infinity;
+      if (fresh > M.MEMORIAL.most) bad.push(`farmsteads[${f.id}]: ${fresh} memorial stones that have not faded`);
       else
         for (const m of f.memorials)
           if (!(

@@ -1,7 +1,7 @@
 // State invariants owned by sim/agents (VB-1949: tests/lib/invariants.js joins every owner's checks in its declared order). Each check
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
-  // a load on the road (VB-335): a whole number of rations above 0 only while carrying home; the barn's threshed count is a whole number
+  // a load on the road (VB-335): a whole number of rations above 0 only while carrying home
   // or while cutting the next load beside a cart with room (sim/agents stepWork, a kind's `stack`: firewood)
   // a load is in hand for a task, never at its work: a task's state is its leg and its hands (VB-1751: no phases)
   for (const a of st.agents)
@@ -15,7 +15,4 @@ module.exports = function check(st, bad, $) {
       bad.push(
         `agents[${a.id}]: holds job ${a.job.key} ${a.path ? 'walking' : 'standing'} in a leg ${a.leg && a.leg.kind}${a.homeward ? ', homeward' : ''}${a.journey ? ', on a journey' : ''}`,
       );
-  for (const h of st.households)
-    if (h.threshed !== undefined && !(Number.isInteger(h.threshed) && h.threshed >= 0))
-      bad.push(`households[${h.id}]: threshed ${h.threshed}`);
 };

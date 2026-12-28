@@ -21,10 +21,11 @@ import { LOAN } from './credit.ts'; // the terms of every loan, of grain or for 
 import { floorOf, dailyNeed, sownNext, seedPer } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { askDaysAt } from './foodneed.ts';
+import { fieldsSown } from './fieldplans.ts';
 import { seasonOf } from './help.ts';
 import { margin, spare } from './spare.ts';
 import { askedOf, kinHouseholds } from './exchange.ts';
-import { isOpen } from './landyear.ts';
+import { isOpen, shareSown } from './landyear.ts';
 import { toRef, refOf } from './party.ts';
 import * as Targets from './targets.ts';
 import { spare as spareGood, fuelShort, timberShort, unitPrice } from './woodsale.ts';
@@ -51,7 +52,7 @@ type Party = Household | Village;
 const isHousehold = (x: Party): x is Household => 'farmstead' in x;
 const nameOf = (st: State, x: Party) => (isHousehold(x) ? st.farmsteads[x.farmstead].name : x.name + "'s store");
 const villageOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].village;
-// The end of autumn after hour t, when the harvest is threshed: a loan's due, at the working day's start of winter day 1 (a repayment's
+// The end of autumn after hour t, when the harvest is in: a loan's due, at the working day's start of winter day 1 (a repayment's
 // fetch sets out only in a day's walking: sim/rules setsOut)
 const harvestAfter = (t: number) => {
   const end = (Math.floor(t / YEAR) * YEAR_DAYS + (AUTUMN + 1) * SEASON_DAYS) * DAY + WORK[0];
@@ -158,14 +159,13 @@ function windowOf(t: number, sow: readonly number[]) {
   return { end, from: end - (SEASON_DAYS + last + 1) * DAY };
 }
 // The seed household hh lacks for its sowings to come, those whose asking is open (from the season before the window to its close):
-// each crop's seed its fields to be sown want (in stubble or hoed, sown with it next: sim/hunger sownNext; barley's a field the plan's,
+// each crop's seed its fields to be sown want (in stubble, sown with it next: sim/hunger sownNext; barley's a field the plan's,
 // seedPer, as the reserve's) above what it holds of it, less the grain on its way to it; and the hour the last of those windows
 // closes. The seed a rotation keeps of a crop no field sows next is not asked for, nor that of more fields of a crop than its hands
-// till (the plan's fields.workable, as sim/fieldwork's handsCap). {n, until}
+// till or its head sows (sim/fieldplans fieldsSown, as sim/fieldwork's underHands). {n, until}
 function seedShort(st: State, hh: Household) {
   const fields = st.farmsteads[hh.farmstead].fields,
-    F = targetOf(st.plans && st.plans.households.get(hh.id), 'fields'),
-    cap = F ? Math.max(1, F.workable) : Infinity;
+    cap = st.plans && targetOf(st.plans.households.get(hh.id), 'fields') ? fieldsSown(st, hh) : Infinity;
   let n = 0,
     until = 0;
   const by: Record<string, number> = {}; // the short of each crop (VB-2045): a seed loan names them
@@ -178,7 +178,8 @@ function seedShort(st: State, hh: Household) {
     let want = 0,
       m = 0;
     for (const fd of fields)
-      if (isOpen(fd) && sownNext(fd) === k && m++ < cap) want += k === 'barley' ? seedPer(st, hh) : seed;
+      if (isOpen(fd) && sownNext(fd) === k && m++ < cap)
+        want += (k === 'barley' ? seedPer(st, hh) : seed) * (1 - shareSown(fd));
     const short = want - Stores.grainOf(hh, k);
     if (short <= 1e-9) continue;
     n += short;

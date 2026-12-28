@@ -1,4 +1,4 @@
-// @sys sim/fields [material]: a field's crop year: hoed, sown, growing, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
+// @sys sim/fields [material]: a field's crop year: sown, growing, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
 import type { Field, FieldStage, State, Farmstead, Village, World } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
@@ -17,7 +17,7 @@ import { lossOver, keepToday } from './lying.ts';
 import { wearSoil, rested, tilthOf, wetNow } from './soil.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
-import { isOpen, TASKS, doneAt } from './landyear.ts';
+import { isOpen, TASKS, doneAt, PATCHES, shareSown, patchesUnder } from './landyear.ts';
 import { byHand } from './steps.ts';
 import * as Land from './land.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -62,17 +62,29 @@ function unsown(st: State, c: Cal) {
     const usual = closed(k);
     if (c.doy < usual || c.doy > (CROPS[k].sow[0] + 1) * SEASON_DAYS) continue;
     for (const f of st.farmsteads)
-      if (f.household !== null && !byHand(st, f.household))
+      if (f.household !== null)
         for (const fd of f.fields) {
           if (fd.crop !== k || !isOpen(fd)) continue;
+          if (byHand(st, f.household)) {
+            if (fd.patches && c.doy === (CROPS[k].sow[0] + 1) * SEASON_DAYS) sown(fd, c); // what the player has sown grows, the season out
+            continue;
+          }
           const day = closed(k, st.w, fd.tile);
           if (day !== c.doy && !(moved.has(fd) && day < c.doy)) continue;
-          missed(st, f, fd, fd.stage === 'stubble' ? 'plow' : 'sow', `the window for sowing ${k} closed`);
+          if (fd.patches) {
+            sown(fd, c); // the patches sown by the window's end are the crop (Kim, 27 Dec 2026)
+            continue;
+          }
+          missed(st, f, fd, 'plow', `the window for sowing ${k} closed`);
           nextStep(fd);
           moved.add(fd);
           // its hoeing or sowing is taken down at a review today; on the usual day every holder has one (sim/plandays closing)
           if (c.doy !== usual) emit(st, 'planAsks', { household: f.household });
         }
+    // a village's common field, sown in part: what is sown is its crop too
+    if (c.doy === usual)
+      for (const v of st.villages)
+        for (const fd of v.commonFields || []) if (fd.crop === k && isOpen(fd) && fd.patches) sown(fd, c);
   }
 }
 // @state farmstead.fields[]: crop (a key of CROPS, sim/crops: a crop, or the course fallow, VB-348), stage, sown/reaped days, held sheaves;
@@ -84,18 +96,24 @@ function unsown(st: State, c: Cal) {
 //   after it the field goes back to the land (lapseFields)
 //   rest: absent, or a fallow field's rest this year (VB-348): 0.5 once it stood fallow at the summer's start, 1 once tilled; credited
 //   to the soil at the year's end, whatever the field bears by then (rye is sown on it in autumn)
-// A stubble field hoed for its crop; a fallow field (the course, not the stage) is tilled and stays in stubble.
 //   browsed: absent, or the times roe deer got into it since it was sown (VB-139; each takes DEER.crop.loss of its yield)
-// `part`: the share of the field hoed, when its seed covers only part of it (partial sowing, Kim, 7 Dec): the part sown is the part hoed.
-const hoed = (fd: Field, part = 1) => {
-  if (CROPS[fd.crop].fallow) fd.rest = 1;
-  else {
-    fd.stage = TASKS.plow.leaves;
-    if (part < 1) fd.part = part;
-  }
+//   patches: absent, or while it lies in stubble the PATCHES of it ploughed and sown so far
+//   cut: absent, or while it stands ripe how many of its patches are reaped so far, their sheaves in `held`
+//   part: absent, or the share of it sown, when hours or seed were short of the whole (partial sowing, Kim, 7 Dec)
+// A fallow field (the course, not the stage) is tilled and stays in stubble.
+const tilled = (fd: Field) => {
+  fd.rest = 1;
 };
+// A field is ploughed and sown patch by patch (Kim, 27 Dec 2026), a patch one of the PATCHES small hexes of its tile (world/nested): each is
+// ploughed and sown together and stays so, whoever goes on with the rest and whenever. `n` more patches of field fd are sown.
+const patchesSown = (fd: Field, n: number) => {
+  fd.patches = Math.min(PATCHES, (fd.patches ?? 0) + n);
+};
+// Field fd's sowing is over, all of it or as many patches as there were hours and seed for: it bears in that part.
 function sown(fd: Field, c: Cal) {
-  fd.stage = TASKS.sow.leaves;
+  if (fd.patches !== undefined && fd.patches < PATCHES) fd.part = shareSown(fd);
+  delete fd.patches;
+  fd.stage = TASKS.plow.leaves;
   fd.sown = c.day;
   fd.used = c.day;
   delete fd.trampled;
@@ -140,16 +158,25 @@ function yieldParts(st: State, fd: Field): [string, number][] {
 // The crop as it stands on field fd, in rations (VB-475): what the field would give at reaping but for the reaping's own draw: its
 // crop's yield by every factor of yieldParts. Read by the reaping's hours (sim/fieldwork), by the reaping and by the Yield overlay.
 const standing = (st: State, fd: Field) => yieldParts(st, fd).reduce((n, [, x]) => n * x, CROPS[fd.crop].yield ?? NaN);
-// The crop on field fd reaped, `share` of it (the rest lost): it lies in stooks, its strays' and deer's marks gone.
-function toStooks(st: State, fd: Field, c: Cal, share = 1) {
-  // reckoned before the stage changes: standing takes the loss of a crop on its own stubble only until it lies in stooks
-  fd.held = Math.round(standing(st, fd) * share * (0.9 + rnd(st.rng.fields) * 0.2));
+// A ripe field is reaped patch by patch (Kim, 27 Dec 2026), as it was sown: `n` more patches of field fd are cut, and what stood on them, as
+// the crop stands now, is bound in sheaves there. Nothing that comes to the standing crop after (cattle, deer, the frost) takes from them.
+function patchesReaped(st: State, fd: Field, n: number) {
+  const all = patchesUnder(fd),
+    more = Math.min(n, all - (fd.cut ?? 0));
+  if (!(more > 0)) return;
+  fd.held = (fd.cut ? fd.held : 0) + (standing(st, fd) * more) / all;
+  fd.cut = (fd.cut ?? 0) + more;
+}
+// The reaping of field fd is over: what is cut lies in stooks (what is not is lost), its strays' and deer's marks gone.
+function toStooks(st: State, fd: Field, c: Cal) {
+  fd.held = Math.round(fd.held * (0.9 + rnd(st.rng.fields) * 0.2));
   fd.stage = TASKS.reap.leaves;
   fd.reaped = c.day;
   fd.used = c.day;
+  delete fd.cut;
   delete fd.trampled;
   delete fd.browsed;
-  delete fd.bin;
+  delete fd.home;
   wearSoil(fd); // the crop takes from the soil (VB-137)
   fd.bore = fd.crop;
 }
@@ -158,19 +185,15 @@ function toStooks(st: State, fd: Field, c: Cal, share = 1) {
 // gave a NaN load).
 function reaped(st: State, fd: Field, c: Cal) {
   if (!doneAt('reap', fd)) return;
+  patchesReaped(st, fd, PATCHES);
   toStooks(st, fd, c);
 }
-// Partial reaping (Kim, 8 Dec): a farm field whose crop is lost (the frost, left standing) while its reaping is under way keeps the part
-// reaped: it lies in stooks with that share of the crop standing, the rest lost. True when it did; false when nothing was reaped yet
-// (the crop is lost whole) or for a common field. The reaping's hands finish its hours on a field no longer ripe, as with a crop lost.
+// Partial reaping (Kim, 8 Dec): a field whose crop is lost (the frost, left standing) keeps the patches reaped: they lie in stooks, the rest
+// lost. True when it did; false when nothing was reaped yet (the crop is lost whole). The reaping's hands finish its hours on a field no
+// longer ripe, as with a crop lost.
 function partReaped(st: State, f: FieldHolder, fd: Field, c: Cal) {
-  if (isVillage(f) || fd.stage !== 'ripe') return false;
-  const j = st.jobs.get(`reap:f${f.id}.${fd.id}`),
-    hours = j?.hours ?? 0;
-  if (!j || !(hours > 0)) return false;
-  const share = Math.min(1, j.done / hours); // its hours as last reckoned (sim/work settles them at the end of work)
-  if (!(share > 0)) return false;
-  toStooks(st, fd, c, share);
+  if (fd.stage !== 'ripe' || !fd.cut) return false;
+  toStooks(st, fd, c);
   log(st, `Part of the ${fd.crop} at ${placeName(f)} was reaped before it was lost.`, { kind: 'frost', ...placeOf(f) });
   return true;
 }
@@ -181,14 +204,15 @@ function partReaped(st: State, f: FieldHolder, fd: Field, c: Cal) {
 function cropEnds(fd: Field, next = true) {
   fd.stage = 'stubble';
   delete fd.part;
+  delete fd.patches;
+  delete fd.cut;
   fd.sown = null;
   fd.held = 0;
   delete fd.trampled;
   delete fd.browsed;
   if (next) nextStep(fd);
 }
-// A load of at most `cap` rations is taken from the stooks (VB-335); the field is hauled when the last is gone. `bin` is the barn entry
-// (sim/stores sheaf) holding the field's loads so far.
+// A load of at most `cap` rations is taken from the stooks (VB-335); the field is hauled when the last is gone.
 function carried(fd: Field, cap: number) {
   const n = Math.min(cap, fd.held);
   fd.held -= n;
@@ -199,9 +223,13 @@ function carried(fd: Field, cap: number) {
 function laidDown(fd: Field, n: number) {
   fd.held += n;
 }
-const binned = (fd: Field, seq: number | undefined) => {
-  fd.bin = seq;
-};
+// A load of field fd's harvest is home (`home`), of the harvest reaped on day `reapedOn` (its last without one). True for the first of its
+// latest harvest, whose seed is taken off the year's yield (sim/yields); a pile of an earlier harvest leaves the field as it is.
+function cameHome(fd: Field, reapedOn: number | null | undefined = fd.reaped) {
+  if (reapedOn !== fd.reaped || fd.home) return false;
+  fd.home = true;
+  return true;
+}
 function reclaimed(st: State, fd: Field) {
   clearScrub(st, fd.tile); // the forest's scrub on it is cleared with the grass (VB-091)
   fd.used = Math.floor(st.t / DAY);
@@ -217,8 +245,14 @@ function abandoned(f: Farmstead) {
 // stubble or fallow as it lay: developed ground, outland any household of the village may take in again (sim/territory's freeFor). Only
 // an idle field is let go (the verb checks it: no crop, no sheaves, no job on it), so no work and no store is touched.
 function letGo(st: State, f: Farmstead, fd: Field, c: Cal) {
+  if (!leaveField(st, f, fd, c, 'let go')) return;
+  lapse(st, fd.tile, fd.used); // developed ground until LAPSE.years years from its last use, then its terrain again (sim/spread, VB-1527)
+  log(st, `${f.name} lets a field go: its household no longer needs its grain.`, { kind: 'fieldLeft', ...atFarm(f) });
+}
+// An idle field fd leaves farm f, its tile its village's and in nobody's use, as it lay: false when it is not the farm's.
+function leaveField(st: State, f: Farmstead, fd: Field, c: Cal, why: string) {
   const i = f.fields.indexOf(fd);
-  if (i < 0) return;
+  if (i < 0) return false;
   f.fields.splice(i, 1);
   M_sim_courses.fieldsGone(f);
   const L = f.left || (f.left = { gone: 0, year: c.year, inYear: 0 });
@@ -227,16 +261,15 @@ function letGo(st: State, f: Farmstead, fd: Field, c: Cal) {
   L.year = c.year;
   L.inYear++;
   Land.release(st, fd.tile);
-  M_sim_ownership.end(st, fd.tile, 'let go'); // a title over it (split off, let) ends with the field (VB-2118)
+  M_sim_ownership.end(st, fd.tile, why); // a title over it (split off, let) ends with the field (VB-2118)
   setOwner(st, fd.tile, { type: 'village', id: f.village });
-  lapse(st, fd.tile, fd.used); // developed ground until LAPSE.years from its last use, then its terrain again (sim/spread, VB-1527)
   st.farmDirty.add(f.id);
   st.biomeDirty.add(fd.tile);
-  log(st, `${f.name} lets a field go: its household no longer needs its grain.`, { kind: 'fieldLeft', ...atFarm(f) });
+  return true;
 }
 // Field fd of farm `from` becomes farm f's (VB-034: an heir's field, as its house stands; sim/heirland settle): it leaves the list of the
-// farm it was split from, whose ids it does not give again (`left`, as a field let go), and is f's last, its id the next of f's; its
-// sheaves' barn entry was the old household's. Work on it was stopped by the caller.
+// farm it was split from, whose ids it does not give again (`left`, as a field let go), and is f's last, its id the next of f's; the
+// loads of its harvest brought home were the old household's. Work on it was stopped by the caller.
 function passField(st: State, fromId: number, fd: Field, toId: number, c: Cal) {
   const f = st.farmsteads[fromId],
     g = st.farmsteads[toId],
@@ -246,7 +279,7 @@ function passField(st: State, fromId: number, fd: Field, toId: number, c: Cal) {
   M_sim_courses.fieldsGone(f);
   const L = f.left || (f.left = { gone: 0, year: c.year, inYear: 0 });
   L.gone++;
-  delete fd.bin;
+  delete fd.home;
   fd.id = g.fields.length + ((g.left && g.left.gone) || 0);
   g.fields.push(fd);
   M_sim_courses.joinField(g, fd); // it takes the rotation of the farm it joins (VB-350)
@@ -259,7 +292,8 @@ VB.counter(
 );
 // A field unused goes back to the land, whatever farm it lies on (Kim, 23 Nov: reverting is a natural property of the ground, not tied
 // to a pawn or a household; VB-1527): on the year's last day, a field of any farm, held or empty, whose last use (fd.used: sown, reaped,
-// a fallow course, reclaimed, broken) is LAPSE.years back, that bears no crop and no sheaves and has no task on it, leaves the farm's
+// a fallow course, reclaimed, broken) is LAPSE.years back (2 years for all: Kim, 27 Dec 2026), that bears no crop and no sheaves and has
+// no task on it, leaves the farm's
 // list and is wild ground of its terrain at once (sim/spread's wild). A field with no use recorded (laid out, or an older save's) counts
 // from the day its farm emptied, or from today. A farm under restoration keeps its fields (a claimant is reclaiming them).
 function lapseFields(st: State, c: Cal) {
@@ -331,7 +365,11 @@ function rest(st: State, c: Cal) {
         fd.rest = 0.5;
         fd.used = c.day; // a fallow course is the field's use that year
       }
-      if (autumn && CROPS[fd.crop].fallow && fd.rest !== undefined) nextStep(fd);
+      if (autumn && CROPS[fd.crop].fallow && fd.rest !== undefined) {
+        // its tilling, if not done, ends with it: gone on with, it would sow the next course, barley in autumn (two courses)
+        emit(st, 'fieldPassing', { field: fd });
+        nextStep(fd);
+      }
       if (end && fd.rest !== undefined) {
         rested(fd);
         delete fd.rest;
@@ -421,7 +459,7 @@ function stooksDecay(st: State, days = 1) {
     }
     if (!gone.has(f)) gone.set(f, new Set());
     gone.get(f).add(fd.crop);
-    if (fd.bin === undefined) fd.bin = -1; // none of it came home
+    if (!fd.home) fd.home = false; // none of it came home
     failed(st, f, fd);
     cropEnds(fd);
   });
@@ -432,17 +470,20 @@ function stooksDecay(st: State, days = 1) {
     });
 }
 export {
+  patchesSown,
   passField,
+  leaveField,
   book,
-  hoed,
+  tilled,
   sown,
   trample,
+  patchesReaped,
   reaped,
   yieldParts,
   standing,
   carried,
   laidDown,
-  binned,
+  cameHome,
   reclaimed,
   abandoned,
   letGo,

@@ -43,7 +43,10 @@ assert(html.includes('window.__mkt'), 'page hook exists');
     };
     await page.goto('https://village.test/#pt7');
     await page.waitForSelector('#choose:not([hidden])');
-    await page.locator('button', { hasText: 'Play as' }).first().click();
+    // a game starts planned by hand (Kim, 28 Dec 2026), and here the head's own rules plan: no one is chosen, then the suggested pawn is
+    // taken over, on automatic as any pawn is
+    await page.click('#chooseWatch');
+    await run('Sim.inhabit(st, suggestedPawn()); 0');
     await page.waitForFunction(() => !document.getElementById('u2').hidden);
     // past the first gathering (the autumn's meetings choose where it is held), and on till the next year's orders
     const host = await run(`(async () => {
@@ -131,7 +134,11 @@ assert(html.includes('window.__mkt'), 'page hook exists');
       'a row for each good wanted, the most worth first',
     );
     const pots = panel.locator('[data-good="cookpot"]');
-    if (!(await pots.count())) await panel.locator('[data-hud="mktmore"]').tap();
+    // round to the page that holds the pots
+    for (let k = 0; k < 6 && !(await pots.count()); k++) {
+      await panel.locator('[data-hud="mktmore"]').tap();
+      await page.waitForTimeout(100);
+    }
     await pots.tap();
     await panel.locator('.u2-mktwho').first().waitFor();
     assert.strictEqual(
@@ -156,6 +163,11 @@ assert(html.includes('window.__mkt'), 'page hook exists');
     await run(`ui.panel.rows = 8, ui.panel.more = 2, ui.sell.fit = performance.now(), redraw('marks')`);
     await whole('a list too long for its room');
     assert.strictEqual((await rows())[0], first[0], 'shortened from the goods that were shown');
+    // one good over the six its room holds is not shown with them: the panel would be laid again without end
+    const shown = await run(
+      `{ const was = ui.panel.rows; ui.panel.rows = 6; const n = marketRows(Array(7).fill('<li class="u2-mktrow">')).split('u2-mktrow"').length - 1; ui.panel.rows = was; n }`,
+    );
+    assert(shown <= 6, `no more goods than its room holds: ${shown}`);
     await panel.locator('[data-hud="selljob"]').tap();
     await page.waitForSelector('[data-seg="buyers"]');
     assert(

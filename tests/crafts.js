@@ -213,10 +213,10 @@ const data = JSON.parse(JSON.stringify(Sim.save(st))),
 assert.deepStrictEqual(back.pawns[id].skills, p.skills, 'a save keeps them');
 assert.deepStrictEqual(back.pawns[id].practice, p.practice, 'and the practice at the other work');
 // a save from before the practice loads with its years', and learns on
-const bents = data.state.pawns.map((q) => q.skill.slice(0, 12));
+const bents = data.state.pawns.map((q) => q.skill.slice(0, 11));
 for (const q of data.state.pawns) {
   delete q.practice;
-  q.skill.length = 12; // nor the smith's work
+  q.skill.length = 11; // nor the smith's work
 }
 const older = Sim.load(w, data);
 assert(
@@ -224,12 +224,12 @@ assert(
   "an older save's pawns have their years' practice",
 );
 assert.deepStrictEqual(
-  older.pawns.map((q) => q.skill.slice(0, 12)),
+  older.pawns.map((q) => q.skill.slice(0, 11)),
   bents,
   'and the bents they had',
 );
 assert(
-  older.pawns.every((q) => q.skill.length === 13),
+  older.pawns.every((q) => q.skill.length === 12),
   'with the one missing',
 );
 {

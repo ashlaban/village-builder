@@ -17,6 +17,7 @@ import type {
 } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK } from './rules.ts';
+import { MATCH } from './roles.ts';
 import { headedBy } from './records.ts';
 import { on } from './events.ts';
 import { toRef } from './party.ts';
@@ -369,9 +370,11 @@ function plansIn(st: State, hid: number) {
 }
 // The task at a tile of goal kind `name` at `tile` in a plan of household hid's members (plansIn's order), the first by its pawn's
 // id, or null.
-const taskAt = (st: State, hid: number, name: string, tile: number) => {
+const taskAt = (st: State, hid: number, name: string, tile: number, what?: string) => {
   for (const pp of plansIn(st, hid)) {
-    const t = pp.tasks.find((x) => x.key === undefined && x.kind === name && x.site === tile);
+    const t = pp.tasks.find(
+      (x) => x.key === undefined && x.kind === name && x.site === tile && (what === undefined || x.what === what),
+    );
     if (t) return t;
   }
   return null;
@@ -632,6 +635,12 @@ function startTask(st: State, id: Holder, i: number, start: number | null) {
   if (start === null) delete s.start;
   else s.start = start;
 }
+// Task i with `left` trees, trips or loads still to do of it, those done kept
+function countTask(st: State, id: Holder, i: number, left: number) {
+  const s = rec(st, id).ahead[goalAt(rec(st, id), i)],
+    g = s.what.goal;
+  if (g && g.n !== undefined) s.what = { ...s.what, goal: { ...g, n: Math.floor((g.got ?? 0) + 1e-6) + left } };
+}
 // @state step.byAuto: true on a task step whose `by` was reckoned when it was added (sim/authored byOf), not set by the player: it is
 //   reckoned again when the plan's order changes (Kim, 2 Dec: the playtest's Fell 20 "47h" at risk after a reorder). Written here only.
 // The game hour task step s sets out or begins: the hour the player gave it, else the start of work on the day it is dated from
@@ -759,9 +768,9 @@ function goalMet(st: State, hid: number | null, name: string, tile: number | und
   }
 }
 // A piece of a counted goal task is done (a fishing trip home, sim/drying): household hid's task of goal kind `name` at `tile` counts
-// `by` more of its `n`, up to it.
-function goalGot(st: State, hid: number, name: string, tile: number, by = 1) {
-  const t = taskAt(st, hid, name, tile);
+// `by` more of its `n`, up to it; of several there, the one of `what` where that is given (sim/forging).
+function goalGot(st: State, hid: number, name: string, tile: number, by = 1, what?: string) {
+  const t = taskAt(st, hid, name, tile, what);
   if (t && t.n !== undefined && t.got !== undefined && t.got < t.n) t.got = Math.min(t.n, t.got + by);
 }
 // A trip of timber is home from `tile` with its `loads` (sim/wood' wood, the event timberHome): a fell task there of a plan of the
@@ -828,6 +837,7 @@ export {
   handTask,
   dateTask,
   startTask,
+  countTask,
   startsAt,
   openFrom,
   handStep,

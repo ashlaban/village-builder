@@ -85,7 +85,7 @@ const spareNeed = (st, hh) => VB['sim/foodneed'].askDaysAt(st) * VB['sim/hunger'
     ],
     'a quarter more, by default',
   );
-  assert.strictEqual(o.due, harvestAfter(st.t), 'due when the harvest is threshed');
+  assert.strictEqual(o.due, harvestAfter(st.t), 'due when the harvest is in');
   assert.strictEqual(balance(st, c.holder, a.holder), 0, 'no goodwill is booked: the debt is explicit');
   assert(
     st.away.some((j) => j.why === 'fetch' && st.pawns[j.pawn].household === a.id),

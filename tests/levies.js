@@ -778,9 +778,9 @@ let fitSeen = '';
     F.help.reduce((x, r) => x + r[4], 0) <= F.short + 1e-9,
     `the help planned is at most the shortfall (${JSON.stringify(F.help)}, ${F.short})`,
   );
-  const sow = plan.season.find((x) => x.what.routine === 'sow'),
+  const sow = plan.season.find((x) => x.what.routine === 'plow'),
     sowLeft = sow.left;
-  F.help = [[sow.id, 'sow', c.day, c.day + 3, 40]];
+  F.help = [[sow.id, 'plow', c.day, c.day + 3, 40]];
   sow.left = { lo: 40, mid: 40, hi: 40 };
   assert.ok(
     Math.abs(VB['sim/levies'].plannedHelp(s, h, cal(s.t)) - 10) < 1e-9,
@@ -828,84 +828,6 @@ let fitSeen = '';
   fitSeen = `; the labour budget ${Math.round(B.total)} hours, a season ${Math.round(F.short)} hours short answered`;
 }
 
-// 10. The season's daily routines in its hours left (VB-1906): the fodder counts its work on each
-// day of the season left by the head's estimate, so a household whose targets fit but whose daily work with them does not is flagged at
-// its first review.
-{
-  const s = make(30, { herds: true });
-  const c = cal(s.t),
-    h = s.households[0],
-    plan = s.plans.households.get(h.id),
-    days = plan.season[0].by - c.day,
-    daily = (x) => !!(x.what.routine && KINDS[x.what.routine].rhythm?.every === 1),
-    sum = (f) => plan.season.filter(f).reduce((a, x) => a + (x.left ? x.left.mid : 0), 0),
-    review = () => {
-      plan.thought = null; // a review at which the head thinks the year over (sim/surprise)
-      VB['sim/plans'].reviewed(s, plan, cal(s.t), 'store');
-    };
-  // the fodder's left: the head's estimate of each day's foddering while the herds are stalled, today's counted once (its open task's,
-  // else the day's hours where it is not yet done)
-  const E = VB['sim/estimate'],
-    { dayHours } = VB['sim/byre'],
-    head = plan.head.pawn,
-    fodder = plan.season.find((x) => x.what.routine === 'fodder'),
-    job = (hours) => ({ kind: 'fodder', hours, done: 0, rate: 0, owner: { type: 'household', id: h.id }, claims: [] }),
-    hoursFrom = (d) => {
-      let H = 0;
-      for (; d <= days; d++) H += dayHours(s, h, cal(s.t + d * DAY));
-      return H;
-    },
-    was = h.fodderDay;
-  for (const j of [...(s.jobsBy.get(`household:${h.id}`) || [])].filter((j) => j.kind === 'fodder'))
-    VB['sim/agents'].dropJob(s, j);
-  h.fodderDay = c.day;
-  review();
-  const rest = E.estimate(s, head, job(hoursFrom(1))).mid;
-  assert.ok(
-    rest > 0 && Math.abs(fodder.left.mid - rest) < 0.01,
-    `the fodder's hours left each day (${fodder.left.mid}, ${rest})`,
-  );
-  h.fodderDay = -1;
-  review();
-  const all = E.estimate(s, head, job(hoursFrom(0))).mid;
-  assert.ok(
-    all > rest && Math.abs(fodder.left.mid - all) < 0.01,
-    `not yet done, today's counted (${fodder.left.mid}, ${all})`,
-  );
-  h.fodderDay = was;
-  review();
-  assert.ok(plan.fit && plan.fit.short === 0, 'its season, daily work and all, fits');
-  // tar placed to fill the budget but for half the daily work: its targets fit, and the daily work with them does not
-  const D = sum(daily),
-    T = sum((x) => !daily(x));
-  plan.placed = { year: c.year, goods: { tar: 10 }, heard: [] };
-  review();
-  const tar = plan.season.find((x) => x.what.target && x.what.target.good === 'tar'),
-    per = tar.left.mid / 10; // the head's hours a barrel of tar
-  // the fit judged once a season: raised barrel by barrel (each review reckons the hours left again) until the targets alone come
-  // within the daily work of the budget, then judged afresh
-  let n = Math.floor((plan.budget.total - T - D) / per),
-    T2 = 0;
-  for (; n < 1000; n++) {
-    plan.placed.goods.tar = n;
-    review();
-    T2 = sum((x) => !daily(x));
-    if (T2 + sum(daily) > plan.budget.total) break;
-  }
-  delete plan.fit;
-  review();
-  assert.ok(
-    D > 0 && T2 <= plan.budget.total,
-    `the targets alone fit (${Math.round(T2)} of ${Math.round(plan.budget.total)})`,
-  );
-  assert.ok(
-    plan.fit.short > 0 && sum(daily) + T2 > plan.budget.total,
-    `with the daily work it does not: flagged at its first review (${Math.round(plan.fit.short)} short, ${Math.round(D)} daily, ${tar.what.target.level} tar)`,
-  );
-  assert.strictEqual(s.record.filter((e) => e.kind === 'seasonShort').length, 1, 'and said');
-  assert.deepStrictEqual(checkState(s), [], 'invariants with the daily work counted');
-  fitSeen += `; the daily work ${Math.round(D)} hours of the season counted`;
-}
 // spinning, weaving and pot firing are spare-time work (Kim, 25 Dec 2026): their hours are counted among the season's, and however much of
 // it there is, it makes no season too short: nothing lowered, no help, no servant
 {

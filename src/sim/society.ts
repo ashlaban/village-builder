@@ -17,7 +17,8 @@ import { inForceAt } from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
 import { YEAR, YEAR_DAYS, SEASON_DAYS, SPEED, OFFICE, cal, TRAITS, BUILD, HERD, DAY, GATHERING } from './rules.ts';
-import { HOUSE, houseTerm, tiled } from './house.ts';
+import { HOUSE, houseTerm, tiled, walled } from './house.ts';
+import * as Stonewalls from './stonewalls.ts';
 import * as Skills from './skills.ts';
 import * as Rules from './registry.ts';
 import { on, emit } from './events.ts';
@@ -54,6 +55,7 @@ import * as Dress from './dress.ts';
 import * as Finery from './finery.ts';
 import * as Followers from './followers.ts';
 import * as Memorial from './memorial.ts';
+import * as Works from './works.ts';
 import { WORKDAY } from './workdays.ts';
 import { CLASS } from './class.ts';
 import { helpLean } from './commons.ts';
@@ -308,6 +310,8 @@ function craftName(st: State, p: Pawn): { craft: Craft; word: CraftWord; v: numb
   }
   return best;
 }
+// What pawn p's best craft gives its standing now, 0 for none
+const craftOf = (st: State, p: Pawn) => craftName(st, p)?.v ?? 0;
 function stamp(st: State, p: Pawn) {
   const b = craftName(st, p),
     v = b ? b.v : 0;
@@ -324,11 +328,13 @@ const FROM = [
   'followers',
   'house',
   'stones',
+  'works',
   'gifts',
   'office',
   'ale',
   'others',
   'fine',
+  'treasures',
   'craft',
   'days',
   'shame',
@@ -338,7 +344,8 @@ type StandingPart = [string, number, StandingFrom];
 // What a well-kept house is called among the parts of its holder's standing: by its size, what it stands on and what it lies under
 const houseName = (f: Farmstead) => {
   const on = [f.grade === 'stone' ? 'on stone' : '', tiled(f) ? 'under tiles' : ''].filter(Boolean).join(', ');
-  return `A well-kept ${f.rung === 'timber' ? 'farmhouse' : 'house'}${on ? ' ' + on : ''}`;
+  const size = f.rung === 'timber' ? 'farmhouse' : 'house';
+  return `A well-kept ${walled(f) ? 'stone ' : ''}${size}${on ? ' ' + on : ''}`;
 };
 // The part of its best craft (Kim, 25 Dec), or of a better name it once had, as that fades; or null for none.
 function craftPart(st: State, p: Pawn): StandingPart | null {
@@ -371,11 +378,20 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
     f = hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   const house = keptHouse(st, f, hh);
   if (house !== null && f) parts.push([houseName(f), house, 'house']);
+  const yard = house !== null && f ? Stonewalls.yardTerm(st, f) : 0; // its outbuildings with walls of stone (VB-370)
+  if (yard > 0) parts.push(['Outbuildings of stone', yard, 'house']);
+  const mill = f ? Stonewalls.millTerm(st, st.villages[f.village]) : 0; // its village's mill with walls of stone (VB-2340)
+  if (mill > 0) parts.push([`${st.villages[f!.village].name}'s stone mill`, mill, 'works']);
   // VB-2221: good clothes and tools, clay on the table, a copper kettle
   if (hh && !hh.dissolved) for (const [label, v] of Finery.parts(st, hh, p)) parts.push([label, v, 'fine']);
+  // the embroidered hangings of the house (VB-2280)
+  const shown = hh && !hh.dissolved ? Finery.treasures(st, hh) : 0;
+  if (shown > 0) parts.push(['House treasures', shown, 'treasures']);
   // the stones raised for its dead (VB-745), by custom's worth, fading over MEMORIAL.fade years, under one cap with the house's term
   const stones = Memorial.capped(Memorial.termOf(st, p), house ?? 0);
   if (stones > 0) parts.push(['Stones raised for the dead', stones, 'stones']);
+  const works = Works.nameTerm(st, p); // a bridge or a church it gave, or its forebears did, by how it is kept (sim/works)
+  if (works > 0) parts.push(['Given to the village', works, 'works']);
   if (holder) {
     const farm = holdingOf(st, p.id);
     if (farm === null) throw new Error(`standingParts: pawn ${p.id} is a holder with no farm`);
@@ -457,7 +473,9 @@ const MOST: { readonly [k in StandingFrom]?: number } = {
   // (a great house's decoration a round at a time)
   house:
     Object.values(HOUSE.gain).reduce((a, b) => a + b, HOUSE.term) +
-    HOUSE.gain.decor * (BUILD.greatHouse.decor.rounds - 1),
+    HOUSE.gain.decor * (BUILD.greatHouse.decor.rounds - 1) -
+    HOUSE.gain.walls + // a great house's walls instead
+    Stonewalls.OUTER.reduce((a, k) => a + Stonewalls.ROWS[k].gain, 0),
   gifts: DEED.gift,
   office: OFFICE.standing,
   others: CLASS.standing,
@@ -852,6 +870,7 @@ const X_PAGE = [
   'updateTies',
 ] as const;
 export {
+  craftOf,
   officeStanding,
   CRAFT_STANDING,
   CRAFT_WEIGHT,

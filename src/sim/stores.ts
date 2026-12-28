@@ -1,4 +1,4 @@
-// @sys sim/stores [material]: food quantities, paid stakes, movements and three-year household and village ledgers, routine movements as yearly totals;
+// @sys sim/stores [material]: food quantities, paid stakes, what moved in households and villages (yearly totals, and entries of the kinds read singly);
 import type { Holder, Household, Pawn, State, Store, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, YEAR_DAYS, TICKS, BREW, PEAT, cal } from './rules.ts';
@@ -58,17 +58,15 @@ declare module '../types.ts' {
     metal: Record<string, number>; // the metal by kind (Kim, 21 Dec 2026: iron under the kinds umbrella)
     ledger: any[];
     totals: any[];
-    unthreshed: number[];
     aleSour: number; // the souring ale's tally (spoilAle)
     poured: { t: number; n: number }[];
     spoilt: number;
-    threshed?: number;
-    sheafCrops?: string[];
     cloth?: number[];
     cookpots?: number[];
     claysets?: number[];
     kettles?: number[];
     ironpots?: number[];
+    hangings?: number[];
     peatCut?: any;
   }
 }
@@ -78,106 +76,115 @@ const WOOD_LOW = MATCH.urgency.woodLow;
 
 const STAKE_CROP = 'barley';
 
-// The kinds of movement, each with how it is booked: 'entry', an entry of its own in the holder's ledger; 'total', a routine kind (95% of
-// movements, VB-204), added to a yearly total per holder, kind and good instead.
-const MOVEMENTS: Record<string, 'entry' | 'total'> = {
-  harvest: 'entry',
-  gift: 'entry',
-  keep: 'entry',
-  meat: 'entry',
-  milk: 'total',
-  butter: 'total',
-  seed: 'entry',
-  meal: 'total',
-  seedMeal: 'total',
-  cooking: 'total',
-  raw: 'total', // grain eaten uncooked (sim/hunger, VB-119)
-  spoilage: 'total',
-  lying: 'total', // a share of what lies out of a holder's lost after the frost (sim/lying decay, VB-1910), never in its store
-  share: 'entry',
-  handingOn: 'entry',
-  provisions: 'entry',
-  away: 'entry', // the pack of a pawn who goes from home, on a journey or to lodge (sim/journeys), and what it carried back into the meals
-  start: 'entry', // a new household's first wood (VB-328)
-  moving: 'entry', // what a household left lying at its landing when its house moved, and fetched home (sim/camp, VB-1667)
-  feast: 'entry', // the food a host lays out at a wedding or a funeral ale, eaten there by those who came (sim/occasions, VB-458)
-  brew: 'entry',
-  pour: 'entry',
-  thresh: 'total',
-  grind: 'total', // grain ground to flour on the hand quern (sim/quern, VB-009)
-  toll: 'entry', // the toll of 1 in 16 left at another village's mill (sim/mill, VB-093)
-  gathering: 'total',
+// The kinds of movement, each with the years its single movements are kept as entries in the holder's ledger. 0: none are, a movement only
+// adds to the yearly total of its holder, kind and good, what came in and what went out each to its own. A kind is kept only where the game
+// reads its movements one by one (the head's own dealings: sim/surprise; the harvests of the last years: sim/overview, sim/marriage; the
+// year's sales: sim/wealth) or an entry says more than a sum (a feast's guests): the entries of all the others were a tenth of the memory.
+const MOVEMENTS = {
+  harvest: 3,
+  gift: 1,
+  keep: 0,
+  meat: 0,
+  milk: 0,
+  butter: 0,
+  seed: 0,
+  meal: 0,
+  seedMeal: 0,
+  cooking: 0,
+  raw: 0, // grain eaten uncooked (sim/hunger, VB-119)
+  spoilage: 0,
+  lying: 0, // a share of what lies out of a holder's lost after the frost (sim/lying decay, VB-1910), never in its store
+  share: 0,
+  handingOn: 0,
+  provisions: 0,
+  away: 0, // the pack of a pawn who goes from home, on a journey or to lodge (sim/journeys), and what it carried back into the meals
+  start: 0, // a new household's first wood (VB-328)
+  moving: 1, // what a household left lying at its landing when its house moved, and fetched home (sim/camp, VB-1667)
+  feast: 1, // the food a host lays out at a wedding or a funeral ale, eaten there by those who came (sim/occasions, VB-458), with its guests and their goodwill
+  brew: 0,
+  pour: 0,
+  grind: 0, // grain ground to flour on the hand quern (sim/quern, VB-009)
+  toll: 0, // the toll of 1 in 16 left at another village's mill (sim/mill, VB-093)
+  gathering: 0,
   // debts and dues, trade
-  loan: 'entry', // grain lent, and repaid at the harvest (sim/loans, VB-312)
-  rent: 'entry', // the avrad of land let, paid at the year's reckoning by the household that works it (sim/paying, VB-034)
-  wage: 'entry', // a servant's wage, paid from its master's grain into its stake (sim/service, VB-637)
-  sale: 'entry', // timber or firewood sold at a woodpile, and its price paid in grain (sim/woodsale)
-  party: 'entry', // a trading party's goods shared out by stake, and its carriers' food paid from the stakes (sim/tradeparty)
-  fair: 'entry', // a dealer's load, packed for the fair and put back with what it got there (sim/fair, VB-302)
+  loan: 1, // grain lent, and repaid at the harvest (sim/loans, VB-312)
+  rent: 1, // the avrad of land let, paid at the year's reckoning by the household that works it (sim/paying, VB-034)
+  wage: 1, // a servant's wage, paid from its master's grain into its stake (sim/service, VB-637)
+  sale: 1, // timber or firewood sold at a woodpile, and its price paid in grain (sim/woodsale)
+  party: 1, // a trading party's goods shared out by stake, and its carriers' food paid from the stakes (sim/tradeparty)
+  fair: 1, // a dealer's load, packed for the fair and put back with what it got there (sim/fair, VB-302)
   // fish, game and the larder
-  catch: 'total',
-  drying: 'total', // a catch hung on the drying rack, out of the rack's store into the larder (sim/drying, VB-300)
-  hunt: 'total', // a roe deer's meat, brought home from a hunt (sim/deer, VB-139)
-  salting: 'total', // fresh meat salted or, with no salt, smoked in the larder, and the salt it took (sim/byre, VB-683, VB-700)
-  saltboil: 'entry', // salt boiled at a spring and carried home (sim/saltpan, VB-700); it is used up by the salting
+  catch: 0,
+  drying: 0, // a catch hung on the drying rack, out of the rack's store into the larder (sim/drying, VB-300)
+  hunt: 0, // a roe deer's meat, brought home from a hunt (sim/deer, VB-139)
+  salting: 0, // fresh meat salted or, with no salt, smoked in the larder, and the salt it took (sim/byre, VB-683, VB-700)
+  saltboil: 0, // salt boiled at a spring and carried home (sim/saltpan, VB-700); it is used up by the salting
   // herds and hay
-  milkbite: 'total', // the milk a crowded pasture cost (sim/byre, VB-709), never a movement of goods
-  mow: 'total', // hay mown and carried home (sim/meadows, VB-1706)
-  fodder: 'total', // hay fed to the herds in the stall (sim/byre, VB-1706)
-  droving: 'entry', // hay left with a herd that goes to another household (sim/droving, VB-1706)
-  slaughter: 'entry', // the hide of a slaughtered beast of the cattle (sim/byre, VB-911)
-  shear: 'entry', // fleeces shorn at the fold (sim/byre, VB-362)
+  milkbite: 0, // the milk a crowded pasture cost (sim/byre, VB-709), never a movement of goods
+  mow: 0, // hay mown and carried home (sim/meadows, VB-1706)
+  fodder: 0, // hay, and grain to spare, fed to the herds in the stall (sim/fodder, VB-1706)
+  droving: 0, // hay left with a herd that goes to another household (sim/droving, VB-1706)
+  slaughter: 0, // the hide of a slaughtered beast of the cattle (sim/byre, VB-911)
+  shear: 0, // fleeces shorn at the fold (sim/byre, VB-362)
   // wood, in loads
-  firewood: 'total', // a firewood trip (VB-328)
-  burn: 'total', // the day's burning
-  plot: 'entry', // a plot's wood
-  timber: 'entry', // timber left over
-  felling: 'total', // timber felled in the woods and carried home (sim/wood, VB-1653)
-  cutting: 'total', // timber cut into firewood there, out of 'timber' and into 'wood'
-  poles: 'entry', // fence poles cut in the village's wood and carried home (sim/ironwork, VB-121)
-  mend: 'entry', // a pole used by a mending of the fence
-  charburn: 'entry', // charcoal burnt in the village's wood and carried home (sim/charcoal, VB-2246)
-  tarburn: 'entry', // a barrel of tar burnt at the household's pit (sim/tar, VB-301)
-  tarring: 'entry', // a barrel of tar laid on its house or its boat
-  build: 'entry', // what a project plan's step spends, taken from the store when the step is done (sim/projects, VB-123)
+  firewood: 0, // a firewood trip (VB-328)
+  burn: 0, // the day's burning
+  plot: 0, // a plot's wood
+  timber: 1, // timber left over
+  felling: 0, // timber felled in the woods and carried home (sim/wood, VB-1653)
+  cutting: 0, // timber cut into firewood there, out of 'timber' and into 'wood'
+  poles: 0, // fence poles cut in the village's wood and carried home (sim/ironwork, VB-121)
+  mend: 0, // a pole used by a mending of the fence
+  charburn: 0, // charcoal burnt in the village's wood and carried home (sim/charcoal, VB-2246)
+  tarburn: 0, // a barrel of tar burnt at the household's pit (sim/tar, VB-301)
+  tarring: 0, // a barrel of tar laid on its house or its boat
+  build: 0, // what a project plan's step spends, taken as it is done, or laid at a workshop's site as it is begun (sim/projectplans)
   // stone, in loads of 25 stones, clay and ore
-  clear: 'entry', // cleared from a field or meadow (VB-332)
-  pick: 'entry',
-  quarry: 'entry',
-  foundation: 'entry', // taken by a stone foundation
-  well: 'entry', // a load carried from the heap to the village's well (sim/green, VB-058)
-  memorial: 'entry', // a load carved into a memorial stone (sim/memorial, VB-745)
-  quern: 'entry', // a load off the heap for a new quern (sim/quern, VB-009)
-  mill: 'entry', // stone hewn into millstones (sim/mill, VB-093)
-  whet: 'entry', // whetstones cut and set in use (sim/whetstone, VB-743)
-  grindstone: 'entry', // a grindstone hewn
-  dig: 'entry', // loads of clay and bog iron ore dug into a household's store (sim/dig, VB-359)
+  clear: 0, // cleared from a field or meadow (VB-332)
+  pick: 0,
+  quarry: 0,
+  foundation: 0, // taken by a stone foundation
+  well: 0, // a load carried from the heap to the village's well (sim/green, VB-058)
+  memorial: 0, // a load carved into a memorial stone (sim/memorial, VB-745)
+  quern: 0, // a load off the heap for a new quern (sim/quern, VB-009)
+  mill: 0, // stone hewn into millstones (sim/mill, VB-093)
+  whet: 0, // whetstones cut and set in use (sim/whetstone, VB-743)
+  grindstone: 0, // a grindstone hewn
+  dig: 0, // loads of clay and bog iron ore dug into a household's store (sim/dig, VB-359)
   // metal, tools and vessels
-  smelt: 'entry', // a bloom smelted at the household's pit, out of bog ore and charcoal (sim/smelting, VB-701)
-  mendtools: 'entry', // the iron a mending of its tools takes
-  forge: 'entry', // the iron a forging takes, the tool made and the old ironwork's scrap (sim/ironwork, VB-762)
-  toolinuse: 'entry', // a tool taken into use (sim/toolset)
-  beatpot: 'entry', // an iron cooking pot made of a bloom (sim/ironpot, VB-2229)
-  smeltcopper: 'entry', // copper smelted (sim/copper, VB-738)
-  beatkettle: 'entry', // a kettle beaten (sim/copper, VB-739)
-  wornthrough: 'entry', // a kettle worn through
-  fire: 'entry', // pots fired at the household's pit (sim/pottery, VB-366)
-  breakpots: 'entry', // the share of them that break a year
-  fireware: 'entry', // crockery fired (sim/crockery, VB-2226)
-  carve: 'entry', // bowls carved
-  breakware: 'entry', // a spare clay set put to use
-  tilefire: 'entry', // roof tiles fired at the tile kiln (sim/tilery, VB-368)
-  layroof: 'entry', // tiles laid on the house (sim/roof, VB-369)
+  smelt: 0, // a bloom smelted at the household's pit, out of bog ore and charcoal (sim/smelting, VB-701)
+  mendtools: 0, // the iron a mending of its tools takes
+  forge: 0, // the iron a forging takes, the tool made and the old ironwork's scrap (sim/ironwork, VB-762)
+  toolinuse: 0, // a tool taken into use (sim/toolset)
+  ironware: 0, // a lot of ironware made of a part of a bloom (sim/ironware, VB-2417)
+  beatpot: 0, // an iron cooking pot made of a bloom (sim/ironpot, VB-2229)
+  smeltcopper: 0, // copper smelted (sim/copper, VB-738)
+  beatkettle: 0, // a kettle beaten (sim/copper, VB-739)
+  wornthrough: 0, // a kettle or a hanging worn through
+  fire: 0, // pots fired at the household's pit (sim/pottery, VB-366)
+  breakpots: 0, // the share of them that break a year
+  fireware: 0, // crockery fired (sim/crockery, VB-2226)
+  carve: 0, // bowls carved
+  breakware: 0, // a spare clay set put to use
+  tilefire: 0, // roof tiles fired at the tile kiln (sim/tilery, VB-368)
+  stonewalls: 0, // stone laid in a building's walls (sim/stonewalls, VB-370)
+  layroof: 0, // tiles laid on the house (sim/roof, VB-369)
   // cloth and leather
-  spin: 'entry', // fleeces spun to yarn (sim/textile, VB-362)
-  weave: 'entry', // yarn woven to cloth
-  dress: 'entry', // a length of cloth taken for a person's dress (sim/dress, VB-363)
-  leather: 'entry', // a hide cut into shoes or harness at home (sim/leather, VB-911)
-  wear: 'total', // a day's wear of the household's shoes (sim/leather wearDay, VB-1620)
-  carried: 'entry', // the shoes a member takes with them when they move to another household (sim/leather carry)
+  spin: 0, // fleeces spun to yarn (sim/textile, VB-362)
+  weave: 0, // yarn woven to cloth
+  stitch: 0, // yarn stitched into a hanging, and the hanging finished (sim/hangings, VB-2280)
+  dress: 0, // a length of cloth taken for a person's dress (sim/dress, VB-363)
+  leather: 0, // a hide cut into shoes or harness at home (sim/leather, VB-911)
+  wear: 0, // a day's wear of the household's shoes (sim/leather wearDay, VB-1620)
+  carried: 0, // the shoes a member takes with them when they move to another household (sim/leather carry)
 };
-const KINDS = Object.keys(MOVEMENTS),
-  ROUTINE = KINDS.filter((k) => MOVEMENTS[k] === 'total');
+// The kinds whose single movements are kept: only these can be asked for one by one (movedSince, broughtIn).
+export type Kept = {
+  [K in keyof typeof MOVEMENTS]: (typeof MOVEMENTS)[K] extends 0 ? never : K;
+}[keyof typeof MOVEMENTS];
+const KEPT_YEARS: Record<string, number> = MOVEMENTS,
+  KINDS = Object.keys(MOVEMENTS),
+  ROUTINE = KINDS.filter((k) => KEPT_YEARS[k] === 0);
 // The calendar year (as cal(hour).year) of the hour the clock is working through (sim/clock, st.tick): midnight's work belongs to the day it starts.
 const yearNow = (st: State) => Math.floor(st.tick / (YEAR * TICKS)) + 1;
 // What a holder is, as type tells it.
@@ -196,7 +203,7 @@ function fold(holder: Store, year: number, kind: string, good: string, n: number
   const T = holder.totals;
   for (let i = T.length - 1; i >= 0 && T[i].year === year; i--) {
     const x = T[i];
-    if (x.kind === kind && x.good === good) {
+    if (x.kind === kind && x.good === good && x.n > 0 === n > 0) {
       x.n += n;
       x.count++;
       return;
@@ -250,13 +257,13 @@ function record(st: State, holder: Holder, good: string, n: number, why: Why, ki
     good = GRAIN; // the ledger counts grain whatever its crop
   else if (good.indexOf('/') > 0) good = baseOf(good); // and a good of kinds whatever its kind (VB-733)
   const detail = typeof why === 'string' ? { kind: why } : why,
-    booked = detail && MOVEMENTS[detail.kind];
-  if (!booked) throw new Error('stores: unknown reason');
+    years = detail && KEPT_YEARS[detail.kind];
+  if (years === undefined) throw new Error('stores: unknown reason');
   const of = 'given' in holder ? (holder.household === null ? null : st.households[holder.household]) : holder, // kind === 'pawn'
     // a pawn's own stake put back while its household is dissolved (rehomed on a journey, sim/journeys): no ledger of a household gone
     hh = of && 'dissolved' in of && of.dissolved && 'given' in holder ? null : of;
   if ('farmstead' in holder) Yields.book(holder, good, n, detail); // kind === 'household' // the head's remembered yield of each source (VB-767)
-  if (hh && kind !== 'pawn' && booked === 'total') fold(hh, yearNow(st), detail.kind, good, n);
+  if (hh && kind !== 'pawn' && years === 0) fold(hh, yearNow(st), detail.kind, good, n);
   else if (hh) {
     const entry = { ...detail, t: st.t, n, good, ...(kind === 'pawn' ? { pawn: holder.id, stake: true } : {}) };
     if (kind === 'village' && 'center' in holder) villageEntry(holder, entry);
@@ -266,9 +273,9 @@ function record(st: State, holder: Holder, good: string, n: number, why: Why, ki
     }
   }
 }
-// What moved in household hh's stores after hour `t` for one of the reasons `kinds` (none of them routine), as fn(good, n), latest first:
-// read from the ledger's end back, so it costs the entries since (sim/surprise).
-function movedSince(hh: Household, t: number, kinds: Set<string>, fn: (good: string, n: number) => void) {
+// What moved in household hh's stores after hour `t` for one of the reasons `kinds`, a year back at most (prune), as fn(good, n), latest
+// first: read from the ledger's end back, so it costs the entries since (sim/surprise).
+function movedSince(hh: Household, t: number, kinds: Set<Kept>, fn: (good: string, n: number) => void) {
   const L = hh.ledger ?? [];
   for (let i = L.length - 1; i >= 0 && L[i].t > t; i--) if (!L[i].stake && kinds.has(L[i].kind)) fn(L[i].good, L[i].n);
 }
@@ -315,7 +322,7 @@ function fieldOf(good: string, kind: ReturnType<typeof type>): StoreField {
 // (takeSpare: to what is held of it above its reservation), and a put of 'grain' names its crops, as a take's `into` gave them. The
 // ledger counts grain as 'grain' whatever its crop. A pawn's stake is one number of no crop; it goes into a store as STAKE_CROP (VB-352
 // gives stakes and starts their crops).
-// @state household.goods, unthreshed, ledger, totals, spoilt, village.ledger, totals, pawn.stake: written here; described with
+// @state household.goods, ledger, totals, spoilt, village.ledger, totals, pawn.stake: written here; described with
 //   st.households[], st.villages[] and st.pawns[] (sim/scenarios)
 // @state plan.reasons: see plan.reserved
 // @state household.grain, village.grain: {[crop]: rations >= 0}, crops of CROPS; their sum, grainOf, is the grain the readers see
@@ -405,17 +412,9 @@ function heapsLoaded(st: State) {
     }
   }
 }
-// What a household's store holds of its food beside the threshed grain (grainOf), in rations: its flour, its cooked meals, and the
-// sheaves in its barn (grain once threshed). sim/foodneed's foodSum adds them, with the larder and the fresh food, into the one reading
+// What a household's store holds of its food beside the grain (grainOf), in rations: its flour and its cooked meals.
+// sim/foodneed's foodSum adds them, with the larder and the fresh food, into the one reading
 // of a household's food; nobody else reads the fields.
-// The lots of `crop`'s sheaves waiting in the barn to be threshed (sim/projectview: the threshing still owed)
-const sheafLots = (hh: Household, crop: string) =>
-  (hh.unthreshed || []).filter((_, i) => (hh.sheafCrops ? hh.sheafCrops[i] : 'barley') === crop).length;
-function sheavesOf(hh: Household) {
-  let n = 0;
-  if (hh.unthreshed) for (let i = 0; i < hh.unthreshed.length; i++) n += +hh.unthreshed[i] || 0;
-  return n;
-}
 // The fuel pile in wood loads: the woodpile less what a project plan holds back, and the peat held at PEAT.worth (VB-367). The one
 // reading of fuel on hand: sim/wood, sim/dig, sim/outlook and sim/reasons ask it.
 // What a household may use of a good now: what it holds less what its plans hold back (a project's wood, the seed).
@@ -484,12 +483,14 @@ function takeHay(st: State, hh: Household, why: Why) {
 // @state household.kettles: copper kettles by grade, the one in use among them (VB-739)
 // @state household.spareTools: {[tool]: spare iron tools by grade} (sim/toolset; VB-2243), the ones in use not among them
 // @state household.ironpots: iron cooking pots by grade, the one in use among them (VB-2229)
+// @state household.hangings: embroidered hangings by grade (sim/hangings, VB-2280)
 const GRADED = Object.freeze({
   cloth: 'cloth',
   cookpot: 'cookpots',
   'crockery/clay': 'claysets',
   kettle: 'kettles',
   'cookpot/iron': 'ironpots',
+  hanging: 'hangings',
   'tool/ploughshare': 'spareTools',
   'tool/spade': 'spareTools',
   'tool/sickle': 'spareTools',
@@ -500,7 +501,13 @@ type GradedField = (typeof GRADED)[keyof typeof GRADED];
 const gradedField = (good: string): GradedField | undefined =>
   Object.hasOwn(GRADED, good) ? GRADED[good as keyof typeof GRADED] : undefined;
 const isGraded = (k: string): k is GradedField =>
-  k === 'cloth' || k === 'cookpots' || k === 'claysets' || k === 'kettles' || k === 'ironpots' || k === 'spareTools';
+  k === 'cloth' ||
+  k === 'cookpots' ||
+  k === 'claysets' ||
+  k === 'kettles' ||
+  k === 'ironpots' ||
+  k === 'hangings' ||
+  k === 'spareTools';
 // The counts by grade household hh holds of a graded good, or undefined: a field of its own, but the tools', which are in one, by tool
 const gradesOf = (hh: Household, good: string): number[] | undefined => {
   const k = gradedField(good);
@@ -530,6 +537,9 @@ function addGrade(hh: Household, good: string, g: number, n: number) {
   } else if (k === 'ironpots') {
     if (!hh.ironpots) hh.ironpots = [0, 0, 0, 0, 0];
     hh.ironpots[g] += n;
+  } else if (k === 'hangings') {
+    if (!hh.hangings) hh.hangings = [0, 0, 0, 0, 0];
+    hh.hangings[g] += n;
   } else {
     if (!hh.cookpots) hh.cookpots = [0, 0, 0, 0, 0];
     hh.cookpots[g] += n;
@@ -581,7 +591,7 @@ function set(holder: Holder, good: string, n: number, kind: string) {
   hh.goods[good] = n;
 }
 // VB-249: a store crossing a target wakes its household's plan for a review (sim/plans reads and clears the flag, at most one such review
-// a day): the grain above the seed reserve running out or coming back, sheaves coming into an empty barn. The one call from the stores
+// a day): the grain above the seed reserve running out or coming back, a harvest's first load come home. The one call from the stores
 // to the plans is this flag.
 // @state plan.dirty: true when a store of the plan's household crossed a target since the plan's last review, or the player's plan
 //   asked for work its head posts at a review, or animals were marked for slaughter (the event planAsks, VB-1661); set only here.
@@ -943,51 +953,12 @@ function cookLarder(st: State, hh: Household, kind: string | undefined, n: numbe
   put(st, hh, 'meals', got * goodOf(kind).rations, 'cooking');
   return got;
 }
-// @state household.threshed: entries of unthreshed threshed so far (absent: 0); seq numbers a field's entry
-// @state household.sheafCrops: absent while every entry of unthreshed is barley's; else the crop of each entry, in its order (VB-348)
-function sheaf(st: State, hh: Household, n: number, seq = -1, crop: string = 'barley') {
-  const th = hh.threshed || 0,
-    i = seq - th,
-    old = i >= 0 && i < hh.unthreshed.length; // a field's loads add to its entry
-  // first: its first load; crop: a crop other than barley (VB-350: the balance reads the harvest by crop)
-  const first = seq < 0 ? { first: true } : null;
-  record(
-    st,
-    hh,
-    'sheaves',
-    n,
-    crop === 'barley' ? (first ? { kind: 'harvest', ...first } : 'harvest') : { kind: 'harvest', ...first, crop },
-  );
-  if (!hh.unthreshed.length) wake(st, hh);
-  if (old) {
-    hh.unthreshed[i] += n;
-    return seq;
-  }
-  grainGood(crop); // an unknown crop throws
-  if (crop !== 'barley' && !hh.sheafCrops) hh.sheafCrops = hh.unthreshed.map(() => 'barley');
-  if (hh.sheafCrops) hh.sheafCrops.push(crop);
-  return th + hh.unthreshed.push(n) - 1;
-}
-// The barn's first entry is threshed into grain of its crop.
-function thresh(st: State, hh: Household) {
-  type(hh);
-  const entry = hh.unthreshed.length ? 1 : 0, // counted though threshPart has emptied it: a field's later loads find theirs by the count
-    n = hh.unthreshed.shift() || 0,
-    crop = hh.sheafCrops ? hh.sheafCrops.shift() || 'barley' : 'barley';
-  if (hh.sheafCrops && !hh.sheafCrops.some((c) => c !== 'barley')) hh.sheafCrops = undefined;
-  hh.threshed = (hh.threshed || 0) + entry;
-  record(st, hh, 'sheaves', -n, 'thresh');
-  put(st, hh, grainGood(crop), n, 'thresh');
-}
-// Part of the barn's first entry threshed (Kim, 12 Dec 2026: threshing gives grain as its hours are worked, so a short session puts food on
-// the table): n rations of its sheaves become grain of its crop, the entry staying first until its task's end threshes what is left.
-function threshPart(st: State, hh: Household, n: number) {
-  type(hh);
-  const k = Math.min(n, hh.unthreshed[0] || 0);
-  if (!(k > 0)) return;
-  hh.unthreshed[0] -= k;
-  record(st, hh, 'sheaves', -k, 'thresh');
-  put(st, hh, grainGood(hh.sheafCrops ? hh.sheafCrops[0] || 'barley' : 'barley'), k, 'thresh');
+// n rations of a field's `crop` carried home: grain in the store at once (Kim, 27 Dec 2026: no threshing). `first`: the first load of its
+// harvest (sim/fields cameHome), which wakes the household's plan and takes the seed off the year's yield (sim/yields).
+function harvest(st: State, hh: Household, n: number, crop: string, first: boolean) {
+  const why: Why = { kind: 'harvest', crop, ...(first ? { first } : null) };
+  put(st, hh, grainGood(crop), n, why); // an unknown crop throws
+  if (first) wake(st, hh);
 }
 // ---- dug goods (VB-359, VB-736; sim/dig): whole loads of clay, and of ore by its kind ('ore/bog'), in a household's store; peat ----
 const DUG = ['clay'];
@@ -1047,11 +1018,11 @@ function villageDay(st: State) {
     if (g > 0) take(st, v, GRAIN, dayLoss(st, GRAIN, g), 'spoilage'); // grain's keeping (sim/goods)
   }
 }
-// At the new year: entries and totals older than three years go. Only live holders are walked (rule 1); a dissolved household's
-// ledger was emptied when it dissolved (close).
+// At the new year: entries older than their kind's years (MOVEMENTS; a stake's of a kind not kept, a year) and totals older than three
+// years go. Only live holders are walked (rule 1); a dissolved household's ledger was emptied when it dissolved (close).
 function prune(st: State) {
   const keep = yearNow(st) - 3,
-    recent = (e: { t: number }) => st.t - e.t < YEAR * 3,
+    recent = (e: { t: number; kind: string }) => st.t - e.t < YEAR * (KEPT_YEARS[e.kind] || 1),
     kept = (x: { year: number }) => x.year >= keep,
     live = st.liveHouseholds || []; // rebuilt at seed and load
   VB.count.storeWalk += live.length + st.villages.length;
@@ -1068,9 +1039,9 @@ function prune(st: State) {
     v.totals = v.totals.filter(kept);
   }
 }
-// What moved in household hh's stores: its goods brought in by one kind of movement since hour `since`, and its totals of the calendar
-// year of the kinds named (three years back at most: prune)
-const broughtIn = (hh: Household, kind: string, since: number) =>
+// What moved in household hh's stores: its goods brought in by one kind of movement since hour `since` (as far back as the kind is
+// kept), and its totals of the calendar year of the kinds named (three years back at most: prune)
+const broughtIn = (hh: Household, kind: Kept, since: number) =>
   hh.ledger.filter((e) => e.kind === kind && e.n > 0 && e.t >= since);
 const yearTotals = (hh: Household, year: number, ...kinds: string[]) =>
   hh.totals.filter((x) => x.year === year && kinds.includes(x.kind));
@@ -1306,8 +1277,6 @@ export {
   heldOf,
   fuelFree,
   freeOf,
-  sheavesOf,
-  sheafLots,
   heapsLoaded,
   grainGood,
   partsOk,
@@ -1334,9 +1303,7 @@ export {
   stakesLoaded,
   mealsFrom,
   cook,
-  sheaf,
-  thresh,
-  threshPart,
+  harvest,
   start,
   spoil,
   villageDay,

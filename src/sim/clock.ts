@@ -12,7 +12,6 @@ import { MATCH } from './roles.ts';
 import { issue, register } from './commands.ts';
 import { refreshRoutes, costChanged } from './routes.ts';
 import { fadeWear } from './paths.ts';
-import { trustOf } from './ownership.ts';
 import { log, startFold, foldHistory, commanded, unplanned } from './records.ts';
 import { reckon as reckonWinter, fallDue as climateDue, layGround, dateDue } from './climate.ts';
 import { refreshHoursStep, ROW_STEPS, WINTER_AT, winterDay, winterStep } from './villagehours.ts';
@@ -22,6 +21,8 @@ import { outdoors } from './encounters.ts';
 import * as M_sim_projects from './projects.ts';
 import { talkHour, fadeRelations } from './relations.ts';
 import { reckonRenown } from './society.ts';
+import { reckonVillages } from './villagename.ts';
+import * as Works from './works.ts';
 import { reckonLegacy } from './dynasty.ts';
 import { lapseClaims } from './claims.ts';
 import { lapsedStakes } from './stakes.ts';
@@ -65,8 +66,9 @@ import { saltTrips } from './saltpan.ts';
 import { fetchGoesOn, feedAway, dayAway, siteLodgers, strayConsignments } from './journeys.ts';
 import * as M_sim_sleepers from './sleepers.ts';
 import { playerStep } from './player.ts';
+import * as Faith from './faith.ts';
 import { occasionsDue, callMeetings, VILLAGE_STEPS } from './occasions.ts';
-import { riteDay, callRites } from './venues.ts';
+import { riteDay, callRites, eveningDay, callEvenings, parishes, planHolyDays } from './venues.ts';
 import { packStep } from './gathering.ts';
 import { fairHour } from './fair.ts';
 import { markWorth } from './wealth.ts';
@@ -147,6 +149,32 @@ const CALENDAR: Entry[] = [
     owner: 'sim/society',
     note: "a little of each adult's standing turns into renown",
     run: (st: State) => reckonRenown(st),
+  },
+  {
+    every: 'season',
+    owner: 'sim/works',
+    note: 'the bridges and churches given are looked at: one too rotten is closed, one past its life falls in',
+    run: (st: State) => Works.season(st),
+  },
+  {
+    every: 'season',
+    when: cenv,
+    owner: 'sim/faith',
+    note: 'beliefs drift, and each parish settles what it teaches',
+    run: (st: State) => Faith.season(st, parishes(st)),
+  },
+  {
+    every: 'season',
+    owner: 'sim/venues',
+    note: "each parish's holy days of the season laid on its villages' plans, for the households to plan round",
+    run: (st: State) => planHolyDays(st),
+  },
+  {
+    every: 'season',
+    when: cenv,
+    owner: 'sim/villagename',
+    note: "each village's standing is reckoned, and a little of it turns into its renown",
+    run: (st: State) => reckonVillages(st),
   },
   {
     every: 'year',
@@ -409,13 +437,11 @@ const CALENDAR: Entry[] = [
     note: 'an empty farm whose house has worn to nothing becomes a ruin',
     run: (st: State) => {
       // the house wears in closed form, empty or not (sim/house houseCondition, VB-2137); not while a claimant mends the farm (VB-033,
-      // its restoration VB-123); a house held in trust stands empty (VB-309)
+      // its restoration VB-123)
       for (const f of st.farmsteads)
-        if ((f.household === null || trustOf(st, f.household)) && !M_sim_projects.onFarm(st, f.id)) {
-          if (f.state === 'derelict' && houseStructure(st, f) <= 0) {
-            f.state = 'ruin';
-            st.farmDirty.add(f.id);
-          }
+        if (f.household === null && !f.ruin && !M_sim_projects.onFarm(st, f.id) && houseStructure(st, f) <= 0) {
+          f.ruin = true;
+          st.farmDirty.add(f.id);
         }
     },
   },
@@ -681,6 +707,13 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'day',
+    when: (st: State, c: Cal) => eveningDay(c),
+    owner: 'sim/venues',
+    note: 'the evening on the green called in each village, on the last day of a game week (Kim, 27 Dec 2026)',
+    run: (st: State) => callEvenings(st),
+  },
+  {
+    every: 'day',
     owner: 'sim/wealth',
     note: "what each household is worth, marked as the year begins or at a new one's first midnight (VB-2267)",
     run: (st: State) => markWorth(st),
@@ -938,8 +971,9 @@ function* stepSteps(st: State): Rests {
       if (!freeAct(st, a, c, onDuty)) left.push(a);
       yield;
     }
+    // one another's choice called to work meanwhile has none; one through its list early may get ahead (Kim, 14 Dec)
     for (const a of left) {
-      if (!getAhead(st, a, c)) ownTime(st, a); // one through its list early may get ahead (Kim, 14 Dec)
+      if (!a.job && !getAhead(st, a, c)) ownTime(st, a);
       yield;
     }
   }

@@ -49,10 +49,12 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
       'farmstead.tarredUntil',
       'farmstead.grade',
       'farmstead.roof',
+      'farmstead.walls',
+      'farmstead.oldWalls',
       'farmstead.rung',
     ],
     years: { ground: 10, tarred: 15, stone: 12.5 },
-    lasts: { ground: 30, tarred: 30, stone: 100, hall: 200 },
+    lasts: { ground: 30, tarred: 30, stone: 100, walls: 200, hall: 200, hallwalls: 400 },
     uses: null,
     mend: 0.8,
     graded: false,
@@ -137,10 +139,55 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     lasts: 55,
     from: 'read by sim/facilityrecords',
   }),
+  'mill/given': row({
+    ...facility(),
+    lasts: 55,
+    from: 'read by sim/facilityrecords; the same mill while a farm raises it (sim/millgift)',
+  }),
   windmill: row({
     ...facility(),
     lasts: 55,
     from: 'read by sim/facilityrecords',
+  }),
+  'windmill/given': row({
+    ...facility(),
+    lasts: 55,
+    from: 'read by sim/facilityrecords; the same mill while a farm raises it (sim/millgift)',
+  }),
+  bridge: row({
+    ...facility(),
+    years: 20,
+    lasts: 40,
+    hours: 40,
+    from: 'read by sim/facilityrecords (sim/works); 5% a year (Kim, 12 Nov)',
+  }),
+  'bridge/wide': row({
+    ...facility(),
+    years: 20,
+    lasts: 40,
+    hours: 80,
+    from: 'read by sim/facilityrecords (sim/works); 5% a year (Kim, 12 Nov)',
+  }),
+  chapel: row({
+    ...facility(),
+    years: 20,
+    lasts: 150,
+    hours: 75,
+    from: 'read by sim/facilityrecords (sim/works); Proposed, as the big church: tarred and shingled anew in 20 years, its frame for 150',
+  }),
+  'church/small': row({
+    ...facility(),
+    years: 20,
+    lasts: 150,
+    hours: 150,
+    from: 'read by sim/facilityrecords (sim/works); Proposed, as the big church: tarred and shingled anew in 20 years, its frame for 150',
+  }),
+  church: row({
+    ...facility(),
+    years: 20,
+    lasts: 150,
+    hours: 300,
+    from: 'read by sim/facilityrecords (sim/works); Proposed: tarred and shingled anew in 20 years, its frame for 150',
   }),
   well: row({
     ...facility(),
@@ -347,6 +394,28 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     graded: true,
     from: 'sim/copper KETTLE.life (VB-739; Kim, 22 Dec 2026: wears through after about 30 years, handed down): the one in use in closed form, by grade',
   }),
+  hanging: row({
+    group: 'implement',
+    owner: 'body',
+    fixed: false,
+    at: ['household.hangings'],
+    years: 60,
+    uses: null,
+    mend: null,
+    graded: true,
+    from: 'sim/hangings HANGING.life (VB-2280; Proposed): a chance a season, about 60 years for a sound one, by grade',
+  }),
+  ironset: row({
+    group: 'implement',
+    owner: 'body',
+    fixed: false,
+    at: ['household.ironset'],
+    years: 10,
+    uses: null,
+    mend: null,
+    graded: false,
+    from: 'sim/homeset HOMESET.years (Kim, 28 Dec 2026; Proposed): the lot in use at home, in closed form',
+  }),
   ironpot: row({
     group: 'implement',
     owner: 'body',
@@ -493,7 +562,11 @@ VB.migration(145, (st: State) => {
   for (const f of st.farmsteads) for (const s of f.fence || []) if (s.condAt === undefined) s.condAt = st.t;
 });
 
+// @tunable FITTED (VB-2417): what ironware built in (sim/ironware) leaves of a building's loss of condition a year, a house's (sim/house) and
+//   a facility's (sim/facilityrecords). Proposed (Kim agreed in outline, 28 Dec 2026).
+const FITTED = 0.75;
 export {
+  FITTED,
   BELONGINGS,
   STRUCTURE,
   WORN,

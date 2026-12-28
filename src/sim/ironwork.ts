@@ -26,10 +26,11 @@ import { YEAR, DAY, SPEED } from './rules.ts';
 import { hoursApart, neighbours, stepsApart } from './farmways.ts';
 import { kind, jobs } from './tasks.ts';
 import { keptDone } from './progress.ts';
+import { goalGot } from './steps.ts';
 import { landRate } from './crops.ts';
-import { DIG } from './dig.ts';
+import { DIG, waitedBy } from './dig.ts';
 import * as Projects from './projects.ts';
-import { WORKSHOP, declareWorkshop, smelting, keeps, bestAt, spareHours } from './workshops.ts';
+import { WORKSHOP, declareWorkshop, smelting, keeps, goalLacks, promised, bestAt, spareHours } from './workshops.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -382,7 +383,12 @@ const nextWorth = (st: State, hh: Household) =>
     (w, u) => (ironOf(hh) >= toolIron(st, hh) && u.blooms(st, hh) > 0 ? Math.max(w, u.worth(st, hh)) : w),
     bloomWorth(st, hh),
   );
-const wants = (st: State, hh: Household) => ironOf(hh) < Targets.target(st, hh, 'metal/iron');
+// What is set beside the head's targets, which it lowers in a season that asks too much of its hands (sim/levies fit): the blooms its goal
+// lacks, or those of an order it has taken and not made (28 Dec 2026: makers with ore at home burnt no charcoal, and the order lapsed)
+const setBeside = (st: State, hh: Household) =>
+  Math.max(goalLacks(st, hh, 'metal/iron'), promised(hh, 'metal/iron') - ironOf(hh));
+const wants = (st: State, hh: Household) =>
+  ironOf(hh) < Targets.target(st, hh, 'metal/iron') || setBeside(st, hh) > 1e-9;
 // Iron as a made good (VB-698): its need the mending's; beyond it what the household's spare hours smelt, where its digging ground has bog
 // ore (as last searched, sim/dig: the view reads no new search; a ground not yet searched is taken to have it) and its farm a bloomery
 // standing (21 Dec 2026: iron was ordered of households with ore and no bloomery, which never smelted it).
@@ -398,12 +404,15 @@ Targets.made({
   unit: 'bloom',
   whole: false,
   need: (st: State, hh: Household) => ironNeed(st, hh),
+  reserve: (st: State, hh: Household) => reserveOf(st, hh),
   most: (st: State, hh: Household, f: Farmstead, spare: number) =>
     smelts(st, hh, f) ? Math.floor(spare / IRON.hours) : 0,
   held: (st: State, hh: Household) => ironOf(hh),
   // a household that smelts keeps IRON.reserve beyond its need for buyers (the need is still its own: the reserve is spare, sold at a door,
   // to a party, and smelted again)
-  level: (st: State, hh: Household) => ironNeed(st, hh) + reserveOf(st, hh) + Targets.heldFor(st, hh, 'metal/iron'),
+  // what a neighbour has ordered of it (sim/commission) is made whole, held already or not
+  level: (st: State, hh: Household) =>
+    ironNeed(st, hh) + reserveOf(st, hh) + Math.max(promised(hh, 'metal/iron'), Targets.heldFor(st, hh, 'metal/iron')),
 });
 // Iron's need term (the rule sim/foodneed declares): what a household lacks of its target (by default its mending need) is worth what
 // its head reckons a bloom saves it (bloomWorth: above custom's worth where its tools work many hours, so a village with no bog takes
@@ -457,6 +466,20 @@ Charcoal.burntBy(
   (st: State, hh: Household) =>
     smeltOre(hh) !== null &&
     Charcoal.held(hh) < IRON.charcoal - 1e-9 &&
+    hh.farmstead !== null &&
+    Records.standing(st, st.farmsteads[hh.farmstead], 'furnace/bloomery') !== null &&
+    wants(st, hh),
+);
+// For a goal or an order that takes iron (setBeside) the charcoal of the blooms it lacks is burnt whatever the year's target, two blooms' at
+// most at a time, also before a bloomery stands to smelt them in
+Charcoal.askedBeyond(
+  (st: State, hh: Household) => IRON.charcoal * Math.min(2, Math.max(0, Math.ceil(setBeside(st, hh) - 1e-9))),
+);
+// Its digging goes before other work while the furnace stands without ore and iron is wanted (sim/dig DIG.waited)
+waitedBy(
+  (st: State, hh: Household, good: string) =>
+    (good === 'ore/bog' || good === 'ore/iron') &&
+    smeltOre(hh) === null &&
     hh.farmstead !== null &&
     Records.standing(st, st.farmsteads[hh.farmstead], 'furnace/bloomery') !== null &&
     wants(st, hh),
@@ -712,6 +735,12 @@ function forged(st: State, hh: Household, by: number, t: Tool) {
   putToUse(st, hh);
   return 1;
 }
+// The job of a piece of `what` the player has put in the plan (sim/forging: a tool, the iron pot or the kettle) for household hid; and such
+// a piece made by its job j, counted on its task
+const forgingKey = (hid: number, what: string) => `forging:h${hid}:${what}`;
+function pieceMade(st: State, hh: Household, j: Job, what: string) {
+  if (j.key === forgingKey(hh.id, what)) goalGot(st, hh.id, 'forging', j.site, 1, what);
+}
 // Each new tool household hh holds, held for no one, and wants (wantsNew) goes into use, in place of one worn to a wooden one's condition
 // or of one less well made; the old one's ironwork, where any is left above the wooden ceiling, back in the store as scrap.
 function putToUse(st: State, hh: Household) {
@@ -949,7 +978,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
-        if (j.tool) forged(st, hh, by, j.tool);
+        if (j.tool && forged(st, hh, by, j.tool)) pieceMade(st, hh, j, j.tool);
       },
     },
   }),
@@ -1017,6 +1046,7 @@ jobs('sim/ironwork', KINDS, {
 export {
   TOOLS,
   IRON,
+  IRON_ORES,
   oreLoads,
   smeltOre,
   BLOOM,
@@ -1038,6 +1068,8 @@ export {
   mendHoursOf,
   forgeHoursOf,
   forged,
+  forgingKey,
+  pieceMade,
   putToUse,
   wantsNew,
   wornTools,

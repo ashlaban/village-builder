@@ -50,6 +50,7 @@ function buildDebug() {
         type="button" data-act="advV">Rally a fifth of the village</button></div>
       <h3 class="dh3">Selected tile</h3><p class="dm" id="dbgTile"></p>
       <label class="dchk"><input type="checkbox" id="dbgEngine" ${ui.engine ? 'checked' : ''}> Engine data on tiles</label>
+      <label class="dchk"><input type="checkbox" id="dbgAuto"> Automatic planning</label>
       <h3 class="dh3">Wants to move out</h3><p class="dm" id="dbgOut"></p>
       <p class="dm" id="dbgMsg" aria-live="polite"></p>`;
   const fillOpts = () => {
@@ -67,6 +68,14 @@ function buildDebug() {
     ui.cinfo = ui.engine ? 'engine' : ui.cinfo === 'engine' ? null : ui.cinfo;
     redraw('all');
   });
+  // the played pawn's automatic planning (Kim, 27 Dec 2026: a debugging aid, so here alone); off, its day begins as a first morning's
+  $('dbgAuto').addEventListener('change', (e) => {
+    autoRun = /** @type {HTMLInputElement} */ (e.target).checked ? st : null; // kept past the played pawn's death (page/play byHand)
+    if (autoRun) Sim.setAuto(st, played(), true);
+    else planBegin();
+    redraw('all');
+    updateDebug();
+  });
   updateDebug();
 }
 const selected = () => (selPawn >= 0 ? selPawn : treeSel >= 0 ? treeSel : -1);
@@ -78,6 +87,10 @@ function updateDebug() {
     ? $('dbgWhen').textContent
     : `Year ${Sim.shownYearOf(c.year, c.doy)}, ${Sim.SEASONS[c.season]} day ${c.sday + 1}. Next meetings in ${days} ${days === 1 ? 'day' : 'days'}.`;
   $('dbgPerf').textContent = perfLine();
+  const auto = /** @type {HTMLInputElement} */ ($('dbgAuto')),
+    me = played();
+  auto.disabled = me < 0;
+  auto.checked = me >= 0 && st.pawns[me].control?.auto !== false;
   const id = selected(),
     p = id >= 0 ? st.pawns[id] : null;
   $('dbgSel').textContent = p

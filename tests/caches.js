@@ -896,6 +896,79 @@ const inheritance = (st, yes) => {
     ),
     'a head says to hire',
   );
+  assert(
+    first(
+      st,
+      'hireDaywork',
+      held(st)
+        .slice(0, 1)
+        .map((h) => ({ actor: h.holder, target: h.id, args: { on: true }, source: 'player' })),
+    ),
+    'a head says to hire by the day (sim/daywork)',
+  );
+}
+// a head buys what a neighbour has on the notice board, and another sells what a neighbour wants (sim/trading)
+{
+  const st = runs[0],
+    hs = held(st).filter((h) => h.holder !== null && !st.plans.households.get(h.id)?.buy);
+  for (const h of hs.slice(0, Math.ceil(hs.length / 2))) VB['sim/stores'].put(st, h, 'salt', 200, 'away');
+  VB['sim/board'].countAll(st);
+  const trade = (verb, rows) =>
+    hs.flatMap((h) =>
+      rows(h.holder).map(([target, good]) => ({ actor: h.holder, verb, target, args: { good }, source: 'player' })),
+    );
+  assert(
+    first(
+      st,
+      'buyGood',
+      trade('buyGood', (id) => Sim.forSale(st, id).map((x) => [x.from, x.good])),
+    ),
+    'a good is bought off the board',
+  );
+  assert(
+    first(
+      st,
+      'sellWanted',
+      trade('sellWanted', (id) =>
+        Sim.wantedNear(st, id)
+          .filter((x) => x.sale)
+          .map((x) => [x.sale.to, x.good]),
+      ),
+    ),
+    'and one sold to who wants it',
+  );
+}
+// a head takes a neighbour's paid work off the notice board, and leaves it (sim/notices): the farms made rich and with grinding to do, at a working hour
+{
+  const st = runs[0],
+    hs = held(st);
+  while (st.t % 24 < 8 || st.t % 24 > 12) Sim.advance(st, 1);
+  for (const h of hs) {
+    const f = st.farmsteads[h.farmstead];
+    fill(st, h, 20000);
+    VB['sim/jobs'].post(st, `grind:board${h.id}`, 'grind', { type: 'household', id: h.id }, f.house, {
+      hours: 5,
+      farm: f,
+    });
+  }
+  const offers = hs.flatMap((h) =>
+    Sim.notices(st, h.holder).map((n) => ({
+      actor: h.holder,
+      verb: 'takeHire',
+      target: n.household,
+      args: { work: n.work },
+      source: 'player',
+    })),
+  );
+  assert(first(st, 'takeHire', offers), 'a job is taken off the notice board');
+  assert(
+    first(
+      st,
+      'leaveHire',
+      hs.map((h) => ({ actor: h.holder, target: null, args: {}, source: 'player' })),
+    ),
+    'and left',
+  );
 }
 // a head short of hands asks a neighbour's head for them (no head of the runs may be short in their 46 days: the day calls its idle
 // members, Kim 11 Dec): its field ploughed, a test's post of the job
@@ -949,6 +1022,52 @@ const inheritance = (st, yes) => {
         .map((o) => ({ actor: o.to, target: o.id, args: { terms: { dowry: 0 } }, source: 'player' })),
     ),
     'a bargain is carried',
+  );
+}
+// a head sets a workshop as its household's goal (sim/workshops)
+assert(
+  first(
+    runs[0],
+    'setGoal',
+    held(runs[0]).map((h) => ({ actor: h.holder, args: { what: 'pottery' }, source: 'player' })),
+  ),
+  'a goal is set',
+);
+// a head has what it raises built with ironware (sim/ironware)
+assert(
+  first(
+    runs[0],
+    'fitIronware',
+    held(runs[0]).map((h) => ({ actor: h.holder, target: h.id, args: { on: true }, source: 'player' })),
+  ),
+  'ironware is chosen',
+);
+{
+  // clay and bog ore laid by one farm's house, which its neighbours may then order iron of
+  const { makerFor } = VB['sim/commission'],
+    { DEPOSIT } = VB['world/geology'],
+    w = runs[0].w,
+    by = runs[0].farmsteads[held(runs[0])[0].farmstead].house;
+  const free = [...VB['sim/hex'].bfs(w, by, 10, VB['sim/walking'].walkable(w)).dist.keys()].filter(
+    (t) => !runs[0].used.has(t) && !w.water[t],
+  );
+  w.deposit ??= new Uint8Array(w.biome.length);
+  w.depositLeft ??= new Uint16Array(w.biome.length);
+  for (const [i, kind] of ['CLAY', 'BOG_IRON'].entries()) {
+    w.deposit[free[i]] = DEPOSIT[kind];
+    w.depositLeft[free[i]] = 60;
+  }
+  for (const h of held(runs[0])) VB['sim/stores'].put(runs[0], h, 'stone/granite', 8, 'plot');
+  assert(
+    first(
+      runs[0],
+      'orderMade',
+      held(runs[0]).flatMap((h) => {
+        const x = makerFor(runs[0], h, 1);
+        return x ? [{ actor: h.holder, target: x.from, args: { n: x.n }, source: 'player' }] : [];
+      }),
+    ),
+    'iron is ordered made',
   );
 }
 assert.deepStrictEqual(failures, [], 'a cache differs from its derivation after a verb');

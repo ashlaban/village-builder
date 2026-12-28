@@ -12,7 +12,8 @@ import { DAY, HERD, YEAR, YEAR_DAYS, cal, stalled } from './rules.ts';
 import { TEXTILE } from './textile.ts';
 import { animals, marginOf, wouldGo } from './byre.ts';
 import { cowWanted } from './exchange.ts';
-import { ewesOf, hayHeld, herdOf, herdsOf, keepBack, kept, winterNeed, years } from './herds.ts';
+import { ewesOf, herdOf, herdsOf, winterNeed, years } from './herds.ts';
+import { fodderHeld, keepBack, kept } from './fodder.ts';
 import { awayNeeds, leadable, leadAway, leadEwes } from './droving.ts';
 import { LOAN, settle } from './credit.ts';
 import { issue } from './commands.ts';
@@ -120,7 +121,7 @@ function hasRoom(st: State, hh: Household, lot: PlacedLot, head: Beast | null) {
     if (animals(st, hh).reduce((s, a) => s + a.room * a.n, 0) + coming.room + 1 > HERD.byre) return false;
   }
   const need = winterNeed(st, hh) + (coming.hay + hayOf(lot, head)) * HERD.stallDays;
-  if (hayHeld(st, hh) >= need * HERD.margins[marginOf(st, hh)]) return true;
+  if (fodderHeld(st, hh) >= need * HERD.margins[marginOf(st, hh)]) return true;
   const c = cal(st.t);
   return !stalled(c) && c.doy < HERD.shear && !coming.hay && cowWanted(st, hh);
 }

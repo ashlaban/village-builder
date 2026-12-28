@@ -5,11 +5,11 @@ import type { State, Village, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
 import { on, emit } from './events.ts';
-import { log, fullName, spouseOf, settlementIdOf, personEvent, practice } from './records.ts';
+import { log, fullName, spouseOf, settlementIdOf, personEvent, practice, landless } from './records.ts';
 import { landed, mayHoldFarm, contribute } from './holding.ts';
 import { ofAge } from './ages.ts';
-import { villageOf, COTTAGE } from './cottageplan.ts';
-import { livePlots, building, cottageAt, handToVillage, releasePlot } from './expansion.ts';
+import { villageOf } from './cottageplan.ts';
+import { livePlots, building, finished, handToVillage, releasePlot, unnamed } from './expansion.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/allotment', {
@@ -40,7 +40,7 @@ function reallot(st: State, v: Village) {
       plot.to = pick;
       delete plot.vacant;
       allotted(st, v, plot);
-      if (cottageAt(plot) === COTTAGE.length) emit(st, 'plotRoofed', { plan: plot }); // it moves in by its Decision (sim/moving)
+      if (finished(plot)) emit(st, 'plotRoofed', { plan: plot }); // it moves in by its Decision (sim/moving)
     } else if (plot.vacant === undefined) plot.vacant = st.t;
     else if (st.t - plot.vacant >= VACANT_YEARS * YEAR) releasePlot(st, v, plot);
   }
@@ -77,7 +77,7 @@ const heirOpen = (st: State, plot: ProjectPlan) => {
   return st.pawns[plot.intended].alive && open(st, plot.intended) ? plot.intended : null;
 };
 function allot(st: State, v: Village, plot: ProjectPlan) {
-  const waiting = st.demand.filter((id) => settlementIdOf(st, st.pawns[id]) === v.id);
+  const waiting = landless(st).filter((id) => settlementIdOf(st, st.pawns[id]) === v.id);
   const rule = practice(st, v.id).newLand,
     worked = Object.keys(plot.hours)
       .map(Number)
@@ -89,10 +89,7 @@ function allot(st: State, v: Village, plot: ProjectPlan) {
     worked.sort((a, b) => plot.hours[b] - plot.hours[a] || st.pawns[a].born - st.pawns[b].born || a - b);
     pick = worked[0];
   }
-  if (pick === null) {
-    if (plot.intended === undefined) throw new Error('sim/allotment: a plot has no intended pawn to allot it to');
-    pick = byVillage(st, v, [plot.intended, ...waiting]);
-  }
+  if (pick === null) pick = byVillage(st, v, plot.intended === undefined ? waiting : [plot.intended, ...waiting]);
   return pick;
 }
 // A plot's tiles are cleared (sim/expansion): a household's goes to the heir it was cleared for, or passes to the village; the village's
@@ -100,6 +97,7 @@ function allot(st: State, v: Village, plot: ProjectPlan) {
 on('plotCleared', 'sim/allotment', (st: State, { plot }) => {
   if (plot.siteNo !== undefined) return; // a settlers' plot is its party's from the stake (sim/sites)
   const v = st.villages[villageOf(plot)];
+  if (unnamed(plot)) return void log(st, `A new farm's land is cleared in ${v.name}.`, { kind: 'plot', village: v.id }); // its head's to grant
   if (plot.split)
     plot.to = heirOpen(st, plot); // a house by an heir's fields (VB-034): its, or nobody's
   else if (plot.by !== undefined) {

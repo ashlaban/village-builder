@@ -3,7 +3,7 @@
 //   yes, its alderman's by custom (not the meeting); begun as the household's plot for its heir (VB-255, sim/expansion startPlot), its
 //   clearing and cottage the household's work; held under the home farm, its household owing the home farm's TORP.days days of work a
 //   year (an outer levy, source 'torp', laid at the year's reckoning). Later: counted against the child's inheritance.
-import type { State, Household, Village } from '../types.ts';
+import type { State, Household, Village, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { SPEED, FIELDS, YEAR, DAY, SEASON_DAYS, SETTLE, WOOD, GOODWILL } from './rules.ts';
 import { issue } from './commands.ts';
@@ -35,6 +35,17 @@ import { startPlot, roomAt, newHearthWhy } from './expansion.ts';
 // the days' worth (4 x OUTER.worth 3); premium, what a day paid in grain in its stead costs over a day's worth where the practice lets
 // it (Kim, 14 Dec 2026: "paying the days with goods at a premium"). Starting values.
 const TORP = { hours: 6, perHour: 0.02, opinion: -0.25, days: 4, keep: 0.8, rent: 12, premium: 1.5 };
+// The most fertile tile a farm with its house on h could break first, of those `free` allows within FIELD_REACH steps, or -1.
+function bestField(w: World, h: number, free: (t: number) => boolean) {
+  let f = -1,
+    fs = -Infinity;
+  for (const [t, d] of bfs(w, h, FIELD_REACH, walkable(w)).dist) {
+    if (d < 1 || !free(t)) continue;
+    const s = clearedFertility(w, t);
+    if (s > fs) ((fs = s), (f = t));
+  }
+  return f;
+}
 // The best torp site for household hh's farm in village v: a house tile of v's outland (or wilderness) within TORP.hours of the home
 // farm's house along a trail, open or wooded land that can be cleared, nobody's in use, not closing a way; its best field tile within
 // FIELD_REACH of it, room for FIELDS.room more besides; scored by that field's fertility as it will be once cleared, less TORP.perHour an
@@ -57,16 +68,10 @@ function torpSite(st: State, v: Village, home: number, wild = false, any = false
     bs = -Infinity;
   for (const [h, c] of trailReach(w, home, TORP.hours * SPEED)) {
     if (h === home || !free(h) || !apart(h) || cutsOff(w, h, shut, house)) continue;
-    const hours = c / SPEED;
-    let f = -1,
-      fs = -Infinity;
-    for (const [t, d] of bfs(w, h, FIELD_REACH, walkable(w)).dist) {
-      if (d < 1 || !free(t)) continue;
-      const s = clearedFertility(w, t);
-      if (s > fs) ((fs = s), (f = t));
-    }
+    const hours = c / SPEED,
+      f = bestField(w, h, free);
     if (f < 0) continue;
-    const s = fs - TORP.perHour * hours;
+    const s = clearedFertility(w, f) - TORP.perHour * hours;
     if (s <= bs) continue;
     if (roomAt(st, h, (t) => t === f || t === h || built.has(t), vid, true) < FIELDS.room) continue;
     bs = s;
@@ -120,24 +125,83 @@ function torpPlace(st: State, hh: Household): { village: Village; found: boolean
   if (!leaveWhy(st, home, hh) && torpSite(st, home, f.house, true, true)) return { village: home, found: true };
   return null;
 }
+// ---- a place the head names (Kim, 27 Dec 2026: a new farm site chosen on the map) ----
+// A torp's place: its house, its first field's tile, the hours' walk from the home farm; the village it lies in and, on new land (found),
+// the home village it is begun from, its own being founded at the move-in.
+type TorpPlace = { village: Village; found: boolean; house: number; land: number; hours: number };
+// Whether tile h lies far enough from every village's centre for a farm there to found a village (SETTLE.centreApart, as a settler's).
+const newLand = (st: State, h: number) =>
+  st.villages.every((u) => u.dissolved || hexSteps(st.w, h, u.center) >= SETTLE.centreApart);
+// Reads tiles as places for a torp of household hh, one search of the walks for all of them: tile h's place, or why it is none. A tile of
+// a village's outland is that village's; wilderness is the nearest village's, or new land where it is far enough from every one. The
+// village's wood and its alderman's leave are asked of the village it lies in, of the home village on new land.
+function torpReader(st: State, hh: Household): (h: number) => TorpPlace | string {
+  if (hh.farmstead === null) return () => 'the household has no farm';
+  const w = st.w,
+    farm = st.farmsteads[hh.farmstead],
+    home = st.villages[farm.village],
+    built = builtTiles(st),
+    { shut, end: house } = cutTests(w),
+    walks = trailReach(w, farm.house, TORP.hours * SPEED),
+    lived = st.villages.filter((u) => !u.dissolved && u.farmsteads.some((id) => st.farmsteads[id].household !== null)),
+    no = new Map<string, string | null>(), // each village's own refusal, asked once
+    refusal = (v: Village, found: boolean) => {
+      const k = `${v.id}|${found}`;
+      if (!no.has(k)) no.set(k, (found ? null : newHearthWhy(st, v)) || leaveWhy(st, v, hh));
+      return no.get(k)!;
+    };
+  return (h) => {
+    const walk = walks.get(h);
+    if (walk === undefined) return `it is more than ${TORP.hours} hours' walk from ${farm.name}`;
+    if (st.used.has(h) || built.has(h)) return 'the land is in use';
+    if (w.river[h] || !clearable(w, h)) return 'no house can stand on such ground';
+    const own = st.owner![h],
+      found = own === 0 && newLand(st, h),
+      v =
+        own < 0
+          ? st.villages[-own - 1]
+          : found
+            ? home
+            : lived.reduce((a, u) => (hexSteps(w, h, u.center) < hexSteps(w, h, a.center) ? u : a), home),
+      vid = found ? null : v.id;
+    if (own > 0 || !freeFor(st, h, vid)) return 'the land is held or claimed';
+    const why = refusal(v, found);
+    if (why) return why;
+    if (cutsOff(w, h, shut, house)) return 'a house there would close a way';
+    const free = (t: number) =>
+        freeFor(st, t, vid) && !st.used.has(t) && !built.has(t) && !w.river[t] && clearable(w, t),
+      land = bestField(w, h, free);
+    if (land < 0 || roomAt(st, h, (t) => t === land || t === h || built.has(t), vid, true) < FIELDS.room)
+      return 'there is too little free farmland round it';
+    if (found && woodNear(w, st.used, h, WOOD.least).length < WOOD.least)
+      return 'there is too little wood near for a new village';
+    return { village: v, found, house: h, land, hours: walk / SPEED };
+  };
+}
+// The place for a torp of household hh on tile h, or why it is none.
+const torpAt = (st: State, hh: Household, h: number) => torpReader(st, hh)(h);
 // A head's farm for its heir (VB-255; the verb heirFarm, sim/projectmenu, tells it by an event): the alderman's leave told, and the plot
 // begun as the household's project at the torp's site.
 on('heirFarm', 'sim/torp', (st: State, d) => {
   const hh = st.households[d.by],
     f = st.farmsteads[hh.farmstead!],
     v = st.villages[d.village],
-    site = torpSite(st, v, f.house, d.found),
+    named = d.site === undefined ? null : torpAt(st, hh, d.site),
+    site = named === null || typeof named === 'string' ? torpSite(st, v, f.house, d.found) : named,
     a = agentOf(st, v.id);
   if (!site || a === null) return;
-  const where = d.found ? 'on new land' : `in ${v.name}`;
+  const where = d.found ? 'on new land' : `in ${v.name}`,
+    whom = d.heir === undefined ? '' : ` for ${fullName(st.pawns[d.heir])}`;
   log(
     st,
-    `${fullName(st.pawns[a])} gives ${f.name} leave to clear a torp ${where} for ${fullName(st.pawns[d.heir])}, ${site.hours.toFixed(1)} hours out.`,
-    { kind: 'plotStarted', pawn: d.heir, village: v.id },
+    `${fullName(st.pawns[a])} gives ${f.name} leave to clear a torp ${where}${whom}, ${site.hours.toFixed(1)} hours out.`,
+    { kind: 'plotStarted', pawn: d.heir ?? hh.holder, village: v.id },
   );
-  if (!startPlot(st, v, d.heir, d.by, site) || !d.found) return;
-  const p = Projects.ownOf(st, hh.id);
-  if (p && p.what === 'plot') p.newLand = v.id;
+  if (!startPlot(st, v, d.heir, d.by, site, d.rung) || !d.found) return;
+  const p = Projects.projectsOf(st, 'household', hh.id).find(
+    (q) => q.what === 'plot' && q.steps[0].places![0].tile === site.house,
+  );
+  if (p) p.newLand = v.id;
 });
 // A torp on new land roofed and moved into (sim/cottage, the event founding): its village is founded at the house, from the village it
 // was begun from, by the one who moves in; the house tile becomes its land, and the plot its first farm.
@@ -254,4 +318,4 @@ Obligations.onLapsed('days', 'sim/torp', (st: State, o) => {
         return;
       }
 });
-export { TORP, torpSite, torpWhy, torpPlace, oweTorpDays, layFarmRents };
+export { TORP, torpSite, torpWhy, torpPlace, torpAt, torpReader, newLand, oweTorpDays, layFarmRents };

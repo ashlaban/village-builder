@@ -4,7 +4,7 @@ import type { OwnerRef, State, Job, Household, Farmstead, RecordStep } from '../
 import type { PartyKind } from './party.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { countAll } from './forsale.ts';
+import { countAll } from './board.ts';
 import { WORK, TICKS, DAY, cal } from './rules.ts';
 import {
   stepFor,
@@ -73,10 +73,11 @@ function planned(
   key: string,
   k: string,
   site: number,
+  project?: unknown,
 ): true | RecordStep | typeof SUGGEST | null {
   if (owner && owner.type === 'village') return adoptVillage(st, owner.id, key, k, site);
   if (!owner || owner.type !== 'household') return true;
-  if (byHand(st, owner.id)) return byHandStep(st, owner.id, key, k, site);
+  if (byHand(st, owner.id)) return byHandStep(st, owner.id, key, k, site, project);
   if (!carried(k)) return adoptByKey(st, owner.id, key, k, site);
   // an automatic head adopts what its rule proposes as a task of the household's plan (pawn controller step 3; Kim, 3 Dec)
   const hh = st.households[owner.id];
@@ -116,19 +117,30 @@ const stepOfGoal = (st: State, hid: number, key: string): RecordStep | null =>
   });
 // Whether a task of goal kind g carries a job of kind k (any goal kind: the farmstead's booth, a rung's building, a gift's carrying).
 const carriesAny = (g: string, k: string) => !!GOALS[g] && GOALS[g].kinds.includes(k);
+// Whether job `key` is of a farm household hid clears for a child (a project plan `plot` of its own: sim/torp, sim/expansion plotJobs and
+// plotTimber): its head's project, whose felling, grubbing and clearing are no field's, and whose cottage's timber no separate task's.
+const plotOf = (st: State, hid: number, key: string) =>
+  projectsOf(st, 'household', hid).some(
+    (p) =>
+      p.what === 'plot' &&
+      (key.startsWith(`plot:v${p.village}.${p.plot}.`) || key === `timber:v${p.village}.${p.plot}`),
+  );
 function byHandStep(
   st: State,
   hid: number,
   key: string,
   k: string,
   site: number,
+  project?: unknown,
 ): true | RecordStep | typeof SUGGEST | null {
+  if (plotOf(st, hid, key)) return true;
   if (carried(k)) return taskStep(st, hid, key, k, site, carries, false);
   const s = taskStep(st, hid, key, k, site, carriesAny, false) || wholeGoal(st, hid, k) || stepOfGoal(st, hid, key);
   if (s) return s;
   for (const p of projectsOf(st, 'household', hid)) {
     const y = p.steps[p.open];
-    if (y && y.kind === k) return true;
+    // the plan the job names, where it names one: an upkeep only offered stays a suggestion beside one the player ordered
+    if (y && y.kind === k && (project === undefined || p.id === project)) return p.offered ? SUGGEST : true;
   }
   return SUGGEST;
 }
@@ -263,8 +275,9 @@ function post(st: State, key: string, kind: string, owner: OwnerRef | null, site
 }
 // A plot's steps and an empty farm's restoration are asked for the whole island, every review hour, whoever owns them.
 // a staked booth's raising (VB-1172), a booth's water (VB-1601), a site's steps (VB-787, a plot's; but a farm's own site's, j.home,
-// asked at its farm: sim/sites farmWork, VB-1937)
-const islandJob = (j: Job) => (!!j.plot && !j.home) || j.kind === 'restore' || j.kind === 'booth';
+// asked at its farm: sim/sites farmWork, VB-1937), a building's timber trips (`isle`: sim/building timberWork), which are their household's: its
+// own review does not take them down, so that a tree half felled is gone on with and the morning's plan holds them (Kim, 28 Dec 2026)
+const islandJob = (j: Job) => (!!j.plot && !j.home) || j.kind === 'restore' || j.kind === 'booth' || !!j.isle;
 // The due-queue's ask of each time-bound kind: its own rule (a shared rule, as the byre's, posts only that kind there).
 const DUE_RULES: AskRule[][] = [];
 afterLoad('sim/jobs', 35, () => DUE_RULES.push(...WINDOWED.map((k) => [ruleOf(k)]))); // once sim/plandays has its WINDOWED
@@ -354,7 +367,7 @@ function* refreshSteps(st: State, c: Cal, everyone: boolean, onlyHh: number | nu
     if (only && k !== only) return;
     gave = true; // held back for the plan, the due-queue asks again the next hour: a task added in the window is posted then
     if (k === null) throw new Error(`a task ${key} posted with no kind (sim/jobs)`);
-    const s = planned(st, owner, key, k, site);
+    const s = planned(st, owner, key, k, site, extra?.project);
     if (!s) return;
     if (opened && !st.jobs.has(key)) opened.push(handed(st, post(st, key, k, owner, site, extra), s));
     else handed(st, post(st, key, k, owner, site, extra), s);
@@ -482,7 +495,7 @@ function endReview(st: State, c: Cal, noted: Set<string>, whole: boolean, step: 
   if (whole && step === null && c.hour === MORNING.hour) morningAsks(st, c);
 }
 // A step of the night (sim/clock): its share of the day's planning, or on the last the asks between households. On the first each household
-// counts what it can spare, for its neighbours to plan by (sim/forsale).
+// counts what it can spare, for its neighbours to plan by (sim/board).
 function* morningReview(st: State, now: Cal, step: number): Rests {
   const c = cal(now.day * DAY + MORNING.hour); // planned as of the first review hour
   if (step === 0) countAll(st);
@@ -502,4 +515,7 @@ on('planEdited', 'sim/jobs', (st: State, { household }) => {
   if (editsWait || hourly !== null || !hh || hh.dissolved || hh.farmstead === null) return;
   refreshJobs(st, cal(st.t), false, household);
 });
-export { post, refreshJobs, refreshSteps, morningReview, waitEdits };
+// The jobs household hid was suggested and has not planned (job.suggested), in the order posted
+const suggestedTo = (st: State, hid: number) =>
+  [...(st.jobsBy.get(`household:${hid}`) || [])].filter((j) => j.suggested).sort((a, b) => a.id - b.id);
+export { post, refreshJobs, refreshSteps, morningReview, waitEdits, suggestedTo };

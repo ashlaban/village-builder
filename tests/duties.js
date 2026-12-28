@@ -48,9 +48,9 @@ review();
         KINDS[k].type === type && (KINDS[k].rhythm?.every === 1 || KINDS[k].rhythm?.vital),
         `${k} is recurring work of ${type}`,
       );
-  for (const k of ['plow', 'sow', 'reap', 'haul', 'mow', 'hay', 'thresh'])
+  for (const k of ['plow', 'reap', 'haul', 'mow', 'hay'])
     assert.ok(!(T.get(KINDS[k].type) || new Set()).has(k), `${k} is never a duty's`);
-  assert.ok(T.has(KINDS.wood.type) && T.has(KINDS.fodder.type), 'the wood and the fodder are');
+  assert.ok(T.has(KINDS.wood.type), 'the wood is');
 }
 
 // 1. The review gave the duties: steps of the days ahead, by the default author, one member each, the one the day put first for them.

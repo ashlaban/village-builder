@@ -47,8 +47,12 @@ const dueToday = (st, hh, f) =>
 const without = (lists, key) =>
   Object.fromEntries(Object.entries(lists).map(([id, l]) => [id, l.filter((k) => k !== key)]));
 
-// 1. the slot and the allotment agree: the day allotted now, then a task posted and slotted, is the day allotted with it posted
+// 1. the slot and the allotment agree: the day allotted now, then a task posted and slotted, is the day allotted with it posted; without
+// the head's slack (sim/inmind slackOf), which is there for a task slotted and which the allotment leaves open
 {
+  const D = VB['sim/roles'].MATCH.day,
+    slack = D.slack;
+  D.slack = { poor: 0, good: 0 };
   const st = state();
   till(st, DAY + 9); // the second day, 9:00
   thin(st, pick(st));
@@ -81,6 +85,7 @@ const without = (lists, key) =>
   assert.strictEqual(canon(a.fits), canon(b.fits), 'and so are their fits');
   assert.strictEqual(canon(a.free), canon(b.free), 'and the hours left');
   assert.deepStrictEqual(checkState(st), [], 'invariants');
+  D.slack = slack;
 }
 
 // 2. the herding at its hour: slotted by the due-queue, the morning's lists otherwise unchanged and the day not made anew

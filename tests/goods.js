@@ -44,7 +44,9 @@ const WANT = {
   'metal/iron': 30,
   'metal/copper': 40, // a bar of copper (VB-738; Proposed)
   'cookpot/iron': 40, // an iron cooking pot (VB-2229; Proposed)
+  ironware: 9, // a lot of nails and hinges (VB-2417; Proposed)
   kettle: 150, // a copper kettle (VB-739; Kim 22 Dec 2026, precious)
+  hanging: 270, // an embroidered hanging (VB-2280; Kim 27 Dec 2026, fairly expensive; the number Proposed)
   pot: 3,
   stone: 2,
   wool: 6, // two fleeces (VB-1976; Proposed)
@@ -238,8 +240,7 @@ const need = dailyNeed(st, hh),
 const reach = Stores.reserved(st, hh, 'grain') + (days + buffer) * need,
   ample = Math.max(reach, 2 * YEAR_DAYS * need);
 hh.larder = [{ kind: 'meat', n: 1e-9, until: st.t + DAY }]; // no butter, salt meat or dried fish: those sources the pot lacks
-hh.goods.meals = 0; // and nothing cooked or in the barn: the grain is the whole store
-hh.unthreshed = [];
+hh.goods.meals = 0; // and nothing cooked: the grain is the whole store
 const stock = (g) => {
   hh.grain = { barley: g };
 };
@@ -252,20 +253,17 @@ near(needValue(st, hh, 'grain', 1), 5, 'a sack beyond two years');
 stock(0);
 near(needValue(st, hh, 'grain', 1), NEED.lacking * (30 - (2 * 100) / (2 * reach)), 'a sack at empty stores');
 assert(reach / 2 > NEED.lackingShare * days * need + 10, 'halfway, the pot has grain');
-// sheaves in the barn are grain the pot has; peas are not
+// grain in the store is grain the pot has; peas are not
 {
   const bare = NEED.lacking * needValue(st, hh, 'grain', 1),
-    sheaves = hh.unthreshed,
     ofPot = () => {
       const { need, held, reach: r, ample: a } = VB['sim/foodneed'].foodReach(st, hh),
         W = VB['sim/foodneed'].stockWorth;
       return need > 0 && needValue(st, hh, 'grain', 1) / (W(held + 10, r, a) - W(held, r, a));
     };
   assert(bare > 0);
-  stock(0);
-  hh.unthreshed = [reach / 2];
-  near(ofPot(), 1, 'a barn of sheaves: grain is not lacking');
-  hh.unthreshed = sheaves;
+  stock(reach / 2);
+  near(ofPot(), 1, 'a store of barley: grain is not lacking');
   hh.grain = { peas: reach / 2 };
   near(ofPot(), NEED.lacking, 'peas alone: grain is lacking');
 }
@@ -378,7 +376,16 @@ const left =
       ? YEAR_DAYS - 1 - doy + HERD.stall[1]
       : HERD.stallDays;
 empty.goods.hay = 1.5 * left * HERD.hay.cow;
+near(
+  needValue(st, empty, 'cattle/cow', 2),
+  100,
+  'hay for one cow and a half, and grain to spare for the rest (sim/fodder)',
+);
+const barn = { ...empty.goods };
+const Stock = VB['sim/stores'];
+Stock.take(st, empty, 'grain', Stock.grainOf(empty), 'meal');
 near(needValue(st, empty, 'cattle/cow', 2), 60, 'hay for one cow only');
+empty.goods = barn;
 empty.herds = saveHerds;
 withCow.goods.hay = 1e6;
 const n0 = cows(withCow);

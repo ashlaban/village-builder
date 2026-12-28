@@ -77,6 +77,28 @@ assert.strictEqual(asker.cookpot.grade, 3, "the fine pot in use, its potter's gr
 Sim.refreshRoles(st);
 assert.deepStrictEqual(checkState(st).slice(0, 3), [], 'invariants');
 
+// both sold meanwhile: the fetcher finds nothing, and walks home once with the fetch over, not once for each piece with empty hands (a
+// founders run, seed 7, year 28: three tools ordered of one smith, a walk home and out again for each)
+{
+  const { st, maker, asker } = setting(1, 2, spring);
+  Asks.fetchOrders(st, asker);
+  const trip = st.away.find((j) => j.why === 'fetch' && j.gift && j.gift.to === asker.id),
+    from = st.farmsteads[maker.farmstead].house;
+  assert.strictEqual(trip.gift.stops.length, 2, 'two lots to fetch at one house');
+  for (const [grade, n] of [
+    [3, 1],
+    [1, P.COOKPOT.spare],
+  ])
+    Stores.take(st, maker, 'cookpot', n, { kind: 'plot', grade });
+  for (let i = 0; i < 20 * TICKS * 10 && trip.gift; i++) {
+    assert(trip.to === from, 'on to the maker, and not home with stops left');
+    Sim.advance(st, 1 / TICKS);
+  }
+  assert(trip.gift === null && trip.back, 'the fetch is over at the house, and it turns for home');
+  Sim.refreshRoles(st);
+  assert.deepStrictEqual(checkState(st).slice(0, 3), [], 'invariants with nothing to fetch');
+}
+
 // not worth the walk: only the spare lacks; or the gathering is days off
 const fetches = (s) => {
   Asks.fetchOrders(s.st, s.asker);

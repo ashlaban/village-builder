@@ -21,7 +21,7 @@ import { passed } from './traffic.ts';
 import * as Road from './roadpots.ts';
 import * as Targets from './targets.ts';
 import { agreed, handed, metalFor, orderHour, ordersOf, sooner, type AskOpen } from './asks.ts';
-import { LOAN, CREDIT, owing, payable, payInHand, trusts } from './credit.ts';
+import { LOAN, CREDIT, owing, inHand, payInHand, trusts } from './credit.ts';
 import { inForce } from './customs.ts';
 import { FAIR } from './fair.ts';
 import { fetcherOf } from './gifts.ts';
@@ -118,12 +118,22 @@ function stockOf(st: State, m: Household) {
 /** A round reckoned: each buyer's lots, what they cost, how it pays, and the walking hours from home to its door; and the round's hours,
  *  the days they take, the rations eaten on the way, the weight set out with, and the grain, debt and goodwill it brings. */
 export interface SaleTrip {
-  stops: { household: number; pay: SalePay; lots: SaleLot[]; at: number; grain: number; debt: number; gift: number }[];
+  stops: {
+    household: number;
+    pay: SalePay;
+    lots: SaleLot[];
+    at: number;
+    grain: number;
+    ware?: { good: string; n: number }[]; // the goods paid beside the grain (sim/tender)
+    debt: number;
+    gift: number;
+  }[];
   hours: number;
   days: number;
   food: number;
   load: number;
   grain: number;
+  ware?: { good: string; n: number }[];
   debt: number;
   gift: number;
 }
@@ -156,14 +166,21 @@ function saleTrip(st: State, m: Household, who: number, stops: SalePlan['stops']
     T.load += weigh(lots);
     T.stops.push({ household: b.id, pay: s.pay, lots, at: T.hours, grain: 0, debt: 0, gift: 0 });
   }
-  let left = T.load; // the weight on the back beside the grain: the wares still to sell and the metal taken
+  let left = T.load; // the weight on the back beside the grain: the wares still to sell, the metal taken and the goods paid
   for (const x of T.stops) {
     const b = st.households[x.household],
       metal = off.shift()!,
       due = Math.max(0, price(x.lots) - metal.worth);
     left += weigh(metal.ware as SaleLot[]) - weigh(x.lots);
-    if (x.pay === 'grain') x.grain = Math.min(due, payable(st, b), Math.max(0, TRAVEL.load - left - T.grain));
-    const rest = due - x.grain,
+    let inGoods = 0;
+    if (x.pay === 'grain') {
+      const p = inHand(st, m, b, due, Math.max(0, TRAVEL.load - left - T.grain));
+      x.grain = p.grain;
+      inGoods = p.inGoods;
+      left += p.load;
+      if (p.ware.length) ((x.ware = p.ware), (T.ware ??= []).push(...p.ware));
+    }
+    const rest = due - inGoods - x.grain,
       trust = x.pay === 'gift' ? 0 : trusts(st, m, b),
       lent = trust >= CREDIT.least ? Math.min(rest, trust) : 0;
     x.debt = lent * (1 + LOAN.adds[inForce(st, 'loans', st.farmsteads[b.farmstead].village)]);
@@ -336,7 +353,7 @@ function ownRound(st: State, m: Household) {
     const b = st.households[ask.household],
       due = b.farmstead === null || b.farmstead === m.farmstead ? 0 : price(give(good, ask));
     if (!due) continue;
-    share.set(b.id, Math.max(share.get(b.id) || 0, sooner(st, village, ask)));
+    share.set(b.id, Math.max(share.get(b.id) || 0, sooner(st, village, good, ask)));
     most += due * share.get(b.id)!;
   }
   const near = Math.min(
@@ -471,15 +488,27 @@ function sellAt(st: State, S: SaleRound, m: Household, b: Household, s: SaleStop
       weigh(S.unsold) -
       S.stops.reduce((w, x) => w + weigh(x.lots), 0);
   let paid = 0,
-    lent = 0;
+    lent = 0,
+    grain = 0,
+    ware: { good: string; n: number }[] = [];
   if (s.pay === 'grain') {
     const got = payInHand(st, m, b, due, Math.max(0, room), S.parts);
     paid = got.paid;
     lent = got.promised;
-    S.grain += paid;
+    grain = got.grain;
+    ware = got.ware;
+    S.grain += grain;
+    if (ware.length) (S.got ??= []).push(...ware);
   } else if (s.pay === 'debt') lent = owing(st, m, b, due);
   else if (m.holder !== null && b.holder !== null) book(st, m.holder, b.holder, due);
-  S.done.push({ household: b.id, lots: took, grain: paid, debt: lent, gift: Math.max(0, due - paid - lent) });
+  S.done.push({
+    household: b.id,
+    lots: took,
+    grain,
+    ...(ware.length ? { ware } : {}),
+    debt: lent,
+    gift: Math.max(0, due - paid - lent),
+  });
   VB.count.saleStops++;
 }
 // The seller is home: the grain paid and what nobody took go into its household's store (left at the house for the village, if the

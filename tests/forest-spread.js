@@ -238,6 +238,20 @@ check(!T.reckonWood(st, v).includes(scrubTile), 'young scrub is not');
     `${S.LAPSE.years} years untended: hills again`,
   );
   check(w.dev[at2] === 1 && !st.lapsed.has(at2), 'ground taken into use again does not revert');
+  // new ground only once (Kim, 27 Dec 2026): gone back to the hills, its soil is no fresh land, now or ever, also from a save
+  const { broken } = VB['sim/newground'],
+    { wasBroken } = VB['sim/fieldrec'],
+    { SOIL } = VB['sim/crops'],
+    kept = Sim.load(w, JSON.parse(JSON.stringify(Sim.save(st))));
+  check(wasBroken(w, ht) && wasBroken(kept.w, ht), 'ground once broken is known for it, also in a save');
+  check(broken(st, ht, 90, undefined).nutrients === SOIL.start, 'broken again, it starts with a farmed soil');
+  const never = w.dev.findIndex((d, t) => !d && w.biome[t] === B.MEADOW && !st.used.has(t) && !wasBroken(w, t));
+  check(broken(st, never, 91, undefined).nutrients === SOIL.fresh, 'ground never broken starts fresh');
+  check(wasBroken(w, never), 'and only once');
+  for (const t of [ht, never]) {
+    st.used.delete(t);
+    w.dev[t] = 0; // lint-allow: owner the ground as it lay
+  }
   st.used.delete(at2);
   w.tended[at2] = 0; // no work on it is dated
   delete st.lapsed; // an older save: the developed ground in nobody's use is found, and lapses from today

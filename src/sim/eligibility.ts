@@ -11,28 +11,43 @@ import { KINDS } from './kinds.ts';
 const HELP = M_sim_roles.MATCH.help;
 
 // A hand lent to another household today (sim/hands, VB-470) helps with its field work, of the kinds help takes: a gift, nothing owed.
-// A hand hired for the household's project (sim/hands hireForProject) works that project's open step instead, or fetches the timber it waits for.
+// A hand hired for the household's project (sim/hands hireForProject) works that project's open step instead, or fetches the timber it
+// waits for; one hired for its everyday work (sim/daywork) takes any task of that (everyday).
 const helps = (st: State, t: Asked, p: Pawn) =>
   t.owner.type === 'household' &&
   t.kind !== undefined &&
   Hands.on(st, p.id) === t.owner.id &&
-  (Hands.forProject(st, p.id)
-    ? Projects.onProject(st, t as Job) !== null || Projects.servesOwn(st, t as Job)
-    : HELP.kinds.includes(t.kind));
+  WORKS[Hands.workOf(st, p.id)!](st, t as Job);
+// Whether a job is of the work a hand is lent or hired for, by what that is
+const WORKS = {
+  field: (_: State, j: Job) => HELP.kinds.includes(j.kind),
+  project: (st: State, j: Job) => Projects.onProject(st, j) !== null || Projects.servesOwn(st, j),
+  daily: (_: State, j: Job) => everyday(j.kind),
+};
+// Whether work of kind `kind` is everyday work a neighbour may be hired for by the day (MATCH.daywork)
+function everyday(kind: string) {
+  const K = KINDS[kind],
+    { types, trades } = M_sim_roles.MATCH.daywork;
+  return types.includes(K.type) && !(K.craft && trades.includes(K.craft)) && K.least === undefined;
+}
 // Whether pawn p is hired today for the project of task t's household
 const hiredFor = (st: State, t: Asked, p: Pawn) =>
-  t.owner.type === 'household' && Hands.on(st, p.id) === t.owner.id && Hands.forProject(st, p.id);
+  t.owner.type === 'household' && Hands.on(st, p.id) === t.owner.id && Hands.workOf(st, p.id) === 'project';
 // The task a basis is asked of: a job, or the owner alone of a work opportunity not yet posted (sim/opportunities).
 type Asked = Partial<Job> & Pick<Job, 'owner'>;
-// The basis on which the pawn may take the task, or null. One on duty or lent has that basis only; else it goes by the task's owner.
-function eligible(st: State, task: Asked, pawn: Pawn) {
+// Whether the task is one pawn p may be given at all, whatever its day holds: not named to others, not beyond its skill, not one pawn's own.
+function suits(st: State, task: Asked, pawn: Pawn) {
   // a task its household's plan names members for (VB-2090): theirs, and the hands' hired for its project beside them
   if (task.named !== undefined && !task.named.includes(pawn.id) && !(task.named.length && hiredFor(st, task, pawn)))
-    return null;
+    return false;
   const K = task.kind === undefined ? undefined : KINDS[task.kind];
-  if (K?.least !== undefined && level(st, pawn.id, K.craft!) < K.least) return null; // work for a skilled hand alone
-  const who = task.kind === undefined ? undefined : KINDS[task.kind].who?.(st, task);
-  if (who !== undefined && who !== null && who !== pawn.id) return null; // one pawn's work (sim/kinds who: a client's smith)
+  if (K?.least !== undefined && level(st, pawn.id, K.craft!) < K.least) return false; // work for a skilled hand alone
+  const who = K?.who?.(st, task);
+  return who === undefined || who === null || who === pawn.id; // one pawn's work (sim/kinds who: a client's smith)
+}
+// The basis on which the pawn may take the task, or null. One on duty or lent has that basis only; else it goes by the task's owner.
+function eligible(st: State, task: Asked, pawn: Pawn) {
+  if (!suits(st, task, pawn)) return null;
   const { type, id } = task.owner,
     owed = Days.on(st, pawn.id);
   // called for a day of work owed (sim/days), it takes the tasks of the household that is owed, and no other, for its hours (VB-462); a
@@ -47,4 +62,4 @@ function eligible(st: State, task: Asked, pawn: Pawn) {
   if (type === 'village') return villageOf(st, pawn) === id ? 'volunteer' : null;
   return 'self';
 }
-export { eligible };
+export { eligible, everyday, suits };

@@ -3,7 +3,7 @@ import type { State, Household, Job, Pawn, OwnerRef, Farmstead, Offer } from '..
 import type { Cal } from './rules.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
-import { cal, DAY, YEAR, GATHERING, ALE_EVENING, RITE } from './rules.ts';
+import { cal, DAY, YEAR, GATHERING, ALE_EVENING, RITE, EVENING } from './rules.ts';
 import { MATCH } from './roles.ts';
 import { VERBS } from './commands.ts';
 import { walkable } from './walking.ts';
@@ -28,6 +28,7 @@ import { appraise, workCommand, jobsFor, standOf } from './fit.ts';
 import { heirRanking, successorOf } from './heirranking.ts';
 import { staysWhy } from './heirs.ts';
 import { matchBar, matchRules, kinOk } from './matching.ts';
+import { homeAt } from './terms.ts';
 import { visitChoices, visitWhy, sendWhy } from './visits.ts';
 import { serviceShut } from './service.ts';
 import { ofAge, atLeast } from './ages.ts';
@@ -257,8 +258,8 @@ function occasions(view: View, p: Pawn, out: Opportunity[]) {
     );
   if (hh.holder === p.id) handOn(view, p, hh, out);
   for (const o of view.occasions) {
-    if (o.kind !== 'ale' && o.kind !== 'rite') continue;
-    const reach = o.kind === 'ale' ? ALE_EVENING.reach : RITE.reach;
+    if (o.kind !== 'ale' && o.kind !== 'rite' && o.kind !== 'evening') continue;
+    const reach = o.kind === 'ale' ? ALE_EVENING.reach : o.kind === 'rite' ? RITE.reach : EVENING.reach;
     if (o.village !== v && !(view.villageHours && hoursBetween(view, v, o.village) <= reach)) continue;
     const place = o.farm === null ? view.villages[o.village].name : view.farmsteads[o.farm].name;
     out.push(
@@ -513,8 +514,8 @@ function offers(st: State, view: View, id: number, out: Opportunity[]) {
       Object.assign(offer, {
         man: who(o.gives.man),
         woman: who(o.wants.woman),
-        home: o.gives.home,
-        farm: view.farmsteads[view.households[o.gives.home].farmstead].name,
+        home: homeAt(o),
+        farm: view.farmsteads[view.households[homeAt(o)].farmstead].name,
         terms: o.terms ? { ...o.terms } : null, // the dowry and the morning gift, in customary worth (VB-276)
         rounds: o.rounds || 0, // how often unplayed heads have named other terms (sim/bargain)
       });

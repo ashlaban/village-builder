@@ -41,13 +41,14 @@ import { seedAsking } from './wishes.ts';
 import { seedOutland } from './territory.ts';
 import { stake } from './stakes.ts';
 import { initFront } from './spread.ts';
+import { seedBroken } from './fieldrec.ts';
 import { foundersHerds, populousHerds, heirsHerds } from './herds.ts';
 import { seedStorehouses, noStorehouse } from './storehouse.ts';
 import { dailyNeed, seedNeed } from './hunger.ts';
 import { startQuern } from './quern.ts';
 import { yearlyRations, fieldsWanted, fieldProject, pickField } from './fieldplans.ts';
 import { restagger } from './courses.ts';
-import { placeMeadows, meadowAt } from './meadows.ts';
+import { placeMeadows, meadowAt, MEADOW_FAR } from './meadows.ts';
 import * as M_sim_passage from './passage.ts';
 import { initDeer } from './deer.ts';
 import * as M_sim_textile from './textile.ts';
@@ -96,10 +97,10 @@ type Bare = {
 export type Kit = ReturnType<typeof nameKit> & { pawns: Pawn[]; unions: Union[] } & Bare;
 const kitOf = (rand: () => number): Kit => ({ pawns: [], unions: [], ...nameKit(rand) });
 // A farm of the heirs' scenario left empty before play: the farm, years empty, its line, its fields' stage and its state.
-type Gone = [Farmstead, number, number, FieldStage, string];
-function leftEmpty([f, years, line, stage, state]: Gone) {
+type Gone = [Farmstead, number, number, FieldStage, boolean];
+function leftEmpty([f, years, line, stage, ruin]: Gone) {
   f.household = null;
-  f.state = state;
+  f.ruin = ruin;
   f.emptySince = -years * YEAR;
   f.line = line;
   f.condition = Math.max(0.08, 1 - years * 0.075);
@@ -232,8 +233,14 @@ function twoVillages(w: World, rand: () => number, comp: Comp, center: number, m
     skipA = new Set<number>(),
     skipB = new Set<number>();
   let a = center,
-    best: { gen: Gen; village: LaidVillage; second: LaidVillage | null; score: number; gate: World['gate'] } | null =
-      null;
+    best: {
+      gen: Gen;
+      village: LaidVillage;
+      second: LaidVillage | null;
+      score: number;
+      gate: World['gate'];
+      yard: World['yard'];
+    } | null = null;
   for (let k = 0; k < TWO.tries && a >= 0; k++) {
     const gen = settlementGenerator(w, rand, true),
       village = gen.addVillage(a, nA);
@@ -248,7 +255,14 @@ function twoVillages(w: World, rand: () => number, comp: Comp, center: number, m
       got = [village.farmsteads.length, second ? second.farmsteads.length : 0],
       score = Math.min(...got) * 100 + got[0] + got[1];
     if (village.farmsteads.length && (!best || score > best.score))
-      best = { gen, village, second: second && second.farmsteads.length ? second : null, score, gate: w.gate };
+      best = {
+        gen,
+        village,
+        second: second && second.farmsteads.length ? second : null,
+        score,
+        gate: w.gate,
+        yard: w.yard,
+      };
     if (got[0] >= FOUNDERS.farmsMin && got[1] >= FOUNDERS.farmsMin) break;
     if (got[0] < FOUNDERS.farmsMin || b < 0) {
       skipA.add(a);
@@ -257,6 +271,7 @@ function twoVillages(w: World, rand: () => number, comp: Comp, center: number, m
   }
   if (!best) throw new Error('No village site found');
   w.gate = best.gate;
+  w.yard = best.yard;
   return best;
 }
 // The lone settler lands (VB-1544; the solo start): no cottage stands on its farm, which is at the rung of its shelter (f.rung
@@ -358,10 +373,10 @@ function eachPlace<K extends keyof Place>(
     if (v !== undefined && !fn(v, p, k)) no(k);
   });
 }
-const EMPTY: Record<string, [number, string, FieldStage]> = {
-  empty: [3, 'derelict', 'fallow'],
-  ruin: [15, 'ruin', 'scrub'],
-}; // years empty, the farm's state, its fields' stage
+const EMPTY: Record<string, [number, boolean, FieldStage]> = {
+  empty: [3, false, 'fallow'],
+  ruin: [15, true, 'scrub'],
+}; // years empty, whether its house is a ruin, its fields' stage
 // A farm laid by hand without the fields the generator found it (Kim, 20 Dec 2026): only what is placed is laid; the room for its fields
 // was the test that a house may stand there, not a gift.
 function bareFarm(gen: Gen, f: Farmstead) {
@@ -455,8 +470,8 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     for (const f of farmsteads) {
       // a farm left with no one stands empty, as one of the old farms does (seedHeirs)
       if (f.household !== null) continue;
-      const [years, state, stage] = EMPTY[fill[f.id]] || EMPTY.empty;
-      f.state = state;
+      const [years, ruin, stage] = EMPTY[fill[f.id]] || EMPTY.empty;
+      f.ruin = ruin;
       f.emptySince = -years * YEAR;
       f.line = null;
       f.condition = Math.max(0.08, 1 - years * 0.075);
@@ -635,8 +650,8 @@ function seedHeirs(w: World, seedNum: number) {
   B1.line = ingrid;
   households.push(makeHousehold(R, 4, B3, [olof], olof));
   const gone: Gone[] = [
-    [A3, 6, ivar, 'fallow', 'derelict'],
-    [B2, 15, b2m, 'scrub', 'ruin'],
+    [A3, 6, ivar, 'fallow', false],
+    [B2, 15, b2m, 'scrub', true],
   ];
   for (const g of gone) leftEmpty(g);
   const st = makeState(w, S, R, households, farmsteads, villages, used, 'heirs');
@@ -715,6 +730,12 @@ function recordBefore(st: State) {
     .sort((a, b) => a[0] - b[0] || a[2] - b[2])
     .forEach(([t, ev]) => record(st, ev, t));
 }
+// What lies on the land at the start, read from the farms as laid out.
+function seedLand(st: State) {
+  initDeer(st); // roe deer in every region with forest edges, at their capacity (VB-139)
+  seedBroken(st); // the ground of the fields laid out is no fresh land (sim/fieldrec)
+  initFront(st); // the open land beside the forest, where it may spread (VB-091)
+}
 // t0: the start hour, START unless seed() was asked for a spring start (or a test's own state, tests/lib/tiny.js, passes SPRING)
 function makeState(
   w: World,
@@ -755,13 +776,13 @@ function makeState(
   //   ties, tieT, homeHours (sim/ties); rel (sim/relations)
   // @state st.unions[]: {id, a, b, start, end, kind}; pawn ids a and b, game hours (end null while it lasts), kind 'marriage'
   // @state st.households[]: {id, farmstead, members[], holder, grain ({crop: rations}),
-  //   unthreshed[] (rations still in sheaf, one per field's crop), guardian (pawn id or null; set while a minor heir has not come of age;
+  //   guardian (pawn id or null; set while a minor heir has not come of age;
   //   sim/heirs) and ward (the minor's id),
   //   (its counted goods, meals, wood and hay among them: household.goods, and its stone by rock: household.stone, both sim/stores)
   //   boat (null or the household's fishing boat; sim/drying; VB-300),
-  //   ledger[] ({t, kind, n, good, pawn?, stake?}; sim/stores; signed movements by good; 'harvest', 'gift', 'meat', 'milk', 'butter' (rations made;
-  //   sim/byre)); kinds not in Stores.ROUTINE only (VB-204), kept three years and emptied when the household dissolves,
-  //   totals[] ({year, kind, good, n, count}; sim/stores; the routine kinds summed per calendar year, kind and good, n signed; three years),
+  //   ledger[] ({t, kind, n, good, pawn?, stake?}; sim/stores; signed movements by good, of the kinds the game reads one by one
+  //   only (sim/stores MOVEMENTS: 'harvest', 'gift', 'sale' ...), each kept its kind's years and all emptied when the household dissolves),
+  //   totals[] ({year, kind, good, n, count}; sim/stores; the other kinds (Stores.ROUTINE) summed per calendar year, kind, good and sign of n; three years),
   //   hungryDays, seedSeason (the season the seed was last eaten in and told; sim/hunger), hunger (mean of members'),
   //   cold (0..1, the mean of coldLog over HUNGER.days) and coldLog[] (the last days' cold, each the wood the fire lacked over winter's use;
   //   empty when warm that long; sim/hunger, VB-327),
@@ -769,7 +790,6 @@ function makeState(
   //   herds[] (ids into st.herds), haySpoilt (hay lost in store since the start; sim/byre),
   //   larder[] ({kind 'meat'|'salt meat'|'smoked meat'|'milk'|'butter'|'dried fish'|'salt herring' (sim/goods FOODS), n (rations), until}: stored food lots;
   //   sim/hunger), fresh[] ({food 'fish'|'gathered' (sim/goods FOODS held 'fresh'), day, qty (units)}: fresh food in batches by day; sim/pot, VB-119),
-  //   fodderDay (the last day the animals were fed in the byre; sim/byre),
   //   manure (loads on the heap by the byre; VB-137),
   //   spoilt (rations of grain lost in store since the start; sim/hunger)}
   // @notstock household.id, household.farmstead, household.members, household.holder, household.guardian, household.ward: identity, links and membership
@@ -778,19 +798,19 @@ function makeState(
   // @notstock household.hunger, household.cold, household.coldLog: ledgers and statistics of what moved (sim/stores, sim/hunger)
   // @notstock household.seedSeason: ledgers and statistics of what moved (sim/stores, sim/hunger)
   // @notstock household.boat: land, buildings and their records (fields, meadows, a site's timber)
-  // @state st.farmsteads[]: {id, house, fields[], village, household, name, rowAngle, fence, line, state, condition, condAt, grade,
+  // @state st.farmsteads[]: {id, house, fields[], village, household, name, rowAngle, fence, line, ruin, condition, condAt, grade,
   //   tarredUntil, emptySince}
   //   house is a tile index (the field or meadow in the making is its household's project plan, st.plans.projects, and an empty farm's
   //   restoration its claimant's; VB-123); meadows[] {id, tile, stage 'grass'|'mown'|'aftermath',
   //   inherent (fertility), mown (day), held} (hay meadows; sim/meadows);
   //   fields[] {id, tile, crop (key of CROPS), stage, sown, reaped, held, inherent (fertility), nutrients (0.75..1.4: worn by harvests,
   //   raised by manure to 1.15; a field broken on ground never farmed starts at 1.4; VB-137, VB-149)};
-  //   state 'occupied', 'derelict' or 'ruin'; condition 0..1 at condAt (hours; an occupied house wears from it, houseCondition of
-  //   sim/house); tarredUntil (hours, VB-301); grade 'ground' or 'stone' (the house raised onto a stone foundation; sim/building, VB-332);
+  //   ruin: the house of an empty farm worn to nothing (sim/clock); condition 0..1 at condAt (hours; sim/house houseCondition);
+  //   tarredUntil (hours, VB-301); grade 'ground' or 'stone' (the house raised onto a stone foundation; sim/building, VB-332);
   //   (its rung, sim/timberhouse: 'shelter' while settlers live in a booth until their cottage, the farm's own site of sim/sites, has its roof; VB-1937)
   // @notstock farmstead.id, farmstead.house, farmstead.village, farmstead.household, farmstead.name, farmstead.line: identity, links and membership
   // @notstock farmstead.rowAngle: identity, links and membership
-  // @notstock farmstead.fields, farmstead.meadows, farmstead.state: land, buildings and their records (fields, meadows, a site's timber)
+  // @notstock farmstead.fields, farmstead.meadows, farmstead.ruin: land, buildings and their records (fields, meadows, a site's timber)
   // @notstock farmstead.grade, farmstead.emptySince: land, buildings and their records (fields, meadows, a site's timber)
   // @state st.villages[]: {id, name, center, farmsteads[], fence, wood[], grain, ledger[], totals[] (as a household's), green, well};
   //   center is a tile index, farmsteads are ids; wood: the tiles the village cuts its firewood on (sim/territory, VB-326);
@@ -841,7 +861,7 @@ function makeState(
   // @state st.given: the house tiles of sites given up with hours of work done, for the search to count (see sim/sites, VB-789)
   // @state st.sites, st.siteSeq: the sites of new farms under way, and the next one's id (see sim/sites, VB-787)
   // @state st.demand: array of pawn ids who want to move out. recomputed by countDemand(st) (sim/heirs)
-  // @state st.agents[]: {id, x, y, path, seg, journey, homeward, job, inside, anim, carry, face, stride, ox, oy, idleUntil, talk (sim/relations)};
+  // @state st.agents[]: {id, x, y, path, seg, journey, homeward, job, inside, carry, face, stride, ox, oy, idleUntil, talk (sim/relations)};
   //   one per pawn, map units
   // @state st.visualDirty: boolean; set when the whole settlement layer must be redrawn. st.rigDirty: Set of pawn ids whose rigs the page remakes
   // @state st.farmDirty,villageDirty: Sets of farm and village ids whose drawings the page rebuilds alone, and clears (VB-442)
@@ -922,8 +942,7 @@ function makeState(
     plans: emptyPlans(), // its holders' plans made below (seedPlans)
   });
   rebuildLiving(st);
-  initDeer(st); // roe deer in every region with forest edges, at their capacity (VB-139)
-  initFront(st); // the open land beside the forest, where it may spread (VB-091)
+  seedLand(st);
   seedPlans(st);
   seedOwners(st);
   refreshRoles(st);
@@ -1097,8 +1116,8 @@ function soloSites(w: World, seedNum: number) {
 const X_PAGE = ['seed', 'soloSites', 'START'] as const;
 // The rules a hand placement bent (the editor's warnings; Kim, 20 Dec 2026: the hard rules only "not on water" and "one thing per tile",
 // the rest warnings): by tile, the keys of what is amiss there. ground: a house on ground no farm takes (sand, bare rock, the tundra);
-// barren: a field where nothing grows; far: a field or a
-// meadow more than ByHand.HAND_REACH steps from its house; grass: a meadow on ground with little or no hay (a wood, sand, rock); alone: a
+// barren: a field where nothing grows; far: a field more than ByHand.HAND_REACH steps from its house, or a
+// meadow more than MEADOW_FAR, the farthest a farm makes one itself; grass: a meadow on ground with little or no hay (a wood, sand, rock); alone: a
 // green with no farm in its village. A house beside a green is no warning: the generator's houses stand there too (the ring kept open
 // round a green is its fields'). Generated villages are warned of nothing (tests/manual).
 // @reads village.green: whether a village has its green, for a green with no farm
@@ -1114,7 +1133,7 @@ function handWarnings(st: State) {
     }
     for (const m of f.meadows) {
       if (!meadowGround(w, m.tile)) add(m.tile, 'grass');
-      if (hexSteps(w, f.house, m.tile) > ByHand.HAND_REACH) add(m.tile, 'far');
+      if (hexSteps(w, f.house, m.tile) > MEADOW_FAR) add(m.tile, 'far');
     }
   }
   for (const v of st.villages) if (v.green && !v.farmsteads.length) add(v.center, 'alone');

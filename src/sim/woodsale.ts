@@ -9,7 +9,8 @@
 // only: the felling site waits. Made goods too (BUY.goods; design.md section 8, Made goods at the door, Proposed): a household that lacks
 // tar, iron or salt and cannot make it where it lives fetches a quantum from the nearest neighbour holding it beyond its need, and pays alike.
 // @state plan.buy (a household's standing plan): {good ('wood' | 'timber' | a good of BUY.goods), from (the selling household), n (units), made (game hours)}
-//   while it means to buy a back load, else null. @state plan.sold: the firewood the household has promised buyers and not yet seen
+//   while it means to buy a back load, else null; `anyway`: its head ordered it for a wish of its own, so it stands without a lack.
+// @state plan.sold: the firewood the household has promised buyers and not yet seen
 //   fetched (0 none). Both written only here: at the plan's review (sim/plans calls reviewBuy) and when the load is home (the kind `buy`).
 // @state st.woodSales: absent until the first sale, else {[good]: {sales, units, rations}} since the start. Written only here.
 import type { Household, State, Agent, Farmstead, Job, HouseholdPlan } from '../types.ts';
@@ -26,12 +27,13 @@ import * as Stores from './stores.ts';
 import { passed } from './traffic.ts';
 import { fuelFree } from './stores.ts';
 import { hexSteps } from './hex.ts';
+import * as Board from './board.ts';
 import { neighbours } from './farmways.ts';
-import { count, counts, offered } from './forsale.ts';
 import { byLand } from './villagehours.ts';
 import { targetOf, byHead } from './steps.ts';
 import { sellEwes, leadable } from './droving.ts';
-import { kept, stalled } from './herds.ts';
+import { stalled } from './herds.ts';
+import { kept } from './fodder.ts';
 import { settle } from './credit.ts';
 import { timberOf, timberFree, timberSpare, WOOD_HOURS } from './wood.ts';
 import { homeSites } from './building.ts';
@@ -56,6 +58,8 @@ export interface WoodBuy {
   made: number;
   /** the seller's promise (sim/obligations, kind `order`): what it owes the buyer, in rations of customary worth */
   ob?: number;
+  /** its head's own wish: bought though the household does not lack it */
+  anyway?: true;
 }
 // @tunable BUY (Proposed, 11 Dec 2026): reach, the walking steps within which a buyer looks for a seller (a day's walk, the wood's `far`);
 // perHour, the rations a game hour of work is worth (tar's, as the goods' worth is reckoned: sim/norms), by which a buyer weighs the
@@ -137,10 +141,10 @@ function takes(st: State, hh: Household, good: string) {
   if (good === 'timber' || isGood(good)) return spare(st, hh, good) + TOLERANCE >= least;
   return st.villages[f.village].wood.length > 0 && soldOf(st, hh) + load(st) <= BUY.orders + TOLERANCE;
 }
-// Timber and the made goods are counted by their seller once a night (sim/forsale); firewood is felled to order, so there is none to count.
+// Timber and the made goods are counted by their seller once a night (sim/board); firewood is felled to order, so there is none to count.
 const COUNTED = ['timber', ...BUY.goods];
 for (const good of COUNTED)
-  counts(good, (st, hh) => {
+  Board.sells(good, (st, hh) => {
     if (!farmOf(st, hh)) return 0;
     if (isGood(good) && !(Targets.madeOf(good).held(st, hh) > 0)) return 0; // nothing held: its need is not reckoned
     const n = spare(st, hh, good);
@@ -148,7 +152,7 @@ for (const good of COUNTED)
   });
 // Whether household hh sells `good` to one who asks: it counted some this night (a good that is counted), and has it still.
 const sells = (st: State, hh: Household, good: string) =>
-  (!COUNTED.includes(good) || offered(hh, good) > 0) && takes(st, hh, good);
+  (!COUNTED.includes(good) || Board.offered(hh, good) > 0) && takes(st, hh, good);
 // The firewood promised by buy b let go, or fetched: off its seller's goal.
 function release(st: State, b: WoodBuy) {
   if (b.good !== 'wood') return;
@@ -187,6 +191,9 @@ function ownHours(st: State, hh: Household, f: Farmstead, good: string) {
   for (const t of wood) near = Math.min(near, hexSteps(st.w, f.house, t));
   return (2 * near) / SPEED + load(st) * (WOOD_HOURS.fell + (good === 'wood' ? WOOD_HOURS.cut : 0));
 }
+// The households within BUY.reach of farm f that may sell `good`, nearest first: those with a notice up (sim/board); any, for the firewood
+const sellersNear = (st: State, f: Farmstead, good: string) =>
+  COUNTED.includes(good) ? Board.sellers(st, f, good, BUY.reach) : neighbours(st, f, BUY.reach);
 VB.counter(
   'goodSeek',
   'Households weighed as sellers of a made good by a household that lacks it and cannot make it (sim/woodsale)',
@@ -194,13 +201,23 @@ VB.counter(
 // Whether seller o, a played pawn's household, turned household hh's order of `good` down lately
 const turnedDown = (st: State, hh: Household, o: Household, good: string) =>
   Offers.turnedDown(st, { basis: 'sale', from: hh.holder!, to: o.holder!, gives: null, wants: { good } });
+// Whether household hh, on farm f, would order `good` of household o, on farm g `d` steps off, by its own rule: o sells it and a way leads
+// there by land; a made good on foot has a way home in a day, and wood is worth the walk: the buyer's walk there and back and the seller's
+// hours on the load, its own walk to its wood included (what the price stands for), against the buyer's own hours (ownHours)
+function wouldOrder(st: State, hh: Household, f: Farmstead, o: Household, g: Farmstead, d: number, good: string) {
+  if (!sells(st, o, good) || !byLand(st, f.village, g.village) || turnedDown(st, hh, o, good)) return false;
+  if (isGood(good)) {
+    if (Targets.leftFor(st, hh, o, good, spare(st, o, good)) + TOLERANCE < leastOf(st, good)) return false;
+    return !onFoot(good) || leadable(st, hh, g.house);
+  }
+  return (2 * d) / SPEED + ownHours(st, o, g, good) < ownHours(st, hh, f, good);
+}
 // The nearest household within BUY.reach of household hh that spares a quantum of made good `good` now, or null. The buyer cannot make the
 // good where it lives, so there are no own hours to weigh: the reach alone bounds the walk.
 function seekGood(st: State, hh: Household, f: Farmstead, good: string) {
-  for (const [o, g] of neighbours(st, f, BUY.reach)) {
+  for (const [o, g, d] of sellersNear(st, f, good)) {
     VB.count.goodSeek++;
-    if (!sells(st, o, good) || !byLand(st, f.village, g.village) || turnedDown(st, hh, o, good)) continue;
-    if (!onFoot(good) || leadable(st, hh, g.house)) return o; // on foot: a way home by land in a day
+    if (wouldOrder(st, hh, f, o, g, d, good)) return o;
   }
   return null;
 }
@@ -209,19 +226,33 @@ VB.counter(
   'Households weighed as sellers of timber or firewood by a household short of it, on its planning day (sim/woodsale)',
 );
 // The nearest household within BUY.reach of household hh that takes an order of a back load of `good`, and for which buying beats felling:
-// the buyer's walk there and back and the seller's own hours on the load, against the buyer's own hours (ownHours), or null.
+// (wouldOrder), or null.
 function seek(st: State, hh: Household, f: Farmstead, good: string) {
   const own = ownHours(st, hh, f, good);
-  for (const [o, g, d] of neighbours(st, f, BUY.reach)) {
-    const walk = (2 * d) / SPEED;
-    if (walk >= own) return null; // nor is any farther one worth the walk
+  for (const [o, g, d] of sellersNear(st, f, good)) {
+    if ((2 * d) / SPEED >= own) return null; // nor is any farther one worth the walk
     VB.count.woodSeek++;
-    if (turnedDown(st, hh, o, good)) continue;
-    // the seller's hours on the load, its own walk to its wood included (what the price stands for), and the buyer's walk there and back
-    if (sells(st, o, good) && byLand(st, f.village, g.village) && walk + ownHours(st, o, g, good) < own) return o;
+    if (wouldOrder(st, hh, f, o, g, d, good)) return o;
   }
   return null;
 }
+// What household hh, which lacks `short` of `good`, orders of seller `from`, who takes its order. Firewood: the shortfall in back loads, up to BUY.most and
+// what the seller may still promise; timber: a back load; a made good: the lack in whole quanta, as far as a trip and the seller's spare go.
+function lotFor(st: State, hh: Household, from: Household, good: string, short: number) {
+  const q = leastOf(st, good),
+    whole = (n: number, up = TOLERANCE) => Math.floor(n / q + up) * q;
+  if (good === 'timber') return q;
+  if (good === 'wood')
+    return Math.max(q, Math.min(whole(short, 1 - TOLERANCE), BUY.most, whole(BUY.orders - soldOf(st, from), 0)));
+  return Math.min(
+    tripOf(st, good),
+    whole(short, 1 - TOLERANCE),
+    whole(Targets.leftFor(st, hh, from, good, spare(st, from, good))),
+  );
+}
+// What it would order now, on the board for whoever has it (sim/board): one order at a time
+for (const good of ['wood', ...COUNTED])
+  Board.wants(good, (st, hh) => (!farmOf(st, hh) || purchaseOf(st, hh) || asking(st, hh) ? 0 : shortOf(st, hh, good)));
 // At each review of the household's standing plan (sim/plans): a buy dropped when the household no longer lacks, or its seller no longer
 // spares; on its planning day (why 'day'), a household short of fuel (first) or timber looks for a seller.
 function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
@@ -232,7 +263,12 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
       from = st.households[b.from];
     const gone =
       from.dissolved || (b.good !== 'wood' && spare(st, from, b.good) + TOLERANCE < Math.min(b.n, tripOf(st, b.good)));
-    if (!f || short <= TOLERANCE || gone || st.t > b.made + (isGood(b.good) ? BUY.goodsLapse : BUY.lapse))
+    if (
+      !f ||
+      (short <= TOLERANCE && !b.anyway) ||
+      gone ||
+      st.t > b.made + (isGood(b.good) ? BUY.goodsLapse : BUY.lapse)
+    )
       dropBuy(st, plan, 'the order is no longer wanted');
   }
   if (plan.buy || !f || why !== 'day' || asking(st, hh)) return;
@@ -241,14 +277,7 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
     good = short > TOLERANCE && !byHead(st, hh.id) ? 'wood' : timberShort(st, hh) > TOLERANCE ? 'timber' : null;
   const from = good ? seek(st, hh, f, good) : null;
   if (good && from) {
-    // firewood: the shortfall in back loads, up to BUY.most and what the seller may still promise; timber: a back load
-    const P = load(st),
-      room = BUY.orders - soldOf(st, from),
-      n =
-        good === 'wood'
-          ? Math.max(P, Math.min(Math.ceil(short / P - TOLERANCE) * P, BUY.most, Math.floor(room / P) * P))
-          : P;
-    order(st, hh, from, good, n);
+    order(st, hh, from, good, lotFor(st, hh, from, good, short));
     return;
   }
   // no wood to buy: a made good it lacks and cannot make, a quantum fetched from the nearest neighbour that spares one (the first such
@@ -257,16 +286,7 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
     if (goodShort(st, hh, g) <= TOLERANCE) continue;
     const o = seekGood(st, hh, f, g);
     if (!o) continue;
-    // what it lacks in whole quanta, as far as a trip and the seller's spare go (the seller takes the order: a quantum at least)
-    const q = leastOf(st, g),
-      whole = (n: number, up: number) => Math.floor(n / q + up) * q;
-    order(
-      st,
-      hh,
-      o,
-      g,
-      Math.min(tripOf(st, g), whole(goodShort(st, hh, g), 1 - TOLERANCE), whole(spare(st, o, g), TOLERANCE)),
-    );
+    order(st, hh, o, g, lotFor(st, hh, o, g, goodShort(st, hh, g)));
     return;
   }
 }
@@ -292,17 +312,20 @@ function promised(st: State, from: Household, good: string) {
   for (const { buy: b } of st.plans.households.values()) if (b && b.from === from.id && b.good === good) n += b.n;
   return n;
 }
-// Household hh orders n of `good` from household `from`, an offer from holder to holder
-function order(st: State, hh: Household, from: Household, good: string, n: number) {
-  if (hh.holder === null || from.holder === null) return;
+// Household hh orders n of `good` from household `from`, an offer from holder to holder; `anyway`: though it lacks none. True when it is made
+function order(st: State, hh: Household, from: Household, good: string, n: number, anyway = false) {
+  if (hh.holder === null || from.holder === null) return false;
   const gives = { good: 'grain', n: unitPrice(st, good) * n };
-  issue(st, {
-    actor: hh.holder,
-    verb: 'offer',
-    target: from.holder,
-    args: { basis: 'sale', wants: { good, n }, gives },
-    source: 'planner',
-  });
+  const wants = { good, n, ...(anyway ? { anyway } : {}) };
+  return (
+    issue(st, {
+      actor: hh.holder,
+      verb: 'offer',
+      target: from.holder,
+      args: { basis: 'sale', wants, gives },
+      source: 'planner',
+    }) === true
+  );
 }
 const sold: Deal.LotValue = (st, hh, lot, sign) => (sign < 0 ? 0 : Deal.byNeed(st, hh, lot, sign)),
   saleLot: Deal.DealLot = { good: '', n: 0 },
@@ -364,8 +387,8 @@ Offers.basis('sale', {
       owes: { rations: unitPrice(st, good) * n },
       due: st.t + (isGood(good) ? BUY.goodsLapse : BUY.lapse) + 1,
     });
-    plan.buy = { good, from: from.id, n, made: st.t, ob };
-    count(st, from); // what is promised it no longer has to sell
+    plan.buy = { good, from: from.id, n, made: st.t, ob, ...(o.wants.anyway === true ? { anyway: true } : {}) };
+    Board.count(st, from); // what is promised it no longer has to sell
     if (good === 'wood') st.plans.households.get(from.id)!.sold += n;
     return true;
   },
@@ -492,6 +515,8 @@ export {
   seek,
   seekGood,
   sells,
+  lotFor,
+  wouldOrder,
   fuelShort,
   timberShort,
   goodShort,

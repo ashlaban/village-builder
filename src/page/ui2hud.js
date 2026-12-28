@@ -6,9 +6,9 @@
 // does not fold another's.
 const ui = {
   // ---- what is open ----
-  /** @type {string | null} the open sheet: only 'build' draws one (Kim: sheets are not the main way to tell) */
+  /** @type {string | null} the tab chosen in the mode list (page/ui2modes) */
   tab: null,
-  /** @type {{text: string, bad?: boolean} | null} the answer to the last act, or why it was refused */
+  /** @type {{text: string, bad?: boolean, goal?: string} | null} the answer to the last act, or why it was refused */
   msg: null,
   /** the tile whose panel and ring are open, or -1 */
   at: -1,
@@ -16,7 +16,7 @@ const ui = {
   rk: null,
   /** a tile's panel shows the engine's data of the tile behind a bug in its bar (the debug menu's tick; page/ui2place engineFact) */
   engine: false,
-  /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'market' | 'want' | 'isle' | 'note' | 'up' | 'crop', tile: number, over: string | null,
+  /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'market' | 'want' | 'isle' | 'note' | 'hall' | 'crop', tile: number, over: string | null,
    *   down?: boolean, id?: number, good?: string | null, more?: number, rows?: number} | null}
    * the panel anchored in the world (page/ui2anchor); the market's lists show `rows` goods at a time (0: as many as it may), `more` the taps for the next */
   panel: null,
@@ -26,14 +26,30 @@ const ui = {
   face: null,
   /** @type {string | null} what is being placed on the map (page/ui2build) */
   place: null,
-  /** @type {string | null} the building whose card is open in the yard (page/ui2build) */
-  yard: null,
-  yardShow: false, // a yard card just opened: scrolled into view once
+  // ---- the build menu (page/ui2tray) ----
+  bmode: false, // the build mode on
+  /** @type {string} the part of the tray shown */
+  tray: 'main',
+  /** @type {string | null} what is chosen in it, its card open */
+  tpick: null,
+  site: -1, // the hex tapped for it
+  thex: -1, // the hex tapped with nothing chosen: the tray shows what can be built there
+  /** @type {string | null} */ tinfo: null, // the card's open chip
+  twho: false, // the card's list of who does it, unfolded
+  /** @type {'back' | 'front'} where new work goes in the queue */
+  bq: 'back',
+  /** @type {number[] | null} who is to do it (null: the played pawn) */
+  bwho: null,
+  /** @type {string | null} the role the plan strip's lanes are for */
+  brole: null,
+  /** @type {number | null} the child a farmstead is for, or null for anyone (page/ui2torp) */
+  torpFor: null,
+  /** @type {string | null} the overlay on before its sites were chosen */
+  torpLens: null,
   /** @type {{tile: number, chain: string} | null} the window's act opened this tile's panel (yearGo), its chain shown first */
   goAt: null,
-  /** @type {{mark: string, tile: number} | null} the mark tapped for the open panel (a pin, the gauges, the build-up pin) */
+  /** @type {{mark: string, tile: number} | null} the mark tapped for the open panel (a pin, the gauges) */
   band: null,
-  up: false, // the build-up pin was tapped: the ladder in the panel
   // ---- the ring of acts round the open tile (page/ui2place) ----
   /** @type {string | null} the unfolded group of acts (its key, page/ui2place RING_GROUPS) */
   ring: null,
@@ -61,6 +77,8 @@ const ui = {
   loanPick: null, // a line of that list taken: {side, tile, good, n}, the act its tile's ring offers (page/ui2give borrowView, lendView)
   /** @type {{cut: Record<string, number>} | null} the cull's panel open on the house, how many of each kind go (page/ui2cull) */
   cull: null,
+  /** @type {{what: string, n: number, who: number | null} | null} the forge's panel open on the house (page/ui2forge) */
+  forge: null,
   /** @type {{tile: number, side: string, pick: string | null, n: number, rent: number, years: number} | null}
    *  the trade in animals placed out, open at another farm (page/ui2keeper) */
   keeper: null,
@@ -68,6 +86,7 @@ const ui = {
    * @type {{view: string, good: string | null, buyer: number | null, first: number | null, pay: Record<string, string>,
    *   who: number | null, said: boolean, fit: number}} */
   sell: { view: 'orders', good: null, buyer: null, first: null, pay: {}, who: null, said: false, fit: 0 },
+  board: 'work', // the notice board's tab open: 'work', 'buy' or 'sell' (page/ui2notice)
   // ---- the plan bar (page/ui2plan, ui2day) ----
   /** @type {string | null} the open card of the plan bar */
   pc: null,
@@ -75,6 +94,24 @@ const ui = {
   pmove: null,
   /** @type {{from: number, until: number} | null} the sleeping hours last set, to switch them back on */
   sleepWas: null,
+  /** the Projects panel (page/ui2proj): open or not, the row unfolded, the project shown on the map with the panel folded, the rows' order
+   *  since it was opened, and what the next draw scrolls to: 'now' as it opens, 'row' the row just unfolded;
+   *  the bar held, what a move did (page/ui2projdrag), and whether the last touch let a bar go;
+   *  what can be added shown, and the work whose place is being chosen, with the tiles that take it (page/ui2projadd)
+   * @type {{on: boolean, sel: string | null, shown: {key: string, tiles: number[]} | null, order: string[] | null, to: 'now' | 'row' | null,
+   *   held: ProjHeld | null, said: ProjSaid | null, let: boolean, adding: boolean, pick: {k: string, tiles: Set<number>} | null}} */
+  proj: {
+    on: false,
+    sel: null,
+    shown: null,
+    order: null,
+    to: null,
+    held: null,
+    said: null,
+    let: false,
+    adding: false,
+    pick: null,
+  },
   days3: false, // the day strip shows three days, not one
   // ---- the open chip of each surface ----
   /** @type {string | null} */ cinfo: null, // a tile's panel
@@ -89,8 +126,10 @@ const ui = {
   letAll: false, // every landless adult listed under an empty farm there, not the first few
   oweActs: 0, // the acts done on that list, so that it is drawn anew while the game is paused
   ftab: 'sum', // the tab open on the portrait's panel (page/ui2pawn): Summary, where it opens
+  /** @type {'faith' | 'culture'} the one shown on the panel beside it (page/ui2ways) */
+  ways: 'faith',
+  wtab: { faith: 'beliefs', culture: 'customs' }, // and the open tab of each
   /** @type {string | null} */ pinfo: null, // the plan bar
-  /** @type {string | null} */ binfo: null, // the Build sheet
   /** @type {string | null} */ yinfo: null, // the season's line, or an alert of the column ('alert-' and its key)
   /** @type {Map<string, number>} when each alert now shown first showed, in order (page/ui2alerts alertOrder) */
   alertSeen: new Map(),
@@ -103,6 +142,7 @@ const ui = {
   alertGone: new Set(),
   /** @type {Set<string>} the Decisions seen ready (the list opened while they were: page/ui2dec), whose alert has left */
   decSeen: new Set(),
+  torpSeen: new Set(), // the torps' alerts answered (page/ui2conds): a finished one's plan, `kid` and the child for one of 14
   // ---- read off the state and kept between frames ----
   buildCall: false, // something can be built that is called for: the mode button's mark (page/ui2modes)
   // the marks on the land, for a tap (task: a plan pin's task, its index in the plan)
@@ -117,6 +157,8 @@ const ui = {
   sites: null,
   /** @type {{key: string, set: Set<number>} | null} the tiles that can take what is being placed (page/ui2build) */
   placeTiles: null,
+  /** no hex in view takes what is placed (page/ui2build markPlaces) */
+  placeNone: false,
   /** @type {{key: string, tile: number, d: number} | null} the wood nearest the farm, kept by its key (page/ui2wood) */
   woodNear: null,
   /** @type {Map<number, number> | null} tile -> the most its stooks held this year (harvestNews) */
@@ -124,9 +166,6 @@ const ui = {
   /** @type {string | null} */ dayHTML: null, // the day strip as last written
   /** @type {string | null} */ aheadHTML: null, // the lane ahead as last written
 };
-// done every day whatever the season's order; grinding (at the quern, or the trip to the mill) and threshing while there is grain to grind
-// or sheaves to thresh (Kim, 11 Dec 2026: standing chores, switched on once)
-const DAILY_KINDS = ['fodder', 'grind', 'thresh'];
 const playedHouse = () => {
   const id = played(),
     hh = id >= 0 && st.pawns[id].household !== null ? st.households[st.pawns[id].household] : null,
@@ -220,7 +259,7 @@ function harvestNews(f) {
   if (!last || last.kind !== 'harvest' || last.t < since || last.which !== 'in') return null;
   const n = Math.round(seen.get(last.site) || 0);
   return {
-    line: n > 0 ? `Harvest in: ${n} rations of sheaves home, to thresh` : 'Harvest in',
+    line: n > 0 ? `Harvest in: ${n} rations of grain home` : 'Harvest in',
     icon: goodIcon('grain'),
     n: n > 0 ? `+${n}` : '✓',
     lost: false,
@@ -238,9 +277,7 @@ function yearGo(chain, hh, f) {
   if (chain === 'harvest') return null;
   // a meadow still standing in grass, not one mown already (the playtest of 2 Dec: Make hay flew to a mown meadow)
   const own =
-    chain === 'plant'
-      ? f.fields.find((x) => x.stage === 'stubble' || x.stage === 'plowed')
-      : f.meadows.find((m) => m.stage === 'grass');
+    chain === 'plant' ? f.fields.find((x) => x.stage === 'stubble') : f.meadows.find((m) => m.stage === 'grass');
   if (own) return { chain, tile: own.tile };
   const V = Sim.headView(st, hh.id),
     marked = chain === 'plant' ? V.tiles.field : V.tiles.meadow;
@@ -330,7 +367,6 @@ function sayEach(keys, act, done) {
 }
 function sayResult(r, done) {
   ui.msg = r === true ? { text: done } : { text: cap(plainWords(String(r))), bad: true };
-  redraw('sheet');
 }
 const renderHud = () => askingOnce(drawHud); // the game asked once for what several parts show (page/ui2kit)
 function drawHud() {
@@ -344,6 +380,7 @@ function drawHud() {
   renderDec(); // the Decisions button and its list (page/ui2dec)
   perfPiece('decisions');
   faceRender(id);
+  waysRender(id); // the faith's and the culture's panel (page/ui2ways)
   perfPiece('portrait');
   renderMarket(); // the catchment of the gathering whose market is open (page/ui2market)
   renderWant(); // the goods of the Wanted lens (page/ui2want)
@@ -356,29 +393,13 @@ function drawHud() {
   u2.season.classList.toggle('empty', empty);
   u2.acol.classList.toggle('empty', empty);
   renderBuild(f);
+  renderTray();
   perfPiece('market, orders, build');
   landMarks(id, hh, f);
   perfPiece('marks on the land');
   renderPlan();
   perfPiece('plan strip');
-  const hour = Math.floor(st.t),
-    ctl = Sim.controlOf(st, st.player.pawn),
-    key = `${ui.tab}|${ui.binfo}|${hour}|${ctl.queue.length}|${ctl.auto}|${followPlayed}|${ui.msg ? ui.msg.text : ''}`;
   renderModes();
-  u2.sheet.hidden = ui.tab !== 'build'; // the one sheet left: Build's menu (Kim: sheets are not the main way to tell)
-  if (u2.sheet.hidden || !needsDraw('sheet', key)) return;
-  const top = u2.sheet.scrollTop,
-    body = buildHTML();
-  u2.sheet.innerHTML =
-    '<header><h2>Build</h2>' +
-    factI('binfo') +
-    `<button type="button" class="u2-chip" data-hud="close" aria-label="Close">Close</button></header>` +
-    (ui.msg ? `<p class="u2-msg${ui.msg.bad ? '' : ' ok'}">${esc(ui.msg.text)}</p>` : '') +
-    body;
-  u2.sheet.scrollTop = top;
-  const card = ui.yardShow && u2.sheet.querySelector('.u2-ycard'); // a card just opened in the yard: into view
-  if (card) card.scrollIntoView({ block: 'nearest' });
-  ui.yardShow = false;
 }
 // The pawn and the household are panels, not sheets (Kim): their tab opens the portrait's panel or the stores' under the
 // gauges, and a second tap on the stores' shuts it. True when `tab` was one of them.
@@ -403,11 +424,8 @@ function openTab(tab) {
   if (panelTab(tab)) return;
   if (tab === 'build') return buildMode(); // Build is a mode of the map, with no sheet (Kim, 1 Dec; page/ui2bmode)
   const open = ui.tab === tab ? null : tab;
-  if (tab === 'build') buildPick(null); // the menu again: what was being placed is let go
   ui.tab = open;
-  ui.msg = ui.binfo = ui.yard = null;
-  redraw('sheet');
-  u2.sheet.scrollTop = 0;
+  ui.msg = null;
 }
 // Closes the topmost thing open over the map, and says whether there was one: Esc's rule (page/input), so that it opens the main menu
 // only over a bare map. A new panel, card or mode adds its row here. What is being placed has its own Esc (page/ui2build), before this.
@@ -422,6 +440,8 @@ const OPEN_THINGS = [
     () => !!ui.lpop || !!ui.pc,
     () => ((ui.lpop = ui.lhands = ui.lstep = ui.pc = null), (ui.aheadHTML = ''), redraw('plan', 'marks')),
   ],
+  [() => !!ui.tpick, () => trayPick(null)],
+  [() => ui.bmode && ui.thex >= 0, () => trayHex(-1)],
   [() => !!ui.tab || ui.bmode, () => u2Open(null)],
 ];
 function closeTop() {
@@ -433,7 +453,6 @@ function closeTop() {
 // (id). The plan's acts answer through sayResult: the refusal, or the words of what was done.
 const playerPlan = (verb, args) => Sim.plan(st, st.player.pawn, verb, args);
 const UI_CLICKS = {
-  close: () => (ui.tab = null),
   rcalc: () => (ui.rcalc = !ui.rcalc), // an unfolded act's reckoning (page/ui2place haulCalc)
   carryto: () => (ui.carryOpen = !ui.carryOpen), // the shortcuts of where a load goes (page/ui2place carryTo)
   carrypick: (d) => {
@@ -461,8 +480,7 @@ const UI_CLICKS = {
   wholetree: (d) => openWholeTree(+d.pawn), // the family records' tree, full screen (page/ui2dynasty)
   faceof: (d) => {
     // a person's row in a list: the portrait becomes theirs, its panel open (Kim: one panel, reused for every pawn)
-    ui.face = +d.pawn === played() ? null : +d.pawn;
-    ui.finfo = null;
+    faceShow(+d.pawn);
     u2Fold('face');
   },
   // openPc, openDec, jumpToAlert, jumpToOcc: the alerts' button targets, each a row of page/ui2alerts ALERT_GO
@@ -477,8 +495,7 @@ const UI_CLICKS = {
     ui.panel = null;
     ui.at = t;
     ui.band = null;
-    ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
-    ui.up = false;
+    ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
     ui.msg = null;
     ui.tapAt = performance.now();
     sel = t;
@@ -489,24 +506,38 @@ const UI_CLICKS = {
     ui[k] = ui[k] === d.k ? null : d.k;
     if (k === 'finfo') ui.oweAsk = ui.oweEach = ui.oweSaid = null;
     if (k === 'finfo') ui.letAll = false;
-    if (k !== 'ainfo' || !ui.panel || ui.panel.kind !== 'market') return;
+    if (k !== 'ainfo' || !ui.panel) return;
+    if (ui.panel.kind === 'green') ui.sell.fit = performance.now(); // its lists are tall
+    if (ui.panel.kind !== 'market') return;
     ui.panel.rows = ui.panel.more = 0; // another of its lists, as long as there is room for: page/ui2sell sellFit
     ui.sell.fit = performance.now();
   },
-  buildpick: (d) => buildPick(d.what),
-  placeoff: () => buildPick(null),
-  buildhere: () => buildHere(),
-  upgrade: (d) => ladderAdd(d.kind, d.what),
   hirehands: (d) =>
     sayResult(
-      Sim.head(st, st.player.pawn, 'hireBuilders', { on: d.on === '1' }),
-      d.on === '1' ? 'Hands are hired each morning while you build.' : 'No hands are hired to build.',
+      Sim.head(st, st.player.pawn, d.daily ? 'hireDaywork' : 'hireBuilders', { on: d.on === '1' }),
+      d.on !== '1'
+        ? `No hands are hired ${d.daily ? 'for the daily work' : 'to build'}.`
+        : d.daily
+          ? 'Neighbours are hired each morning for the daily work.'
+          : 'Hands are hired each morning while you build.',
     ),
-  yard: (d) => {
-    ui.yard = ui.yard === d.what ? null : d.what; // a building's card in the yard (page/ui2build)
-    ui.yardShow = !!ui.yard;
-    ui.binfo = ui.cinfo = null;
+  fitiron: (d) =>
+    sayResult(
+      Sim.head(st, st.player.pawn, 'fitIronware', { on: d.on === '1' }),
+      d.on === '1' ? 'Your buildings get ironware as it comes.' : 'You build without ironware.',
+    ),
+  takehire: takeHire, // a job off the notice board (page/ui2notice)
+  leavehire: leaveHire,
+  boardtab: (d) => {
+    ui.board = d.k;
+    ui.panel.more = 0;
+    ui.sell.fit = performance.now(); // its lists are of different heights
   },
+  boardmore: () => {
+    ui.panel.more = (ui.panel.more || 0) + 1; // the next rows of its tab
+  },
+  buygood: buyGood,
+  sellwanted: sellWanted,
   borrow: (d) => {
     const good = d.good || 'grain',
       r = playerPlan('add', { borrow: +d.tile, n: +d.n, ...(good === 'grain' ? {} : { what: good }) });
@@ -528,6 +559,7 @@ const UI_CLICKS = {
       `Added to the plan: ${plural(+d.n, 'ration')} of grain to ${giveName(+d.tile)}.`,
     ),
   cull: () => {
+    ui.forge = null;
     ui.cull = ui.cull ? null : { cut: {} }; // the house's panel turns into the cull's, or back (page/ui2cull)
     ui.cinfo = null;
   },
@@ -545,10 +577,16 @@ const UI_CLICKS = {
   // a share may be paid in an animal (data-a, its kind); a loan of goods is repaid in its good, or (data-g, the grain it costs) in grain at
   // the good's worth and the premium
   repay: (d, b, id) => {
-    const args = { n: +d.n, ...(d.g ? { grain: true } : {}), ...(d.a ? { animals: [d.a] } : {}) },
+    const args = {
+        n: +d.n,
+        ...(d.g ? { grain: true } : {}),
+        ...(d.a ? { animals: [d.a] } : {}),
+        ...(d.w ? { goods: true } : {}),
+      },
       r = Sim.queue(st, st.player.pawn, { actor: id, verb: 'repay', target: +d.k, args });
     ui.repay = null;
     if (d.a) return sayResult(r, `Paid with a ${d.a}: it waits here to be led home.`);
+    if (d.w) return sayResult(r, `Paid in ${d.good}: it waits here to be fetched.`);
     const what = d.g
       ? `${plural(+d.g, 'ration')} of grain`
       : d.good
@@ -570,18 +608,6 @@ const UI_CLICKS = {
   cutwood: () =>
     sayResult(playerPlan('add', { firewood: playedHouse().f.house }), 'Added to the plan: cutting firewood.'),
   planadd: (d) => sayResult(playerPlan('add', { key: d.target }), 'Added to the plan.'),
-  // the house's Torp (page/ui2land torpAct): the head's project of a torp for the child (the verb project, heirFarm)
-  torp: (d, b, id) =>
-    sayResult(
-      Sim.command(st, {
-        actor: id,
-        verb: 'project',
-        target: st.pawns[id].household,
-        args: { what: 'heirFarm', heir: +d.heir },
-        source: 'player',
-      }),
-      `A torp is begun for ${st.pawns[+d.heir].given}.`,
-    ),
   // the house's Ale evening (page/ui2land aleAct): called for tonight; nobody may wish to come, and then none is held
   aleevening: (d, b, id) => {
     const V = Sim.aleView(st, id);
@@ -607,21 +633,8 @@ const UI_CLICKS = {
           : `You wish to marry ${st.pawns[want].given}: the offer is made as soon as it can be.`,
     );
   },
-  // a workshop (page/ui2smith workshopActs): the head's project of the making `target`
-  workshop: (d, b, id) => {
-    const V = Sim.workshopsView(st, st.pawns[id].household).find((x) => x.what === d.target);
-    if (V && V.lacks) return sayResult(`${V.lacks}: ${workshopWorth(V)}`);
-    sayResult(
-      Sim.command(st, {
-        actor: id,
-        verb: 'project',
-        target: st.pawns[id].household,
-        args: { what: d.target },
-        source: 'player',
-      }),
-      `A ${WORKSHOPS[d.target].label.toLowerCase()} is begun.`,
-    );
-  },
+  // a workshop (page/ui2smith): the head's project of the making `target`
+  workshop: (d) => shopBegin(d.target),
   // the acts on a household's debts to the played one, on one or on all (page/ui2pawn debtActs): one command a debt
   press: (d, b, id) =>
     sayEach(d.k, (k) => owedCommand(id, 'press', k), 'Pressed: heard at the next meeting of its village.'),
@@ -716,11 +729,6 @@ const UI_CLICKS = {
       if (r === true) ui.pc = `t:${d.to}`;
     }
   },
-  pkeep: (d) => {
-    const r = playerPlan('keep', { i: +d.i, on: !!d.on }); // the pressed pin says it: words only on a refusal
-    ui.msg = null;
-    if (r !== true) sayResult(r, '');
-  },
   pmovecancel: () => {
     ui.pmove = ui.pinfo = null;
     sayResult(true, 'The order is kept.');
@@ -730,18 +738,6 @@ const UI_CLICKS = {
       playerPlan('sleep', d.off ? null : { from: ((+d.from % 24) + 24) % 24, until: ((+d.until % 24) + 24) % 24 }),
       d.off ? 'No hours for sleep now.' : 'The sleeping hours are changed.',
     ),
-  pdrop: (d) => {
-    const kinds = planNow()
-      .routine.map((r) => r.kind)
-      .filter((k) => k !== d.kind);
-    sayResult(playerPlan('routine', { kinds }), 'Dropped from the routine.');
-    ui.pc = 'sleep';
-  },
-  padd: (d) => {
-    const now = planNow().routine.map((r) => r.kind),
-      kinds = DAILY_KINDS.filter((k) => now.includes(k) || k === d.kind);
-    sayResult(playerPlan('routine', { kinds }), 'Back in the routine.');
-  },
   walk: (d, b, id) =>
     sayResult(Sim.queue(st, st.player.pawn, { actor: id, verb: 'walkTo', target: ui.at }), 'Queued: walk here.'),
   chain: (d) =>
@@ -764,21 +760,35 @@ const UI_CLICKS = {
       `Queued: ${(d.name || b.textContent.trim()).toLowerCase()}.`,
     ),
   drop: (d) => sayResult(Sim.head(st, st.player.pawn, 'dropProject', { id: +d.id }), 'Given up.'),
-  // a field's crop this year, out of its turn, and its Plant task into the plan in the same tap (page/ui2land cropActs; Kim, 15 Dec)
+  // a field's crop this year, out of its turn, and its Plant task into the plan in the same tap (page/ui2land cropChoices; Kim, 15 Dec)
   sowturn: (d) => sowTurn(+d.tile, d.what, d.plant === '1'),
-  // what the head's own rule would do with the fields, taken by the player (sim/plans plan.idea; page/ui2land cropActs)
+  // what the head's own rule would do with the fields, taken by the player (sim/plans plan.idea; page/ui2land cropChoices)
   idea: () => {
     const hh = st.households[st.pawns[st.player.pawn].household],
       idea = hh && st.plans.households.get(hh.id)?.idea;
     if (!idea) return;
     if (idea.verb === 'sowOutOfTurn') return sowTurn(idea.args.tile, idea.args.crop, true);
     sayResult(Sim.head(st, st.player.pawn, idea.verb, { ...idea.args }), 'Done as suggested.');
+    unplantRested();
   },
 };
+// The Plant tasks of the household's fields set to rest are taken out of the plan, the last first (each by its place in the plan).
+function unplantRested() {
+  const { f } = playedHouse(),
+    rests = new Set(f.fields.filter((q) => VB['sim/crops'].CROPS[q.crop].fallow).map((q) => q.tile)),
+    tasks = planNow().tasks;
+  for (let i = tasks.length - 1; i >= 0; i--)
+    if (tasks[i].kind === 'plant' && rests.has(tasks[i].site)) playerPlan('remove', { i });
+}
 // Field `tile` takes `crop` (out of turn, or back to its turn), and with plant its Plant task goes into the plan: sown at its next sowing.
+// The choices fold, so that the crop's row shows what was set; a field set to rest has its Plant task taken out of the plan.
 function sowTurn(tile, crop, plant) {
   const fallow = VB['sim/crops'].CROPS[crop].fallow,
     r = Sim.head(st, st.player.pawn, 'sowOutOfTurn', { tile, crop });
+  if (r === true) {
+    ui.cinfo = null;
+    unplantRested();
+  }
   if (r !== true || fallow || !plant)
     return sayResult(r, fallow ? 'The field rests a year.' : `The field is to bear ${crop}: sown at its next sowing.`);
   sayResult(playerPlan('add', { plant: tile }), `Added to the plan: ${crop} sown here at its next sowing.`);
@@ -786,7 +796,7 @@ function sowTurn(tile, crop, plant) {
 function uiClick(b) {
   const act = UI_CLICKS[b.dataset.hud];
   if (act) act(b.dataset, b, played());
-  redraw('sheet', 'marks', 'plan');
+  redraw('marks', 'plan');
 }
 u2.u2.addEventListener('click', (e) => {
   // the tap that opened a callout presses nothing in it: what appears under the finger is not what was aimed at
@@ -802,7 +812,7 @@ u2.u2.addEventListener('click', (e) => {
     pc = e.target.closest('[data-pc]');
   if (pc && st && played() >= 0) {
     ui.pc = ui.pc === pc.dataset.pc ? null : pc.dataset.pc;
-    if (pc.closest('#u2Lpop')) ui.lpop = null; // the strip's small card gives way to the full one its i opens (playtest round 5)
+    ui.lpop = ui.lhands = ui.lstep = null; // the strip's small panel gives way to the card: never two over the map (playtest round 5; Kim, 28 Dec 2026)
     ui.msg = ui.pmove = ui.pinfo = null;
     redraw('plan');
     return renderHud(); // the map stays where it is: a task's card has "Show" for its place

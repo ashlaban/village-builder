@@ -1,6 +1,6 @@
 // @suite extended
 // The household's ware on the page (page/ui2cookpot): the alerts of the cooking pot, the crockery and the pottery stand in the alert
-// column, and their fixes are acts of the house's ring: the firing added to the plan, a pottery begun.
+// column, and their fixes: the firing added to the plan, a pottery begun in the build menu.
 const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -12,7 +12,7 @@ const HOOK = 'let st = null,\n';
 const html = browserHTML(
   builtPage().replace(
     HOOK,
-    'window.__potTest = { get st() { return st; }, get Sim() { return Sim; }, pause: () => setSpeed(0), stale: () => alertsStale(), ' +
+    'window.__potTest = { build: (k) => UI_CLICKS.openBuild({ k }), get st() { return st; }, get Sim() { return Sim; }, pause: () => setSpeed(0), stale: () => alertsStale(), ' +
       'farm: () => playedHouse().f, hh: () => playedHouse().hh, ' +
       'alerts: () => { alertsStale(); const { hh, f } = playedHouse(); return alertsShown(hh, f); }, open: (i) => { ui.at = i; redraw("marks"); }, VB };\n' +
       HOOK,
@@ -54,7 +54,12 @@ assert(html.includes('window.__potTest'), 'page hook exists');
       put('stone/granite', 4);
       hh.digAt = { house: f.house, year: 0, clay: f.house, 'ore/bog': -1, 'ore/iron': -1, peat: -1, far: false };
       const plan = st.plans.households.get(hh.id);
-      plan.placed = { year: 0, goods: { cookpot: 10, 'crockery/clay': 6 }, heard: 1 };
+      plan.placed = {
+        year: 0,
+        goods: { cookpot: 10, 'crockery/clay': 6 },
+        pay: { cookpot: 1000, 'crockery/clay': 600 },
+        heard: 1,
+      };
       VB['sim/seasonal'].goodTargets(st, plan, hh);
       T.stale();
       T.open(f.house);
@@ -91,28 +96,21 @@ assert(html.includes('window.__potTest'), 'page hook exists');
       ],
       'the warning only with no spare',
     );
-    await page.evaluate(() => window.__potTest.open(window.__potTest.farm().house));
-    await page.waitForTimeout(500);
-    // the pottery begun from the ring's Home group
+    // the pottery begun from the build menu, as its alert opens it
     const begun = await page.evaluate(async () => {
       const T = window.__potTest,
-        find = () => document.querySelector('#u2Pins button[data-hud="workshop"][data-target="pottery"]');
-      for (const g of document.querySelectorAll('#u2Pins button[data-hud="ringgrp"]')) {
-        if (find()) break;
-        g.click();
-        await new Promise((r) => setTimeout(r, 400));
-      }
-      const b = find();
-      if (!b) return 'no act on the ring';
-      b.click(); // the first tap unfolds its words, the second does it
-      await new Promise((r) => setTimeout(r, 600));
-      find().click();
-      await new Promise((r) => setTimeout(r, 300));
+        wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      T.build('pottery');
+      await wait(400);
+      const b = document.querySelector('.u2-tcard [data-hud="traybuild"]');
+      if (!b) return 'no Build on its card';
+      b.click();
+      await wait(300);
       return T.VB['sim/projects'].underWay(T.st, T.hh().id, 'pottery') ? 'begun' : 'not begun';
     });
-    assert.strictEqual(begun, 'begun', 'the pottery is begun from the house');
+    assert.strictEqual(begun, 'begun', 'the pottery is begun from the build menu');
     assert.deepStrictEqual(errors, [], 'no page error');
-    console.log('browser-pots ok: the alerts of pot, crockery and pottery, and the pottery begun from the ring');
+    console.log('browser-pots ok: the alerts of pot, crockery and pottery, and the pottery begun from the build menu');
   } finally {
     await browser.close();
   }

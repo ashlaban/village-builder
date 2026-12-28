@@ -58,14 +58,15 @@ module.exports = function check(st, bad, $) {
         }
         if (type !== 'household') {
           // VB-257: a village's routines this year: at most MAX_ROUTINES, each a known routine, once; set by the founders, the meeting or a
-          // practice of what follows a meeting that did not decide
+          // practice of what follows a meeting that did not decide; when that is no village work, only one its alderman may lay out unchosen
+          // (ownCall: the village's green, the church its meeting voted) has joined since
           const PL = globalThis.VB['sim/plans'],
             R = routinesOf(plan);
           if (
             VB['sim/routines'].routinesWhy(R) ||
             !['founded', 'meeting', 'nothing', 'asLastYear'].includes(plan.routinesBy) ||
             !Number.isInteger(plan.routinesYear) ||
-            (plan.routinesBy === 'nothing' && R.length)
+            (plan.routinesBy === 'nothing' && R.some((k) => !VB['sim/routinekinds'].VILLAGE_ROUTINES[k].ownCall))
           )
             bad.push(`plans: village ${id} has routines ${JSON.stringify(R)} by ${plan.routinesBy}`);
           // VB-1768: its routines' lots: the season last laid, each household's lots a season within OUTER.lotMax, the work left in whole days
@@ -78,6 +79,7 @@ module.exports = function check(st, bad, $) {
                 bad.push(`plans: village ${id} season ${s}: household ${h} has ${n} days of lots`);
           // VB-1770: the agenda: a holder's proposal, one a year, of a known routine or custom of lots; the village's own custom of lots
           const seen = new Set(),
+            CHURCH = VB['sim/customs'].PRACTICES.churchgoing.opts.map((o) => o[0]),
             LOTS = VB['sim/customs'].PRACTICES.lots.opts.map((o) => o[0]);
           for (const x of plan.proposed || []) {
             const key = `${x.by}:${x.year}`;
@@ -87,7 +89,7 @@ module.exports = function check(st, bad, $) {
               !Number.isInteger(x.year) ||
               !(x.what === 'routine'
                 ? Object.hasOwn(VB['sim/routinekinds'].VILLAGE_ROUTINES, x.value)
-                : x.what === 'lots' && LOTS.includes(x.value))
+                : (x.what === 'lots' ? LOTS : x.what === 'churchgoing' ? CHURCH : []).includes(x.value))
             )
               bad.push(`plans: village ${id} has a proposal ${JSON.stringify(x)}`);
             seen.add(key);
@@ -216,13 +218,14 @@ module.exports = function check(st, bad, $) {
             bad.push(`plans: household ${id}'s outlook ${JSON.stringify(O)}`);
         }
         // VB-255: a household's plot for its heir is in the index of them, and, once cleared, goes to a pawn: one whose pawn cannot take it
-        // has passed to the village (no plot of a household stands with nobody to build it for)
+        // has passed to the village (no plot of a household stands with nobody to build it for, unless its head named nobody: Kim,
+        // 28 Dec 2026)
         for (const q of st.plans.projects.household.get(id) || [])
           if (
             q.what === 'plot' &&
             (!st.plans.projects.heirPlots.includes(q) ||
               (q.siteNo === undefined ? q.by !== id : !st.sites.some((x) => x.id === q.siteNo)) || // a settlers' plot: its site's (sim/sites)
-              (q.open >= 1 && q.to === null))
+              (q.open >= 1 && q.to === null && q.intended !== undefined))
           )
             bad.push(
               `plans: household ${id}'s plot ${q.id} (by ${q.by}, open ${q.open}, to ${q.to}) is not a plot for its heir under way`,
@@ -632,20 +635,31 @@ module.exports = function check(st, bad, $) {
     const greens = projects.filter((pl) => pl.what === 'green');
     if (
       projects.some(
-        (pl) => !['plot', 'green', 'villagewell', 'commons', 'facility', 'upkeep', 'cottage'].includes(pl.what),
+        (pl) =>
+          ![
+            'plot',
+            'green',
+            'villagewell',
+            'commons',
+            'facility',
+            'upkeep',
+            'cottage',
+            VB['sim/churchstone'].WHAT,
+          ].includes(pl.what),
       )
     )
       bad.push(`villages[${v.id}]: a project of an unknown kind`);
     // VB-1937: no settler's cottage plan is left with a village (a farm's own cottage is its site, sim/sites)
     if (projects.some((q) => q.what === 'cottage')) bad.push(`villages[${v.id}]: holds a cottage plan`);
-    // a common field under way (VB-100): at most one, its clearing and breaking on one tile, in use
+    // a common field under way (VB-100): at most one, its clearing and breaking (none on ground broken before: VB-2383) on one tile, in use
     const commons = projects.filter((pl) => pl.what === 'commons');
     if (
       commons.length > 1 ||
       commons.some(
         (pl) =>
-          pl.steps.map((x) => x.kind).join() !== 'clear,break' ||
-          pl.steps[0].place !== pl.steps[1].place ||
+          !['clear,break', 'clear'].includes(pl.steps.map((x) => x.kind).join()) ||
+          (pl.steps.length === 1 && !VB['sim/fieldrec'].wasBroken(st.w, pl.steps[0].place)) ||
+          pl.steps.some((x) => x.place !== pl.steps[0].place) ||
           !st.used.has(pl.steps[0].place),
       )
     )

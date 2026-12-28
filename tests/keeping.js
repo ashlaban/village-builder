@@ -5,7 +5,7 @@
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   Goods = VB['sim/goods'];
-const { ECON, HERD, FISH, DAY, YEAR_DAYS } = VB['sim/rules'],
+const { BUILD, ECON, HERD, FISH, DAY, YEAR_DAYS } = VB['sim/rules'],
   { FOODS } = VB['sim/goods'];
 const { addFood } = VB['sim/larder'],
   { feedHousehold } = VB['sim/hunger'],
@@ -68,6 +68,8 @@ check(
     );
   }
   check(Goods.dayLoss(st, 'grain', 0) === 0, 'nothing held, nothing lost');
+  // salted butter keeps longer than grain, in a storehouse too (Kim, 27 Dec 2026)
+  check(HERD.butterLoss < ECON.storeLoss * BUILD.storehouse.loss, 'butter keeps longer than grain in a storehouse');
 }
 
 // --- the larder: a lot spoils on its food's day, its loss in the ledger; what is eaten from it and what is salted is booked too

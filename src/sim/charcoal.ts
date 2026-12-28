@@ -21,7 +21,7 @@ import { kind, jobs } from './tasks.ts';
 // read for VB-2246), and the burning is where the game's few trees are made to go further (Kim, 6 Dec 2026: "the charcoal burning
 // process yields extra"; 25 Dec: an unnatural rate on purpose, "lest all the forest on the islands be used up
 // quickly"). urgency: a side craft's, as tar's; waited, that of a burning a furnace waits for, its ore dug and its metal wanted (Kim, 25 Dec
-// 2026: "let burning come sooner"; the number Proposed): above other work, as milking and foddering.
+// 2026: "let burning come sooner"; the number Proposed): above other work.
 const CHARCOAL = { trees: 2, sacks: 3, hours: 9, hands: 2, urgency: 0.5, waited: 1.5 };
 const GOOD = 'charcoal';
 const held = (hh: Household) => Stores.heldOf(hh, GOOD);
@@ -35,6 +35,12 @@ function burntBy(use: Use, waits?: Waits) {
   Rules.atLoad();
   USES.push(use);
   if (waits) WAITS.push(waits);
+}
+// The sacks a household wants beyond its head's target, registered at load likewise: a goal's (sim/ironwork)
+const BEYOND: Use[] = [];
+function askedBeyond(use: Use) {
+  Rules.atLoad();
+  BEYOND.push(use);
 }
 const waited = (st: State, hh: Household) => WAITS.some((w) => w(st, hh));
 const need = (st: State, hh: Household) => USES.reduce((n, use) => n + use(st, hh), 0);
@@ -80,7 +86,8 @@ const KINDS: Record<string, JobKind> = {
     find: {
       // on any day, while the household holds less than its head's target and its village's wood has a tree
       available: (st: State, hh: Household, f: Farmstead, c, post) => {
-        if (held(hh) >= Targets.target(st, hh, GOOD) - 1e-9 || !wooded(st, f)) return;
+        const wanted = Math.max(Targets.target(st, hh, GOOD), ...BEYOND.map((use) => use(st, hh)));
+        if (held(hh) >= wanted - 1e-9 || !wooded(st, f)) return;
         post(`burncharcoal:h${hh.id}`, st.villages[f.village].wood[0], { farm: f });
       },
     },
@@ -108,4 +115,4 @@ M_sim_methods.trip(KINDS.burncharcoal, GOOD, {
   },
 });
 jobs('sim/charcoal', KINDS, { burncharcoal: [745, ['farmAfterPlans', 355]] });
-export { CHARCOAL, KINDS, burntBy, held };
+export { CHARCOAL, KINDS, burntBy, askedBeyond, held };

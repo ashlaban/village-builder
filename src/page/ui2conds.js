@@ -3,22 +3,6 @@
 
 const ALERT_FROST_DAYS = 3; // game days before the earliest frost the warning shows
 const ALERT_LAPSE_DAYS = 3; // game days before a Decision lapses that its alert turns a warning (Kim, 10 Dec)
-// Whether household hh's food is in sheaves: sheaves held and less than three days' rations of food it can eat without threshing (every
-// part of sim/foodneed's foodSum but the sheaves, less the seed kept, at its worth); then the thresh suggested to its plan ({key}) or already
-// planned ({planned}), else null.
-function inSheaves(hh) {
-  if (!hh) return null;
-  const sheaves = (hh.unthreshed || []).reduce((t, x) => t + (+x || 0), 0),
-    F = VB['sim/foodneed'],
-    eat = Math.max(0, F.foodSum(st, hh, F.FOOD_ALL & ~F.FOOD.sheaves) - Sim.seedReserve(st, hh) * F.grainWorth(st, hh)),
-    need = VB['sim/hunger'].dailyNeed(st, hh);
-  if (!(sheaves > 0) || eat >= 3 * need) return null;
-  const P = planNow(),
-    planned = !!P && P.tasks.some((t) => t.kind === 'thresh' || (t.key && t.key.startsWith('thresh:'))),
-    chore = !!P && P.routine.some((r) => r.kind === 'thresh'), // a daily chore (Kim, 11 Dec: on in a new hand plan)
-    j = laneSuggested().find((x) => x.kind === 'thresh');
-  return { planned, chore, key: planned || chore || !j ? null : j.key };
-}
 // The household's rules that hold a task of the plan back for good (sim/controller HOLDS), warned of; the others lift by waiting (the
 // thaw, the seed, timber on its way home, the woodpile's goal met, the next planning day).
 const ALERT_HOLDS = ['window', 'wood', 'stone'];
@@ -65,6 +49,55 @@ conditionAlert('dec', {
     go: { dec: decId(ds[0]) },
   }),
 });
+// The buildings of household hh worn below their mending that its plan does not see to, the worst first (sim/facilities wornOf)
+const wornNow = (hh) => (hh ? VB['sim/facilities'].wornOf(st, VB['sim/jobs'].suggestedTo(st, hh.id)) : []);
+// Their mending on the ring of tile i, for the head who plans: a suggestion is open to nobody, so it is no work of the tile until a tap
+// puts it into the plan.
+const mendActs = (hh, i) => {
+  const W = planNow() ? wornNow(hh).filter((x) => x.tile === i) : [];
+  // several stand under Upkeep, each by its building's icon and name; one alone says what it does
+  return W.map((x) =>
+    act(
+      { hud: 'planadd', target: x.key },
+      W.length > 1 ? ladderOf(x.kind).icon() : actIcon('build'),
+      W.length > 1 ? cap(x.name) : `Mend ${x.name}`,
+      {
+        group: 'work',
+        say: `Mend the ${x.name}, ${Math.round(x.condition * 100)}% sound: add to the plan`,
+        plan: true,
+      },
+    ),
+  );
+};
+// warning: an outbuilding or a workshop of the farm worn below its mending, which nothing in the plan sees to (Kim, 28 Dec 2026: planning
+// by hand, nothing said so). Its fixes put the mending of each into the plan.
+conditionAlert('worn', {
+  level: 'warning',
+  icon: actIcon('build'),
+  check: (hh) => {
+    const W = wornNow(hh);
+    return W.length ? W : null;
+  },
+  look: (W) => ({
+    n: alertCount(W),
+    line: `The ${W[0].name} is worn, ${Math.round(W[0].condition * 100)}% sound${alertMore(W)}: mend it`,
+    fix: W.map((x) => ({ tile: x.tile, hud: 'planadd', target: x.key })),
+  }),
+});
+// info: an outbuilding or a workshop of the farm at the end of its life (its structure, which no mending gives back): it falls in soon.
+conditionAlert('aged', {
+  level: 'info',
+  icon: actIcon('build') + actIcon('wait'),
+  check: (hh, f) => {
+    const O = f ? VB['sim/facilities'].oldOf(st, f) : [];
+    return O.length ? O : null;
+  },
+  look: (O) => ({
+    n: alertCount(O),
+    line: `The ${O[0].name} is worn out by age${alertMore(O)}: it falls in within a year or so, and must then be built anew`,
+    go: { tile: O[0].tile, chain: null },
+  }),
+});
 // warning: a torp of the household roofed and empty, with no child of the head nor any landless couple of its villages to grant it to
 // (Kim, 21 Dec 2026: an alert when one stands empty); its tap goes to the torp's house
 conditionAlert('torp', {
@@ -81,6 +114,73 @@ conditionAlert('torp', {
         ? `${E.length} torps stand empty: no one to grant them to`
         : 'A torp stands empty: no one to grant it to',
     go: { tile: E[0].house, chain: null },
+  }),
+});
+// warning: a torp cleared for no one named (Kim, 28 Dec 2026), or whose one has moved elsewhere, is the head's: an unused house to let or
+// to give away (Kim, 27 Dec 2026); its tap goes to the torp, whose panel has the act
+conditionAlert('torpback', {
+  level: 'warning',
+  icon: actIcon('home'),
+  check: (hh) => {
+    if (!hh) return null;
+    const { emptyTorps, unusedTorps } = VB['sim/torpgrant'],
+      none = new Set(emptyTorps(st, hh).map((x) => x.plan)),
+      U = unusedTorps(st, hh).filter((x) => !none.has(x.plan));
+    return U.length ? U : null;
+  },
+  look: (U) => {
+    const take = decisionsNow(played()).some(
+        (d) => d.key === 'grant' && d.band === 'ready' && U.some((x) => x.plan === d.args.plan),
+      ),
+      what =
+        U.length > 1
+          ? `${U.length} houses you built stand unused`
+          : U[0].was === null
+            ? 'The farmstead you built stands unused'
+            : `The house built for ${st.pawns[U[0].was].given} stands unused`;
+    return {
+      n: alertCount(U),
+      line: what + (take ? ': let it or give it away' : '. No couple without a farm is here to take it yet'),
+      go: { tile: U[0].house, chain: null },
+    };
+  },
+});
+// info: a torp of the household finished and empty that a child of the head may take, now or once grown and wed (Kim, 27 Dec 2026); its
+// tap goes to the torp, whose panel once open ends the alert (the grant, once it may be made, is told as a Decision)
+conditionAlert('torpdone', {
+  level: 'info',
+  icon: goodIcon('torp'),
+  check: (hh) => {
+    if (!hh) return null;
+    const { emptyTorps, unusedTorps } = VB['sim/torpgrant'],
+      none = new Set([...emptyTorps(st, hh), ...unusedTorps(st, hh)].map((x) => x.plan)),
+      T = torpPlans(hh).filter(
+        (p) => p.granted === undefined && torpDone(p) && !none.has(p.id) && !ui.torpSeen.has(p.id),
+      );
+    return T.length ? T : null;
+  },
+  look: (T) => ({
+    n: alertCount(T),
+    line: T.length > 1 ? `${T.length} new farms stand finished and empty` : 'A new farm stands finished and empty',
+    go: { tile: torpHouse(T[0]), chain: null },
+  }),
+});
+// info: a child at home has turned 14 with no farm of its own nor one under way (Kim, 27 Dec 2026: told, so that one can stand ready when it
+// comes of age); its button opens the build mode's New farm site for that child, which ends the alert
+conditionAlert('torpkid', {
+  level: 'info',
+  icon: actIcon('build'),
+  each: true,
+  check: (hh) =>
+    hh && hh.holder === played()
+      ? kidsHome(hh.holder).filter(
+          (k) => st.pawns[k].age >= AGES_OF().youth && !ui.torpSeen.has(`kid${k}`) && kidSiteWhy(hh, k) === null,
+        )
+      : null,
+  key: (k) => String(k),
+  look: (k) => ({
+    line: `${st.pawns[k].given} is ${Math.floor(st.pawns[k].age)} and has no farm waiting`,
+    go: { site: k },
   }),
 });
 // (the line's news, the played pawn's death and its successor, is the life events' succession badge: page/ui2life)
@@ -235,7 +335,7 @@ conditionAlert('held', {
 });
 // warning: a task of the plan the settler's own estimate finishes after its window's deadline (Kim, 10 Dec: a warning, no reordering of
 // its own; the playtest of 10 Dec: Plant tasks queued behind a 13-day cottage would have missed the sowing unwarned). One entry for
-// them all, the first first; Jump to its tile, where its pin and its card (Earlier) are.
+// them all, the first first; Jump to its tile, where its pin is.
 conditionAlert('late', {
   level: 'warning',
   check: () => {
@@ -260,20 +360,19 @@ conditionAlert('late', {
     return {
       icon: taskIcon(t) + actIcon('wait'),
       n: alertCount(late),
-      // first in the plan, there is no earlier place (the playtest of 11 Dec: "move it earlier" on the first task, Earlier greyed out)
+      // first in the plan, there is no earlier place (the playtest of 11 Dec: "move it earlier" on the first task)
       line:
         `${C ? C.name : cap(t.kind)} will miss ${d.what || 'its deadline'} ` +
         (first ? 'even first in the plan' : 'at this place in the plan') +
         alertMore(late) +
-        (first ? '' : ': move it earlier'),
+        (first ? '' : ': drag it earlier'),
       go: Number.isInteger(t.site) && t.site >= 0 ? { tile: t.site, chain: null } : undefined,
     };
   },
 });
 // warning: hunger or lack of sleep wore down the settler's health at the last day's reckoning (Kim, 10 Dec: as alerts; the playtest of
 // 10 Dec saw them only as words at the house, "all year"); the house's own ail icons and words (page/ui2land AILS). Each leads to its
-// fix: lack of sleep to the plan's sleep card; hunger with the food in sheaves to threshing (the playtest of 11 Dec: hungry all year
-// with 466 rations of sheaves "in store" and no thresh in the plan), else to the house.
+// fix: lack of sleep to the plan's sleep card; hunger to the house.
 conditionAlert('ail', {
   level: 'warning',
   each: true,
@@ -283,33 +382,16 @@ conditionAlert('ail', {
       .map(([icon, words]) => ({
         icon,
         base: plainWords(words).replace('its health', 'health').replace(/\.+$/, ''),
-        sheaves: icon === 'hunger' ? inSheaves(hh) : null,
         house: f.house,
       })),
   key: (x) => x.icon,
-  look: ({ icon, base, sheaves, house }) => ({
+  look: ({ icon, base, house }) => ({
     icon: goodIcon(icon),
-    line: sheaves
-      ? `${base}: the food is in sheaves, ${sheaves.planned ? 'threshing is in the plan' : sheaves.chore ? 'threshing is a daily chore' : 'thresh them'}`
-      : base,
+    line: base,
     go:
       icon === 'tired'
         ? { pc: 'sleep', icon: actIcon('idle'), label: 'Sleep', say: 'The sleeping hours' }
-        : sheaves && sheaves.chore && !sheaves.planned
-          ? {
-              pc: 'r:thresh',
-              icon: actIcon(KIND_ICON.thresh || 'hoe'),
-              label: 'Thresh',
-              say: 'Threshing, a daily chore',
-            }
-          : sheaves && sheaves.key
-            ? {
-                pc: `s:${sheaves.key}`,
-                icon: actIcon(KIND_ICON.thresh || 'hoe'),
-                label: 'Thresh',
-                say: 'Threshing, suggested',
-              }
-            : { tile: house, chain: null },
+        : { tile: house, chain: null },
   }),
 });
 // the stores (the head's reckoning, Sim.supplyOutlook, as the stores panel's chips): a problem when a store is empty while it is

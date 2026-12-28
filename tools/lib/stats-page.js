@@ -5,10 +5,7 @@ const { esc, median, fmt, lines, hbars, hist, pyramid, stacks, scatter, CSS, JS 
 const FOODS = ['grain', 'milk', 'meat', 'fish', 'gathered'];
 // Job kinds (tools/hours.js) in groups: the first rule that matches
 const JOB_GROUPS = [
-  [
-    'fields',
-    /^(plow|reap|thresh|sow|break|manure|harrow|hoe|clear|grub|workclear|reclaim|blaze|meadow|leftGrain|stook)/,
-  ],
+  ['fields', /^(plow|reap|sow|break|manure|harrow|hoe|clear|grub|workclear|reclaim|blaze|meadow|leftGrain|stook)/],
   ['hay & herds', /^(mow|hay|fodder|milk|shear|lead|drove|slaughter|leftHay|herd|graze|butter)/],
   ['fish, hunt, gather', /^(fish|rackfish|gather|hunt|dry|salt|seal|net)/],
   ['house', /^(cook|water|grind|wood|firewood|brew|drink|boilaway|fire|millgrain)/],

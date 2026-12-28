@@ -2,6 +2,7 @@
 import type { World } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { FINE, EDGE } from '../world/nested.ts';
+import { sideOf, hasYard, onGround } from '../world/yards.ts';
 import { lines as riverLines, noise } from '../world/courses.ts';
 import type { Line } from '../world/courses.ts';
 import { terrainCost, iced } from './walking.ts';
@@ -13,7 +14,7 @@ import { marks } from '../coast/shape.ts';
 // share of the ground's cost each stage takes off, so that walkers follow each other's way; strip: the unploughed edge of a field, in map
 // units; field and crop: what a small hex inside a field costs, bare and with its crop standing; wild: the share of rough ground's extra
 // cost that counts; water and ford: a small hex in the river, and one at its ford; bank: how far from the
-// water, in map units, a small hex still counts as in it.
+// water, in map units, a small hex still counts as in it; wall: one kept for a building of a yard (world/yards), which walkers go round.
 const SMALL = {
   at: [0, 5, 20, 80, 320],
   ease: [0, 0.1, 0.25, 0.42, 0.52],
@@ -24,6 +25,7 @@ const SMALL = {
   water: 14,
   ford: 2.5,
   bank: 3.5,
+  wall: 9,
 };
 // ---- the wear ----
 // A tile's small hexes: their crossings and their stage, set once a day.
@@ -124,10 +126,17 @@ function wading(w: World, t: number, l: Line, x: number, y: number) {
       p = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
     if (Math.hypot(x - ax - p * dx, y - ay - p * dy) >= wide / 2 + SMALL.bank) continue;
     const mid = l[l.length >> 1];
+    // @reads w.crossing: per small hex, as the way inside a tile is searched
     if (!w.crossing[t] || Math.hypot(x - mid[0], y - mid[1]) >= wide / 2 + 6) return SMALL.water;
     return SMALL.ford;
   }
   return 0;
+}
+const BUILT: Uint8Array[] = []; // lint-allow: derived from the yards' tables alone, by the side a yard is laid by
+// Which of the 49 small hexes of the yard on tile t are kept for a building (world/yards): 1, or 0 where one walks.
+function builtOver(w: World, t: number) {
+  const side = sideOf(w, t);
+  return (BUILT[side] ??= Uint8Array.from(FINE.x, (x, s) => (onGround(side, x * w.HW, FINE.y[s] * w.HW) ? 1 : 0)));
 }
 // Tile t's costs are worked out again when next asked for.
 function unprice(w: World, t: number) {
@@ -143,7 +152,8 @@ function price(w: World, c: Costs, t: number) {
       (ice ? 16 : 0) +
       32 * (w.crossing ? w.crossing[t] : 0) +
       256 * w.biome[t] +
-      65536 * ((w.soil ? w.soil[t] : 0) * 16 + (w.veg ? w.veg[t] : 0));
+      65536 * ((w.soil ? w.soil[t] : 0) * 16 + (w.veg ? w.veg[t] : 0)) +
+      16777216 * (hasYard(w, t) ? sideOf(w, t) + 1 : 0);
   if (c.key[t] === key) return;
   c.key[t] = key;
   const own = placeIn(c, t),
@@ -152,6 +162,7 @@ function price(w: World, c: Costs, t: number) {
     ground = w.dev[t] || w.water[t] ? 1 : Math.min(6, 1 + (terrainCost(w, t) - 1) * SMALL.wild),
     wood = w.dev[t] === 0 && (w.biome[t] === B.FOREST || w.biome[t] === B.PINE),
     river = w.river && w.river[t] && !w.water[t] && !ice ? riverLines(w, t) : [],
+    walls = hasYard(w, t) ? builtOver(w, t) : null,
     coast = ice ? null : marks(w, t); // null but in the finer coast's trial (coast/shape): the tile's small hexes under water
   for (let s = 0; s < 49; s++) {
     const x = w.hx[t] + FINE.x[s] * w.HW,
@@ -161,6 +172,7 @@ function price(w: World, c: Costs, t: number) {
     v *= 0.75 + 0.5 * rough(w, x, y, 22, 7) + (wood ? 0.7 * rough(w, x, y, 11, 9) : 0);
     v *= 1 - SMALL.ease[stage ? stage[s] : 0];
     for (const l of river) v = Math.max(v, wading(w, t, l, x, y));
+    if (walls && walls[s]) v = SMALL.wall;
     if (coast && !coast[s]) v = SMALL.water;
     c.fine[at + s] = v;
   }
@@ -181,4 +193,4 @@ function cheapest(fine: Float64Array, at: number) {
 }
 
 export type { Foot };
-export { SMALL, initFoot, treadCell, layCell, fadeFoot, costsOf, price };
+export { SMALL, initFoot, treadCell, layCell, fadeFoot, costsOf, price, builtOver };

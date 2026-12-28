@@ -33,6 +33,8 @@ Sim.advance(st, start - 2 * DAY - st.t);
 const hhOf = (v) => st.villages[v].farmsteads.map((f) => st.households[st.farmsteads[f].household]);
 for (let v = 0; v < 4; v++)
   for (const hh of hhOf(v)) {
+    // a harvest still standing in stooks would come in before the fair, and a tar village would have grain to bring
+    for (const fd of st.farmsteads[hh.farmstead].fields) if (fd.stage === 'stooks') fd.stage = 'stubble'; // lint-allow: owner a test's write
     if (v % 2) hh.grain = { barley: 180 }; // a tar village short of grain: 240 in all, as before ECON.startGrain 270
     Stores.put(st, hh, 'grain', v % 2 ? 60 : 900, { kind: 'harvest' }, { barley: v % 2 ? 60 : 900 });
     if (v % 2) {
@@ -143,12 +145,21 @@ assert.deepStrictEqual(issues(st), []);
     (G.grain || (G.grain = { packed: 0, home: 0, laid: 0, lost: 0 })).packed += 10;
     lots[0] = { good: 'grain', n: 10, parts: { barley: 10 }, got: true };
   }
+  // with room in its load for what it would get for it (whatever the run had it bring: a full load of grain takes nothing in)
+  if (lots.length > 1) c.fair.goods[lots[lots.length - 1].good].packed -= lots.pop().n;
   // and the offerers have room in their loads for what they would get (whatever the run had them bring: a full load swaps nothing in)
   for (const id of on)
     if (hhOf(id) !== hhOf(to)) {
       const ls = c.pawns[id].load.lots,
         x = ls.pop();
       c.fair.goods[x.good].packed -= x.n;
+      // and something other than grain to give for it (whatever the run had them bring: with grain alone nothing swaps for grain)
+      if (ls.length && ls.every((l) => l.good === 'grain')) {
+        const G = c.fair.goods;
+        G[ls[0].good].packed -= ls[0].n;
+        (G.tar || (G.tar = { packed: 0, home: 0, laid: 0, lost: 0 })).packed += 1;
+        ls[0] = { good: 'tar', n: 1, got: true };
+      }
     }
   let terms = null;
   for (const from of on)

@@ -91,6 +91,7 @@ const FAIR = {
     'charcoal', // for the smithy and the furnaces (VB-2246)
     'metal/copper', // a bar of the copper furnace (VB-738)
     'kettle', // a copper kettle (VB-739; Kim, 22 Dec 2026: a household with no copper gets one at the door)
+    'ironware', // a smith's nails and hinges (VB-2417)
     'cookpot/iron', // a smith's iron cooking pot (VB-2229)
     'tool/ploughshare', // the smith's tools (VB-2244)
     'tool/spade',
@@ -102,6 +103,7 @@ const FAIR = {
     'cookpot', // the cooking pot (VB-2216; Kim, 21 Dec: a household with clay fires for sale), a pot 3 of a back load
     'wool', // two fleeces, beyond what its household spins for its own dress (VB-1976)
     'cloth', // a length of cloth (VB-2221), woven to order for a well-off house's dress
+    'hanging', // an embroidered hanging (VB-2280), stitched to order for a well-off house
     'crockery/clay', // clay crockery (VB-2226), a set of bowls, plates and jars
     'rooftile', // roof tiles, a back load of them (VB-368)
     ...ANIMALS,
@@ -191,6 +193,8 @@ const NEEDED = new Set([
   'cookpot/iron',
   'crockery/clay',
   'wool',
+  'hanging',
+  'ironware',
   'kettle',
   'metal/copper',
   'rooftile',
@@ -836,6 +840,12 @@ const inHand = (st: State, id: number, good: string) => {
   const l = st.pawns[id].load;
   return l ? held(l, good) : 0;
 };
+// Units of `good`, in whole quanta, that pawn id can still take into the load it carries, or into one of its own begun for them.
+function roomFor(st: State, id: number, good: string) {
+  const l = st.pawns[id].load,
+    room = l ? l.cap - weight(l) : TRAVEL.load;
+  return Math.max(0, Math.floor(room / weightOf(good) + TOLERANCE)) * quantum(good);
+}
 // The goods handed over to order at the fair (sim/asks): up to n of `good` out of dealer `from`'s load into the custody of pawn `to`, who
 // stands there with it: into the load it carries, else a load of its own, taken home as any dealer's. Returns the lots handed.
 function handTo(st: State, from: number, to: number, good: string, n: number) {
@@ -929,6 +939,7 @@ export {
   carriedBy,
   inHand,
   handTo,
+  roomFor,
   packLot,
   unpackLot,
   fairSides,

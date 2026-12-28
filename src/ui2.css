@@ -1142,46 +1142,6 @@ body:not(.ui2) .u2 {
 .u2-welcome p {
   margin: 0;
 }
-.u2-sheet {
-  flex: none;
-  align-self: flex-start;
-  width: min(400px, 100%);
-  max-height: 52vh;
-  overflow: auto;
-  padding: 0 14px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.u2-sheet header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 0 6px;
-  background: var(--paper);
-}
-.u2-sheet h2 {
-  margin: 0;
-  font: 800 21px/1.1 var(--head);
-}
-.u2-sheet h3 {
-  margin: 6px 0 0;
-  font: 700 12px/1.2 var(--body);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--soft);
-}
-.u2-sheet p {
-  margin: 0;
-}
-.u2-sheet .sub {
-  color: var(--soft);
-  font-size: 15px;
-}
 .u2-doing b {
   display: block;
   font-size: 17px;
@@ -1303,11 +1263,6 @@ body:not(.ui2) .u2 {
 }
 .u2 .u2-targets button[disabled] {
   opacity: 0.3;
-}
-/* A panel that scrolls over the map: with no layer of its own, Chromium's compositor (seen in the headless browser, at phone widths)
-   drops the map's canvas in a box beside it. An opacity just under 1 gives it that layer, and is not seen. */
-.u2-sheet {
-  opacity: 0.999;
 }
 /* in play: what she does, and three round doors to the fuller views */
 .u2-dock {
@@ -1958,6 +1913,17 @@ body:not(.ui2) .u2 {
   width: 14px;
   height: 14px;
 }
+/* a line of that row: bars at the same hours stand under one another (page/ui2ahead) */
+.u2-lsub {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 38px;
+  pointer-events: none;
+}
+.u2-lsub > * {
+  pointer-events: auto;
+}
 /* the row of suggestions (Kim, 10 Dec: a household planned by hand does only what its plan holds): chips side by side from now */
 .u2-lrow.u2-lane.sugg::before {
   background: none;
@@ -1978,6 +1944,23 @@ body:not(.ui2) .u2 {
   place-items: center;
   background: rgba(247, 240, 223, 0.85);
   color: var(--soft);
+}
+/* the clay and stone dug when there is time (Kim, 28 Dec): chips side by side from now, on no day */
+.u2-lrow.u2-lane.spare::before {
+  background: none;
+}
+.u2-lspare {
+  position: absolute;
+  top: 0;
+  display: flex;
+  gap: 3px;
+}
+.u2 .u2-lspare .u2-lbar.spare {
+  position: static;
+  flex: none;
+  width: 24px;
+  margin-top: 2px;
+  opacity: 0.75;
 }
 /* each person's lane, a line along it (Kim, 2 Dec) */
 .u2-lrow.u2-lane::before {
@@ -2016,6 +1999,10 @@ body:not(.ui2) .u2 {
     linear-gradient(90deg, rgba(31, 42, 38, 0.32) 0 var(--done, 0%), transparent var(--done, 0%)),
     linear-gradient(90deg, var(--bar) 0 var(--mid, 100%), transparent var(--mid, 100%)),
     repeating-linear-gradient(135deg, var(--bar) 0 3px, var(--paper) 3px 6px);
+}
+/* a bar with little room before the next on its lane (page/ui2pins laneRoom): its icon is clipped, not drawn over the next */
+.u2 .u2-lbar[style*='min-width'] {
+  overflow: hidden;
 }
 /* a background task (Kim, 3 Dec): thin, just below the ordinary tasks of its lane; its icon behind a tap */
 .u2 .u2-lbar.side {
@@ -2149,9 +2136,16 @@ body:not(.ui2) .u2 {
   width: 10px;
   height: 10px;
 }
-.u2 .u2-chip.keep[aria-pressed='true'] {
-  background: var(--ink2);
-  color: var(--paper);
+/* a card's lesser act: its icon alone, at the row's end (Kim, 28 Dec 2026) */
+.u2 .u2-chip[data-small] {
+  margin-left: auto;
+  align-self: center;
+  width: 30px;
+  min-width: 0;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  justify-content: center;
 }
 .u2 .u2-lrisk {
   position: absolute;
@@ -2186,9 +2180,6 @@ body:not(.ui2) .u2 {
     max-width: 100%;
   }
 }
-.u2-sheet {
-  background: var(--paper);
-}
 @media (min-width: 721px) {
   .u2-dock {
     align-self: flex-start;
@@ -2199,19 +2190,11 @@ body:not(.ui2) .u2 {
     gap: 5px;
     padding: max(6px, env(safe-area-inset-top, 0px)) 6px max(6px, env(safe-area-inset-bottom, 0px));
   }
-  .u2-sheet {
-    align-self: stretch;
-    width: auto;
-    max-height: 46vh;
-  }
   .u2 .u2-lens button {
     padding: 0 10px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .u2-sheet {
-    animation: u2up 0.2s ease-out;
-  }
 }
 @keyframes u2up {
   from {
@@ -2224,65 +2207,6 @@ body:not(.ui2) .u2 {
   50% {
     box-shadow: 0 0 0 7px rgba(192, 138, 30, 0.45);
   }
-}
-.u2 .u2-build {
-  display: grid;
-  grid-template-columns: 34px 1fr;
-  gap: 10px;
-  align-items: start;
-  padding: 10px 12px;
-  text-align: left;
-  border: var(--line);
-  border-radius: 12px;
-  background: var(--paper2);
-  box-shadow: 0 2px 0 rgba(20, 28, 25, 0.5);
-}
-.u2 .u2-build:not([disabled]):hover {
-  background: #f3dfa6;
-}
-.u2 .u2-build[disabled] {
-  cursor: not-allowed;
-  border-style: dashed;
-  box-shadow: none;
-  color: var(--soft);
-}
-.u2-build > svg {
-  width: 34px;
-  height: 34px;
-}
-.u2-build > span {
-  display: grid;
-  gap: 2px;
-}
-.u2-build b {
-  font: 800 19px/1.1 var(--head);
-}
-.u2-build small {
-  color: var(--soft);
-  font-size: 13px;
-}
-.u2-build em {
-  font-style: normal;
-  font-weight: 700;
-  color: var(--red);
-  font-size: 14px;
-}
-.u2-help {
-  flex: none;
-  align-self: center;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  max-width: 100%;
-  padding: 4px 6px 4px 12px;
-  font-size: 14px;
-  font-weight: 700;
-  border-radius: 999px;
-}
-.u2-help > svg {
-  width: 20px;
-  height: 20px;
-  flex: none;
 }
 .u2-welcome svg {
   display: inline-block;
@@ -2305,25 +2229,6 @@ body:not(.ui2) .u2 {
   color: #fff7ec;
   font: 800 11px/15px var(--body);
   text-align: center;
-}
-.u2-round.up {
-  background: #f3dfa6;
-}
-.u2-ladder {
-  display: grid;
-  gap: 6px;
-  padding-top: 4px;
-}
-.u2 .u2-rung {
-  padding: 8px 10px;
-  box-shadow: none;
-}
-.u2-rung > svg {
-  width: 28px;
-  height: 28px;
-}
-.u2-build em.ok {
-  color: var(--pine);
 }
 .u2 .u2-chip.go {
   background: var(--ink2);
@@ -2385,17 +2290,6 @@ body:not(.ui2) .u2 {
 }
 p.u2-pinfo {
   display: block;
-}
-.u2-sheet .u2-chip svg {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  vertical-align: -4px;
-}
-.u2 .u2-sheet .u2-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
 .u2 .u2-yline {
   display: inline-flex;
@@ -2480,26 +2374,6 @@ p.u2-pinfo {
   width: 24px;
   height: 24px;
 }
-.u2-rhead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.u2 .u2-rung .u2-i {
-  width: 30px;
-  height: 30px;
-  font-size: 16px;
-}
-.u2 div.u2-build:hover {
-  background: var(--paper2);
-}
-.u2-build .u2-facts {
-  align-items: center;
-}
-.u2-build > span {
-  min-width: 0;
-}
 
 /* a job's recipe (Kim): the place framed as a tile, the arrow between what it takes and what it gives */
 .u2-fact.recipe {
@@ -2522,26 +2396,7 @@ p.u2-pinfo {
   height: 14px;
   opacity: 0.7;
 }
-/* the yard (VB-1908): the house as its size and its parts, a tile for each outbuilding, the card of the one tapped */
-.u2-house {
-  display: grid;
-  grid-template-columns: 56px 1fr auto;
-  gap: 10px;
-  align-items: center;
-  padding: 8px 10px;
-  border: var(--line);
-  border-radius: 12px;
-  background: var(--paper2);
-  --ico-bg: var(--paper2);
-}
-.u2-house > span:nth-child(2) {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.u2-house b {
-  font: italic 700 20px/1.1 var(--head);
-}
+/* a round mark's base, which the ring of acts builds on; then a building's stages (page/ui2build yardBar) */
 .u2-ring {
   display: grid;
   place-items: center;
@@ -2553,187 +2408,6 @@ p.u2-pinfo {
 .u2-ring > svg {
   width: 30px;
   height: 30px;
-}
-.u2-house .u2-ring,
-.u2-tile.has .u2-ring {
-  border-color: var(--pine);
-}
-.u2-tile.build .u2-ring {
-  border: 3.5px dashed var(--ink2);
-}
-.u2-sizes {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-}
-.u2-sizes i {
-  display: grid;
-  opacity: 0.28;
-}
-.u2-sizes i.on {
-  opacity: 1;
-}
-.u2-sizes i:nth-child(1) svg {
-  width: 15px;
-  height: 15px;
-}
-.u2-sizes i:nth-child(2) svg {
-  width: 20px;
-  height: 20px;
-}
-.u2-sizes i:nth-child(3) svg {
-  width: 25px;
-  height: 25px;
-}
-.u2-sizes .u2-fact {
-  margin-left: 8px;
-}
-.u2-parts {
-  display: flex;
-  gap: 6px;
-}
-.u2 .u2-part {
-  position: relative;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border-radius: 50%;
-  border: var(--line);
-  background: var(--paper);
-  display: grid;
-  place-items: center;
-  --ico-bg: var(--paper);
-}
-.u2-part > svg {
-  width: 24px;
-  height: 24px;
-}
-.u2 .u2-part.has {
-  background: var(--pine);
-  color: #f3fbf4;
-  --ico-bg: var(--pine);
-}
-.u2 .u2-part.build {
-  border: 2.5px dashed var(--ink2);
-}
-.u2 .u2-part.can,
-.u2 .u2-part.plan {
-  border-style: dashed;
-}
-.u2 .u2-part.no {
-  border-style: dashed;
-  color: #8d958f;
-}
-.u2-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 8px;
-  margin-top: 8px;
-}
-.u2 .u2-tile {
-  position: relative;
-  padding: 6px 2px 7px;
-  border: var(--line);
-  border-radius: 12px;
-  background: var(--paper2);
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  box-shadow: 0 2px 0 rgba(20, 28, 25, 0.5);
-  --ico-bg: var(--paper2);
-}
-.u2-tile b {
-  font: 700 13px/1.05 var(--body);
-  text-align: center;
-}
-.u2-tile .u2-fact {
-  min-height: 24px;
-  min-width: 0;
-  padding: 0 6px;
-  font-size: 13px;
-  gap: 3px;
-  --ico-bg: var(--paper);
-}
-.u2-tile .u2-fact svg {
-  width: 14px;
-  height: 14px;
-}
-.u2-tile .u2-fact.v1 {
-  --ico-bg: var(--gold2);
-}
-.u2 .u2-tile.can,
-.u2 .u2-tile.no,
-.u2 .u2-tile.plan {
-  border-style: dashed;
-  box-shadow: none;
-  background: rgba(239, 229, 205, 0.55);
-}
-.u2 .u2-tile.no {
-  color: #8d958f;
-  --ico-bg: #f1e9d4;
-}
-.u2 .u2-tile[aria-expanded='true'],
-.u2 .u2-part[aria-expanded='true'] {
-  box-shadow: 0 0 0 3px var(--ink2);
-  background: var(--paper2);
-}
-.u2-tile s,
-.u2-part s {
-  position: absolute;
-  right: -5px;
-  top: -5px;
-  width: 21px;
-  height: 21px;
-  border-radius: 50%;
-  border: var(--line);
-  background: var(--paper);
-  color: var(--ink2);
-  display: grid;
-  place-items: center;
-  text-decoration: none;
-  --ico-bg: var(--paper);
-}
-.u2-tile s svg,
-.u2-part s svg {
-  width: 13px;
-  height: 13px;
-}
-.u2-tile s.can,
-.u2-part s.can {
-  background: var(--red);
-  color: #fff7ec;
-  --ico-bg: var(--red);
-}
-.u2-tile s.no,
-.u2-part s.no {
-  color: var(--red);
-}
-.u2-ycard {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border: var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  display: grid;
-  gap: 8px;
-}
-.u2-yhead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.u2-yhead > svg {
-  width: 30px;
-  height: 30px;
-}
-.u2-yhead b {
-  font: italic 700 20px/1.1 var(--head);
-}
-.u2-yhead .u2-i {
-  margin-left: auto;
-}
-.u2-yhead .u2-x {
-  margin-left: 0;
 }
 .u2-stages {
   display: flex;
@@ -3338,8 +3012,103 @@ p.u2-pinfo {
   display: block;
 }
 /* open, the portrait is taken into the panel's corner (Kim): the panel stands where the portrait stood, and a tap on it folds the panel */
-.u2 > .u2-facewrap:has(> .u2-facep:not([hidden])) > .u2-face {
+.u2 > .u2-facewrap:has(> .u2-facep:not([hidden])) > :is(.u2-face, .u2-ways) {
   display: none;
+}
+/* the faith's and the culture's panel (Kim, 28 Dec 2026; page/ui2ways): its button beside the portrait, the panel in the pawn's place */
+.u2 .u2-ways {
+  position: absolute;
+  left: 60px;
+  top: 0;
+  color: var(--ink2);
+}
+.u2 .u2-ways > svg {
+  width: 28px;
+  height: 28px;
+}
+.u2 .u2-wface {
+  display: grid;
+  place-items: center;
+  color: var(--ink2);
+}
+.u2-wface svg {
+  width: 40px;
+  height: 40px;
+}
+.u2-wturn {
+  display: flex;
+  align-self: start;
+  border: 1.5px solid var(--ink2);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.u2 .u2-wturn button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--soft);
+}
+.u2 .u2-wturn button[aria-pressed='true'] {
+  background: var(--pine);
+  color: #fff;
+}
+.u2-wturn svg {
+  width: 22px;
+  height: 22px;
+}
+.u2-ftabs.u2-wtabs {
+  justify-content: flex-start;
+}
+.u2 .u2-wtabs .u2-ftab {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  font: 700 13px/1 var(--body);
+}
+.u2-fpawn.ways li {
+  min-height: 42px;
+}
+.u2-fpawn.ways li > span > b,
+.u2-fpawn.ways li > span > small,
+.u2-wtab td > small {
+  display: block;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+/* room under a short list for the reckoning unfolded from it */
+.u2-facep:has(.u2-fpawn.ways) .u2-fbody:has(.u2-arecp) {
+  min-height: 240px;
+  align-content: space-between;
+}
+.u2-fpawn.ways li > span > small,
+.u2-wtab td > small,
+.u2-wnote {
+  color: var(--soft);
+  font: 500 12px/1.3 var(--body);
+}
+.u2-wnote {
+  margin: 0;
+}
+.u2 .u2-wask {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.u2-wtab th svg {
+  width: 18px;
+  height: 18px;
+}
+.u2-wtab .v2 {
+  color: var(--red);
 }
 .u2 .u2-abody.u2-facep {
   width: min(340px, calc(100vw - 16px));
@@ -3470,6 +3239,12 @@ p.u2-pinfo {
   gap: 2px 14px;
   margin: 8px 0 2px;
   font-size: 13px;
+}
+.u2-srank svg {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
 }
 .u2-srank b {
   font-size: 16px;
@@ -4095,63 +3870,486 @@ p.u2-pinfo {
   font: 800 9px/1 var(--body);
   color: var(--ink2);
 }
-/* the build mode's settings: square buttons on the lower edge between the corners (Kim, 1 Dec; page/ui2bmode) */
+/* the build menu (Kim, 28 Dec 2026; page/ui2tray): its two parts on the lower edge between the corners, the tray above them, and the card of
+   the building chosen, with a point to its tile */
 .u2-msets {
   display: flex;
-  gap: 8px;
-  margin-left: auto;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  max-width: 260px;
   align-items: flex-end;
 }
-.u2-msets .u2-cornerwrap {
+.u2 .u2-tpart {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  padding: 0 4px;
   display: flex;
-}
-.u2 .u2-mset {
-  width: 48px;
-  height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: var(--line);
   border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink2);
+  font: 700 12.5px/1.15 var(--body);
+  text-align: center;
 }
-.u2 .u2-mset[aria-pressed='true'],
-.u2 .u2-mset[aria-expanded='true'] {
-  background: var(--ink2);
-  color: var(--paper);
+.u2-tsizes {
+  display: flex;
+  align-items: stretch;
+  margin: 2px 0 4px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fffaf0;
 }
-/* on a phone the plan's Projects steps aside for them, so that the lens corner stays on the screen; they narrow on the smallest */
+.u2 .u2-tsizes button {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 3px 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink2);
+}
+.u2 .u2-tsizes button + button {
+  border-left: 1.5px solid var(--ink2);
+}
+.u2-tsizes svg {
+  width: 22px;
+  height: 22px;
+}
+.u2-tsizes b {
+  font: 700 11.5px/1.1 var(--body);
+}
+.u2-tsizes em {
+  min-height: 11px;
+  font: 400 10.5px/1 var(--body);
+}
+.u2-tsizes .no > svg,
+.u2-tsizes .no b,
+.u2-tsizes .no em {
+  opacity: 0.5;
+}
+.u2 .u2-tsizes .stands {
+  background: #dcebd9;
+}
+.u2 .u2-tsizes button[aria-pressed='true'] {
+  background: var(--pine);
+  color: #fff;
+}
+.u2-tsizes button[aria-pressed='true'] > * {
+  opacity: 1;
+}
+.u2-tsizes s {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  text-decoration: none;
+}
+.u2-tsizes s svg {
+  width: 13px;
+  height: 13px;
+}
+.u2 .u2-tby button {
+  min-height: 44px;
+  flex-direction: row;
+  gap: 6px;
+}
+.u2-traybox {
+  z-index: 3; /* over the alerts, which a tall card reaches on a small screen */
+  flex: none;
+  align-self: flex-start;
+  position: relative;
+  max-width: 100%;
+}
+.u2-tray {
+  pointer-events: auto;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.u2-tray::-webkit-scrollbar {
+  display: none;
+}
+.u2-tsecs {
+  display: flex;
+  width: max-content;
+}
+.u2-tsecs > .u2-tsay {
+  margin: 0;
+  padding: 10px 14px;
+}
+.u2-tsecs section {
+  border-left: 1.3px solid rgba(31, 42, 38, 0.19);
+  padding: 6px 6px 7px;
+}
+.u2-tsecs section:first-child {
+  border-left: 0;
+}
+.u2-tsecs h6 {
+  margin: 0 0 4px 7px;
+  font: 700 14px/1 var(--head);
+}
+.u2-tsecs section > div {
+  display: flex;
+  gap: 4px;
+}
+.u2 .u2-ttile {
+  width: 74px;
+  padding: 5px 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink2);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+}
+.u2-tring {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fffaf0;
+  color: var(--ink2);
+  --ico-bg: #fffaf0;
+}
+.u2-tring > svg {
+  width: 24px;
+  height: 24px;
+}
+.u2-ttile b {
+  height: 25px;
+  display: grid;
+  place-items: center;
+  font: 700 11px/1.15 var(--body);
+}
+.u2-ttile em {
+  height: 13px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font: normal 700 11px/1 var(--body);
+  color: var(--soft);
+}
+.u2-ttile em:empty {
+  display: none;
+}
+.u2-ttile em svg {
+  width: 12px;
+  height: 12px;
+}
+.u2-ttile.has .u2-tring {
+  background: #dcebd9;
+  --ico-bg: #dcebd9;
+}
+.u2-ttile.build .u2-tring {
+  border: 2.5px dashed #b9851c;
+}
+.u2-ttile.no .u2-tring {
+  border-color: rgba(31, 42, 38, 0.4);
+}
+.u2-ttile.no .u2-tring > svg,
+.u2-ttile.no b {
+  opacity: 0.45;
+}
+.u2-tring s {
+  position: absolute;
+  right: -9px;
+  top: -6px;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  text-decoration: none;
+  --ico-bg: var(--paper);
+}
+.u2-tring s svg {
+  width: 12px;
+  height: 12px;
+}
+.u2-ttile.no s {
+  border-color: var(--red);
+  color: var(--red);
+}
+.u2-ttile[aria-pressed='true'] em {
+  color: #e9dfc8;
+}
+.u2-ttile[aria-pressed='true'] b {
+  opacity: 1;
+}
+/* the card lies over the map, above the tray, and takes no room of it */
+.u2-tcardbox {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 0;
+  width: min(374px, calc(100vw - 16px));
+}
+.u2-tcard {
+  pointer-events: auto;
+  position: relative;
+  padding: 9px 11px 10px;
+  display: grid;
+  gap: 9px;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.u2-tcard header,
+.u2-tcard footer,
+.u2-tcard header span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.u2-tcard footer {
+  flex-wrap: wrap; /* who, the queue, hands, ironware and Build do not fit one line of a phone */
+}
+.u2-tcard header > svg {
+  width: 22px;
+  height: 22px;
+}
+.u2-tcard header b {
+  font: 700 19px/1.1 var(--head);
+}
+.u2-tcard header span {
+  margin-left: auto;
+  gap: 5px;
+  font: 800 13px/1 var(--body);
+  white-space: nowrap;
+}
+.u2-tcard header span svg {
+  width: 17px;
+  height: 17px;
+}
+.u2-tcard .u2-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.u2-tcard .u2-facts:empty {
+  display: none;
+}
+.u2-tarrow svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.u2-tcard .u2-pinfo {
+  margin: 0;
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+.u2-tsay {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 13px/1.25 var(--body);
+}
+.u2-tsay svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.u2-tsay.bad svg {
+  color: var(--red);
+}
+.u2 .u2-twho,
+.u2 .u2-tq {
+  height: 36px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  font: 700 12px/1 var(--body);
+}
+.u2 .u2-twho {
+  padding-right: 7px;
+}
+.u2-twho img,
+.u2-twho > svg {
+  width: 30px;
+  height: 30px;
+  margin-right: -11px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 50%;
+  background: #fffaf0;
+}
+.u2-twho small {
+  margin-left: 12px;
+}
+.u2-tq svg {
+  width: 18px;
+  height: 18px;
+}
+.u2 .u2-tq[aria-pressed] {
+  height: 30px;
+  padding: 0 8px;
+  border: 1.3px solid rgba(31, 42, 38, 0.33);
+  border-radius: 99px;
+}
+.u2 .u2-tq[aria-pressed='true'] {
+  background: #dcebd9;
+}
+.u2 .u2-tgo {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: var(--line);
+  border-radius: 10px;
+  background: var(--pine);
+  color: #fff;
+  font: 800 14px/1 var(--body);
+  white-space: nowrap;
+}
+.u2-tgo svg {
+  width: 17px;
+  height: 17px;
+}
+.u2 .u2-tgo:disabled {
+  background: #d9d2c0;
+  border-color: #8a897a;
+  color: #6b6a5c;
+}
+.u2-tpoint {
+  position: absolute;
+  bottom: -8px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  background: var(--paper);
+  border: solid var(--ink2);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.u2-tcard .u2-i {
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+}
+.u2-tcard .u2-bwho::after {
+  left: 14px;
+}
+/* a farmstead's card (page/ui2torp): whom it is for, anyone or a child */
+.u2-torpfors {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 2px;
+  margin: -2px;
+  scrollbar-width: none;
+  font: 700 12px/1 var(--body);
+}
+.u2 .u2-torpfor.any {
+  width: auto;
+  padding: 0 10px;
+  border-radius: 99px;
+  font: 700 12px/1 var(--body);
+}
+.u2 .u2-torpfor {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  padding: 2px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink2);
+  background: #fffaf0;
+}
+.u2 .u2-torpfor[aria-pressed='true'] {
+  border-color: var(--pine);
+  box-shadow: 0 0 0 2px var(--pine);
+}
+.u2 .u2-torpfor.any[aria-pressed='true'] {
+  background: var(--pine);
+}
+.u2-torpfor img,
+.u2-torpfor svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.u2-torpwho {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.u2-torpsay,
+.u2-kidsay {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+.u2-torpsay svg,
+.u2-kidsay > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.u2-kidsay .u2-chip {
+  margin-left: auto;
+  flex: none;
+  white-space: nowrap;
+}
+.u2-kid {
+  margin-top: 8px;
+}
+.u2-kidask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.u2-kidask .u2-dgo {
+  margin-left: auto;
+}
+/* on a phone the plan's Projects steps aside for its two parts, so that the lens corner stays on the screen */
 @media (max-width: 440px) {
   .u2-bottom:has(#u2Msets:not([hidden])) > .u2-cornerwrap:has(#u2ProjBtn) {
     display: none;
   }
-  .u2 .u2-mset {
-    width: clamp(36px, calc((100vw - 212px) / 3), 48px);
+  /* the overlay's key would lie over the tray: the card says what the overlay reads at the hex tapped */
+  .u2-traybox:not([hidden]) ~ .u2-bottom .u2-keystrip {
+    display: none;
   }
-}
-.u2-mset .u2-badge.n {
-  background: var(--ink2);
-  width: 18px;
-  height: 18px;
-  font-size: 11px;
-  line-height: 15px;
-}
-.u2-mset[aria-expanded='true'] .u2-badge.n {
-  background: var(--paper);
-  color: var(--ink2);
-}
-.u2-bfold.up {
-  bottom: 56px;
-  right: auto;
-  left: 0;
-  align-items: flex-start;
-}
-.u2 .u2-bfold.up button {
-  flex-direction: row-reverse;
-}
-.u2-bfold span {
-  white-space: nowrap;
 }
 .u2-bwho {
   position: absolute;
-  bottom: 56px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 54px;
+  left: 8px;
   min-width: 170px;
   z-index: 3;
 }
@@ -4551,6 +4749,14 @@ p.u2-pinfo {
 .u2 .u2-mark.u2-ylab svg {
   width: 8px;
   height: 8px;
+}
+.u2 .u2-mark.u2-ylab .suit {
+  padding: 2px 0;
+  font-size: 11px; /* one number a hex, larger than an overlay's three */
+}
+.u2 .u2-mark.u2-ylab .suit svg {
+  width: 11px;
+  height: 11px;
 }
 .u2 .u2-mark.u2-ylab .dull {
   display: flex;
@@ -5320,6 +5526,20 @@ p.u2-pinfo {
   background: rgba(168, 52, 38, 0.14);
   color: #8c2b1f;
 }
+.u2-thomes {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.u2-thomes > svg {
+  width: 17px;
+  height: 17px;
+}
+.u2 .u2-tfact[aria-pressed='true'] {
+  background: var(--ink2);
+  color: var(--paper);
+}
 .u2-tfact svg {
   width: 17px;
   height: 17px;
@@ -5960,7 +6180,7 @@ p.u2-pinfo {
 }
 /* on a phone the year, the Decisions and the pawn's panel unfold under it: it steps aside for them too, and stands below the site's tabs */
 @media (max-width: 720px) {
-  .u2:is(:has(#u2Calp:not([hidden])), :has(#u2Decp:not([hidden])), :has(#u2Facep:not([hidden]))) > .u2-dbgwrap {
+  .u2:is(:has(#u2Calp:not([hidden])), :has(#u2Decp:not([hidden])), :has(.u2-facep:not([hidden]))) > .u2-dbgwrap {
     visibility: hidden;
   }
   .u2:has(#u2Lens:not([hidden])) > .u2-dbgwrap {
@@ -6790,6 +7010,14 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   text-overflow: ellipsis;
 }
 .u2-likewho img,
+.u2-dface {
+  display: flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
 .u2-dwho img {
   flex: none;
   width: 30px;
@@ -6877,6 +7105,24 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-cull li.gone > span:not(.u2-cctl) {
   opacity: 0.55;
 }
+/* the forge's rows (page/ui2forge): what to make, who works, how many; each one line, scrolled sideways where it is longer */
+.u2-forge > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.u2-forge .u2-chip {
+  flex: none;
+  min-height: 34px;
+  padding: 2px 8px;
+}
+.u2-forge > div > b {
+  min-width: 22px;
+  text-align: center;
+}
 /* animals placed out (page/ui2keeper): a row an animal, pressed when it is the one offered; what each head would say */
 .u2-placing li {
   display: block;
@@ -6914,6 +7160,54 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-plsays.no b {
   color: var(--red);
+}
+/* the notice board (page/ui2notice): a job a row, its hours under the farm's name, the wage and Take */
+.u2-notices li {
+  display: grid;
+  grid-template-columns: 26px 1fr auto auto;
+  gap: 8px;
+  padding: 3px 2px;
+}
+.u2-boardtabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.u2 .u2-boardtabs .u2-chip {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.u2 .u2-notices .more button {
+  grid-column: 2 / -1;
+  min-height: 36px;
+  color: var(--soft);
+  text-align: left;
+}
+.u2-notices .none {
+  opacity: 0.55;
+}
+.u2-notices small,
+.u2-notices b {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.u2-notices small svg {
+  width: 13px;
+  height: 13px;
+}
+.u2-notices small svg:nth-of-type(2) {
+  margin-left: 6px;
+}
+.u2-anch.green .u2-abody {
+  max-width: min(330px, calc(100vw - 24px));
 }
 /* the village's panel (page/ui2anchor anchorGreen, Kim 14 Dec 2026): a farm a row, its head's face, name, people and trouble marks */
 .u2-avill li {
@@ -7352,115 +7646,70 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   vertical-align: -4px;
   margin-right: 4px;
 }
-/* the build-up sign's own panel (Kim, 15 Dec): the yard ladder, small, over the sign */
-.u2-anch.up .u2-abody {
+/* the panel of a great house being raised (page/ui2anchor anchorHall) */
+.u2-anch.hall .u2-abody {
   width: min(250px, calc(100vw - 24px));
   min-width: 0;
   max-width: none;
 }
-.u2-anch.up .u2-ladder {
-  gap: 4px;
-  padding-top: 0;
-}
-.u2-anch.up .u2-house {
-  grid-template-columns: 34px 1fr auto;
-  gap: 6px;
-  padding: 4px 6px;
-  border-radius: 10px;
-}
-.u2-anch.up .u2-ring {
-  width: 32px;
-  height: 32px;
-  border-width: 2.5px;
-}
-.u2-anch.up .u2-ring > svg {
-  width: 19px;
-  height: 19px;
-}
-.u2-anch.up .u2-house b {
-  font-size: 15px;
-}
-.u2-anch.up .u2-part {
-  width: 28px;
-  height: 28px;
-}
-.u2-anch.up .u2-part > svg {
-  width: 17px;
-  height: 17px;
-}
-.u2-anch.up .u2-tiles {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-  margin-top: 4px;
-}
-.u2-anch.up .u2-tile {
-  padding: 3px 1px 4px;
-  border-radius: 9px;
-  gap: 2px;
-}
-.u2-anch.up .u2-tile b {
-  font-size: 11px;
-}
-.u2-anch.up .u2-tile .u2-fact {
-  min-height: 18px;
-  font-size: 11px;
-  padding: 0 4px;
-}
-.u2-anch.up .u2-tile s,
-.u2-anch.up .u2-part s {
-  width: 16px;
-  height: 16px;
-  right: -4px;
-  top: -4px;
-}
-.u2-anch.up .u2-tile s svg,
-.u2-anch.up .u2-part s svg {
-  width: 10px;
-  height: 10px;
-}
-.u2-anch.up .u2-ycard {
-  margin-top: 4px;
-  padding: 6px 8px;
-  gap: 5px;
-}
-.u2-anch.up .u2-yhead b {
-  font-size: 15px;
-}
-.u2-anch.up .u2-yhead > svg {
-  width: 20px;
-  height: 20px;
-}
-.u2-anch.up .u2-stages {
-  height: 24px;
-}
-.u2-anch.up .u2-stages span {
-  font-size: 11px;
-}
-.u2-anch.up .u2-stages svg {
-  width: 13px;
-  height: 13px;
-}
-/* a field's crop mark's panel (Kim, 15 Dec): the field's rows, then its crop choices */
+/* a field's crop mark's panel: the field's rows */
 .u2-anch.crop .u2-abody {
   width: min(250px, calc(100vw - 24px));
   min-width: 0;
   max-width: none;
 }
-.u2-anch.crop .u2-crops .u2-chip svg {
+/* a field's crop, set in its row (page/ui2place cropRow; Kim, 28 Dec 2026): the row a button, the crops unfolded under it */
+.u2-aplace .u2-acrop,
+.u2-aplace .u2-acrops {
+  display: block;
+}
+.u2 .u2-acrop button {
+  display: grid;
+  grid-template-columns: 22px 1fr auto 16px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.u2-acrop .u2-achev svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  transform: rotate(90deg);
+}
+.u2-acrop [aria-expanded='true'] .u2-achev svg {
+  transform: rotate(-90deg);
+}
+.u2-acrops .u2-crops {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  padding: 4px 0 6px;
+}
+.u2 .u2-acrops .u2-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 5px;
+  gap: 3px;
+  font-size: 13px;
+}
+.u2-acrops .u2-chip svg {
+  flex: none;
   width: 16px;
   height: 16px;
 }
-.u2-anch.crop .u2-crops {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
+.u2-acrops .u2-chip .u2-fixbang {
+  margin-left: auto;
 }
-.u2-anch.crop .u2-crops .u2-chip {
-  min-height: 30px;
-  padding: 0 8px;
-  gap: 4px;
-  justify-content: flex-start;
-  font-size: 13px;
+.u2-acrops p {
+  margin: 0 0 4px;
+  color: var(--soft);
+  font-size: 12px;
 }
 /* In the archipelago editor the shell shows the lens corner alone (page/editor edLensOn): the editor has its own top bar and menu */
 .u2.ed > :not(.u2-bottom):not(.u2-key):not(#u2Pins) {
@@ -7549,43 +7798,68 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .ed-house .ed-hpaint button {
   flex: 1 1 0;
 }
-/* the Projects plan mode (page/ui2proj; Kim, 18 Dec): a year from this season, a row a project with its steps in their windows, each
-   hand's load a day under them; a clash or a late step red with a "!", the days spare before the tightest window as a chip */
+/* the Projects plan mode (page/ui2proj; Kim, 28 Dec): a list to read on a phone, a row a project, its name standing still at the left
+   while the year scrolls past it, --jday px a game day; a height of its own, so that nothing jumps as a row unfolds */
 .u2-proj {
+  --jname: 130px;
+  --jday: 26px;
   width: min(780px, calc(100vw - 16px));
+  height: min(60vh, 540px);
   box-sizing: border-box;
-  max-height: min(62vh, 640px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 4px 8px 8px;
-  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
   border: var(--line);
   background: var(--paper);
   box-shadow: var(--lift);
 }
-.u2-jhead {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 800;
-  font-size: 15px;
-  padding: 2px 0 4px;
+.u2-proj[hidden] {
+  display: none;
 }
-.u2-jhead b {
-  flex: 1;
+.u2-proj.back {
+  height: auto;
 }
-.u2-jhead svg,
-.u2-jcard header svg {
-  width: 18px;
-  height: 18px;
+.u2-proj svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
 }
-.u2 .u2-jclose {
-  width: 30px;
-  height: 30px;
-  padding: 0;
+.u2-proj img {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   border: var(--line);
-  background: var(--paper);
+  background: #fff;
+  object-fit: cover;
+}
+.u2-jhead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 2px 0 10px;
+  font-size: 18px;
+}
+.u2 .u2-jclose {
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+}
+.u2-jclose i {
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  border: var(--line);
+  border-radius: 50%;
   display: grid;
   place-items: center;
 }
@@ -7593,352 +7867,764 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   width: 16px;
   height: 16px;
 }
-.u2-jgrid {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+.u2-jchip {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: #dfe8d3;
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
 }
-.u2 .u2-jgut {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  border: 0;
-  border-top: 1px solid #0001;
-  border-radius: 0;
-  background: none;
-  padding: 2px 0;
-  min-width: 0;
+.u2-jchip.tight {
+  background: #f1d79a;
+}
+.u2-jchip.red {
+  background: var(--red);
+  color: #fff;
+}
+.u2-jchip.no {
+  background: #0001;
+  color: var(--soft);
+}
+.u2-jscroll {
+  flex: 1;
   min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
 }
-.u2 .u2-proj .u2-jgut[aria-pressed] {
-  background: none;
+.u2-jyear {
+  width: calc(var(--jname) + var(--jday) * var(--jdays));
+}
+.u2-jrow {
+  display: grid;
+  grid-template-columns: var(--jname) 1fr;
+  box-sizing: border-box;
+  border-top: 1px solid #0002;
+}
+.u2-jrow.axis {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  height: 40px;
+  border: 0;
+  background: var(--paper);
+}
+.u2-jrow.hand {
+  height: 40px;
+}
+.u2 .u2-jname {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  box-sizing: border-box;
+  min-height: 0;
+  height: 100%;
+  padding: 0 4px 0 8px;
+  border: 0;
+  border-right: 1px solid #0003;
+  border-radius: 0;
+  background: var(--paper);
   color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
 }
-.u2-jgut.axis {
-  border-top: 0;
-}
-.u2-jpi {
+.u2-jname > i {
   position: relative;
-  width: 26px;
-  height: 26px;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
   border: var(--line);
   border-radius: 50%;
+  background: var(--paper2);
   display: grid;
   place-items: center;
-  background: var(--paper2);
 }
-.u2-jgut.sel .u2-jpi {
-  box-shadow: 0 0 0 3px var(--gold2);
+.u2-jname s {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 800 12px/14px var(--body);
+  text-decoration: none;
 }
-.u2-jgut.bad .u2-jpi {
+.u2-jname b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.1;
+}
+.u2-jrow.bad .u2-jname > i {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.u2 .u2-jrow.open :is(.u2-jname, .u2-jtrk) {
+  background-color: var(--paper2);
+}
+/* the timeline: a line a day, stronger a game week and a season */
+.u2-jtrk {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  background-image:
+    repeating-linear-gradient(90deg, #0005 0 2px, #0000 2px calc(var(--jday) * 12)),
+    repeating-linear-gradient(90deg, #0002 0 1px, #0000 1px calc(var(--jday) * 4)),
+    repeating-linear-gradient(90deg, #0001 0 1px, #0000 1px var(--jday));
+}
+.u2-jtrk > * {
+  position: absolute;
+}
+.u2-jtrk[data-hud] {
+  cursor: pointer;
+}
+.u2-jsea {
+  top: 3px;
+}
+.u2-jsea b {
+  position: sticky;
+  left: calc(var(--jname) + 6px);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.u2-jsea svg {
+  width: 17px;
+  height: 17px;
+}
+.u2-jdn {
+  bottom: 1px;
+  width: var(--jday);
+  text-align: center;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--soft);
+}
+.u2-jdn.now {
+  color: var(--red);
+  font-weight: 800;
+}
+.u2-jpast {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: repeating-linear-gradient(135deg, #0000 0 5px, #00000012 5px 7px);
+}
+.u2-jnow {
+  top: 0;
+  bottom: 0;
+  border-left: 2.5px solid var(--red);
+}
+.u2-jwin {
+  top: 0;
+  bottom: 0;
+  background: #2f6b4f17;
+}
+.u2-jwin.late {
+  background: #a8392b17;
+}
+.u2-jend {
+  top: 0;
+  bottom: 0;
+  border-left: 3px solid var(--ink);
+}
+.u2-jend.late {
   border-color: var(--red);
 }
-.u2-jpi svg {
-  width: 16px;
-  height: 16px;
+/* a deadline's name on its line; the next one waits at the right edge while its day is out of sight */
+.u2-jflag {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 18px;
+  display: flex;
+  z-index: 3;
+  pointer-events: none;
 }
-.u2-jpi s {
+.u2-jflag s {
+  flex: none;
+}
+.u2-jflag em {
+  flex: none;
+  box-sizing: border-box;
+  height: 18px;
+  padding: 0 6px 0 4px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 0 0 7px 0;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 13px/18px var(--body);
+  white-space: nowrap;
+}
+.u2-jflag em.next {
+  position: sticky;
+  right: 0;
+}
+.u2-jflag.late em {
+  background: var(--red);
+}
+.u2-jflag svg {
+  width: 13px;
+  height: 13px;
+}
+.u2-jbar {
+  height: 28px;
+  box-sizing: border-box;
+  border: var(--line);
+  border-radius: 8px;
+  background: #b9d3a8;
+  display: flex;
+  align-items: center;
+  padding: 0 1px;
+  z-index: 2;
+}
+.u2-jbar svg {
+  position: relative;
+}
+.u2-jbar u {
   position: absolute;
-  right: -9px;
-  bottom: -5px;
-  font: 800 10px/12px var(--body);
-  text-decoration: none;
-  background: var(--paper);
+  top: 0;
+  bottom: 0;
   border-radius: 6px;
-  padding: 0 2px;
+  background: repeating-linear-gradient(135deg, #c9503f 0 5px, #e08d80 5px 9px);
+}
+.u2-jbar.clash {
+  border-color: var(--red);
+}
+.u2-jbar.late {
+  border-color: var(--red);
+  background: repeating-linear-gradient(135deg, #e7a79c 0 6px, #d98c80 6px 11px);
+}
+/* a bar the player may drag: its reach wider than itself, for a finger; two strokes at its end to hold it by */
+.u2-jbar[data-b] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.u2-jbar[data-b]::before {
+  content: '';
+  position: absolute;
+  inset: -13px -8px;
+}
+.u2-jbar[data-b]::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  top: 8px;
+  width: 4px;
+  height: 9px;
+  box-sizing: border-box;
+  border: solid #1f2a2699;
+  border-width: 0 1.5px;
+}
+.u2-jbar > * {
+  pointer-events: none;
+}
+/* work not in the plan */
+.u2-jbar.open {
+  border-style: dashed;
+  background-color: var(--paper);
+}
+.u2-jbar.drag {
+  cursor: grabbing;
+  z-index: 5;
+  box-shadow:
+    0 0 0 3px var(--gold2),
+    0 6px 12px #0006;
+}
+.u2-jbar.drag.ok {
+  background: #8fcf9a;
+  box-shadow:
+    0 0 0 3px var(--pine),
+    0 6px 12px #0006;
+}
+.u2-jwas {
+  height: 28px;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--ink);
+  border-radius: 8px;
+  opacity: 0.45;
+}
+.u2-jbub {
+  position: fixed;
+  z-index: 9;
+  transform: translate(-50%, -100%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 12px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: var(--lift);
+  pointer-events: none;
+}
+.u2-jbub.ok {
+  background: var(--pine);
+}
+.u2-jbub[hidden] {
+  display: none;
+}
+.u2-jbub img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+}
+/* what a move did */
+.u2-jhead.won {
+  background: var(--pine);
+  color: #fff;
+}
+.u2-jhead.new {
+  background: #f1d79a;
+}
+.u2-jhead b[role] {
+  font-size: 16px;
+  line-height: 1.15;
+}
+.u2 .u2-jundo {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+}
+.u2-jrow.done .u2-jtrk {
+  animation: u2-jdone 1.8s ease-out;
+}
+@keyframes u2-jdone {
+  0%,
+  45% {
+    background-color: #8fcf9a;
+  }
+}
+.u2-jtick {
+  top: 8px;
+  z-index: 4;
+  width: 22px;
+  border-radius: 50%;
+  background: var(--pine);
+  color: #fff;
+  font: 800 14px/22px var(--body);
+  text-align: center;
+}
+.u2-jcrew {
+  display: flex;
+}
+.u2 .u2-jcrew button {
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+}
+.u2-proj .u2-jcrew button img {
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--pine);
+}
+.u2-proj .u2-jcrew button[aria-pressed='false'] img {
+  border: 2px dashed var(--soft);
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.u2-jbusy {
+  top: 3px;
+  bottom: 3px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px dashed #1f2a2677;
+  border-radius: 6px;
+  background: repeating-linear-gradient(135deg, #1f2a2626 0 4px, #1f2a2610 4px 9px);
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 1px 2px;
+  color: #1f2a26aa;
+}
+.u2-jbusy svg {
+  width: 14px;
+  height: 14px;
+}
+.u2-jgrow {
+  border-top: 3px dotted var(--pine);
 }
 .u2-jfaces {
   display: flex;
 }
-.u2-jfaces img {
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  margin-left: -4px;
-  border: 1px solid var(--ink2);
-  background: #fff;
-  object-fit: cover;
+.u2-proj :is(.u2-jfaces, .u2-jcrew) > img + img {
+  margin-left: -5px;
 }
-.u2-jfaces img:first-child {
-  margin-left: 0;
-}
-.u2-jgut.hand img {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: var(--line);
-  background: #fff;
-  object-fit: cover;
-}
-.u2-jtrk {
-  position: relative;
-  border-top: 1px solid #0001;
-  overflow: hidden;
-  cursor: pointer;
-}
-.u2-jtrk.axis {
-  height: 34px;
-  border-top: 0;
-  cursor: default;
-}
-.u2-jtrk.hand {
-  height: 28px;
-  cursor: default;
-}
-.u2-jtrk.empty {
-  height: 36px;
-  display: grid;
-  place-items: center;
-}
-.u2-jsea {
-  position: absolute;
-  top: 2px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  padding-left: 3px;
-  border-left: 1.5px solid var(--ink2);
-}
-.u2-jsea:first-child {
-  border-left: 0;
-}
-.u2-jsea svg {
-  width: 15px;
-  height: 15px;
-}
-.u2-jwk {
-  position: absolute;
-  top: 20px;
-  font: 700 10px/12px var(--body);
-  color: var(--soft);
-  transform: translateX(3px);
-}
-.u2-jvl {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 1px solid #0001;
-  pointer-events: none;
-}
-.u2-jvl.s {
-  border-left: 1.5px solid #0004;
-}
-.u2-jpast {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  background: repeating-linear-gradient(135deg, #0000 0 5px, #0000000d 5px 7px);
-  pointer-events: none;
-}
-.u2-jnow {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 2px solid var(--red);
-  pointer-events: none;
-  z-index: 3;
-}
-.u2-jwin {
-  position: absolute;
-  top: 5px;
-  bottom: 5px;
-  background: #2f6b4f1f;
-  border-radius: 6px;
-  pointer-events: none;
-}
-.u2-jwin.over {
-  background: #a8392b1f;
-}
-.u2-jdl {
-  position: absolute;
-  top: 1px;
-  width: 18px;
-  height: 18px;
-  margin-left: -9px;
-  border-radius: 50%;
-  background: var(--paper);
-  border: 1px solid var(--ink2);
-  display: grid;
-  place-items: center;
-  z-index: 2;
-}
-.u2-jdl svg {
-  width: 12px;
-  height: 12px;
-}
-.u2-jdl.late {
+.u2-jhr {
+  top: 7px;
+  width: calc(var(--jday) - 2px);
+  margin-left: 1px;
+  border-radius: 5px;
   background: var(--red);
   color: #fff;
-  border-color: var(--red);
-}
-.u2-jbar {
-  position: absolute;
-  height: 22px;
-  box-sizing: border-box;
-  border: var(--line);
-  border-radius: 6px;
-  background: #8fb59a;
-  display: flex;
-  align-items: center;
-  padding: 0 2px;
-  z-index: 2;
-}
-.u2-jbar.plan {
-  background: #b9d3a8;
-}
-.u2-jbar svg {
-  width: 15px;
-  height: 15px;
-  flex: none;
-}
-.u2-jbar.clash {
-  border-color: var(--red);
-  background: repeating-linear-gradient(135deg, #e7a79c 0 5px, #d98c80 5px 9px);
-}
-.u2-jbar.late {
-  border-color: var(--red);
-}
-.u2-jbar b {
-  position: absolute;
-  right: -8px;
-  top: -8px;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: var(--red);
-  color: #fff;
-  font: 800 11px/15px var(--body);
+  font: 800 13px/26px var(--body);
   text-align: center;
 }
-.u2-jgrow {
-  position: absolute;
-  height: 0;
-  border-top: 2px dotted var(--pine);
-  pointer-events: none;
+.u2-jnone {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  margin: 24px 0;
+  text-align: center;
 }
-.u2-jspare {
-  position: absolute;
-  font: 800 10px/14px var(--body);
-  padding: 0 4px;
-  border-radius: 7px;
+/* what a row unfolds, as wide as the panel whatever the year is scrolled to */
+.u2-jmore {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  box-sizing: border-box;
+  padding: 4px 10px 12px;
+  border-bottom: var(--line);
   background: var(--paper2);
-  border: 1px solid #0003;
-  white-space: nowrap;
-  z-index: 3;
+  display: grid;
+  gap: 10px;
 }
-.u2-jspare.tight {
-  background: #f1d79a;
+.u2-jmore p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
 }
-.u2-jspare.bad {
-  background: var(--red);
-  color: #fff;
-  border-color: var(--red);
+.u2-jmore p b {
+  color: var(--red);
 }
-.u2-jsep {
-  grid-column: 1 / -1;
+.u2-jmore p :is(svg, img) {
+  display: inline-block;
+  vertical-align: -5px;
+}
+.u2-jmore ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.u2-jmore li {
   display: flex;
   align-items: center;
-  padding: 6px 8px 1px;
-  border-bottom: 1.5px solid var(--ink2);
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.2;
 }
-.u2-jsep svg {
+.u2-jmore li > span:nth-child(2) {
+  flex: 1;
+}
+.u2-jmore li b {
+  display: block;
+  font-size: 15px;
+}
+.u2-jmore li.bad b {
+  color: var(--red);
+}
+.u2-jmore em {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-style: normal;
+  font-weight: 700;
+}
+.u2-jmore em svg {
   width: 16px;
   height: 16px;
 }
-.u2-jcell {
-  position: absolute;
-  top: 5px;
-  bottom: 5px;
-  border-radius: 2px;
-}
-.u2-jcell.c1 {
-  background: #cfe0c8;
-}
-.u2-jcell.c2 {
-  background: #8fb59a;
-}
-.u2-jcell.c3 {
-  background: var(--pine);
-}
-.u2-jcell.c4 {
-  background: var(--red);
-}
-.u2-jcard {
-  margin-top: 8px;
+.u2 .u2-jshow {
+  justify-self: end;
+  min-height: 44px;
+  padding: 0 12px;
   border: var(--line);
-  border-radius: 10px;
-  background: var(--paper2);
-  padding: 6px 8px;
-}
-.u2-jcard header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 15px;
-  margin-bottom: 4px;
-  text-transform: capitalize;
-}
-.u2-jchain {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.u2-jstep {
-  border: var(--line);
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--paper);
-  padding: 4px 6px;
+  color: inherit;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 13px;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
 }
-.u2-jstep.bad {
-  border-color: var(--red);
+.u2-jmore p strong {
+  font-weight: 700;
 }
-.u2-jstep b {
+/* a step's amount: one fewer, one more, what it brings */
+.u2-jmore li {
+  flex-wrap: wrap;
+}
+.u2-jamt {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.u2 .u2-jamt button {
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: inherit;
+  font: 700 24px/1 var(--body);
+}
+.u2 .u2-jamt button:disabled {
+  opacity: 0.4;
+}
+.u2-jmore .u2-jamt b {
+  min-width: 68px;
+  text-align: center;
+  color: inherit;
+}
+.u2-jamt span {
   display: flex;
   align-items: center;
   gap: 4px;
+  font-weight: 700;
 }
-.u2-jstep svg {
-  width: 15px;
-  height: 15px;
+.u2-jacts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
-.u2-jdate {
-  color: var(--soft);
-  font-size: 12px;
+.u2 .u2-joff {
+  margin-right: auto;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
 }
-.u2-jflag {
+/* the goods at home over the year, at the foot in sight while they matter */
+.u2-jrow.good {
+  height: 44px;
+}
+.u2-jrow.good.pin {
+  position: sticky;
+  z-index: 5;
+  background: var(--paper);
+  border-top: var(--line);
+}
+.u2-jrow.good > * {
+  min-width: 0;
+}
+.u2-jrow.good .u2-jchip {
+  padding: 1px 5px;
+}
+.u2-jlevel {
+  left: 0;
+  top: 0;
+  height: 43px;
+}
+.u2-jlevel path {
+  fill: #8fb59a;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.u2-jrow.good.bad .u2-jlevel path {
+  fill: #c9a06a;
+}
+.u2-jq {
+  bottom: 2px;
+  transform: translateX(-50%);
+  font: 700 13px/1 var(--body);
+}
+.u2-jout {
+  top: 4px;
+  bottom: 4px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  overflow: clip;
   display: flex;
   align-items: center;
-  gap: 3px;
-  color: var(--red);
-  font-weight: 800;
-  font-size: 12px;
 }
-.u2-jarrow {
-  font-weight: 800;
-  color: var(--soft);
+.u2-jout b {
+  position: sticky;
+  left: calc(var(--jname) + 6px);
+  padding: 0 6px;
+  font: 700 13px/1 var(--body);
 }
-.u2-jfacts {
+/* work added: the row that opens it, and what it offers */
+.u2 .u2-jplus {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 1px solid #0002;
+  border-radius: 0;
+  background: var(--paper);
+  color: inherit;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.u2-jmore.add {
+  padding-top: 10px;
+}
+.u2-jpick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.u2 .u2-jpick button {
+  min-height: 52px;
+  padding: 4px 10px;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.u2 .u2-jpick button:disabled {
+  opacity: 0.5;
+}
+.u2-jpick b,
+.u2-jpick small {
+  display: block;
+  font-size: 15px;
+  line-height: 1.15;
+}
+.u2-jpick small {
   font-size: 13px;
-  margin: 2px 0 4px;
 }
-.u2-jfacts span {
+/* the head's roles: a heading each over the rows of what it looks after */
+.u2-jrole {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  box-sizing: border-box;
+  padding: 10px 12px 6px;
+  border-top: var(--line);
+  background: var(--paper2);
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 8px;
+}
+.u2-jrole svg {
+  width: 20px;
+  height: 20px;
+}
+.u2-jrole .u2-jchip {
+  margin-left: auto;
+}
+.u2-jrow.role {
+  height: 48px;
+}
+/* the days a thing can be done, not yet planned: a dashed place for a bar */
+.u2-jcan {
+  top: 9px;
+  height: 30px;
+  box-sizing: border-box;
+  border: 2px dashed var(--pine);
+  border-radius: 8px;
+  background: #8fcf9a44;
+  color: var(--pine);
+  display: flex;
+  align-items: center;
+}
+.u2-jcan b {
+  position: sticky;
+  left: calc(var(--jname) + 6px);
+  padding: 0 6px;
+  font: 700 13px/1 var(--body);
+}
+/* a role's numbers: what, how much, of what */
+.u2-jfacts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 14px;
+  margin: 0;
+  font-size: 15px;
+}
+.u2-jfacts dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.u2-jfacts dd b {
+  font-size: 16px;
 }
 .u2-jfacts svg {
+  width: 17px;
+  height: 17px;
+}
+.u2-jrow.role .u2-jchip svg {
+  display: inline-block;
   width: 14px;
   height: 14px;
+  margin-left: 3px;
+  vertical-align: -2px;
+}
+/* what can be built now, by icon and name */
+.u2-jcans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-weight: 700;
+}
+.u2-jcans span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.u2-jcans :is(svg, img) {
+  width: 20px;
+  height: 20px;
+}
+/* the panel folded while a project's tiles are ringed on the map */
+.u2 .u2-jback {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.u2-jback span {
+  margin-left: auto;
+  color: var(--pine);
+  font-weight: 700;
 }
 
 /* the editor's rules bent (page/editplace edWarnBody, Kim 20 Dec 2026): the warnings at the top of a tile's panel */
@@ -8235,7 +8921,9 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   --gone: 0%;
   --ready: 0%;
   position: absolute;
-  left: calc(max(8px, env(safe-area-inset-left, 0px)) + 62px);
+  left: calc(
+    max(8px, env(safe-area-inset-left, 0px)) + 122px
+  ); /* after the portrait and the faith's button (page/ui2ways) */
   top: calc(max(8px, env(safe-area-inset-top, 0px)) + 63px);
   z-index: 1;
   display: grid;
@@ -8841,4 +9529,116 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   width: 12px;
   height: 11px;
   margin-left: 5px;
+}
+/* the household's goal (page/ui2goal): the flag at its entry's corner, and the way to it as rows, each a step further in than what it gives */
+.u2-goalmark {
+  position: absolute;
+  right: -6px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink2);
+  color: var(--paper);
+}
+.u2 .u2-acol .u2-yalert .u2-goalmark svg {
+  width: 15px;
+  height: 15px;
+}
+.u2-abody.u2-goal {
+  top: -8px;
+  translate: 0 0;
+  width: 300px;
+  max-width: calc(100vw - 84px);
+}
+.u2-abody.u2-goal::after {
+  top: 30px;
+}
+.u2-abody.u2-goal header h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.u2-abody.u2-goal header h2 img {
+  width: 28px;
+  height: 28px;
+}
+.u2 .u2-goalflag {
+  gap: 5px;
+}
+.u2-goalnext,
+.u2-goalway {
+  width: 100%;
+}
+.u2-goalway {
+  max-height: 45vh;
+  overflow-y: auto;
+}
+.u2-tcard .u2-goalway {
+  max-height: 30dvh;
+}
+.u2 .u2-goalway li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 0 0 calc(var(--deep) * 14px);
+}
+.u2-goalway .u2-goalname {
+  flex: 1;
+}
+.u2-goalway li.met {
+  opacity: 0.6;
+}
+.u2 .u2-goalway li.shut {
+  justify-content: flex-start;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.u2-goalway li.deal .u2-goalname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.u2 .u2-goalway li.deal .u2-chip {
+  padding: 0 9px;
+}
+.u2-goalway li.deal svg {
+  width: 18px;
+  height: 18px;
+}
+.u2-goalway li.deal i,
+.u2-goalway li.deal .u2-anum {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.u2-goalway li.shut svg {
+  width: 18px;
+  height: 18px;
+}
+.u2 .u2-goaldo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ink2);
+  color: var(--paper);
+  cursor: pointer;
+}
+.u2 .u2-goaldo.off {
+  background: none;
+  color: inherit;
+  cursor: default;
+}
+.u2 .u2-goaldo svg {
+  width: 19px;
+  height: 19px;
 }

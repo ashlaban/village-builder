@@ -138,9 +138,13 @@ const round = ([x, y], half) => [...sides([x, y], half, 0.5), ...sides([x, y], h
 const AT_PIT = sides(PIT_AT, 12, -2.5),
   AT_PAN = sides(PAN_AT, 11, -2.5);
 // At a craft building's fire, `from` its foot, on the left of it: one alone, more behind the first.
-const atFire = (kind, from) => () => [[CRAFT[kind].at[0] + from, CRAFT[kind].at[1] + 1, 1]];
-const atYard = (key, half) => (j) => round(yardAt(j.farm, key), half);
-const atHouse = atYard('stuga', 14); // the cottage, or the farmhouse in its place
+const atFire = (kind, from) => (j) => {
+  const [x, y] = craftAt(j.farm, kind);
+  return [[x + from, y + 1, 1]];
+};
+const atYard = (key, half) => (j) => round(yardAt({ house: j.site }, key), half);
+const atHouse = atYard('house', 12); // the cottage, or the farmhouse in its place
+const atHall = (j) => round(VB['world/yards'].dwellingIn(st.w, j.site, true), 18); // in its court (sim/court)
 // The stands by the kind of work, each a function of the job, so that the places drawn (page/settlement, page/craftart) are known by then.
 const STANDS = {
   burntar: () => AT_PIT,
@@ -149,18 +153,22 @@ const STANDS = {
   boilaway: () => AT_PAN,
   roof: atHouse,
   timberroof: atHouse,
-  hallroof: atHouse,
-  halldecor: atHouse,
+  hallroof: atHall,
+  halldecor: atHall,
   laytiles: atHouse,
   newroof: atHouse,
   rebuildroof: atHouse,
   foundation: atHouse,
   raise: atHouse,
-  barnbase: atYard('barn', 13),
-  barnroof: atYard('barn', 15),
-  byreroof: atYard('byre', 13),
-  storeroof: atYard('harbre', 11),
+  wallstone: (j) => (j.farm.rung === 'hall' ? atHall : atHouse)(j),
+  barnbase: atYard('barn', 11),
+  barnroof: atYard('barn', 12),
+  byreroof: atYard('byre', 11),
+  storeroof: atYard('storehouse', 9),
   raisestage: (j) => round(plotAt(j), 13),
+  givewalls: () => round([0, 13], 8),
+  enlargechurch: () => round([0, 13], 13),
+  wallchurch: () => round([0, 13], 13),
   smelt: atFire('furnace/bloomery', -7),
   smeltcopper: atFire('furnace/copper', -7),
   kilnfire: atFire('pottery', -4),
@@ -170,11 +178,8 @@ const STANDS = {
 function plotAt(j) {
   const fac = (st.facilities || []).find((q) => q.tile === j.site && q.built === null);
   if (!fac || fac.farm === undefined) return [0, 13];
-  return OUTBUILDING[fac.kind]
-    ? yardAt(st.farmsteads[fac.farm], OUTBUILDING[fac.kind])
-    : CRAFT[fac.kind]
-      ? CRAFT[fac.kind].at
-      : [0, 13];
+  const f = st.farmsteads[fac.farm];
+  return OUTBUILDING.has(fac.kind) ? yardAt(f, fac.kind) : (CRAFT[fac.kind] && craftAt(f, fac.kind)) || [0, 13];
 }
 const standing = (a) => !!(a.job && a.leg && a.leg.kind === 'work' && !a.path && !a.inside && STANDS[a.job.kind]);
 // The place of a pawn at such work, as rowPlace gives a field's (page/animate), or null; the simulation has it anywhere by its site. The
