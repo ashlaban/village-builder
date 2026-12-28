@@ -635,6 +635,12 @@ function startTask(st: State, id: Holder, i: number, start: number | null) {
   if (start === null) delete s.start;
   else s.start = start;
 }
+// Task i with `left` trees, trips or loads still to do of it, those done kept
+function countTask(st: State, id: Holder, i: number, left: number) {
+  const s = rec(st, id).ahead[goalAt(rec(st, id), i)],
+    g = s.what.goal;
+  if (g && g.n !== undefined) s.what = { ...s.what, goal: { ...g, n: Math.floor((g.got ?? 0) + 1e-6) + left } };
+}
 // @state step.byAuto: true on a task step whose `by` was reckoned when it was added (sim/authored byOf), not set by the player: it is
 //   reckoned again when the plan's order changes (Kim, 2 Dec: the playtest's Fell 20 "47h" at risk after a reorder). Written here only.
 // The game hour task step s sets out or begins: the hour the player gave it, else the start of work on the day it is dated from
@@ -831,6 +837,7 @@ export {
   handTask,
   dateTask,
   startTask,
+  countTask,
   startsAt,
   openFrom,
   handStep,

@@ -233,7 +233,7 @@ const QUANTITIES = [
     fields: ['household.goods.hay'],
     kinds: ['hay'],
     losses: ['sim/byre:spoilHay'],
-    covers: ['household.haySpoilt', 'household.fodderDay'],
+    covers: ['household.haySpoilt'],
     none: 'stalled animals go unfed: they grow lean and, after HERD.starveDays, the weakest die (sim/byre); the autumn count culls to the hay (sim/byre)',
   },
   {
@@ -407,6 +407,18 @@ const QUANTITIES = [
     kinds: ['tilefire', 'layroof', 'fair'],
     covers: [],
     none: 'the house keeps its turf roof (sim/roof, VB-369)',
+  },
+  {
+    id: 'ironware',
+    of: 'household',
+    name: 'ironware',
+    unit: 'lots',
+    fields: ['household.goods.ironware'],
+    good: 'ironware',
+    holder: 'household',
+    kinds: ['ironware', 'build', 'wornthrough', 'fair'],
+    covers: ['household.ironset'],
+    none: 'it burns a tenth more firewood and builds with wooden pegs (sim/ironware, VB-2417)',
   },
   {
     id: 'cookpot/iron',

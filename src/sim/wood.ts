@@ -677,4 +677,16 @@ const firewood: GoalKind = {
 };
 jobs('sim/wood', KINDS, { wood: [50, ['farmAfterPlans', 40]], firewood: [880, ['farmAfterPlans', 50]], cutpile: 890 });
 goals('sim/wood', { wood: fell, firewood });
-export { KINDS, WOOD_HOURS, FELL_MAX, goalNow, fireAmount, fuelFree, timberOf, timberFree, timberSpare, pileOf };
+export {
+  KINDS,
+  WOOD_HOURS,
+  FELL_MAX,
+  goalNow,
+  fireAmount,
+  fuelFree,
+  timberOf,
+  timberKept,
+  timberFree,
+  timberSpare,
+  pileOf,
+};

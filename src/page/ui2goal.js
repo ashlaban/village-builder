@@ -1,4 +1,4 @@
-// @sys page/ui2goal: the household's goal (VB-2403): a workshop flagged where it cannot be begun yet, the act to do next in the alert
+// @sys page/ui2goal: the household's goal (VB-2403): a building flagged where it cannot be begun yet, the act to do next in the alert
 // column, and the way to it on a tap.
 // The way is the game's (Sim.goalPath, sim/goalpath), drawn here and nowhere reckoned: goalFlag and goalWay may stand on any card.
 // The work of the acts on the way: its name, by its job kind.
@@ -11,8 +11,18 @@ const GOAL_WORK = {
   firewood: 'Cut firewood',
   wood: 'Fell',
 };
-const goalThing = (k) => (WORKSHOPS[k] ? WORKSHOPS[k].icon() : goodIcon(k));
-const goalName = (k) => (WORKSHOPS[k] ? WORKSHOPS[k].label : sellName(k)).toLowerCase();
+// A thing of the way: a workshop, a building of the house or yard ('home/' and what the ladder calls it), the land for one, or a good
+const goalHome = (k) => (k.startsWith('home/') ? k.slice(5) : null);
+const goalThing = (k) => {
+  const what = goalHome(k);
+  if (what) return what === 'land' ? goodIcon('tile') : ladderOf(what).icon();
+  return WORKSHOPS[k] ? WORKSHOPS[k].icon() : goodIcon(k);
+};
+const goalName = (k) => {
+  const what = goalHome(k);
+  if (what) return what === 'land' ? 'land beside the yard' : ladderOf(what).name.toLowerCase();
+  return (WORKSHOPS[k] ? WORKSHOPS[k].label : sellName(k)).toLowerCase();
+};
 /**
  * An act of the way as the player may do it: its icon and words, and `to`, the attributes of the button that does it; `say`, more words
  * for it, where the label leaves something out; `planned`, it is in the plan already; neither, its work is not given out yet (a burning
@@ -25,6 +35,20 @@ function goalAct(a, hh, f) {
       icon: actIcon('build'),
       label: `Build the ${goalName(a.what)}`,
       to: `data-hud="workshop" data-target="${esc(a.what)}"`,
+    };
+  // a building of the house or yard, and the land for a great house: their card in the build menu
+  if (a.do === 'build')
+    return {
+      icon: ladderOf(a.what).icon(),
+      label: `Build the ${goalName(`home/${a.what}`)}`,
+      to: `data-hud="goalbuild" data-k="${esc(a.what)}"`,
+    };
+  if (a.do === 'land')
+    return {
+      icon: actIcon('offer'),
+      label: 'Buy land beside the yard',
+      say: `Buy land beside the yard of ${noticeFarm(a.from).name}, for ${plural(Math.round(a.price), 'ration')}`,
+      to: 'data-hud="goalbuild" data-k="hall"',
     };
   if (a.do === 'decide') {
     const d = Sim.decisions(st, played()).find(
@@ -140,16 +164,21 @@ function goalShut(way, hh, f, acts, deep) {
     return say(goodIcon('cart'), way.act.from < 0 ? `${sellN(way.act.n)} ${way.why}` : `Buy it: ${way.why}`);
   if (way.act.do === 'order')
     return say(actIcon('purse'), `${sellN(way.act.n)} ordered of ${noticeFarm(way.act.from).name}: ${way.why}`);
-  return way.needs.length
+  return way.needs.some((p) => !p.met)
     ? goalRows(way, hh, f, acts, deep)
     : say(actIcon(way.state === 'held' ? 'wait' : 'no'), way.why || 'not yet');
 }
-const goalWay = (hh, what) => {
-  const s = Sim.goalPath(st, hh.id, what),
-    f = st.farmsteads[hh.farmstead];
-  return s ? `<ul class="u2-alist u2-goalway">${goalRows(s, hh, f, Sim.nextActs(s))}</ul>` : '';
+const goalWayOf = (hh, s) =>
+  s ? `<ul class="u2-alist u2-goalway">${goalRows(s, hh, st.farmsteads[hh.farmstead], Sim.nextActs(s))}</ul>` : '';
+const goalWay = (hh, what) => goalWayOf(hh, Sim.goalPath(st, hh.id, what));
+// The goal that item x of the build menu would be (page/ui2tray), or null: a workshop or a building of the farm's own that waits for something
+const goalKey = (x) => {
+  const { hh, f } = playedHouse(),
+    { GOALS } = VB['sim/goal'],
+    key = [x.k, `home/${x.k}`].find((k) => GOALS.has(k));
+  return x.s === 'no' && x.place !== 'torp' && key && holdsRole('household') && !GOALS.get(key)(st, hh, f) ? key : null;
 };
-// The flag that makes workshop `what` the goal, or takes it back: on the card of one that cannot be begun yet (page/ui2tray)
+// The flag that makes building `what` the goal, or takes it back: on the card of one that cannot be begun yet (page/ui2tray)
 const goalFlag = (hh, what) => {
   const on = Sim.goalOf(st, hh) === what;
   return (
@@ -159,22 +188,28 @@ const goalFlag = (hh, what) => {
 };
 // The goal's entry: the act to do next as its icon, the first open to the player, else the goal's own with why there is none; and what it
 // unfolds, `goal`: its name, the same act, and the way. It is made with the entry, so that the column is drawn again when any of it changes.
+const goalNext = (s, hh, f) => {
+  const acts = Sim.nextActs(s).map((a) => goalAct(a, hh, f));
+  return {
+    next: acts.find((x) => x.to),
+    why: acts.length
+      ? 'What can be done is in the plan'
+      : s.state === 'never'
+        ? 'It cannot be made by your own work here'
+        : s.why && s.needs.every((p) => p.met)
+          ? cap(plainWords(s.why))
+          : 'It has to wait',
+  };
+};
 conditionAlert('goal', {
   level: 'info',
   check: () => {
     const { id, hh, f } = playedHouse(),
       what = hh && hh.holder === id ? Sim.goalOf(st, hh) : null,
       s = what === null ? null : Sim.goalPath(st, hh.id, what);
-    if (!s) return null;
-    const acts = Sim.nextActs(s).map((a) => goalAct(a, hh, f));
-    return { what, hh, next: acts.find((x) => x.to), any: acts.length > 0, never: s.state === 'never' };
+    return s && { what, hh, ...goalNext(s, hh, f) };
   },
-  look: ({ what, hh, next, any, never }) => {
-    const why = any
-      ? 'What can be done is in the plan'
-      : never
-        ? 'It cannot be made by your own work here'
-        : 'It has to wait';
+  look: ({ what, hh, next, why }) => {
     return {
       icon: (next ? next.icon : goalThing(what)) + `<i class="u2-goalmark">${actIcon('flag')}</i>`,
       n: '',
@@ -186,7 +221,45 @@ conditionAlert('goal', {
     };
   },
 });
+// Iron a neighbour has ordered of the played household: whose, the price, the time left, the act to do next and the way to it
+conditionAlert('promise', {
+  level: 'info',
+  check: () => {
+    const { id, hh, f } = playedHouse(),
+      c = hh && hh.holder === id ? VB['sim/workshops'].commissionOf(hh) : null;
+    if (!c) return null;
+    const s = Sim.orderPath(st, hh.id);
+    return { hh, c, s, ...(s ? goalNext(s, hh, f) : { next: null, why: 'It is made, and waits to be fetched' }) };
+  },
+  look: ({ hh, c, s, next, why }) => {
+    const who = sellWho(c.to).given,
+      left = sellLeft(c.made + VB['sim/commission'].COMMISSION.years * Sim.YEAR - st.t),
+      what = `${sellN(c.n)} ${goalName(c.good)}`;
+    return {
+      icon: (next ? next.icon : goalThing(c.good)) + `<i class="u2-goalmark">${actIcon('purse')}</i>`,
+      n: '',
+      line: `${who} ordered ${what} of you. ${next ? `Next: ${next.label.toLowerCase()}` : why}`,
+      goal:
+        `<div class="u2-abody u2-ypanel side a0 u2-goal"><header><h2>${goalThing(c.good)} ${esc(what)}</h2></header>` +
+        `<ul class="u2-alist u2-sell"><li class="u2-sellwho">${sellFace(c.to)}<span>${esc(who)} <small>${esc(noticeFarm(c.to).name)}</small></span>` +
+        `<small title="Time left">${actIcon('clock')}${left}</small>${sellPay(c.price)}</li></ul>` +
+        `<div class="u2-goalnext">${next ? goalActHTML(next) : `<p class="u2-ywords">${why}.</p>`}</div>${goalWayOf(hh, s)}</div>`,
+    };
+  },
+});
 Object.assign(UI_CLICKS, {
+  // a building of the way: its card in the build menu, for the farm's own house where it may be a new farm's too
+  goalbuild: (d) => {
+    ui.yinfo = null;
+    buildMode();
+    trayOpen(d.k);
+    const x = trayNow();
+    if (x && x.up !== undefined) {
+      ui.site = x.up;
+      trayPlace();
+    }
+    redraw('all');
+  },
   ordermade: (d, b, id) => {
     const r = Sim.command(st, {
       actor: id,

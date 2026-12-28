@@ -22,7 +22,6 @@ import * as Toolset from './toolset.ts';
 import { CHARCOAL } from './charcoal.ts';
 import { forgeHoursOf } from './ironwork.ts';
 import { fieldKey } from './fieldwork.ts';
-import { dayHours } from './byre.ts';
 import { KINDS, goalSteps } from './kinds.ts';
 import { fuelFree } from './stores.ts';
 import { atWork } from './pose.ts';
@@ -452,6 +451,7 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   'ore/copper': () => ({ kind: 'dig', hours: KINDS.dig.hours }), // at the surface (sim/dig MINE.hours)
   'metal/copper': () => ({ kind: 'smeltcopper', hours: KINDS.smeltcopper.hours }),
   kettle: () => ({ kind: 'kettle', hours: KINDS.kettle.hours }),
+  ironware: () => ({ kind: 'ironware', hours: KINDS.ironware.hours }),
   'cookpot/iron': () => ({ kind: 'ironpot', hours: KINDS.ironpot.hours }),
   ...Object.fromEntries(Toolset.KIT.map((t) => [Toolset.goodOf(t), () => ({ kind: 'forge', hours: forgeHoursOf(t) })])),
   quern: () => ({ kind: 'hewQuern', hours: KINDS.hewQuern.hours }),
@@ -507,45 +507,6 @@ function workOfTarget(st: State, hh: Household, c: Cal, T: RecordStep) {
   }
   return null;
 }
-// The hours a daily routine step s (sim/kinds `daily`: the fodder) still wants on the days of the
-// season left by head id's estimate (VB-1906), {lo, mid, hi}, or null for none: the days after today, and today where its work is
-// neither done (the household's day marker) nor standing as an open task of the step (`open`, whose estimate setLeft counts already: a
-// first review before the day's job is posted counts the day's). The byre's, each day's job as it would be posted
-// then (sim/byre dayHours: the fodder while the herds are stalled); another lived by every day
-// (`vital` true), its hours a day.
-VB.counter(
-  'dailyDay',
-  "Days of a season left read for a household's daily byre work by its head's estimate at a plan review (sim/estimate dailyLeft, VB-1906)",
-);
-function dailyLeft(st: State, hh: Household, c: Cal, s: RecordStep, id: number | null, open: boolean) {
-  const k = s.what.routine,
-    K = KINDS[k];
-  if (!K || K.rhythm?.every !== 1) return null;
-  if (s.by === undefined) return null; // no day's end given: no days left (as NaN, below)
-  const from = !open && !(k === 'fodder' && hh.fodderDay === c.day) ? 0 : 1, // today counted here, or not
-    days = s.by - c.day + 1 - from;
-  if (!(days > 0)) return null;
-  let H = 0;
-  if (k === 'fodder')
-    for (let d = from; d < from + days; d++) {
-      VB.count.dailyDay++;
-      H += dayHours(st, hh, cal(st.t + d * DAY));
-    }
-  if (!(H > 0)) return null;
-  const e =
-    id === null
-      ? null
-      : estimate(st, id, {
-          kind: k,
-          hours: H,
-          done: 0,
-          rate: 0,
-          owner: { type: 'household', id: hh.id },
-          claims: [],
-        });
-  const E = e && Number.isFinite(e.mid) ? e : { lo: H, mid: H, hi: H };
-  return { lo: E.lo, mid: E.mid, hi: E.hi };
-}
 function setLeft(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   const id = plan.head ? plan.head.pawn : null,
     mine = st.jobsBy.get(`household:${hh.id}`);
@@ -565,13 +526,6 @@ function setLeft(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
           sum.mid += f ? e.mid : e.work;
           sum.hi += f ? e.hi : e.work;
         }
-      // a daily routine: and its work on each day of the season left (VB-1906), so the budget is set against all the season's work
-      const D = dailyLeft(st, hh, c, s, id, open);
-      if (D) {
-        sum.lo += D.lo;
-        sum.mid += D.mid;
-        sum.hi += D.hi;
-      }
       s.left = sum; // lint-allow: owner as below
       continue;
     }

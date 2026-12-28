@@ -128,7 +128,7 @@ assert.strictEqual(JSON.stringify(VB.sim.save(st)), before, 'a read');
 for (const what of VB['sim/workshops'].SHOPS.keys())
   for (const p of G.goalPath(st, hh.id, what).needs) assert.ok(p.met || G.WAYS_TO[p.k], `a way to ${p.k}`);
 
-// --- the household's goal (sim/workshops goal): set by its head alone; its charcoal is given out at once, projects held off or not; its stone the player
+// --- the household's goal (sim/goal): set by its head alone; its charcoal is given out at once, projects held off or not; its stone the player
 // orders by the load (tests/stones-task.js)
 {
   const Sim = VB.sim,
@@ -144,7 +144,7 @@ for (const what of VB['sim/workshops'].SHOPS.keys())
   store({});
   assert.ok(!has(/^(pick|quarry|burncharcoal):/), 'nothing asked for without a goal');
   assert.match(String(set('smithy', other)), /only the head/);
-  assert.match(String(set('nosuch')), /no workshop/);
+  assert.match(String(set('nosuch')), /no goal nosuch/);
   assert.strictEqual(set('smithy'), true);
   assert.strictEqual(Sim.goalOf(st, hh), 'smithy');
   assert.ok(has(/^burncharcoal:/) && !has(/^(pick|quarry):/), [...st.jobs.keys()].join());
@@ -195,5 +195,50 @@ for (const what of VB['sim/workshops'].SHOPS.keys())
   assert.ok(Woodsale.onOrder(st, me, IRON) > 0, 'on order');
   assert.deepStrictEqual([buys().state, buys().act.from, path().state], ['held', -1, 'held']);
   assert.deepStrictEqual(G.nextActs(path()), []);
+}
+// --- a building of the house and yard: what it waits for is another building, or land (sim/homegoals)
+{
+  const Sim = VB.sim,
+    st = tinyState(tinyWorld(rows, { stones: 200 }), [{ at: [20, 11], farms: 2 }], { seed: 3, still: true }),
+    hh = st.households[st.liveHouseholds[0]],
+    f = st.farmsteads[hh.farmstead],
+    path = (what) => G.goalPath(st, hh.id, `home/${what}`),
+    next = (what) => G.nextActs(path(what)).map((a) => `${a.do} ${a.what}`),
+    { HOMES } = VB['sim/homegoals'];
+  const at = (rung, grade) => ([f.rung, f.grade] = [rung, grade]);
+  at('shelter', 'ground');
+  for (const what of HOMES.values())
+    assert.deepStrictEqual(next(what), ['build cottage'], `${what}: at a shelter the cottage comes first`);
+  at('cottage', 'ground');
+  assert.deepStrictEqual(next('hall'), ['build timber', 'build foundation']);
+  assert.deepStrictEqual(next('walls'), ['build foundation']);
+  assert.strictEqual(path('timber').state, 'now');
+  // the farmhouse put in the plan: it is waited for, and the foundation is left to do
+  Sim.inhabit(st, hh.holder);
+  Sim.setAuto(st, hh.holder, false);
+  const set = (what) =>
+    Sim.command(st, { actor: hh.holder, verb: 'setGoal', args: { what: `home/${what}` }, source: 'player' });
+  assert.strictEqual(set('hall'), true);
+  assert.strictEqual(Sim.goalOf(st, hh), 'home/hall');
+  assert.match(String(set('barn')), /has it already/);
+  assert.strictEqual(Sim.plan(st, hh.holder, 'add', { upgrade: f.house, what: 'timber' }), true);
+  assert.strictEqual(need(path('hall'), 'home/timber').ways[0].why, 'it is in the plan');
+  assert.deepStrictEqual(next('hall'), ['build foundation']);
+  // both there: the great house itself, where there is land for it, and none where every hex beside the yard is another's
+  at('timber', 'stone');
+  assert.deepStrictEqual(next('hall'), ['build hall']);
+  const beside = [...Array(6).keys()].map((k) => st.w.nb[f.house * 6 + k]);
+  for (const t of beside) st.used.add(t);
+  [f.fields, f.meadows] = [[], []]; // nor its own
+  const land = () => need(path('hall'), 'home/land').ways[0];
+  assert.deepStrictEqual([land().state, next('hall')], ['held', []]);
+  assert.match(land().why, /more than you can pay/);
+  Stores.put(st, hh, 'grain', 9000, { kind: 'plot' }, { barley: 9000 });
+  assert.deepStrictEqual(G.nextActs(path('hall')), [{ do: 'land', from: land().act.from, price: land().act.price }]);
+  st.farmsteads.forEach((g) => ([g.fields, g.meadows] = [[], []]));
+  assert.deepStrictEqual([path('hall').state, next('hall')], ['never', []]);
+  assert.match(land().why, /none for sale/);
+  at('hall', 'stone');
+  assert.strictEqual(Sim.goalOf(st, hh), null, 'reached');
 }
 console.log('goalpath ok');

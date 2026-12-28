@@ -138,6 +138,23 @@ assert(html.includes('window.__work'), 'page hook exists');
       'a cottage, on it',
     );
     await at(`trayPick(null); trayHex(-1);`);
+    // the alderman has the village raise a larger church where the chapel stands, by a choice on the card (Kim, 28 Dec 2026)
+    await at(`VB['sim/parish'].PARISH.years = 99; ui.tray = 'main'; redraw('all');`);
+    await pick('churches');
+    await size('church/small');
+    await tap('[data-hud="trayby"][data-k="village"]');
+    assert.strictEqual(
+      await at('JSON.stringify([ui.tpick, ui.site, trayNow().s])'),
+      JSON.stringify(['church/small', chapel, 'can']),
+    );
+    await build();
+    assert.strictEqual(
+      await at(`{ const F = VB['sim/facilityrecords'].at(st, ${chapel}); F.kind + F.owner.type; }`),
+      'church/smallvillage',
+      'the village raises it',
+    );
+    assert.strictEqual(await at(`trayPick('churches'); trayNow().s`), 'build');
+    await at(`trayPick(null); ui.tray = 'main'; redraw('all');`);
     // a mill standing in stone is drawn, of either kind, and its panel names its giver
     for (const kind of ['mill', 'windmill']) {
       await at(`{ const { hh, f } = playedHouse(), v = st.villages[f.village], R = VB['sim/facilityrecords'], M = VB['sim/mill'];

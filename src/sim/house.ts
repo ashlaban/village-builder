@@ -3,7 +3,7 @@ import type { Household, State, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR, BOOTH } from './rules.ts';
 import { fireSeason, fireToday, fireUse } from './climate.ts';
-import { wearOf, lastsOf, upkeepArea, structureWorn, STRUCTURE } from './belongings.ts';
+import { wearOf, lastsOf, upkeepArea, structureWorn, STRUCTURE, FITTED } from './belongings.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -11,6 +11,7 @@ declare module '../types.ts' {
     decor?: number;
     roof?: 'tile';
     walls?: 'stone';
+    ironware?: true;
     oldWalls?: 'stone';
     roofLife?: number;
   }
@@ -72,8 +73,17 @@ const onStone = (f: Farmstead) => f.grade === 'stone';
 const tiled = (f: Farmstead) => f.roof === 'tile';
 const walled = (f: Farmstead) => f.walls === 'stone';
 // What farm f's house wears a year, untarred: by its grade, less under a roof of tiles
+// and walls of stone, and by a share less with ironware in it (f.ironware, sim/belongings FITTED)
 const wearNow = (f: Farmstead) =>
-  (onStone(f) ? HOUSE.wearStone : HOUSE.wear) - (tiled(f) ? HOUSE.wearTile : 0) - (walled(f) ? HOUSE.wearWalls : 0);
+  ((onStone(f) ? HOUSE.wearStone : HOUSE.wear) - (tiled(f) ? HOUSE.wearTile : 0) - (walled(f) ? HOUSE.wearWalls : 0)) *
+  (f.ironware ? FITTED : 1);
+// @state farmstead.ironware: true while its house has ironware built in (sim/ironware), absent without; gone when the house is built anew.
+// @notstock farmstead.ironware: land, buildings and their records
+// The house of farm f, newly raised, has ironware in it
+function fitHouse(st: State, f: Farmstead) {
+  keepHouse(st, f);
+  f.ironware = true;
+}
 const houseTarred = (st: State, f: Farmstead) => (f.tarredUntil || 0) > st.t;
 function houseCondition(st: State, f: Farmstead) {
   const c = f.condition ?? 1;
@@ -155,6 +165,7 @@ function newHouse(st: State, f: Farmstead) {
   f.roofLife = 1;
   f.condition = 1;
   f.condAt = st.t;
+  f.ironware = undefined; // as did its nails and hinges
   f.decor = undefined; // its carving went with the old walls
   f.tarredUntil = 0; // lint-allow: owner the old walls' tar goes with them (sim/tar)
 }
@@ -180,9 +191,14 @@ const roomOf = (f: Farmstead) =>
 // Whether household hh is crowded: more members than the room of its farm's main building. One comparison; allocates nothing.
 const crowded = (st: State, hh: Household) =>
   !hh.dissolved && hh.farmstead !== null && hh.members.length > roomOf(st.farmsteads[hh.farmstead]);
-// The day's firewood of household hh's hearth over a cottage's: ROOM.timberFire in a timber house, else 1.
+// What makes a hearth burn less, given at load by its module above this one (sim/homeset): fn(st, hh), the share of the fire left
+const SPARERS: ((st: State, hh: Household) => number)[] = [];
+const sparesFire = (fn: (st: State, hh: Household) => number) => void SPARERS.push(fn);
+// The day's firewood of household hh's hearth over a cottage's: ROOM.timberFire in a timber house, else 1; less with ironware at home
+// (sim/homeset).
 const fireOf = (st: State, hh: Household) =>
-  hh.farmstead !== null && ['timber', 'hall'].includes(st.farmsteads[hh.farmstead].rung ?? '') ? ROOM.timberFire : 1;
+  (hh.farmstead !== null && ['timber', 'hall'].includes(st.farmsteads[hh.farmstead].rung ?? '') ? ROOM.timberFire : 1) *
+  SPARERS.reduce((x, fn) => x * fn(st, hh), 1);
 // The tile household hh's hearth stands on: its farm's house, else -1 (the world's middle row at sea level, sim/climate tileCurve).
 const hearthTile = (st: State, hh: Household) => (hh.farmstead !== null ? st.farmsteads[hh.farmstead].house : -1);
 // The firewood household hh's hearth burns today (sim/climate fireToday at its tile, times the house's own fire), and a day of each
@@ -207,6 +223,8 @@ VB.migration(149, (st: State) => {
 });
 export {
   HOUSE,
+  sparesFire,
+  fitHouse,
   tiled,
   walled,
   wallHouse,

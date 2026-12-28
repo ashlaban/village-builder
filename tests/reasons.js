@@ -63,7 +63,7 @@ expect(
   'day',
   () => {
     a.job = plough;
-    plan.day.lists[id] = [job('wood').key, plough.key, job('fodder').key];
+    plan.day.lists[id] = [job('wood').key, plough.key, job('herd').key];
   },
   (r) => {
     assert.strictEqual(r.head, head);
@@ -78,19 +78,18 @@ expect(
   },
 );
 // a daily kind with a window: due every day
-const fodder = job('fodder');
+const herding = job('herd');
 expect(
   'day',
   () => {
-    a.job = fodder;
-    plan.day.lists[id] = [fodder.key];
+    a.job = herding;
+    plan.day.lists[id] = [herding.key];
   },
   (r) => assert.strictEqual(r.why, 'due every day', r.line),
 );
 // work of a season asked for by the hour of the day too is not due every day; the herding, each grazing day, is
 for (const [kind, daily] of [
   ['shear', false],
-  ['fodder', true],
   ['herd', true],
 ])
   expect(

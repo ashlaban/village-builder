@@ -11,8 +11,8 @@ import * as Projects from './projects.ts';
 import * as Workmanship from './workmanship.ts';
 import type { Prereq } from './decisions.ts';
 import { declareMaking } from './makings.ts';
-import { emit } from './events.ts';
-import { issue, register } from './commands.ts';
+import { aimOf, declareGoal, goalOf } from './goal.ts';
+import { issue } from './commands.ts';
 import { landRate } from './crops.ts';
 import { DIG, distantClay } from './dig.ts';
 import { atLeast } from './ages.ts';
@@ -26,7 +26,6 @@ import { stepsApart } from './farmways.ts';
 declare module '../types.ts' {
   interface Household {
     workshops?: Record<string, number>;
-    goal?: string;
     commission?: Commission;
   }
 }
@@ -89,6 +88,7 @@ function declareWorkshop(W: Workshop) {
     stages: [{ hours: W.hours, loads: W.takes, timber: W.timber, name: `building the ${W.name}` }],
     can: W.can,
   });
+  declareGoal(W.what, (st, hh, f) => (none(st, hh, f, W.what) ? null : whyNot(st, hh, f, W)));
   // begun through the verb project (sim/makings): a small construction at the house, beside any other project
   declareMaking(W.what, {
     small: true,
@@ -229,15 +229,6 @@ function wantedNow(st: State, hh: Household, what: string) {
 // @notstock household.workshops: what the head expects a year, no quantity held
 // Whether household hh means to build workshop `what`, as its head reckoned at its last planning day
 const wanted = (hh: Household, what: string) => !!hh.workshops && hh.workshops[what] > 0;
-// @state household.goal: the workshop its head has set as the household's goal (Kim, 28 Dec 2026: the player picks the goal), absent for
-//   none; its loads are gathered as those of one the head means to build, and it is begun by the head's own act. Written only here: the verb
-//   setGoal, and ended at a season's review once it stands or is under way.
-// @notstock household.goal: what is aimed at, no quantity held
-// The goal of household hh, or null: none set, or the workshop stands or is under way
-function goalOf(st: State, hh: Household) {
-  const f = hh.goal === undefined ? null : farmOf(st, hh);
-  return f && none(st, hh, f, hh.goal!) ? hh.goal! : null;
-}
 // @state household.commission: Commission, the one order it has taken of a neighbour (Kim, 28 Dec 2026), absent for none: a goal handed to
 //   it, so the workshop it takes is gathered for as its own goal's, and its good is made beyond its need and kept for the one who ordered
 //   (sim/targets holds). Written only here (commission), as sim/commission asks: taken, brought up to date once a day, ended.
@@ -248,6 +239,21 @@ const commission = (hh: Household, c: Commission | undefined) => {
 const commissionOf = (hh: Household) => hh.commission ?? null;
 // The units of a good household hh has promised a neighbour, and those of them it holds
 const promised = (hh: Household, good: string) => (hh.commission?.good === good ? hh.commission.n : 0);
+// Of the units a neighbour has ordered of household hh, those it does not hold yet: the good and how many, or null with none to make
+const toMake = (hh: Household) => {
+  const c = hh.commission,
+    n = c ? c.n - Stores.heldOf(hh, c.good) : 0;
+  return c && n > 1e-9 ? { good: c.good, n } : null;
+};
+// The units of a good a neighbour makes for household hh to order, not handed over yet
+function dueTo(st: State, hh: Household, good: string) {
+  let n = 0;
+  for (const id of st.liveHouseholds || []) {
+    const c = st.households[id].commission;
+    if (c && c.to === hh.id && c.good === good) n += c.n;
+  }
+  return n;
+}
 Targets.holds((_st, hh, good) => {
   const n = promised(hh, good);
   return n > 0 ? Math.min(n, Stores.heldOf(hh, good)) : 0;
@@ -255,7 +261,8 @@ Targets.holds((_st, hh, good) => {
 // The workshops household hh gathers for: those its head means to build, its goal, and what a neighbour's order takes
 const meant = (hh: Household) => {
   const out = Object.keys(hh.workshops ?? {});
-  for (const what of [hh.goal, hh.commission?.what]) if (what && !out.includes(what)) out.push(what);
+  for (const what of [aimOf(hh), hh.commission?.what])
+    if (what && SHOPS.has(what) && !out.includes(what)) out.push(what);
   return out;
 };
 // The most of a good any workshop household hh gathers for still lacks: `beside` the loads it holds
@@ -264,6 +271,18 @@ function lacking(st: State, hh: Household, good: string) {
   for (const what of meant(hh))
     if (SHOPS.get(what)!.takes[good]) n = Math.max(n, short(st, hh, SHOPS.get(what)!, good));
   return n;
+}
+// What household hh lacks of a bought good for a workshop its head means to build: `n`, and `over`, the rations it could cost beyond custom's
+// worth and the workshop still repay it; the one with the most to spare, or null
+function lacksFor(st: State, hh: Household, good: string) {
+  let best: { n: number; over: number } | null = null;
+  for (const what in hh.workshops) {
+    const W = SHOPS.get(what)!,
+      n = W.takes[good] ? short(st, hh, W, good) : 0,
+      over = hh.workshops[what] * WORKSHOP.repay - costOf(W);
+    if (n > 1e-9 && over >= 0 && (!best || over > best.over)) best = { n, over };
+  }
+  return best;
 }
 // What of a good (a metal) household hh keeps for the workshops it means to build, beside its own use of it (sim/ironwork's need)
 function keeps(hh: Household, good: string) {
@@ -277,7 +296,7 @@ const wantsStone = (st: State, hh: Household) => lacking(st, hh, 'stone') > 1e-9
 // say (its stone the player orders by the load, sim/building stonesGoal)
 const goalLacks = (st: State, hh: Household, good: string) => {
   const what = goalOf(st, hh);
-  return what !== null && SHOPS.get(what)!.takes[good] ? Math.max(0, short(st, hh, SHOPS.get(what)!, good)) : 0;
+  return what !== null && SHOPS.get(what)?.takes[good] ? Math.max(0, short(st, hh, SHOPS.get(what)!, good)) : 0;
 };
 distantClay((st: State, hh: Household) => {
   let n = 0;
@@ -299,41 +318,11 @@ VB.reviewStage({
       if (gain > 0) (out ||= {})[what] = gain;
     }
     if (out || hh.workshops) hh.workshops = out;
-    if (hh.goal !== undefined && goalOf(st, hh) === null) hh.goal = undefined;
     const f = farmOf(st, hh);
     if (!out || !f) return;
     for (const what in out)
       if (Projects.mayBegin(st, hh, what) && !whyNot(st, hh, f, SHOPS.get(what)!))
         issue(st, { actor: hh.holder!, verb: 'project', target: hh.id, args: { what }, source: 'pawn' });
-  },
-});
-declare module './events.ts' {
-  interface EventData {
-    goalSet: { actor: number }; // a head set its household's goal, or took it back
-  }
-}
-// The verb: a head sets its household's goal, a workshop its farm has neither standing nor under way, or none (null)
-declare module '../types.ts' {
-  interface VerbArgs {
-    setGoal: { what: string | null };
-  }
-}
-register('setGoal', {
-  name: 'Set a goal',
-  does: 'Set the workshop the household works towards, or none.',
-  check: (st, c) => {
-    const p = st.pawns[c.actor],
-      hh = p && p.alive && p.household !== null ? st.households[p.household] : null,
-      f = hh && hh.holder === c.actor ? farmOf(st, hh) : null,
-      what = c.args.what;
-    if (!hh || !f) return 'only the head of a farm sets its goal';
-    if (what === null) return null;
-    if (!SHOPS.has(what)) return `there is no workshop ${what}`;
-    return none(st, hh, f, what) ? null : whyNot(st, hh, f, SHOPS.get(what)!);
-  },
-  run: (st, c) => {
-    st.households[st.pawns[c.actor].household!].goal = c.args.what ?? undefined;
-    emit(st, 'goalSet', { actor: c.actor }); // its work is posted at once (sim/plans)
   },
 });
 // The workshops as the page reads them (page/ui2smith): for household hhId's farm, each it has neither standing nor under way, with what it
@@ -357,7 +346,7 @@ function workshopsView(st: State, hhId: number) {
       };
     });
 }
-const X_PAGE = ['workshopsView', 'goalOf'] as const;
+const X_PAGE = ['workshopsView'] as const;
 export {
   X_PAGE as PAGE,
   WORKSHOP,
@@ -369,8 +358,10 @@ export {
   costOf,
   wanted,
   keeps,
+  lacksFor,
+  dueTo,
+  toMake,
   wantsStone,
-  goalOf,
   goalLacks,
   commission,
   commissionOf,

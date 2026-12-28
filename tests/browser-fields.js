@@ -2,7 +2,7 @@
 // VB-1146: a field in the page. In the new interface (page/ui2place) a tap on the played household's field opens its place panel: the
 // crop (or fallow) and the work it is at, where it stands in its rotation and its next sowing, and, while a crop stands, the yield expected, whose chip unfolds the reckoning (tilth among its
 // factors once it is more than none); and the field sprites take the crop's texture (rye under snow in winter). The old card's rotation
-// buttons (VB-1146; their place now the ring's crops) and the ice's key beside the calendar have no place in the new interface yet and are not checked here.
+// buttons (VB-1146) and the ice's key beside the calendar have no place in the new interface yet and are not checked here.
 const { builtPage, setPace, dismissLife, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -15,7 +15,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
 const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
-    ' window.__fieldTest = { get st() { return st; }, open(i) { ui.at = sel = i; ui.cinfo = ui.ring = null; redraw("marks"); }, ' +
+    ' window.__fieldTest = { get st() { return st; }, open(i) { ui.at = sel = i; ui.cinfo = ui.ring = null; redraw("marks"); }, ring: (acts) => ringHTML(acts, 0), ' +
     'look: (fd) => fieldLook(fd), hasTex: (k) => !!fieldTex[k], summer: () => { seasonShown = seasonKey = null; for (const c of chunks.values()) c.stale = false; }, season: () => { refreshSeason(); return { shown: [...seasonShown], ' +
     'stale: [...chunks.values()].filter((c) => c.stale).length}; } };',
 );
@@ -95,8 +95,7 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
     assert(c, 'a tap on the field opens its place panel');
     assert(/Rye|Barley|Oats|Wheat|Fallow|Flax|Peas|Beans|Hemp/i.test(c.rows[0]), `the crop: ${JSON.stringify(c.rows)}`);
     assert(/^Work/.test(c.rows[1]), `the work it is at: ${JSON.stringify(c.rows)}`);
-    // where the field stands in its rotation (Kim, 15 Dec): the farm in three courses, the courses' row, and the next sowing; the ring's
-    // crops are "Plant <crop>", and a tap picks the crop out of turn, the row marking it so
+    // where the field stands in its rotation (Kim, 15 Dec): the farm in three courses, the courses' row, and the next sowing
     await page.evaluate(() => {
       const st = window.__fieldTest.st,
         f = st.farmsteads.find((q) => q.household !== null && st.households[q.household].holder === st.player.pawn);
@@ -112,18 +111,46 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
       c.rows.some((r) => /^Next/.test(r)),
       `the next sowing: ${JSON.stringify(c.rows)}`,
     );
-    const pick = await page.$('.u2-ring [data-hud="sowturn"]');
-    if (pick) {
-      assert(
-        /^(Plant \w+|Rest)$/.test(await pick.evaluate((b) => b.textContent.trim())),
-        'a crop act reads Plant <crop>',
-      );
-      // the first tap shows the act's label, the second does it (Kim, 15 Dec)
-      await pick.click({ force: true });
-      await page.click('.u2-ring [data-hud="sowturn"].open', { force: true });
-      await page.evaluate((i) => window.__fieldTest.open(i), t.mine);
-      c = await panel();
-      assert(/Out of turn/.test(c.rows[0]), `the pick is out of turn: ${JSON.stringify(c.rows)}`);
+    // the crop is set in one place, its row in the panel, and never on the ring (Kim, 28 Dec 2026)
+    const ringCrops = await page.$$eval('.u2-ring [data-hud="sowturn"], .u2-ring [data-slot="crop"]', (l) => l.length);
+    assert.strictEqual(ringCrops, 0, 'no crop is picked on the ring');
+    // with no main act a group stays whole, its first act not on the ring a level above the others
+    const alone = await page.evaluate(() => {
+      const box = document.createElement('div'),
+        one = (k, go) => ({ data: { hud: 'job', target: k }, icon: '', label: k, group: 'land', go });
+      return [false, true].map((go) => {
+        box.innerHTML = window.__fieldTest.ring([one('a', go), one('b'), one('c')]);
+        return [...box.querySelectorAll('button')].map((b) => b.dataset.target || b.dataset.slot);
+      });
+    });
+    assert.deepStrictEqual(alone, [['land'], ['a', 'land']], 'a group is whole but for a main act');
+    const set = async (crop) => {
+      await page.locator('.u2-acrop button').dispatchEvent('click');
+      await page.locator(`.u2-acrops [data-what="${crop}"]`).dispatchEvent('click');
+      const rows = (await panel()).rows,
+        plans = await page.evaluate(
+          (i) =>
+            Sim.planView(window.__fieldTest.st, window.__fieldTest.st.player.pawn).tasks.filter(
+              (x) => x.kind === 'plant' && x.site === i,
+            ).length,
+          t.mine,
+        );
+      return { rows, plans };
+    };
+    const settable = !!(await page.$('.u2-acrop'));
+    if (settable) {
+      const now = await page.evaluate(
+          (i) => window.__fieldTest.st.farmsteads.flatMap((f) => f.fields).find((q) => q.tile === i).crop,
+          t.mine,
+        ),
+        crop = now === 'peas' ? 'rye' : 'peas';
+      let r = await set(crop);
+      assert(new RegExp(crop, 'i').test(r.rows[0]), `the row shows the crop set: ${JSON.stringify(r.rows)}`);
+      assert.strictEqual(r.plans, 1, 'its Plant task is in the plan');
+      r = await set('fallow');
+      assert(/Fallow/.test(r.rows[0]), `the field rests: ${JSON.stringify(r.rows)}`);
+      assert.strictEqual(r.plans, 0, 'a resting field has no Plant task');
+      await set(now === 'fallow' ? 'barley' : now);
     }
     // on to a standing crop, then tilth set for the check: its factor in the reckoning
     const standing = await page.evaluate(async (i) => {
@@ -219,7 +246,7 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
     assert(look.seen[0].stale > 0, `the band's chunks marked to be painted again: ${JSON.stringify(look.seen)}`);
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(
-      `browser-fields: the field's place panel, ${standing ? 'its yield reckoned with tilth' : 'no standing crop within a year'}, rye-snow and snow in winter`,
+      `browser-fields: the field's place panel, ${settable ? 'its crop set and rested' : 'no crop to set now'}, ${standing ? 'its yield reckoned with tilth' : 'no standing crop within a year'}, rye-snow and snow in winter`,
     );
   } finally {
     await browser.close();

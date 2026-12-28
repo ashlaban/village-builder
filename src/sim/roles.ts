@@ -238,7 +238,6 @@ const MATCH = {
     other: 1,
     mow: 1,
     mowPerDay: 12, // mow: 1 + days into the haymaking window / 12 (sim/meadows)
-    fodder: 1.5,
     slaughter: 1.2, // both slaughters, + the days gone of a season ending with the hay / reapFrostPerDay (sim/byre hayNear)
     shear: 1.4, // shearing at the fold (VB-679): the flock is kept in until it is done
     slaughterNow: 3,

@@ -26,12 +26,6 @@ const buildTasked = () => {
 };
 // The build button calls for a tap while there is a camp and no farmstead in the plan: the first thing to do.
 const buildCalls = (f) => campOf(f) === 'camp' && !buildTasked();
-// the whole work, as the plan reckons it (`work`, VB-1658), and what it is made of: the raising, and the timber fetched before it
-const buildCost = (e) =>
-  e.work > e.hours
-    ? `About ${fmtWork(e.work)} of work in all: ${fmtWork(e.hours)} raising it, the rest felling ${woodTimber(e.timber)} ` +
-      'and carrying it from the wood'
-    : `About ${fmtWork(e.hours)} of work to raise, and ${woodTimber(e.timber)} felled and carried from the wood`;
 // ---- the ladder: what stands at the farmstead and what can follow (Sim.farmView, VB-1659), built up by an upgrade task (VB-1660) ----
 const DECOR_LINE = 'Only a hand skilled at building can do it, your own or hired.';
 const LADDER = {
@@ -109,7 +103,7 @@ function ladderBuilding(V) {
 }
 // What a building takes, as chips: the work (stopwatch), the timber, the stone, the tiles; pre: the row's key prefix. needs:
 // {hours, timber, stone, tiles}.
-function buildNeedFacts(n, pre, workWhy) {
+function buildNeedFacts(n, pre) {
   if (!n) return [];
   return [
     n.hours
@@ -118,7 +112,7 @@ function buildNeedFacts(n, pre, workWhy) {
           icon: actIcon('clock'),
           n: fmtWork(n.hours, 'short'),
           label: `${fmtWork(n.hours)} of work`,
-          why: workWhy || `About ${fmtWork(n.hours)} of work.`,
+          why: `About ${fmtWork(n.hours)} of work.`,
         }
       : null,
     n.timber
@@ -150,12 +144,8 @@ function buildNeedFacts(n, pre, workWhy) {
       : null,
   ].filter(Boolean);
 }
-// ---- the yard (VB-1908; design, Settlements and look, The yard and beyond): the build menu once the farmstead stands, and the card of
-// the upgrade icon. Pictures first (Kim): the house as its size (the rungs as steps) and its parts, then a tile for each
-// outbuilding: its icon, a ring (full: it stands; dashed: being built), one number (what it keeps or houses, or the days of work left)
-// and a mark (plus: it can be built; the icon of what is missing: not yet). A tap on a tile or a part opens its card: what it takes,
-// what it gives, its stages and Build, every sentence behind the card's "i". All of it from Sim.farmView and the ladder's own tables
-// (sim/ladder); the page's own state ui.yard, the building whose card is open.
+// ---- the yard: every building of the farmstead, how it stands and what it gives, for the build menu (page/ui2tray) ----
+// All of it from Sim.farmView and the ladder's own tables (sim/ladder).
 const YARD_SIZES = ['shelter', 'cottage', 'timber', 'hall'];
 const isDecor = (what) => /^decor\d$/.test(what);
 const yardShare = (x) => ({ 0.25: '¼', 0.5: '½', 0.75: '¾' })[x] || `${Math.round(x * 100)}%`;
@@ -316,31 +306,6 @@ function yardEntries(V) {
 const yardState = (x) =>
   x.built ? 'has' : x.e.building && x.e.building.step ? 'build' : x.e.planned ? 'plan' : x.e.ok ? 'can' : 'no';
 const YARD_SAY = { has: 'It stands', build: 'Being built', plan: 'In the plan', can: 'Can be built', no: 'Not yet' };
-function yardMark(x, s) {
-  if (s === 'plan') return `<s>${actIcon('queue')}</s>`;
-  if (s === 'can') return `<s class="can">${actIcon('plus')}</s>`;
-  return s === 'no' ? `<s class="no">${yardWhyIcon(x.e.why)}</s>` : '';
-}
-// A tile: the icon in its ring, the name, one number and the mark; a part of the house: its icon and the mark.
-function yardTile(x) {
-  const L = ladderOf(x.what),
-    s = yardState(x),
-    g = yardGives(x.what, x.e),
-    num =
-      s === 'build'
-        ? `<span class="u2-fact v1">${actIcon('clock')}<b>${fmtWork(x.e.building.hoursLeft, 'short')}</b></span>`
-        : g
-          ? `<span class="u2-fact">${g.icon}<b>${esc(g.n)}</b></span>`
-          : '';
-  const attrs =
-    `type="button" data-hud="yard" data-what="${esc(x.what)}" aria-expanded="${ui.yard === x.what}" ` +
-    `aria-label="${esc(`${L.name}: ${YARD_SAY[s].toLowerCase()}`)}" title="${esc(L.name)}"`;
-  if (x.part) return `<button ${attrs} class="u2-part ${s}">${L.icon()}${yardMark(x, s)}</button>`;
-  return (
-    `<button ${attrs} class="u2-tile ${s}"><span class="u2-ring">${L.icon()}</span><b>${esc(L.name)}</b>` +
-    `${num}${yardMark(x, s)}</button>`
-  );
-}
 // How long the house's roof lasts, a fact of the roof's card: when it is to be laid anew, or that it is worn out
 function roofLeft(e, pre) {
   if (e.years === null || e.years === undefined) return null;
@@ -358,48 +323,6 @@ function roofLeft(e, pre) {
         : `The ${name} is worn out and is to be laid anew. `) + 'Under a worn-out roof the house cannot be mended.',
   };
 }
-// ---- walls of stone for a building that stands beside the house (VB-370; the house's own are a part of it) ----
-// How it is with them, then what they give and take while they are not laid.
-function wallsFacts(x, pre) {
-  const e = x.walls;
-  if (!e) return [];
-  const s = yardState({ e, built: e.stone }),
-    say = {
-      has: 'Its walls are of stone',
-      build: 'Stone walls being laid',
-      plan: 'Stone walls in the plan',
-      can: 'It can have walls of stone',
-      no: 'No stone walls yet',
-    }[s],
-    why = {
-      build: () => `${say}: about ${fmtWork(e.building.hoursLeft)} of work left.`,
-      no: () => `Not yet: ${plainWords(e.why)}.`,
-    }[s];
-  return [
-    {
-      k: `${pre}sw`,
-      icon: actIcon('wall'),
-      n: '',
-      cls: s === 'has' ? 'v0' : s === 'no' ? 'v2' : '',
-      label: say,
-      why: why ? why() : `${say}.`,
-    },
-    { k: `${pre}swg`, ...wallsGive(e), cls: 'v0' },
-    ...(e.stone ? [] : buildNeedFacts(e.needs, `${pre}sw`)),
-  ];
-}
-function wallsRow(x, slot, pre, withAct) {
-  if (!x.walls) return '';
-  const name = ladderOf(x.what).name.toLowerCase();
-  return (
-    `<div class="u2-facts">${factChips(wallsFacts(x, pre), slot)}` +
-    (withAct && x.walls.ok
-      ? `<button type="button" class="u2-chip go" data-hud="upgrade" data-kind="stonewalls" data-what="${esc(x.what)}" ` +
-        `aria-label="${esc(`Lay the ${name}’s walls in stone`)}">${actIcon('plus')} In stone</button>`
-      : '') +
-    '</div>'
-  );
-}
 // The bar of a building's stages, each as wide as its work, the one under way marked; '' for a building of no stages.
 function yardBar(x) {
   const stages = yardStages(x.what),
@@ -410,123 +333,6 @@ function yardBar(x) {
     `<span class="${i < at ? 'done' : i === at ? 'now' : ''}" style="flex:${t.hours}">` +
     `${yardStageIcon(t.kind)}<b>${esc(fmtWork(t.hours, 'short'))}</b></span>`;
   return `<div class="u2-stages">${stages.map(part).join('')}</div>`;
-}
-// A building's card: its name and "i", what it gives, what it takes, its stages, how it stands and Build; the words behind the "i".
-// Tapping its tile again folds it. Without `withAct`, no Build here: on a tile's panel it is the ring's (yardAct).
-function yardCard(x, slot, withAct = true) {
-  const L = ladderOf(x.what),
-    pre = `y-${x.what}-`,
-    s = yardState(x),
-    b = s === 'build' ? x.e.building : null,
-    g = yardGives(x.what, x.e),
-    stages = yardStages(x.what),
-    give = g ? { k: `${pre}g`, icon: g.icon, n: g.n, cls: 'v0', label: g.label, why: g.why } : null,
-    life = x.what === 'roof' ? roofLeft(x.e, pre) : null,
-    takes = x.built ? [] : buildNeedFacts(x.e.needs, pre),
-    state = {
-      has: { icon: actIcon('vok'), cls: 'v0', why: 'It stands.' },
-      build: b && {
-        icon: actIcon('build'),
-        n: fmtWork(b.hoursLeft, 'short'),
-        cls: 'v1',
-        why: `Being built: ${kindName(b.step).toLowerCase()} now, about ${fmtWork(b.hoursLeft)} of work left.`,
-      },
-      plan: { icon: actIcon('queue'), why: 'In the plan.' },
-      can: { icon: actIcon('vok'), cls: 'v0', why: 'Can be built now: Build adds it to the plan.' },
-      no: {
-        icon: yardWhyIcon(x.e.why),
-        cls: 'v2',
-        why: `Not yet: ${plainWords(x.e.why)}.`,
-      },
-    }[s],
-    now = { k: `${pre}ok`, n: '', label: YARD_SAY[s], ...state },
-    stageWords = stages.length
-      ? {
-          k: `${pre}st`,
-          chip: false,
-          icon: actIcon('wall'),
-          why:
-            `Built in ${stages.length} stages: ` +
-            `${stages.map((t) => `${kindName(t.kind).toLowerCase()}, about ${fmtWork(t.hours)}`).join('; ')}.`,
-        }
-      : null,
-    head = playedHouse().hh && playedHouse().hh.holder === played(),
-    hires = head && x.kind !== 'stonewalls' && (s === 'can' || s === 'plan' || s === 'build') ? hireFact(x, pre) : [],
-    facts = [
-      { k: `${pre}line`, chip: false, icon: L.icon(), why: L.line },
-      give,
-      life,
-      ...takes,
-      stageWords,
-      now,
-      ...hires,
-      ...wallsFacts(x, pre),
-    ].filter(Boolean);
-  const bar = yardBar(x);
-  const build =
-    withAct && s === 'can'
-      ? `<button type="button" class="u2-chip go" data-hud="upgrade" data-kind="${x.kind}" data-what="${esc(x.what)}" ` +
-        `aria-label="${esc(`Build the ${L.name.toLowerCase()}`)}">${actIcon('plus')} Build</button>`
-      : '';
-  return (
-    `<div class="u2-ycard"><div class="u2-yhead">${L.icon()}<b>${esc(L.name)}</b>` +
-    `${factI(slot, pre, `${L.name}: what it means`)}</div>` +
-    `<div class="u2-facts">${factChips([give, life, ...takes].filter(Boolean), slot)}</div>${bar}` +
-    `<div class="u2-facts">${factChips([now], slot)}${build}</div>` +
-    (hires.length ? `<div class="u2-facts">${factChips(hires, slot)}${hireSwitch()}</div>` : '') +
-    wallsRow(x, slot, pre, withAct) +
-    `${factWords(facts, slot, pre)}</div>`
-  );
-}
-// The yard of farm f: the house (its size and its parts), the outbuildings as tiles, the open card; the key to it behind the slot's "i".
-function ladderHTML(f, slot = 'cinfo', withAct = true) {
-  const V = Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
-  if (!V) return '';
-  const X = yardEntries(V),
-    rung = YARD_SIZES.indexOf(V.rung),
-    R = VB['sim/ladder'].RUNGS[V.rung],
-    sleeps = R && R.gives.sleeps,
-    room = sleeps
-      ? {
-          k: 'y-room',
-          icon: goodIcon('people'),
-          n: String(sleeps),
-          label: `Room for ${sleeps}`,
-          why: `Room for ${sleeps} people.`,
-        }
-      : null,
-    key = [
-      room,
-      {
-        k: 'y-k1',
-        chip: false,
-        icon: actIcon('vok'),
-        why: 'A full ring: it stands. A dashed ring: it is being built.',
-      },
-      {
-        k: 'y-k2',
-        chip: false,
-        icon: actIcon('plus'),
-        why: 'A plus: it can be built now; another mark: what it waits for.',
-      },
-      { k: 'y-k3', chip: false, icon: actIcon('clock'), why: 'A clock: the days of work left.' },
-      { k: 'y-k4', chip: false, icon: actIcon('build'), why: 'Tap a building for what it takes and gives.' },
-    ].filter(Boolean);
-  const sizes = YARD_SIZES.map(
-    (k, i) => `<i class="${i <= rung ? 'on' : ''}" title="${esc(ladderOf(k).name)}">${ladderOf(k).icon()}</i>`,
-  ).join('');
-  let h =
-    `<div class="u2-house"><span class="u2-ring">${ladderOf(V.rung).icon()}</span>` +
-    `<span><b>${esc(ladderOf(V.rung).name)}</b><span class="u2-sizes">${sizes}${room ? factChips([room], slot) : ''}</span></span>` +
-    `<span class="u2-parts">${X.filter((x) => x.part)
-      .map(yardTile)
-      .join('')}</span></div>` +
-    `<div class="u2-tiles">${X.filter((x) => !x.part)
-      .map(yardTile)
-      .join('')}</div>`;
-  const open = X.find((x) => x.what === ui.yard);
-  if (open) h += yardCard(open, slot, withAct);
-  return h + factWords(key, slot, 'y-key');
 }
 // A building's recipe for a ring act's unfold (page/ui2kit Recipe): the timber, stone and tiles it takes (needs: {hours, timber, stone, tiles}),
 // the building it gives, and its hours of work.
@@ -539,25 +345,6 @@ const buildRecipe = (n, icon) => ({
   gives: [{ icon }],
   hours: n && n.hours ? n.hours : undefined,
 });
-// The ring's Build for the yard's open card, when that building can be built now (page/ui2place Act), or null.
-function yardAct(V) {
-  const x = yardEntries(V).find((e) => e.what === ui.yard);
-  if (x && x.built && x.walls && x.walls.ok)
-    return act({ hud: 'upgrade', kind: 'stonewalls', what: x.what }, actIcon('wall'), 'In stone', {
-      say: `Lay the ${ladderOf(x.what).name.toLowerCase()}’s walls in stone`,
-      go: true,
-      plan: true,
-      recipe: buildRecipe(x.walls.needs, ladderOf(x.what).icon()),
-    });
-  if (!x || yardState(x) !== 'can') return null;
-  const L = ladderOf(x.what);
-  return act({ hud: 'upgrade', kind: x.kind, what: x.what }, L.icon(), 'Build', {
-    say: `Build the ${L.name.toLowerCase()}`,
-    go: true,
-    plan: true,
-    recipe: buildRecipe(x.e.needs, L.icon()),
-  });
-}
 // Hands hired for what is built (sim/builders, the verb hireBuilders): a switch on the card of a building that can be begun or is being
 // built, on while neighbours are hired each morning; what may be paid is the grain to spare over the household's need (sim/spare).
 function hireFact(x, pre) {
@@ -596,6 +383,37 @@ function hireFact(x, pre) {
       : null,
   ].filter(Boolean);
 }
+// Ironware (sim/ironware), beside the hired hands: the lots at home and those still wanted, and the switch, on while the household builds
+// with it. Only for what it is built into; its numbers are the simulation's own.
+const FITTED_WHAT = (x) =>
+  !isDecor(x.what) && !['stonebase', 'tileroof', 'stonewalls', 'gift'].includes(x.kind || x.what);
+function ironFact(x, pre) {
+  const { hh } = playedHouse(),
+    { IRONWARE, ironwareView } = VB['sim/ironware'],
+    v = ironwareView(st, hh.id),
+    slower = Math.round((1 - VB['sim/belongings'].FITTED) * 100);
+  if (!FITTED_WHAT(x)) return [];
+  return [
+    {
+      k: `${pre}iw`,
+      icon: goodIcon('ironware'),
+      n: v.on && v.wanted ? `${v.held}/${v.wanted}` : v.held,
+      cls: v.on && v.held < v.wanted ? 'v1' : 'v0',
+      label: `${plural(v.held, 'lot')} of ironware at home${v.on && v.wanted ? `, ${v.wanted} wanted` : ''}`,
+      why:
+        `Nails and hinges from a smith. With ironware on, a lot is ordered or forged and built in: the stages not begun take ` +
+        `${Math.round(IRONWARE.quicker * 100)}% less work, and the building wears ${slower}% slower. A great house takes several lots. ` +
+        `Everything can be built without it.`,
+    },
+  ];
+}
+function ironSwitch() {
+  const { on } = VB['sim/ironware'].ironwareView(st, playedHouse().hh.id);
+  return (
+    `<button type="button" class="u2-chip${on ? ' go' : ''}" data-hud="fitiron" data-on="${on ? '' : '1'}" aria-pressed="${on}" ` +
+    `aria-label="Build with ironware">${goodIcon('ironware')} Ironware${on ? ' ✓' : ''}</button>`
+  );
+}
 // `daily`: the switch for the everyday work instead (sim/daywork, page/ui2anchor hireRows)
 function hireSwitch(daily = false) {
   const { hh } = playedHouse(),
@@ -611,57 +429,6 @@ const buildArgs = (kind, what, house) =>
   kind === 'stonebase' || kind === 'tileroof'
     ? { [kind]: house }
     : { [kind]: house, what: what === 'walls' ? 'house' : what };
-// Build: the next rung (upgrade), the foundation, the tile roof, or an outbuilding, as one task of the plan at the house.
-function ladderAdd(kind, what) {
-  const { f } = playedHouse(),
-    args = buildArgs(kind, what, f.house);
-  sayResult(
-    Sim.plan(st, st.player.pawn, 'add', args),
-    kind === 'stonewalls' && what !== 'walls'
-      ? `Added to the plan: stone walls for the ${ladderOf(what).name.toLowerCase()}.`
-      : `Added to the plan: the ${ladderOf(what).name.toLowerCase()}.`,
-  );
-}
-function buildHTML() {
-  const M = Sim.buildMenu(st, st.player.pawn),
-    { f } = playedHouse();
-  if (!M.length) return '<p class="sub">Nothing can be built now.</p>';
-  // once the farmstead stands, what can follow it, as its upgrade icon shows it (one list, two ways in)
-  if (f && !campOf(f)) return `<h3>The yard</h3>${ladderHTML(f, 'binfo')}`;
-  // an entry: its icon and name (the button that places it), then chips of its cost (work, timber) and an ok or no mark; words behind "i"
-  return M.map((e) => {
-    const B = BUILD_WHAT[e.what] || { name: cap(e.what), icon: () => actIcon('build'), line: '' },
-      pre = `m-${e.what}-`,
-      facts = [
-        { k: `${pre}line`, chip: false, icon: B.icon(), why: B.line },
-        ...buildNeedFacts({ hours: Math.max(e.work || 0, e.hours || 0), timber: e.timber }, pre, `${buildCost(e)}.`),
-        e.ok
-          ? {
-              k: `${pre}ok`,
-              icon: actIcon('vok'),
-              n: '',
-              cls: 'v0',
-              label: 'Can be built',
-              why: 'Can be built now: choose it, then tap the land where it is to stand.',
-            }
-          : {
-              k: `${pre}ok`,
-              icon: actIcon('no'),
-              n: '',
-              cls: 'v2',
-              label: 'Not now',
-              why: `Not now: ${plainWords(e.why)}.`,
-            },
-      ];
-    return (
-      `<div class="u2-build u2-rung">${B.icon()}<span><span class="u2-rhead">` +
-      `<button type="button" class="u2-chip go" data-hud="buildpick" data-what="${esc(e.what)}"${e.ok ? '' : ' disabled'} ` +
-      `aria-label="${esc(`${B.name}: choose it, then tap the land`)}">${actIcon('plus')} ${esc(B.name)}</button>` +
-      `${factI('binfo', pre, `${B.name}: what it means`)}</span>` +
-      `<span class="u2-facts">${factChips(facts, 'binfo')}</span>${factWords(facts, 'binfo', pre)}</span></div>`
-    );
-  }).join('');
-}
 function buildPick(what) {
   ui.place = what || null;
   ui.tab = null;
@@ -724,7 +491,7 @@ function renderBuild(f) {
     !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === ui.place && e.ok)
   )
     ui.place = null; // it can no longer be placed
-  ui.buildCall = buildCalls(f) && !ui.place && !ui.bmode && ui.tab !== 'build'; // the mode button's mark (page/ui2modes)
+  ui.buildCall = buildCalls(f) && !ui.place && !ui.bmode; // the mode button's mark (page/ui2modes)
   markPlaces(f);
 }
 // The tiles that take what is placed: a farm's land outlined, so that its overlay's shades stay clear; else each hex marked in gold, and

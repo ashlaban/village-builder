@@ -215,6 +215,7 @@ module.exports = function check(st, bad, $) {
     'kettle',
     'hanging',
     'cookpot/iron',
+    'ironware',
     ...globalThis.VB['sim/toolset'].KIT.map((t) => 'tool/' + t),
     'poles',
     'whetstone',

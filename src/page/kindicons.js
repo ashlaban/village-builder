@@ -18,7 +18,8 @@ const ACT_PATHS = {
   reduce: '<path d="M14 4v6h6M10 20v-6H4M20 4l-6 6M4 20l6-6"/>',
   qfront: '<path d="M10 11h10M10 16h10M10 21h10M5 10V3M2 6l3-3 3 3"/>',
   qback: '<path d="M10 3h10M10 8h10M10 13h10M5 14v7M2 18l3 3 3-3"/>',
-  walk: '<circle cx="13" cy="4" r="1.8"/><path d="M13 7l-3 5 3 3v5M10 12l-3 1M13 10l3 2 2-1M10 15l-2 5"/>',
+  // a traveller in mid-stride with a staff: going somewhere on foot
+  walk: '<circle cx="12" cy="4" r="2.2"/><path d="M11.5 9l-1 5.5 3 3 1 4M10.5 14.5l-.8 3.5-3.7 3.5M11.5 9l-3.7 2.2-.8 3.3M11.5 9l2.8 3 4.2-.5M18.5 7v14.5"/>',
   idle: '<path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5z"/>',
   round: '<path d="M3 11l7-6 7 6M5 10v9h7M15 14h6M18 11l3 3-3 3"/>',
   offer: '<path d="M4 5h16v10H10l-4 4v-4H4z"/>',
@@ -175,7 +176,9 @@ const ACT_STEN = {
     '<circle cx="4.8" cy="6.2" r="1.8"/><rect x="8.5" y="4.6" width="12.5" height="3.2" rx=".6"/>' +
     '<circle cx="4.8" cy="12" r="1.8"/><rect x="8.5" y="10.4" width="12.5" height="3.2" rx=".6"/>' +
     '<circle cx="4.8" cy="17.8" r="1.8"/><rect x="8.5" y="16.2" width="12.5" height="3.2" rx=".6"/>',
-  walk: '<path class="l" d="M13 8.5l-2.5 5 3 3v5M10.5 13.5L8 20.5M13 9.5l3.5 2.5 2.5-1M12.5 9l-4 2.5"/><circle cx="13.5" cy="4.3" r="2.5"/>',
+  walk:
+    '<path class="l" d="M11.5 9l-1 5.5 3 3 1 4M10.5 14.5l-.8 3.5-3.7 3.5M11.5 9l-3.7 2.2-.8 3.3M11.5 9l2.8 3 4.2-.5M18.5 7v14.5"/>' +
+    '<circle cx="12" cy="4.2" r="2.6"/>',
   idle: '<path d="M19.5 14.8A8.5 8.5 0 1 1 9.2 4.5a7 7 0 0 0 10.3 10.3z"/>',
   round: '<path d="M2 11.5l6.5-6 6.5 6h-2v8H4v-8z"/><path class="l" d="M16.5 15H22M19.5 12l3 3-3 3"/>',
   offer: '<path d="M3.5 4.5h17v11H11l-4.5 4.5v-4.5h-3z"/>',
@@ -365,7 +368,6 @@ const KIND_ICON = {
   rake: 'rake',
   haul: 'hay',
   hay: 'hay',
-  fodder: 'hay',
   wood: 'chop',
   fell: 'chop',
   grub: 'stump',
@@ -392,6 +394,8 @@ const KIND_ICON = {
   smeltcopper: 'furnace',
   kettle: 'kettle',
   ironpot: 'cookpot/iron',
+  ironware: 'ironware',
+  ironload: 'ironware',
   mendtools: 'anvil',
   poles: 'chop',
   cobble: 'shoes',

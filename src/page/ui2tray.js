@@ -10,6 +10,7 @@
 // and beside them the hex of the one that stands and can be built up; a tap on one says on the card what it would be like there.
 // With nothing chosen, a tap on any hex narrows the tray to what can be built there, of every part; the same hex, or a part, widens it.
 // Page state only, never saved: ui.tray, ui.tpick, ui.site, ui.thex, ui.tinfo, ui.twho, with ui.bq and ui.bwho (page/ui2bmode) and ui.torpFor.
+// ui.tby, who builds a church, is page/ui2work's.
 /**
  * A hex read as a site: whether the building can stand there or why not, and what it is like there as facts (page/ui2kit); `go`: the
  * card's button in place of Build.
@@ -430,6 +431,7 @@ function trayWho(x) {
   const who = bWho(),
     front = ui.bq === 'front',
     { hh } = playedHouse(),
+    irons = VB['sim/ironware'].ironwareView(st, hh.id).on,
     names = who.map((m) => st.pawns[m].given).join(', ');
   return (
     `<button type="button" class="u2-twho" data-hud="traywho" aria-expanded="${ui.twho}" aria-label="${esc(`Done by: ${names}`)}">` +
@@ -443,6 +445,10 @@ function trayWho(x) {
     (x.hire
       ? `<button type="button" class="u2-tq" data-hud="hirehands" data-on="${hh.hiring ? '' : '1'}" aria-pressed="${!!hh.hiring}" ` +
         `aria-label="Hire hands each morning">${goodIcon('people')}Hire</button>`
+      : '') +
+    (trayIron(x)
+      ? `<button type="button" class="u2-tq" data-hud="fitiron" data-on="${irons ? '' : '1'}" aria-pressed="${irons}" ` +
+        `aria-label="Build with ironware">${goodIcon('ironware')}Ironware</button>`
       : '')
   );
 }
@@ -496,6 +502,8 @@ function trayGo(x, site) {
   return `<button type="button" class="u2-tgo" data-hud="traybuild" aria-label="${esc(go.say)}">${go.icon}${esc(go.label)}</button>`;
 }
 const traySay = (icon, text, cls = '') => `<p class="u2-tsay ${cls}">${icon}<span>${esc(text)}</span></p>`;
+// Whether item x of the tray may be built with ironware (sim/ironware): the farm's own buildings and its workshops
+const trayIron = (x) => (x.hire && FITTED_WHAT(x)) || !!WORKSHOPS[x.k];
 function trayCard(item, kind = item) {
   const { hh } = playedHouse();
   const x = trayOf(item),
@@ -506,28 +514,33 @@ function trayCard(item, kind = item) {
       ...takes,
       ...x.gives,
       ...(site ? site.facts : []),
-      ...(x.hire && x.s !== 'has' && holdsRole('household') ? hireFact(x, '').map((c) => ({ ...c, chip: false })) : []),
+      ...(x.s !== 'has' && holdsRole('household')
+        ? [...(x.hire ? hireFact(x, '') : []), ...(trayIron(x) ? ironFact(x, '') : [])].map((c) => ({
+            ...c,
+            chip: false,
+          }))
+        : []),
     ],
     hours = x.s === 'build' ? x.left : x.s === 'has' ? 0 : x.needs && x.needs.hours,
     state = { plan: ['queue', 'In the plan'], build: ['build', 'Being built'], has: ['vok', 'It stands'] }[x.s],
     foot = x.s === 'can' || x.s === 'no',
-    // a workshop that lacks something may be made the goal (page/ui2goal): its flag beside Not yet, and the way to it once it is
-    aim = x.s === 'no' && WORKSHOPS[x.k] && holdsRole('household');
+    // one that waits for something may be made the goal (page/ui2goal): its flag beside Not yet, and the way to it once it is
+    aim = goalKey(x);
   return (
     `<div class="u2-tcard" role="group" aria-label="${esc(x.name)}"><header>${x.icon()}<b>${esc(x.name)}</b>${factI('tinfo')}` +
-    `${hours ? `<span>${actIcon('clock')}${fmtWork(hours, 'short')}${x.s === 'build' ? ' left' : ''}</span>` : ''}</header>${traySizeRow(kind)}` +
+    `${hours ? `<span>${actIcon('clock')}${fmtWork(hours, 'short')}${x.s === 'build' ? ' left' : ''}</span>` : ''}</header>${traySizeRow(kind)}${churchBy(x)}` +
     `<div class="u2-facts">${factChips(takes, 'tinfo')}` +
     `${takes.length && x.gives.length ? `<i class="u2-tarrow">${actIcon('next')}</i>` : ''}${factChips(x.gives, 'tinfo')}</div>` +
     (site && site.facts.length ? `<div class="u2-facts u2-tsite">${factChips(site.facts, 'tinfo')}</div>` : '') +
     factWords(facts, 'tinfo') +
     (x.s === 'no' ? traySay(yardWhyIcon(x.why), `${cap(plainWords(x.why))}.`, 'bad') : '') +
-    (aim && Sim.goalOf(st, hh) === x.k ? goalWay(hh, x.k) : '') +
+    (aim && Sim.goalOf(st, hh) === aim ? goalWay(hh, aim) : '') +
     (site && !site.ok ? traySay(actIcon('no'), `${cap(site.why)}.`, 'bad') : '') +
     (state ? traySay(actIcon(state[0]), state[1]) : '') +
     (ui.msg && ui.msg.bad ? traySay(actIcon('no'), ui.msg.text, 'bad') : '') +
     (x.place === 'torp' && x.s === 'can' ? torpForRow() : '') +
     (foot
-      ? `<footer>${aim ? goalFlag(hh, x.k) : x.free || x.s === 'no' ? '' : trayWho(x)}${trayGo(x, site)}</footer>`
+      ? `<footer>${aim ? goalFlag(hh, aim) : x.free || x.s === 'no' ? '' : trayWho(x)}${trayGo(x, site)}</footer>`
       : '') +
     `${ui.twho && foot ? trayWhoList() : ''}<i class="u2-tpoint"></i></div>`
   );

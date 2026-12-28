@@ -405,6 +405,17 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     graded: true,
     from: 'sim/hangings HANGING.life (VB-2280; Proposed): a chance a season, about 60 years for a sound one, by grade',
   }),
+  ironset: row({
+    group: 'implement',
+    owner: 'body',
+    fixed: false,
+    at: ['household.ironset'],
+    years: 10,
+    uses: null,
+    mend: null,
+    graded: false,
+    from: 'sim/homeset HOMESET.years (Kim, 28 Dec 2026; Proposed): the lot in use at home, in closed form',
+  }),
   ironpot: row({
     group: 'implement',
     owner: 'body',
@@ -551,7 +562,11 @@ VB.migration(145, (st: State) => {
   for (const f of st.farmsteads) for (const s of f.fence || []) if (s.condAt === undefined) s.condAt = st.t;
 });
 
+// @tunable FITTED (VB-2417): what ironware built in (sim/ironware) leaves of a building's loss of condition a year, a house's (sim/house) and
+//   a facility's (sim/facilityrecords). Proposed (Kim agreed in outline, 28 Dec 2026).
+const FITTED = 0.75;
 export {
+  FITTED,
   BELONGINGS,
   STRUCTURE,
   WORN,

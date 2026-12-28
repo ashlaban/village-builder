@@ -1,20 +1,18 @@
 // @sys page/ui2anchor: info panels anchored in the world (Kim), unfolded from the stores, the farmstead or a green
 // ======== panels anchored in the world ========
 // The first step towards panels that live on the map rather than in sheets (Kim: sheets are not the main way to convey info).
-// ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ' | 'up' | 'hall' | 'crop' | 'note',
+// ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ' | 'hall' | 'crop' | 'note',
 // tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
 // (the village's, for a green)}, or null. Page state only, never saved. Its contents are icons with a number; each chip's words are a
 // tap on it away (slot ui.ainfo, page/ui2land factChips). page/ui2 u2Place puts it above its anchor, unclamped: it moves with the map
 // and leaves the screen with its anchor.
-// What a tap on the map opens here, or null: the stores' gauges (a mark), the build-up sign, a field's crop mark, the farmstead's hex,
+// What a tap on the map opens here, or null: the stores' gauges (a mark), a field's crop mark, the farmstead's hex,
 // a village green's hex.
 /** @returns {typeof ui.panel} */
 function anchorTarget(pin, i, f) {
   if (ui.bmode) return null; // in the build mode a tap on the farmstead opens its construction ring (page/ui2bmode)
   if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house', down: true }; // under the gauges, off the farmstead (Kim)
-  // the build-up sign beside the house: what can follow, a small panel of its own over the sign (Kim, 15 Dec: its own response)
-  if (pin && pin.mark === 'up') return { kind: 'up', tile: f.house, over: 'up' };
-  // a field's crop mark: the crop, where the field is in its rotation, and the crops it may take next (Kim, 15 Dec)
+  // a field's crop mark: the crop, where the field is in its rotation, and its crop to set (Kim, 15 Dec)
   if (pin && /^f\d+$/.test(pin.mark)) return { kind: 'crop', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(1) };
   if (pin && pin.mark.startsWith('occ')) return { kind: 'occ', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(3) }; // a gathering's mark (page/ui2occ)
   if (pin && pin.mark.startsWith('mkt'))
@@ -37,7 +35,7 @@ function anchorTap(pin, i, f) {
     cur = ui.panel;
   if (!t && !cur) return false;
   ui.panel = !t || (cur && cur.kind === t.kind && cur.tile === t.tile) ? null : t; // the same again, or elsewhere: shut
-  ui.ainfo = ui.yard = null;
+  ui.ainfo = null;
   if (ui.panel && ui.panel.kind === 'market') {
     ui.ainfo = 'want'; // its first tab open
     ui.sell.fit = performance.now(); // the map slides to show it whole (page/ui2sell sellFit)
@@ -92,21 +90,19 @@ function anchorMark(hh, f) {
         ? anchorFarm(hh, f)
         : P.kind === 'occ'
           ? anchorOcc(P.id)
-          : P.kind === 'up'
-            ? anchorUp(f)
-            : P.kind === 'crop'
-              ? anchorCrop(f, P.id)
-              : P.kind === 'hall'
-                ? anchorHall(f)
-                : P.kind === 'market'
-                  ? anchorMarket(P.id)
-                  : P.kind === 'want'
-                    ? anchorWant(P.over)
-                    : P.kind === 'isle'
-                      ? anchorIsle(P.id)
-                      : P.kind === 'note'
-                        ? anchorNotes(P.over)
-                        : anchorGreen(st.villages[P.id]);
+          : P.kind === 'crop'
+            ? anchorCrop(f, P.id)
+            : P.kind === 'hall'
+              ? anchorHall(f)
+              : P.kind === 'market'
+                ? anchorMarket(P.id)
+                : P.kind === 'want'
+                  ? anchorWant(P.over)
+                  : P.kind === 'isle'
+                    ? anchorIsle(P.id)
+                    : P.kind === 'note'
+                      ? anchorNotes(P.over)
+                      : anchorGreen(st.villages[P.id]);
   if (!body) {
     ui.panel = null;
     return null;
@@ -131,12 +127,6 @@ function anchorMark(hh, f) {
     html,
   };
 }
-// The build-up sign's panel: the yard ladder (page/ui2build), a building's card with its Build when one is tapped, or null once the
-// farm has no farmstead view (a camp).
-function anchorUp(f) {
-  const h = ladderHTML(f, 'ainfo', true);
-  return h ? { title: 'Build up', html: `<div class="u2-ladder">${h}</div>` } : null;
-}
 // The great house while it is being raised, on its own hex: its stages, the work left and the hired hands; null once it stands
 function anchorHall(f) {
   const V = Sim.farmView(st, f.id, st.player ? st.player.pawn : null),
@@ -155,29 +145,16 @@ function anchorHall(f) {
         why: `Being built: ${kindName(V.building.step).toLowerCase()} now, about ${fmtWork(V.building.hoursLeft)} of work left.`,
       },
       ...hireFact(x, 'h-'),
+      ...ironFact(x, 'h-'),
     ],
-    extra: yardBar(x) + (hh.holder === played() ? `<div class="u2-facts">${hireSwitch()}</div>` : ''),
+    extra: yardBar(x) + (hh.holder === played() ? `<div class="u2-facts">${hireSwitch()}${ironSwitch()}</div>` : ''),
   };
 }
-// A field's crop mark's panel: the field's rows (its crop, work, rotation, ripening and yield: page/ui2place placeField) and the crops
-// it may take, one tap each (the ring's own crop acts, page/ui2land cropActs: Plant puts the field's Plant task in the plan, Rest a
-// year's rest); null once the field is gone.
+// A field's crop mark's panel: the field's rows as on its tile's panel (page/ui2place placeField: its crop, set there, its work, rotation,
+// ripening and yield); null once the field is gone.
 function anchorCrop(f, k) {
   const fd = f.fields[k];
-  if (!fd) return null;
-  const facts = [],
-    acts = cropActs(fd.tile, facts),
-    btns = acts
-      .map(
-        (a) =>
-          `<button type="button" class="u2-chip${a.plan ? ' go' : ''}" ${actAttrs(a)}>${a.icon}<span>${esc(a.label)}</span></button>`,
-      )
-      .join('');
-  return {
-    title: fieldName(fd),
-    facts,
-    extra: placeField(fd) + (btns ? `<div class="u2-facts u2-crops">${btns}</div>` : ''),
-  };
+  return fd ? { title: fieldName(fd), facts: [], extra: placeField(fd) } : null;
 }
 // The household's stores, one table for every view of them (the stores panel, the house's words): the good's key in Sim.supplyOutlook,
 // its icon, its name, its unit's icon (Kim: units as small icons) and the unit's name for the screen reader and the words.
@@ -348,6 +325,7 @@ const STORE_COUNTED = new Set([
     hide: 'Hides',
     pot: 'Pots',
     'cookpot/iron': 'Iron cooking pots',
+    ironware: 'Ironware',
     'crockery/clay': 'Clay crockery',
     rooftile: 'Roof tiles',
     cloth: 'Cloth',
@@ -719,6 +697,27 @@ function hireRows(hh) {
     ) + placeRow(goodIcon('people'), 'Every morning', hireSwitch(true))
   );
 }
+// The set of ironware in use at home (sim/homeset): the years it lasts, and after a tap what it gives; a grey dash with none
+function ironsetRow(hh) {
+  const { HOMESET, left } = VB['sim/homeset'],
+    y = left(st, hh) / VB['sim/rules'].YEAR,
+    n = y < 1 ? '<1' : String(Math.round(y)),
+    pc = (x) => `−${Math.round(100 * x)}%`;
+  return placeRow(
+    goodIcon('ironware'),
+    'Ironware at home',
+    rkNum(
+      'ironset',
+      y > 0 ? `<b>${n} y</b>` : '<span class="u2-asoon">–</span>',
+      y > 0 ? `Ironware at home, lasting ${n} more years` : 'No ironware at home: a smith makes it',
+      [
+        [goodIcon('wood'), 'Firewood', pc(HOMESET.wood)],
+        [goodIcon('ill'), 'Illnesses', pc(HOMESET.ill)],
+        [actIcon('clock'), y > 0 ? 'Lasts' : 'Would last', `${y > 0 ? n : HOMESET.years} y`],
+      ],
+    ),
+  );
+}
 function houseTabs(hh, f, FV, camp, i) {
   const alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
     H = VB['sim/house'],
@@ -799,6 +798,7 @@ function houseTabs(hh, f, FV, camp, i) {
       fmtWork(now.hoursLeft, 'short'),
       ladderBuilding(FV),
     );
+  if (!camp) farmRows += ironsetRow(hh);
   const land = farmLandRows(f),
     farm =
       seg('farmstead', actIcon('home'), 'Farmstead', farmRows) +

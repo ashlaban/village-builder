@@ -400,6 +400,18 @@ const PRACTICES = Object.freeze({
     base: 'fields',
     malleability: 0.4,
   }),
+  // Whether a village's adults must come to the season's rite (VB-2179; Kim, 6 and 28 Dec 2026): each by its own wish, or a duty the
+  // village's meeting has voted, which costs a household that keeps everyone home (sim/venues). A village's own once its meeting has
+  // changed it (churchRule).
+  churchgoing: Object.freeze({
+    label: 'Going to the season’s rite',
+    opts: Object.freeze([
+      ['free', 'Each as it wishes'],
+      ['bound', 'A duty of every household'],
+    ]),
+    base: 'free',
+    malleability: 0.4,
+  }),
   // Who may hunt where (VB-713; design.md, Customs of the animals): anyone (as built), on the village's own land only, or only a household
   // the village's alderman has given leave for the year (a `hunt` right, sim/meetings grantHunt), and only on that land. A rule of the
   // culture first, not voted on; what would make villages differ is a second game animal and claims between villages (backlog/VB-713).
@@ -452,6 +464,16 @@ function cultureAt(st: State, vid: number | null): Culture | null {
   return s ? culturesOf(st)[s.culture] : null;
 }
 
+// Whether going to the rite is a duty in village vid: what its meeting voted (plan.churchRule), else its culture's practice.
+function churchRule(st: State, vid: number) {
+  const plan = st.plans && st.plans.villages.get(vid);
+  return plan && plan.churchRule ? plan.churchRule : practiceOf(cultureAt(st, vid), 'churchgoing');
+}
+// Village vid's meeting has voted on it (sim/meetings).
+function setChurchRule(st: State, vid: number, rule: string) {
+  const plan = st.plans.villages.get(vid);
+  if (plan) plan.churchRule = rule;
+}
 // A village's custom of lots (VB-1770): the option its meeting chose (plan.lotsRule), else its culture's practice.
 function lotsRule(st: State, vid: number) {
   const plan = st.plans && st.plans.villages.get(vid);
@@ -519,6 +541,8 @@ export {
   culturesOf,
   cultureAt,
   lotsRule,
+  churchRule,
+  setChurchRule,
   fromArchetype,
   inForce,
   inForceAt,

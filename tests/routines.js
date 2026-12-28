@@ -63,6 +63,7 @@ function green(st, v, ids) {
     'riteDays',
     'spinning',
     'lots',
+    'churchgoing',
     'hunting',
     'torpOwes',
     'plotOwes',

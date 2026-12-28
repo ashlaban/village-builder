@@ -7,7 +7,7 @@ function buildMode() {
   buildPick(null);
   ui.bmode = true;
   ui.tab = null;
-  ui.msg = ui.binfo = ui.yard = null;
+  ui.msg = null;
   ui.at = -1;
   ui.panel = null;
   ui.tpick = null;
@@ -16,7 +16,7 @@ function buildMode() {
     ui.tray = 'main'; // the first thing to do
     trayPick('farmstead');
   }
-  redraw('sheet', 'marks', 'modes', 'tray');
+  redraw('marks', 'modes', 'tray');
 }
 const BROLES = [
   { k: 'pawn', name: 'Pawn', icon: () => actIcon('me') },

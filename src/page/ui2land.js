@@ -301,91 +301,79 @@ function ownerFact(i, hh, f) {
     fact: { k: 'owner', icon: ICON.land, n: '', why, label: tag, cls },
   };
 }
-// The crops field i may bear out of its turn, as acts of the ring's Crop group (Kim, 14-15 Dec: the head chooses the crop at any time,
-// fallow too, and it is sown at its next sowing): "Plant rye" picks the crop (the head's verb sowOutOfTurn, sim/rotations turnWhy: the
-// field free) and puts the field's Plant task in the plan, one tap (Kim, 15 Dec); "Rest" only picks. A crop with no field's seed in the
-// store now says so behind the tile's "i": its sowing waits for the seed. Then what the head's own rule would do with the fields while
-// the household is planned by hand (plan.idea, sim/plans): offered here, never done unasked (Kim, 15 Dec).
-function cropActs(i, facts) {
+// The crops the played head may set field i to bear at its next sowing, fallow too, or null where it may not set any now (another's field,
+// one under a crop). Set in one place, the crop's row of the field's panel (page/ui2place placeField; Kim, 28 Dec 2026: one place
+// suffices, and the ring is not the place to configure a rotation). A choice is the head's verb sowOutOfTurn (sim/rotations turnWhy)
+// with the field's Plant task put in the plan in the same tap (page/ui2hud sowTurn; Kim, 15 Dec). A choice that is doubtful is offered and
+// marked, never refused (Kim, 19 Dec 2026), its reason in `notes`: too cold here, too late now, no field's seed of it in the store. `idea`: what
+// the head's own rule would do with the fields while the household is planned by hand (plan.idea, sim/plans), offered, never done unasked.
+function cropChoices(i) {
   const id = st.player.pawn,
     hh = st.households[st.pawns[id].household],
     FV = Sim.fieldView ? Sim.fieldView(st, i) : null;
-  if (!FV || !hh || hh.holder !== id) return [];
-  const CROPS = VB['sim/crops'].CROPS,
-    grain = VB['sim/stores'].grainOf,
+  if (!FV || !hh || hh.holder !== id) return null;
+  const { CROPS, ROTATIONS } = VB['sim/crops'],
     P = planNow(),
     planted = !!P && P.tasks.some((t) => t.kind === 'plant' && t.site === i),
-    out = [];
-  // sowing now, while the ground is open: too late for a crop that would not ripen before the frost (sim/weather sownLate; Kim, 19 Dec
-  // 2026: the player sows any day, warned, not refused); out of season the sowing waits for the thaw
-  const W = VB['sim/weather'],
+    // sowing now, while the ground is open: too late for a crop that would not ripen before the frost (sim/weather sownLate; Kim, 19 Dec
+    // 2026: the player sows any day, warned, not refused); out of season the sowing waits for the thaw
+    W = VB['sim/weather'],
     today = Math.floor(st.t / Sim.DAY),
-    lateNow = (k) => W.groundOpen(st, i, Sim.cal(st.t)) && W.sownLate(w, i, k, today);
-  if (FV.stage === 'stubble' && lateNow(FV.crop))
-    facts.push({
-      k: `late-${FV.crop}`,
-      icon: '<i class="u2-fixbang">!</i>' + u2CropIcon(FV.crop),
-      n: '',
-      why: `${cap(FV.crop)}: too late to sow now, it would not ripen before the frost.`,
-      chip: false,
-    });
-  for (const { crop, why, cold: tooCold } of FV.crops) {
-    if (why !== null) continue;
-    const late = !tooCold && lateNow(crop),
-      cold = tooCold || late;
-    const C = CROPS[crop],
-      name = C.fallow ? 'Rest' : `Plant ${crop}`,
-      icon = C.fallow ? goodIcon('fallow') : u2CropIcon(crop);
-    out.push(
-      act({ hud: 'sowturn', tile: i, what: crop, plant: C.fallow || planted ? '' : '1' }, icon, name, {
-        group: 'crop',
-        say: C.fallow
-          ? 'Let the field rest a year'
-          : cold
-            ? `${late ? 'Too late now' : 'Too cold here'}: ${crop} would not ripen before the frost`
-            : planted
-              ? `Sow ${crop} here in place of ${FV.crop}, at its next sowing`
-              : `Plant ${crop} here: into the plan, sown at its next sowing`,
-        plan: !C.fallow && !planted,
-      }),
-    );
-    // a crop that would not ripen on this field is offered, with a warning (Kim, 19 Dec 2026: the player is warned, not refused)
-    if (cold)
-      facts.push({
-        k: `cold-${crop}`,
-        icon: '<i class="u2-fixbang">!</i>' + icon,
-        n: '',
-        why: `${cap(crop)}: ${late ? 'too late to sow now' : 'too cold here'}, it would not ripen before the frost.`,
-        chip: false,
-      });
-    if (!C.fallow && grain(hh, crop) < (C.seed ?? 0))
-      facts.push({
-        k: `crop-${crop}`,
-        icon: actIcon('no') + icon,
-        n: '',
-        why: `${cap(crop)}: no seed of it in the store now; a field takes ${C.seed} rations.`,
-        chip: false,
-      });
-  }
-  const plan = st.plans.households.get(hh.id),
-    idea = plan && plan.idea,
+    lateNow = (k) => FV.stage === 'stubble' && W.groundOpen(st, i, Sim.cal(st.t)) && W.sownLate(w, i, k, today),
+    idea = st.plans.households.get(hh.id)?.idea,
+    A = idea && idea.args,
     mine =
       idea &&
       (idea.verb === 'rotation' ||
-        (idea.verb === 'courses' && (idea.args.a === i || idea.args.b === i)) ||
-        (idea.verb === 'sowOutOfTurn' && idea.args.tile === i));
-  if (mine) {
-    const R = VB['sim/crops'].ROTATIONS,
-      words =
-        idea.verb === 'rotation'
-          ? [`Take ${R[idea.args.rotation].label}`, `Your rule would farm ${R[idea.args.rotation].label}`]
-          : idea.verb === 'courses'
-            ? ['Swap rest', 'Your rule would rest the poorer of two fields and sow the better']
-            : [`Plant ${idea.args.crop}`, `Your rule would sow ${idea.args.crop} here out of turn`];
-    out.push(act({ hud: 'idea' }, actIcon('offer'), words[0], { group: 'crop', say: `Suggested: ${words[1]}` }));
-    facts.push({ k: 'idea', icon: actIcon('offer'), n: '', why: `Suggested: ${words[1]}.`, chip: false });
-  }
-  return out;
+        (idea.verb === 'courses' && (A.a === i || A.b === i)) ||
+        (idea.verb === 'sowOutOfTurn' && A.tile === i)),
+    open = FV.crops.some((x) => x.why === null);
+  if (!open && !mine) return null;
+  const crops = open
+      ? FV.crops
+          .filter((x) => x.why === null || x.crop === FV.crop)
+          .map(({ crop, cold }) => {
+            const C = CROPS[crop];
+            return {
+              crop,
+              icon: C.fallow ? goodIcon('fallow') : u2CropIcon(crop),
+              name: C.fallow ? 'Fallow' : cap(crop),
+              now: crop === FV.crop,
+              plant: !C.fallow && !planted,
+              doubt: C.fallow
+                ? null
+                : cold
+                  ? 'cold'
+                  : lateNow(crop)
+                    ? 'late'
+                    : VB['sim/stores'].grainOf(hh, crop) < (C.seed ?? 0)
+                      ? 'seed'
+                      : null,
+            };
+          })
+      : [],
+    names = (why) =>
+      crops
+        .filter((x) => x.doubt === why)
+        .map((x) => x.name.toLowerCase())
+        .join(', ');
+  return {
+    crops,
+    notes: [
+      ['cold', 'Too cold here'],
+      ['late', 'Too late to sow now'],
+      ['seed', 'No seed in store'],
+    ]
+      .filter(([k]) => names(k))
+      .map(([k, words]) => `${words}: ${names(k)}`),
+    idea: !mine
+      ? null
+      : idea.verb === 'rotation'
+        ? `Take ${ROTATIONS[A.rotation].label}`
+        : idea.verb === 'courses'
+          ? 'Rest the poorer field'
+          : `Sow ${A.crop}`,
+  };
 }
 // The goals the tile ring offers as chains of the plan, in this order (the others have acts of their own: Fell, Give, Build).
 const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
@@ -446,14 +434,6 @@ function placeView(i, id, hh, f) {
       build = act({ tab: 'build' }, actIcon('build'), 'Build', { say: 'The build menu', go: true }); // the camp's main act
     const FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
     facts.unshift(...houseTabs(hh, f, FV, camp, i)); // its people, its farm and its tile, first in the bar (page/ui2anchor)
-    if (FV) {
-      // the yard, unfolded in the panel when the build-up pin beside the house was tapped; Build on the ring for its open card
-      if (ui.up) {
-        body += `<div class="u2-ladder">${ladderHTML(f, 'cinfo', false)}</div>`;
-        const up = yardAct(FV);
-        if (up) build = up; // the main act, before the jobs (below)
-      }
-    }
     const wood = houseWood(camp ? null : Sim.fireView(st, st.player.pawn));
     if (wood.fact) facts.push(wood.fact);
     if (wood.act) acts.push(wood.act);
@@ -468,7 +448,6 @@ function placeView(i, id, hh, f) {
   } else if (fi >= 0) {
     title = fieldName(f.fields[fi]);
     body += placeField(f.fields[fi]); // the field's own group says its state
-    acts.push(...cropActs(i, facts));
   } else if (mi >= 0) {
     title = 'Hay meadow';
     say('meadow', actIcon('hay'), 'Mown in summer for the winter’s hay.', { label: 'Mown in summer' });
@@ -601,9 +580,8 @@ function placeView(i, id, hh, f) {
       `Nothing in the plan sees to it, and ${fmtDays(gap.days)} ${gap.days === 1 ? 'is' : 'are'} left: ${gap.deadline.what}.`,
       { n: String(Math.max(0, gap.days)), cls: 'v2', label: `Nothing planned: ${fmtDays(gap.days)} left` },
     );
-  const cropOffered = acts.some((a) => a.group === 'crop' && a.data.hud === 'sowturn'); // a field's Plant <crop> stands for Plant
   for (const c of open)
-    if (why.get(c) !== null && K.GOALS[c].at(st, hh.id, i) && !(c === 'plant' && cropOffered))
+    if (why.get(c) !== null && K.GOALS[c].at(st, hh.id, i))
       say(
         `nochain-${c}`,
         actIcon('no') + TILE_CHAINS[c].icon(),
@@ -708,7 +686,6 @@ function landMarks(id, hh, f) {
       ui.planOff ? 'off' : 'on', // the plan's pins follow the plan strip's button (Kim, 14 Dec)
       ui.lpop || '',
       ui.badge || '',
-      ui.yard || '', // a building's card in the build-up panel
       ui.cinfo || '', // the yield's reckoning in a crop mark's panel
       ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
@@ -871,15 +848,6 @@ function landMarks(id, hh, f) {
   marks.push(...planned.values());
   const F = fireWarn(),
     FV = campOf(f) ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
-  if (FV && FV.rung !== 'camp' && f.house !== ui.at)
-    marks.push({
-      id: 'up',
-      tile: f.house,
-      cls: 'u2-round up',
-      off: [24, -4], // beside the gauges, on the farmstead's tile
-      html: roundIcon(actIcon('build')),
-      why: `Build up the farmstead: what can follow the ${ladderOf(FV.rung).name.toLowerCase()}, and what it takes.`,
-    });
   marks.push(...fixPins(alertsNow(hh, f))); // where an alert's fix is: its level's "!" (Kim, 2 Dec)
   const mv = movingFact(hh, f);
   if (mv && mv.tile !== ui.at)
@@ -989,7 +957,6 @@ function closePlace() {
   ui.badge = null;
   ui.panel = ui.band = null;
   ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
-  ui.up = false;
   ui.tapAt = performance.now();
   ui.msg = null;
   redraw('marks');
@@ -1008,6 +975,7 @@ function mapTap(sx, sy) {
   const { id, f } = playedHouse();
   if (id < 0 || !f) return false;
   if (ui.tpick) return trayTap(loc(...toWorld(sx, sy), [0, 0])); // the build menu's card is open
+  if (projPicking()) return projTap(loc(...toWorld(sx, sy), [0, 0])); // a place for work being added
   // a mark under the finger is its tile's (it stands above the tile, often over another): its callout opens with the mark's words
   // the pin whose box (its badges with it, which stand out over its rim) holds the finger, the nearest by its centre where pins overlap
   // (Kim, 15 Dec: the badge of a pin, and a pin beside the farmstead, did not take the tap)
@@ -1050,7 +1018,6 @@ function mapTap(sx, sy) {
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.band = pin && ui.at >= 0 ? pin : null;
   ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
-  ui.up = !!ui.band && ui.band.mark === 'up';
   ui.tapAt = performance.now();
   ui.pop = ui.at >= 0 ? { t: ui.tapAt, k: 'tile' } : null;
   ui.msg = null;

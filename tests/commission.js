@@ -1,6 +1,7 @@
 // @suite integration
 // Iron ordered of a neighbour who can make it (sim/commission): who would take it on and at what price; the bloomery it takes begun once its
-// loads are home; the iron kept for the buyer, fetched and paid for; and an order that runs out.
+// loads are home; the iron kept for the buyer, fetched and paid for; an order that runs out; and a head not played that
+// orders for its smithy, of a played one that may say no.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -118,5 +119,44 @@ assert.deepStrictEqual(checkState(st), []);
   other.commission.made -= C.COMMISSION.years * YEAR; // lint-allow: owner a test ages the order
   Sim.advance(st, 25);
   assert.strictEqual(other.commission, undefined);
+}
+// ---- a head not played that means to build a smithy orders its iron, of a played one too, which answers itself ----
+const asks = () => {
+  const { st, me: maker, other: buyer } = make(true); // both farms lie by the ground
+  hold(st, buyer, 'stone', 4);
+  hold(st, buyer, IRON, 0);
+  buyer.workshops = { smithy: 100 }; // lint-allow: owner a test has the head reckon on a smithy
+  const at = st.t;
+  while (!st.offers.some((o) => o.basis === 'orderMade') && st.t < at + 9 * 24) {
+    Sim.advance(st, 24);
+    buyer.workshops = { smithy: 100 }; // lint-allow: owner a test has the head reckon on a smithy
+  }
+  const o = st.offers.find((x) => x.basis === 'orderMade');
+  assert(o, 'it asks within a week or two');
+  assert.deepStrictEqual([o.from, o.to, o.wants.good, o.gives.builds], [buyer.holder, maker.holder, IRON, true]);
+  assert.strictEqual(maker.commission, undefined, 'nothing is promised yet');
+  assert.strictEqual(C.makingFor(st, buyer).stands, 'not answered yet');
+  assert.deepStrictEqual(checkState(st), []);
+  const says = (yes) =>
+    Sim.command(st, { actor: maker.holder, verb: 'answer', target: o.id, args: { yes }, source: 'player' });
+  return { st, maker, buyer, o, says };
+};
+{
+  const { st, maker, buyer, o, says } = asks();
+  assert.strictEqual(says(true), true);
+  assert.deepStrictEqual(
+    [maker.commission.to, maker.commission.n, maker.commission.price],
+    [buyer.id, o.wants.n, o.gives.n],
+  );
+  assert(!(st.asks?.open[IRON] ?? []).some((a) => a.household === buyer.id), 'it asks no other for the same iron');
+  const way = G.orderPath(st, maker.id);
+  assert.deepStrictEqual([way.act.kind, way.act.n], ['smelt', o.wants.n], 'the way to it is shown the maker');
+  assert(way.needs.some((p) => p.k === BLOOMERY && !p.met));
+}
+{
+  const { st, maker, buyer, says } = asks();
+  assert.strictEqual(says(false), true);
+  assert.strictEqual(maker.commission, undefined);
+  assert.strictEqual(C.makerFor(st, buyer, 1), null, 'one who said no is not asked again at once');
 }
 console.log('commission ok');

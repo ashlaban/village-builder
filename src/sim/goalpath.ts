@@ -13,17 +13,22 @@ import * as Records from './facilityrecords.ts';
 import * as Stores from './stores.ts';
 import { buyable } from './trading.ts';
 import { makerFor, makingFor } from './commission.ts';
+import { toMake } from './workshops.ts';
+import { HOMES, LAND, homeNeeds, homeState, homeWhy, landFor } from './homegoals.ts';
 
 // The search is backward chaining: a goal's needs (sim/makings needs), the acts that would meet one that is not met (WAYS_TO), and each such
 // act's own needs, until an act is met that needs nothing more. Every need is read from the world now by the rule of the act itself, so what
 // the search says and what the act's check says are one.
 
-// An act: work of a job kind for n of a good at a tile, a making begun (the verb project), a Decision taken (the verb choose), or n of
-// a good ordered of household `from` for `price` rations (the verb buyGood; -1: ordered already),
-// or made to order by it (the verb orderMade), a bloomery built for it first where it `builds`
+// An act: work of a job kind for n of a good at a tile, a making begun (the verb project), a building of the house or yard put in the plan
+// (sim/ladder's `what`), land beside the yard offered for (sim/courtsale: household `from`, at `price` rations), a Decision taken (the
+// verb choose), or n of a good ordered of household `from` for `price` rations (the verb buyGood; -1: ordered already), or made to order
+// by it (the verb orderMade), a bloomery built for it first where it `builds`
 export type Act =
   | { do: 'work'; kind: string; good: string; n: number; tile: number }
   | { do: 'project'; what: string }
+  | { do: 'build'; what: string }
+  | { do: 'land'; from: number; price: number }
   | { do: 'decide'; key: string; args: object }
   | { do: 'buy'; good: string; n: number; from: number; price: number }
   | { do: 'order'; good: string; n: number; from: number; price: number; builds: boolean };
@@ -91,6 +96,28 @@ function begun(at: At, what: string, path: Path): Step {
   return stepOf(at, { do: 'project', what }, M.needs?.(st, hh, f) ?? [], path, M.why(st, hh, f, {}), (k) =>
     loads.reduce((n, l) => n + (l[k] ?? 0), 0),
   );
+}
+// A building of the house or yard planned (sim/homegoals): held while it is planned or under way, or by what its own check says
+function raised(at: At, key: string, path: Path): Step {
+  const { st, hh, f } = at,
+    what = HOMES.get(key)!,
+    act: Act = { do: 'build', what },
+    s = homeState(st, f, what);
+  if (s === 'building' || s === 'planned')
+    return { act, state: 'held', why: s === 'planned' ? 'it is in the plan' : UNDER_WAY, needs: [] };
+  const why = hh.holder === null ? 'the farm has no head' : homeWhy(st, hh.holder, f, what);
+  return stepOf(at, act, homeNeeds(st, f, key), path, why);
+}
+// The land beside the yard for a great house bought of a neighbour
+function land({ st, hh, f }: At): Step {
+  const x = landFor(st, hh, f);
+  if (!x) return never({ do: 'land', from: -1, price: 0 }, 'there is no free land beside the yard, and none for sale');
+  return {
+    act: { do: 'land', from: x.from, price: x.price },
+    state: x.why === null ? 'now' : 'held',
+    why: x.why,
+    needs: [],
+  };
 }
 // Digging n loads of a good at the nearest tile: clay from as far as a workshop's is fetched (sim/dig distantClay); a rock ore's fire takes
 // firewood
@@ -192,7 +219,9 @@ const WAYS_TO: Record<string, ((at: At, n: number, path: Path) => Step[])[]> = {
   wood: [(at, n, path) => [cut(at, n, path)], (at) => bought(at, 'wood')],
   'metal/iron': [(at, n, path) => [smelted(at, n, path)], ironOf, (at) => sentFor(at, 'metal/iron')],
   [BLOOMERY]: [(at, _n, path) => [begun(at, BLOOMERY, path)]],
+  [LAND]: [(at) => [land(at)]],
 };
+for (const key of HOMES.keys()) WAYS_TO[key] = [(at, _n, path) => [raised(at, key, path)]];
 // The ways to n more of thing k. Each is looked at by itself; what the first that is open takes stays taken for what comes after.
 function waysOf(at: At, k: string, n: number, path: Path): Step[] {
   if (!WAYS_TO[k] || path.seeking.includes(k)) return [];
@@ -208,12 +237,21 @@ function waysOf(at: At, k: string, n: number, path: Path): Step[] {
   return steps;
 }
 
-// The way to making `what` for household hid: the making as a step, its needs with their ways, and theirs; null with no farm or no such making
+// The way to `what` for household hid, a making or a building of the house or yard (its key in HOMES): its beginning as a step, its needs
+// with their ways, and theirs; null with no farm or no such thing
 function goalPath(st: State, hid: number, what: string): Step | null {
   const hh = st.households[hid],
     f = !hh || hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  if (!f || f.household !== hid || !makingOf(what)) return null;
-  return begun({ st, hh, f }, what, { taken: new Map(), seeking: [what] });
+  if (!f || f.household !== hid || !(HOMES.has(what) || makingOf(what))) return null;
+  return (HOMES.has(what) ? raised : begun)({ st, hh, f }, what, { taken: new Map(), seeking: [what] });
+}
+// The way to the iron a neighbour has ordered of household hid (sim/workshops commission): the smelting of what of it is not held yet, as a
+// step; null with no order, or all of it made
+function orderPath(st: State, hid: number): Step | null {
+  const hh = st.households[hid],
+    x = toMake(hh);
+  if (!x || hh.farmstead === null) return null;
+  return smelted({ st, hh, f: st.farmsteads[hh.farmstead] }, x.n, { taken: new Map(), seeking: ['metal/iron'] });
 }
 const same = (a: Act, b: Act) => {
   const key = (x: Act) => JSON.stringify(x.do === 'work' ? [x.kind, x.good, x.tile] : x);
@@ -234,5 +272,5 @@ function nextActs(step: Step): Act[] {
   return out;
 }
 
-const X_PAGE = ['goalPath', 'nextActs'] as const;
-export { X_PAGE as PAGE, goalPath, nextActs, WAYS_TO };
+const X_PAGE = ['goalPath', 'orderPath', 'nextActs'] as const;
+export { X_PAGE as PAGE, goalPath, orderPath, nextActs, WAYS_TO };

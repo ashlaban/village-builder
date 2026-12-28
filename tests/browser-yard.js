@@ -1,7 +1,8 @@
 // @suite extended
 // VB-1908, reworked by Kim's solo playtest (1 Dec): the Build mode in the new interface (solo, tiny, seed 7). Landed, the farm set to a
-// cottage: Build opens no sheet but the build menu's tray (Kim, 28 Dec; page/ui2tray) with what can be built, each with its days of work,
+// cottage: Build opens the build menu's tray (Kim, 28 Dec; page/ui2tray) with what can be built, each with its days of work,
 // and what stands; a tap on the barn opens its card, and the card's button puts it in the plan.
+// The farmstead has no build button of its own on the map: the Build mode is the one way in (Kim, 28 Dec 2026).
 const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -70,7 +71,7 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
       f.booth = false;
       f.rung = 'cottage'; // settled in steps, its shelter roofed (VB-1937 leaves a settled farm at the shelter)
       VB['sim/facilityrecords'].seedOn(st, f, 'byre'); // VB-1911: a facility of the farm
-      document.querySelector('[data-mode="build"]').click(); // the Build mode (page/ui2tray): no sheet, the build menu's tray
+      document.querySelector('[data-mode="build"]').click(); // the Build mode (page/ui2tray): the build menu's tray
     });
     const tile = (k) => `#u2Tray .u2-ttile[data-k="${k}"]`;
     // the farmstead's sizes: the cottage that stands, a new one on other land; the farmhouse, built up in place; the great house, later
@@ -93,7 +94,6 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
     await page.click('#u2Msets [data-k="out"]');
     await page.waitForSelector(tile('barn'));
     const first = await page.evaluate(() => ({
-      sheet: !document.getElementById('u2Sheet').hidden,
       parts: [...document.querySelectorAll('#u2Msets [data-hud="traypart"]')].map((b) =>
         b.textContent.replace('\u00ad', ''),
       ),
@@ -101,7 +101,6 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
       has: [...document.querySelectorAll('#u2Tray .u2-ttile.has')].map((b) => b.dataset.k).sort(),
       days: [...document.querySelectorAll('#u2Tray .u2-ttile.can em')].every((e) => /\d/.test(e.textContent)),
     }));
-    assert.strictEqual(first.sheet, false, 'the Build mode opens no sheet (Kim, 1 Dec)');
     assert.deepStrictEqual(
       first.parts,
       ['Main building', 'Small buildings', 'Outbuildings'],
@@ -118,6 +117,16 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
       /Barn[\s\S]*Last[\s\S]*Build/,
       'the card: its name, its place in the queue, Build',
     );
+    // built with ironware, or not (sim/ironware): the switch on the card says so for the household
+    const iron = page.locator('#u2Tray [data-hud="fitiron"]');
+    assert.strictEqual(await iron.getAttribute('aria-pressed'), 'false', 'no ironware unasked');
+    await iron.click();
+    await page.waitForFunction(() => {
+      const st = window.__yardTest.st;
+      return st.households[st.pawns[st.player.pawn].household].fitsIron === true;
+    });
+    await page.waitForSelector('#u2Tray [data-hud="fitiron"][aria-pressed="true"]');
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-iron.png` });
     await page.click('#u2Tray [data-hud="traybuild"]');
     await page.waitForFunction(() => {
       const P = window.__yardTest.plan();
@@ -125,6 +134,11 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
     });
     await page.waitForSelector(`${tile('barn')}.plan`);
     assert.strictEqual(await page.locator('#u2Tray .u2-tcard').count(), 0, 'the card is folded');
+    // the mode shut, the farmstead wears its stores' gauges and no build button
+    await page.evaluate(() => window.__yardTest.shut());
+    await page.waitForSelector('#u2Pins .u2-gauges');
+    assert.strictEqual(await page.locator('#u2Pins .u2-round.up').count(), 0, 'no build button beside the house');
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-home.png` });
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(`browser-yard: the build menu at the farmstead: ${first.can.join(', ')}; the barn chosen and planned`);
   } finally {
