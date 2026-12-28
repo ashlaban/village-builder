@@ -546,24 +546,25 @@ function churchSite(st: State, from: From, kind: string) {
     if (siteWhy(st, from, t) === null) sites.push(t);
   }
   if (!sites.length) return -1;
-  const walk = sites.map(() => 0),
-    far = 4 * SPEED;
-  let people = 0;
-  for (const u of st.villages) {
-    if (hoursBetween(st, from.village, u.id, 'land') > WORKS.parish[kind]) continue;
-    const n = peopleOf(st, u);
-    people += n;
-    reachCosts(w, u.center, far, sites).forEach((c, i) => (walk[i] += (n * (c ?? far)) / SPEED));
-  }
+  const walk = walksTo(st, from.village, kind, sites);
   let best = -1,
     least = Infinity;
   sites.forEach((t, i) => {
     VB.count.churchSites++;
     const { most, metre } = WORKS.site,
-      cost = walk[i] / people - metre * Math.max(-most, Math.min(most, riseOf(st, t, land)));
+      cost = walk[i] - metre * Math.max(-most, Math.min(most, riseOf(st, t, land)));
     if (cost < least) [best, least] = [t, cost];
   });
   return best;
+}
+// The hours on foot to each of `sites` for one of the people a church of `kind` of village v would serve, from their greens, on average
+function walksTo(st: State, v: number, kind: string, sites: number[]) {
+  const far = 4 * SPEED,
+    from = st.villages
+      .filter((u) => hoursBetween(st, v, u.id, 'land') <= WORKS.parish[kind])
+      .map((u) => ({ n: peopleOf(st, u), costs: reachCosts(st.w, u.center, far, sites) })),
+    people = from.reduce((n, x) => n + x.n, 0);
+  return sites.map((_, i) => from.reduce((sum, x) => sum + (x.n * (x.costs[i] ?? far)) / SPEED, 0) / people);
 }
 // Where village v would raise one of `kind` together, or -1
 const villageSite = (st: State, v: Village, kind: string) => churchSite(st, fromVillage(v), kind);
@@ -839,6 +840,7 @@ export {
   bridgeKind,
   churchFor,
   villageSite,
+  walksTo,
   churchPlan,
   raiseTogether,
   offers,
