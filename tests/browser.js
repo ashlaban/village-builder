@@ -200,7 +200,7 @@ const errors = [],
   }
   // Whom to play (VB-339): a new game opens the choosing mode, paused, on the scenario's suggestion, a holder (VB-210). A click on another
   // farm's house on the map chooses its household, a click on one of its grown people chooses them, and Play as plays that pawn, shows the new
-  // interface's dock and gives the game back its speed.
+  // interface's dock and leaves the game paused.
   await page.waitForSelector('#choose:not([hidden])');
   const opened = await page.evaluate(() => {
     const { st, Sim, choose } = window.__play;

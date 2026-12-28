@@ -250,6 +250,7 @@ async function siteSettle() {
   const id = suggestedPawn(),
     f = sim.farmsteads[0];
   if (id >= 0) playAs(id);
+  planBegin(); // planned by hand before the clock can run: Space starts it over the welcome too
   flyTo(w.hx[f.house], w.hy[f.house], clamp(46 / w.HW, zMin(), zMax));
   u2Welcome(id, f);
 }
@@ -291,7 +292,6 @@ u2.u2.addEventListener('click', (e) => {
   else if (sc && site) siteChoose(site.best[+sc.dataset.scout].tile, true);
   else if (b && b.dataset.site === 'settle') siteSettle();
   else if (b && b.dataset.site === 'begin') {
-    u2.welcome.hidden = true;
-    planBegin(); // and the game waits, paused, until the player starts it (Kim, 28 Dec 2026)
+    u2.welcome.hidden = true; // the game waits, paused, until the player starts it (Kim, 28 Dec 2026)
   }
 });
