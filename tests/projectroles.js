@@ -26,8 +26,9 @@ clear();
 const { fields } = view().roles;
 assert.strictEqual(fields.have, f.fields.length);
 assert.strictEqual(fields.planned, 0);
-assert.strictEqual(fields.want, Sim.fieldsWanted(st, hh));
-assert.ok(fields.want > fields.have, 'fields are missing');
+assert.strictEqual(fields.need, VB['sim/fieldplans'].yearlyRations(st, hh), 'what its people eat in a year');
+assert.ok(fields.each > 20 && fields.each < fields.need, `a field gives ${fields.each}: less than all of it`);
+assert.ok(fields.have * fields.each < fields.need, 'fields are missing');
 assert.ok(fields.when.close > st.t && cal(fields.when.open).season === 0, 'sown in spring');
 const field = add('plant');
 assert.ok(field !== undefined, 'a field planned');
@@ -51,4 +52,12 @@ Stores.take(st, hh, 'hay', Stores.heldOf(hh, 'hay'), 'fodder');
 Sim.advance(st, DAY);
 const short = view().roles.hay;
 assert.ok(!short.safe && short.share < 1 && short.store < short.need, 'too little');
+// the firewood: what the numbers say is burnt in a year is what the store row burns
+const { fuel } = view().roles;
+assert.ok(fuel.winter > fuel.year / 4 && fuel.winter < fuel.year, 'most in winter');
+assert.strictEqual(fuel.each, st.ECON.woodPerTrip);
+Stores.put(st, hh, 'wood', 1000, 'start');
+const { levels } = view().goods.fuel,
+  burnt = levels[0] - levels[levels.length - 1];
+assert.ok(Math.abs(burnt - view().roles.fuel.year) < 0.35 * burnt, `${burnt} on the row, ${fuel.year} said`);
 console.log('projectroles: ok');

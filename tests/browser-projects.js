@@ -1,9 +1,9 @@
 // @suite extended
 // The Projects panel on a phone (page/ui2proj; Kim, 28 Dec 2026), in real Chromium by touch: the most urgent project first, a row unfolds in
 // place and says why, the timeline scrolls sideways under names that stand still, the next deadline waits at the edge, Show folds the
-// panel and rings the tiles, one of the Plan and Projects buttons is lit,
-// and a begun workshop can be put in the plan; the head's roles say what the farm lacks. The view shown is the test's own (sim/projectview is tested in
-// tests/projectview.js). `node tests/browser-projects.js OUTDIR` also leaves screenshots in OUTDIR.
+// panel and rings the tiles, one of the Plan and Projects buttons is lit, a begun workshop can be put in the plan, and the head's roles
+// say what the farm lacks. The view shown is the test's own (sim/projectview is tested in tests/projectview.js).
+// `node tests/browser-projects.js OUTDIR` also leaves screenshots in OUTDIR.
 const { builtPage, routeAssets, dismissLife } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -133,7 +133,7 @@ async function added(page, { at, tap, box, frames, shot }) {
   await tap('.u2-jrow[data-role="build"] .u2-jname');
   assert.ok((await page.locator('.u2-jcans span').count()) > 0, 'what can be built, by name');
   await tap('.u2-jrow[data-good="fuel"] .u2-jname');
-  assert.match(await text('.u2-jmore p'), /lasts to/);
+  assert.match(await text('.u2-jfacts'), /Burnt.*a year.*At home.*One tree.*Empty/);
   await shot('roles.png');
   await tap('.u2-jmore [data-hud="projadd"]');
   await page.waitForSelector('.u2-jback');

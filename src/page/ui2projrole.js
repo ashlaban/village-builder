@@ -1,46 +1,53 @@
-// @sys page/ui2projrole: the head's roles in the Projects panel (sim/projectroles): under each, a row for what it looks after, how it stands, when it
-// can be done, and why it matters once tapped
-// Kim, 28 Dec 2026 ("Bonde and Timmerman should be the two first roles"): the panel's start view, empty until then, tells a new head what the farm lacks. A row leads to the choice of a place
-// (page/ui2projadd), never past it. The timmerman's row is the timber; the firewood is the bonde's (page/ui2projgoods draws both).
-const roleGap = (F) => F.want - F.have - F.planned;
-// The bonde's fields: {k, name, icon, tone, chip, when, does, why, add (the work of PROJ_ADD it offers, or null)}
+// @sys page/ui2projrole: the head's roles in the Projects panel (sim/projectroles): under each, a row for what it looks after, how it stands,
+// when it can be done, and its numbers once tapped
+// Kim, 28 Dec 2026 ("Bonde and Timmerman should be the two first roles"): the panel's start view, empty until then, tells a new head what the
+// farm lacks. A row leads to the choice of a place (page/ui2projadd), never past it. The timmerman's rows are the buildings and the timber;
+// the firewood is the bonde's (page/ui2projgoods draws both goods).
+// What a row unfolds: numbers to reason with (Kim, the same day), a line each: [what, how much, of what or when]
+const roleN = (n) => String(Math.round(n)),
+  roleMeal = () => goodIcon('meals'),
+  roleDays = (w) => `${esc(laneDate(w.open).replace(' day', ''))} to ${esc(laneDate(w.close).replace(' day', ''))}`,
+  roleFacts = (rows) =>
+    `<dl class="u2-jfacts">${rows.map(([what, n, of = '']) => `<dt>${what}</dt><dd><b>${n}</b>${of}</dd>`).join('')}</dl>`;
+// The bonde's fields: {k, name, icon, tone, chip, when, does, facts, add (the work of PROJ_ADD it offers, or null)}
 function roleFields(F) {
-  const gap = roleGap(F),
-    people = F.mouths === 1 ? 'You need' : `The ${F.mouths} of you need`,
-    plan = F.planned ? `, ${F.planned} in the plan` : '',
-    has = `You have ${F.have || 'none'}${plan}. `,
-    sown = `Barley is sown from ${esc(laneDate(F.when.open))} to ${esc(laneDate(F.when.close))}`;
+  const n = F.have + F.planned,
+    need = Math.max(0, F.need - F.other),
+    has = n * F.each;
   return {
     k: 'fields',
     name: 'Fields',
     icon: actIcon('hoe'),
-    tone: gap <= 0 ? '' : F.have + F.planned ? ' tight' : ' red',
-    chip: `${F.have + F.planned} of ${F.want}`,
+    tone: has >= need ? '' : n ? ' tight' : ' red',
+    chip: `${roleN(has)} of ${roleN(need)}${roleMeal()}`,
     when: F.when,
     does: 'Sow',
-    why:
-      gap > 0
-        ? `${people} <b>${plural(F.want, 'field')}</b> to live on. ${has}${sown}, once the ground is ploughed.`
-        : `${people} ${plural(F.want, 'field')} to live on. ${has}${sown}.`,
-    add: gap > 0 ? 'field' : null,
+    facts: [
+      ['Needed', roleN(F.need), `${roleMeal()}a year for ${F.mouths}`],
+      ...(F.other >= 1 ? [['From elsewhere', roleN(F.other), `${roleMeal()}a year`]] : []),
+      ['One field', `+${roleN(F.each)}`, `${roleMeal()}a year on average`],
+      ['Your fields', String(F.have), F.planned ? `and ${F.planned} planned` : ''],
+      ['Sown', roleDays(F.when)],
+    ],
+    add: has >= need ? null : 'field',
   };
 }
 function roleHay(H) {
-  const all = `The animals eat ${plural(Math.round(H.need), 'load')} before they are out on spring grass, and ${Math.round(H.store)} ${
-    Math.round(H.store) === 1 ? 'is' : 'are'
-  } at home. `;
+  const load = goodIcon('hay');
   return {
     k: 'hay',
     name: 'Hay',
-    icon: goodIcon('hay'),
+    icon: load,
     tone: H.safe ? '' : H.share >= 0.5 ? ' tight' : ' red',
     chip: H.safe ? 'enough' : `${Math.floor(100 * H.share)}% of need`,
     when: H.when,
     does: 'Mow',
-    why:
-      all +
-      (H.safe ? '' : '<b>That is too little.</b> ') +
-      `Hay is mown from ${esc(laneDate(H.when.open))} to ${esc(laneDate(H.when.close))}${H.over ? ', and can be planned from spring day 1' : ''}.`,
+    facts: [
+      ['Needed', roleN(H.need), `${load}until the spring grass`],
+      ['At home', roleN(H.store), load],
+      ['One meadow', `+${roleN(H.each)}`, `${load}a year`],
+      ['Mown', roleDays(H.when)],
+    ],
     add: H.safe || H.over ? null : 'hay',
   };
 }
@@ -54,11 +61,11 @@ function roleRow(v, x) {
     `<button type="button" class="u2-jname" ${at} aria-expanded="${open}"><i>${x.icon}</i>` +
     `<span><b>${x.name}</b><span class="u2-jchip${x.tone}">${x.chip}</span></span></button><div class="u2-jtrk" ${at}>` +
     `<i class="u2-jcan" style="left:${projPx(a)};width:${projPx(b - a)}"><b>${x.does}</b></i>${projNow(v)}</div></div>` +
-    (open ? roleMore(x.why, x.add) : '')
+    (open ? roleMore(x.facts, x.add) : '')
   );
 }
-const roleMore = (why, add) =>
-  `<div class="u2-jmore"><p>${why}</p>` +
+const roleMore = (facts, add) =>
+  `<div class="u2-jmore">${roleFacts(facts)}` +
   (add
     ? `<div class="u2-jacts"><button type="button" class="u2-jshow" data-hud="projadd" data-k="${add}">` +
       `${ICON.minimap}Choose a place</button></div>`
@@ -67,13 +74,20 @@ const roleMore = (why, add) =>
 // The firewood's row unfolded while no cutting is planned (a cutting's own row says it all, page/ui2projgoods)
 function roleFuel(v) {
   if (ui.proj.sel !== 'role:fuel') return '';
-  const { out, short } = v.goods.fuel;
+  const { out, short } = v.goods.fuel,
+    F = v.roles.fuel,
+    load = goodIcon('wood');
   return roleMore(
-    out === null
-      ? 'The firewood at home lasts all year.'
-      : `The firewood at home lasts to <${short ? 'b' : 'strong'}>${esc(laneDate(out))}</${short ? 'b' : 'strong'}>. ` +
-          (short ? 'That is before the winter is over. ' : '') +
-          'Trees are felled at any time of the year, and each gives 3 firewood once it is cut.',
+    [
+      ['Burnt', roleN(F.year), `${load}a year, ${roleN(F.winter)} in winter`],
+      ['At home', roleN(F.store), load],
+      ['One tree', `+${F.each}`, load],
+      [
+        'Empty',
+        out === null ? 'not this year' : esc(laneDate(out).replace(' day', '')),
+        short ? 'before the winter ends' : '',
+      ],
+    ],
     out === null ? null : 'fire',
   );
 }
@@ -92,8 +106,8 @@ function roleBuild(v) {
     `<span><b>Buildings</b><span class="u2-jchip no">see what</span></span></button>` +
     `<div class="u2-jtrk" ${at}>${projNow(v)}</div></div>` +
     (open
-      ? `<div class="u2-jmore"><p>${can.length ? 'What you can build now:' : 'Nothing can be built yet. The build menu says what each waits for.'}</p>` +
-        `<div class="u2-jcans">${can.map((x) => `<span>${x.icon()}${esc(x.name)}</span>`).join('')}</div>` +
+      ? `<div class="u2-jmore">` +
+        `<div class="u2-jcans">${can.map((x) => `<span>${x.icon()}${esc(x.name)}</span>`).join('') || 'Nothing yet'}</div>` +
         `<div class="u2-jacts"><button type="button" class="u2-jshow" data-hud="projadd" data-k="build">${actIcon('build')}Open the build menu</button></div></div>`
       : '')
   );

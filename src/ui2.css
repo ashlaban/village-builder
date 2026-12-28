@@ -8921,6 +8921,34 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   padding: 0 6px;
   font: 700 13px/1 var(--body);
 }
+/* a role's numbers: what, how much, of what */
+.u2-jfacts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 14px;
+  margin: 0;
+  font-size: 15px;
+}
+.u2-jfacts dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.u2-jfacts dd b {
+  font-size: 16px;
+}
+.u2-jfacts svg {
+  width: 17px;
+  height: 17px;
+}
+.u2-jrow.role .u2-jchip svg {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 3px;
+  vertical-align: -2px;
+}
 /* what can be built now, by icon and name */
 .u2-jcans {
   display: flex;
