@@ -1,5 +1,5 @@
 // @suite fast
-// Clearing by ground (VB-1522): a tile's clearing adds its soil's and vegetation's clearing hours (sim/crops groundClear) to the brush; the breaking is the same on any ground.
+// Clearing by ground (VB-1522): a tile's clearing adds its soil's and vegetation's clearing hours (sim/crops groundClear) to the brush; the breaking is the same on any new ground.
 const VB = require('../src/load.js'),
   { B } = VB['world/biomes'];
 const FieldPlans = VB['sim/fieldplans'],
@@ -34,5 +34,19 @@ check(
   FieldPlans.clearHours(st, marsh) === 10 && VB['sim/crops'].groundClear(w, marsh) === 0,
   'marsh: 10, left to draining',
 );
+// ground broken before is not broken again (VB-2382; Kim, 28 Dec 2026): a field there is its clearing alone, a farm's and a new farm's alike,
+// and a head weighs it so
+{
+  const kinds = (t) => FieldPlans.fieldProject(st, st.households[0], t).steps.map((s) => s.kind),
+    plot = (t) => VB['sim/expansion'].stepsFor(w, t, 'field'),
+    asked = FieldPlans.makingHours(st, meadow);
+  check(
+    kinds(meadow).join() === 'clear,break' && plot(meadow).join() === 'clear,break',
+    'new ground: cleared and broken',
+  );
+  w.broken[meadow] = 1;
+  check(kinds(meadow).join() === 'clear' && plot(meadow).join() === 'clear', 'ground broken before: only cleared');
+  check(asked - FieldPlans.makingHours(st, meadow) === B30, 'and reckoned without the breaking');
+}
 if (failed) process.exit(1);
 console.log('clear-ground ok');

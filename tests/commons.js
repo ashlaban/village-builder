@@ -238,3 +238,28 @@ console.log(
   assert.strictEqual(posted(sowDay(3) + DAY), 0, 'decided once a year');
   assert.strictEqual(posted(sowDay(4)), 1, 'the year after, under the target: it is sown');
 }
+
+// VB-2382: a common field on ground broken before asks its clearing alone, which makes the field
+{
+  const s3 = tinyState(
+      tinyWorld(Array(16).fill('.'.repeat(24)), { seed: 3 }),
+      [{ at: [11, 8], farms: 3, sizes: [6, 6, 5] }],
+      { seed: 5 },
+    ),
+    u = s3.villages[0],
+    t = Commons.site(s3, u);
+  s3.w.broken[t] = 1;
+  const steps = VB['sim/fieldplans'].breakSteps(s3.w, t);
+  assert.deepStrictEqual(steps, [], 'no breaking');
+  VB['sim/projectplans'].makeProject(s3, 'village', u.id, {
+    what: 'commons',
+    started: s3.t,
+    ground: 'meadow',
+    steps: [{ kind: 'clear', place: t, hours: 10, stake: 'field' }, ...steps],
+  });
+  const hh = s3.households[s3.farmsteads[u.farmsteads[0]].household];
+  Sim.KINDS.clear.done(s3, { kind: 'clear', key: 'test', common: true, village: u.id, site: t }, hh);
+  assert.strictEqual(Commons.fieldsOf(u).length, 1, 'cleared, it is a common field');
+  assert.strictEqual(Commons.fieldsOf(u)[0].nutrients, VB['sim/crops'].SOIL.start, 'no fresh soil');
+  assert.strictEqual(Commons.underWay(s3, u) ?? null, null, 'and its project is done');
+}

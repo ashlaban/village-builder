@@ -43,8 +43,20 @@ const breakOn = (tile) => {
   VB['sim/newground'].finishBreak(st, f, VB['sim/projects'].ownOf(st, f.household));
   return f.fields[f.fields.length - 1];
 };
+// old ground has no breaking left: its clearing makes the field (VB-2382)
+const clearOn = (tile) => {
+  const plan = VB['sim/fieldplans'].fieldProject(st, hh, tile),
+    n = f.fields.length;
+  VB['sim/projectplans'].makeProject(st, 'household', f.household, plan);
+  VB['sim/newground'].finishClear(st, f, hh, VB['sim/projects'].ownOf(st, f.household));
+  check(
+    f.fields.length === n + 1 && !VB['sim/projects'].ownOf(st, f.household),
+    'cleared, old ground is a field, its project done',
+  );
+  return f.fields[f.fields.length - 1];
+};
 const fresh = breakOn(freshTile),
-  old = breakOn(oldTile);
+  old = clearOn(oldTile);
 // the scenario's rotation (VB-353) staggers the crops of a farm's fields, populous's among them: a field may bear a crop with another yield or
 // fallow; the check is of soil wear, so both fields bear barley
 for (const fd of [fresh, old]) {
