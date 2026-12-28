@@ -24,7 +24,7 @@ const PROJ_NAME = {
   boilsalt: 'Salt',
   dig: 'Digging',
 };
-const projName = (P) => (P.kind === 'crop' ? cap(P.name) : PROJ_NAME[P.icon] || kindName(P.icon));
+const projName = (P) => (P.kind === 'crop' ? cap(P.name) : PROJ_NAME[P.kind] || PROJ_NAME[P.icon] || kindName(P.icon));
 const PROJ_STEP = { sow: 'sowing', harvest: 'harvest', clear: 'clearing' };
 const projStepName = (label) => PROJ_STEP[label] || (LANE_SHORT[label] || kindName(label)).toLowerCase();
 // A step in a sentence: "the barley harvest", "haymaking", "wood"
