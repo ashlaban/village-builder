@@ -84,7 +84,7 @@ function drawYardFacilities(wd, f) {
 // Where on its tile a village's building stands: a water mill over the water, where the river runs nearest the tile's middle, and a bridge as it.
 function standsAt(wd, fac) {
   const mid = [wd.hx[fac.tile], wd.hy[fac.tile]];
-  if (fac.kind !== 'mill' && !fac.kind.startsWith('bridge')) return mid;
+  if (!fac.kind.startsWith('mill') && !fac.kind.startsWith('bridge')) return mid;
   const from = (p) => Math.hypot(p[0] - mid[0], p[1] - mid[1]),
     course = Rivers.lines(wd, fac.tile).find((l) => !l.trib);
   return course ? course.reduce((a, p) => (from(p) < from(a) ? p : a)) : mid;

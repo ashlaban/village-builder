@@ -161,6 +161,12 @@ function handOver(st: State, fac: Facility, to: PartyRef) {
   fac.owner = { type: to.type, id: to.id };
   st.facilityIdx = null;
 }
+// fac, raised as a gift, stands as `kind` in the hands of `to` (a mill given to its village, sim/millgift).
+function become(st: State, fac: Facility, kind: string, to: PartyRef) {
+  fac.kind = kind;
+  fac.stage = FACILITY[kind].stages.length;
+  handOver(st, fac, to);
+}
 // ---- walls of stone (VB-370): a farm's outbuilding whose timber walls were taken down and laid in stone (sim/stonewalls) ----
 // @state facility.walls: 'stone' once they are laid, absent for timber; gone when it falls in. Written only here.
 // @tunable WALLED: what stone walls leave of a building's loss of condition a year (`wear`: its roof and doors wear on) and of its
@@ -330,6 +336,7 @@ export {
   livesOf,
   soundness,
   stoneOf,
+  become,
   wallIn,
   declareFacility,
   facilityName,
