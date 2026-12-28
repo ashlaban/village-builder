@@ -197,7 +197,7 @@ on('heirFarm', 'sim/torp', (st: State, d) => {
     `${fullName(st.pawns[a])} gives ${f.name} leave to clear a torp ${where}${whom}, ${site.hours.toFixed(1)} hours out.`,
     { kind: 'plotStarted', pawn: d.heir ?? hh.holder, village: v.id },
   );
-  if (!startPlot(st, v, d.heir, d.by, site) || !d.found) return;
+  if (!startPlot(st, v, d.heir, d.by, site, d.rung) || !d.found) return;
   const p = Projects.projectsOf(st, 'household', hh.id).find(
     (q) => q.what === 'plot' && q.steps[0].places![0].tile === site.house,
   );
