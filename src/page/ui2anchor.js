@@ -711,6 +711,27 @@ function hireRows(hh) {
     ) + placeRow(goodIcon('people'), 'Every morning', hireSwitch(true))
   );
 }
+// The set of ironware in use at home (sim/homeset): the years it lasts, and after a tap what it gives; a grey dash with none
+function ironsetRow(hh) {
+  const { HOMESET, left } = VB['sim/homeset'],
+    y = left(st, hh) / VB['sim/rules'].YEAR,
+    n = y < 1 ? '<1' : String(Math.round(y)),
+    pc = (x) => `−${Math.round(100 * x)}%`;
+  return placeRow(
+    goodIcon('ironware'),
+    'Ironware at home',
+    rkNum(
+      'ironset',
+      y > 0 ? `<b>${n} y</b>` : '<span class="u2-asoon">–</span>',
+      y > 0 ? `Ironware at home, lasting ${n} more years` : 'No ironware at home: a smith makes it',
+      [
+        [goodIcon('wood'), 'Firewood', pc(HOMESET.wood)],
+        [goodIcon('ill'), 'Illnesses', pc(HOMESET.ill)],
+        [actIcon('clock'), y > 0 ? 'Lasts' : 'Would last', `${y > 0 ? n : HOMESET.years} y`],
+      ],
+    ),
+  );
+}
 function houseTabs(hh, f, FV, camp, i) {
   const alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
     H = VB['sim/house'],
@@ -791,6 +812,7 @@ function houseTabs(hh, f, FV, camp, i) {
       fmtWork(now.hoursLeft, 'short'),
       ladderBuilding(FV),
     );
+  if (!camp) farmRows += ironsetRow(hh);
   const land = farmLandRows(f),
     farm =
       seg('farmstead', actIcon('home'), 'Farmstead', farmRows) +
