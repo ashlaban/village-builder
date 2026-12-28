@@ -209,12 +209,13 @@ function u2Init() {
       <div class="u2-abody u2-lpop" id="u2Lpop" role="group" aria-label="The task" hidden></div>
       <div class="u2-proj" id="u2Proj" role="group" aria-label="Projects: the year's long work" hidden></div>
       <div class="u2-dockrow"><div class="u2-planbar" id="u2Plan" role="group" aria-label="The plan" hidden></div></div></div>
+    <div class="u2-traybox" id="u2Tray" hidden></div>
     <div class="u2-bottom" id="u2Bottom" hidden>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2Mode" aria-expanded="false"></button>
         <div class="u2-fold up left" id="u2Modes" role="group" aria-label="Modes" hidden></div></div>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2PlanBtn" data-hud="planstrip" aria-pressed="true"></button></div>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2ProjBtn" data-hud="projects" aria-pressed="false"></button></div>
-      <div class="u2-msets" id="u2Msets" role="group" aria-label="Mode settings" hidden></div>
+      <div class="u2-msets" id="u2Msets" role="group" aria-label="The parts of the build menu" hidden></div>
       <div class="u2-cornerwrap u2-lenscorner"><button type="button" class="u2-corner" id="u2LensBtn" aria-expanded="false"></button>
         <button type="button" class="u2-keystrip" id="u2KeyBtn" aria-expanded="false" hidden></button>
         <div class="u2-abody u2-keyp" id="u2Keyp" role="group" aria-label="The key" hidden><header id="u2KeyHead"></header></div>

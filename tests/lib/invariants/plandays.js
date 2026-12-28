@@ -217,13 +217,14 @@ module.exports = function check(st, bad, $) {
             bad.push(`plans: household ${id}'s outlook ${JSON.stringify(O)}`);
         }
         // VB-255: a household's plot for its heir is in the index of them, and, once cleared, goes to a pawn: one whose pawn cannot take it
-        // has passed to the village (no plot of a household stands with nobody to build it for)
+        // has passed to the village (no plot of a household stands with nobody to build it for, unless its head named nobody: Kim,
+        // 28 Dec 2026)
         for (const q of st.plans.projects.household.get(id) || [])
           if (
             q.what === 'plot' &&
             (!st.plans.projects.heirPlots.includes(q) ||
               (q.siteNo === undefined ? q.by !== id : !st.sites.some((x) => x.id === q.siteNo)) || // a settlers' plot: its site's (sim/sites)
-              (q.open >= 1 && q.to === null))
+              (q.open >= 1 && q.to === null && q.intended !== undefined))
           )
             bad.push(
               `plans: household ${id}'s plot ${q.id} (by ${q.by}, open ${q.open}, to ${q.to}) is not a plot for its heir under way`,
