@@ -107,7 +107,7 @@ const goalWay = (hh, what) => {
     f = st.farmsteads[hh.farmstead];
   return s ? `<ul class="u2-alist u2-goalway">${goalRows(s, hh, f)}</ul>` : '';
 };
-// The flag that makes workshop `what` the goal, or takes it back: beside the words of an act that cannot be done yet
+// The flag that makes workshop `what` the goal, or takes it back: on the card of one that cannot be begun yet (page/ui2tray)
 const goalFlag = (hh, what) => {
   const on = Sim.goalOf(st, hh) === what;
   return (
@@ -150,10 +150,6 @@ Object.assign(UI_CLICKS, {
     if (r !== true) return sayResult(r);
     if (!d.target) ui.yinfo = null;
     ui.msg = null;
-    if (d.target) {
-      ui.at = -1; // the tile's card gives way to the goal's
-      ui.yinfo = 'alert-goal';
-    }
     alertsStale();
     redraw('all');
   },

@@ -2271,23 +2271,6 @@ body:not(.ui2) .u2 {
   color: var(--red);
   font-size: 14px;
 }
-.u2-help {
-  flex: none;
-  align-self: center;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  max-width: 100%;
-  padding: 4px 6px 4px 12px;
-  font-size: 14px;
-  font-weight: 700;
-  border-radius: 999px;
-}
-.u2-help > svg {
-  width: 20px;
-  height: 20px;
-  flex: none;
-}
 .u2-welcome svg {
   display: inline-block;
   width: 18px;
@@ -9308,6 +9291,9 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   align-items: center;
   gap: 6px;
 }
+.u2 .u2-goalflag {
+  gap: 5px;
+}
 .u2-goalnext,
 .u2-goalway {
   width: 100%;
@@ -9315,6 +9301,9 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-goalway {
   max-height: 45vh;
   overflow-y: auto;
+}
+.u2-tcard .u2-goalway {
+  max-height: 30dvh;
 }
 .u2 .u2-goalway li {
   display: flex;
@@ -9329,7 +9318,8 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-goalway li.met {
   opacity: 0.6;
 }
-.u2-goalway li.shut {
+.u2 .u2-goalway li.shut {
+  justify-content: flex-start;
   color: var(--ink2);
   font-size: 13px;
 }

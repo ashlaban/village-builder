@@ -1,6 +1,6 @@
 // @suite extended
-// The smith's workshops on the page (page/ui2smith, VB-2242): the four workshops stand in the Home group of the played house's ring
-// while the farm has none, dimmed with a tap saying what is lacking, or begun from there; once begun or built they are gone.
+// The smith's workshops on the page (page/ui2smith, VB-2242): the four workshops stand in the build menu's tray (page/ui2tray),
+// dimmed while something is lacking, which their card says, and begun from there; one begun or built is marked so.
 const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -13,7 +13,7 @@ const html = browserHTML(
   builtPage().replace(
     HOOK,
     'window.__smithTest = { get st() { return st; }, get Sim() { return Sim; }, pause: () => setSpeed(0), stale: () => alertsStale(), ' +
-      'farm: () => playedHouse().f, hh: () => playedHouse().hh, open: (i) => { ui.at = i; redraw("marks"); }, VB };\n' +
+      'farm: () => playedHouse().f, hh: () => playedHouse().hh, open: () => { ui.at = -1; buildMode(); redraw("all"); }, VB };\n' +
       HOOK,
   ),
 );
@@ -52,24 +52,17 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
       return T.farm().house;
     });
     await page.waitForTimeout(600);
-    // the act of a workshop on the ring, its group unfolded first; and a tap on it, with what the page then says
-    const at = (what) => `#u2Pins button[data-hud="workshop"][data-target="${what}"]`;
-    const show = async (what) => {
-      if (await page.locator(at(what)).count()) return true;
-      const home = page.locator('#u2Pins button[data-hud="ringgrp"][data-slot="home"][aria-expanded="false"]');
-      if (!(await home.count())) return false; // one act alone in its group stands on the ring itself
-      // (a tap while the opening flight still runs presses nothing: tried until the group is open)
-      for (let k = 0; k < 40 && (await home.count()); k++) {
-        await home.evaluate((b) => b.click());
+    // a workshop's tile in the tray, and its card opened, with the words it then says
+    const at = (what) => `.u2-ttile[data-k="${what}"]`,
+      stands = (what) => page.evaluate((q) => document.querySelector(q).className.split(' ').pop(), at(what)),
+      press = async (q) => {
+        await page.evaluate((x) => document.querySelector(x).click(), q);
         await page.waitForTimeout(400);
-      }
-      return (await page.locator(at(what)).count()) > 0;
-    };
-    const tap = async (what) => {
-      await page.evaluate((q) => document.querySelector(q).click(), at(what));
-      await page.waitForTimeout(500);
-      return page.evaluate(() => document.querySelector('#u2Pins .u2-msg')?.textContent || '');
-    };
+      },
+      pick = async (what) => {
+        await press(at(what));
+        return page.evaluate(() => document.querySelector('.u2-tcard')?.textContent || '');
+      };
     const underWay = (what) =>
       page.evaluate((x) => {
         const T = window.__smithTest;
@@ -79,37 +72,40 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
       smithy: /smithy needs 3 more loads of stone and 1 more bloom of iron/,
       'furnace/bloomery': /bloomery needs 3 more loads of stone and 2 more loads of clay/,
       'furnace/copper': /copper furnace needs 2 more loads of stone and 2 more loads of clay/,
-      pottery: /pottery needs 1 more load of stone and 2 more loads of clay.*costs \d+ rations, brings \d+ a year/,
+      pottery: /pottery needs 1 more load of stone and 2 more loads of clay/,
     };
     for (const [what, words] of Object.entries(LACKS)) {
-      assert(await show(what), `${what}: on the ring while the farm has none`);
-      assert(await page.locator(`${at(what)}.dim`).count(), `${what}: dimmed while something is lacking`);
-      assert.match(await tap(what), words, `${what}: a tap says what is lacking and how much`);
-      assert(!(await underWay(what)), `${what}: not begun`);
+      assert.strictEqual(await stands(what), 'no', `${what}: dimmed while something is lacking`);
+      assert.match(await pick(what), words, `${what}: its card says what is lacking and how much`);
+      assert.strictEqual(await page.locator('[data-hud="traybuild"]').count(), 0, `${what}: no Build`);
+      await press(at(what)); // its card shut
     }
     if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-lacks.png` });
-    // the goal (page/ui2goal): the flag beside what is lacking sets it, its entry opens with the act to do next and the way, whose act goes
-    // into the plan at a tap, and the same flag there drops it
+    // the goal (page/ui2goal): the flag on the card sets it and shows the way there; its entry in the alert column opens with the act to do
+    // next and the same way, whose act goes into the plan at a tap, and the same flag there drops it
     const goal = () => page.evaluate(() => window.__smithTest.hh().goal ?? null),
-      press = (q) => page.evaluate((x) => document.querySelector(x).click(), q),
       entry = '#u2 [data-k="alert-goal"]';
-    await show('smithy');
-    await tap('smithy');
-    await press('#u2Pins .u2-goalflag');
+    await pick('smithy');
+    assert.strictEqual(await page.locator('.u2-tcard .u2-goalway').count(), 0, 'no way before it is the goal');
+    await press('.u2-tcard .u2-goalflag');
     assert.strictEqual(await goal(), 'smithy');
-    await page.waitForSelector('.u2-goal .u2-goalway li.short');
+    await page.waitForSelector('.u2-tcard .u2-goalway li.short');
+    if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-goalcard.png` });
+    await press(at('smithy')); // its card shut
     assert.match(await page.locator(entry).first().getAttribute('aria-label'), /Goal: smithy/);
-    const way = '.u2-goalway button[data-target^="pick:"], .u2-goalway button[data-target^="quarry:"]';
+    await press(`${entry}`);
+    await page.waitForSelector('.u2-goal .u2-goalway li.short');
+    const way =
+      '.u2-goal .u2-goalway button[data-target^="pick:"], .u2-goal .u2-goalway button[data-target^="quarry:"]';
     assert.ok(await page.locator(way).count(), 'the stone can be ordered at once');
     if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-goal.png` });
     await press(way);
     await page.waitForFunction((x) => !document.querySelector(x), way, { timeout: 10000 }).catch(() => {});
     assert.strictEqual(await page.locator(way).count(), 0, 'in the plan, no longer a button');
     await press('.u2-goal .u2-goalflag');
-    await page.waitForTimeout(500);
     assert.strictEqual(await goal(), null, 'dropped');
     assert.strictEqual(await page.locator(entry).count(), 0, 'and its entry gone');
-    // the makings at home: the first tap shows what it takes, the second begins it, and the act is gone from the ring
+    // the makings at home: its card has Build, which begins it, and its tile is marked as being built
     await page.evaluate((house) => {
       const T = window.__smithTest,
         put = (good, n) => T.VB['sim/stores'].put(T.st, T.hh(), good, n, 'plot');
@@ -120,16 +116,14 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     }, farm);
     await page.waitForTimeout(600);
     for (const what of Object.keys(LACKS)) {
-      assert(await show(what), `${what}: on the ring`);
-      assert(!(await page.locator(`${at(what)}.dim`).count()), `${what}: not dimmed with its makings at home`);
-      await tap(what);
-      assert(!(await underWay(what)), `${what}: the first tap shows what it takes`);
+      assert.strictEqual(await stands(what), 'can', `${what}: not dimmed with its makings at home`);
+      await pick(what);
       if (process.env.VB_SHOT && what === 'smithy') await page.screenshot({ path: `${process.env.VB_SHOT}-open.png` });
-      await tap(what);
-      assert(await underWay(what), `${what}: begun from the house`);
-      assert(!(await show(what)), `${what}: no act while it is under way`);
+      await press('[data-hud="traybuild"]');
+      assert(await underWay(what), `${what}: begun from its card`);
+      assert.strictEqual(await stands(what), 'build', `${what}: marked as being built`);
     }
-    // built, the acts stay away
+    // built, none is left to begin
     const left = await page.evaluate(() => {
       const T = window.__smithTest,
         R = T.VB['sim/facilityrecords'];
@@ -139,7 +133,7 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     });
     assert.strictEqual(left, 0, 'with all built, none to begin');
     assert.deepStrictEqual(errors, [], 'no page error');
-    console.log('browser-smith ok: the four workshops begun from the ring, dimmed with what is lacking');
+    console.log('browser-smith ok: the four workshops begun from the build menu, dimmed with what is lacking');
   } finally {
     await browser.close();
   }

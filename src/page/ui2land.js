@@ -391,7 +391,6 @@ function cropActs(i, facts) {
 const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
-  if (ui.place) return giftView(i); // what the build menu places is read on its card (page/ui2tray)
   const torp = torpPlotView(i, hh);
   if (ui.bmode && torp) return { name: torp.title, body: torp.body, facts: torp.facts, acts: [] };
   if (ui.bmode) return buildView(i, hh, f); // the construction ring (page/ui2bmode)
@@ -565,7 +564,7 @@ function placeView(i, id, hh, f) {
   if (i === f.house && hh.holder === id) {
     const clear = torpAct(hh); // a torp for a grown child of the head (sim/projectmenu heirWhy), the head's project
     if (clear) acts.push(clear);
-    if (!campOf(f)) acts.push(...aleAct(id, f, facts), ...workshopActs(hh)); // an ale evening tonight; the workshops (page/ui2smith)
+    if (!campOf(f)) acts.push(...aleAct(id, f, facts)); // an ale evening tonight
   }
   if (i !== f.house) {
     const fell = woodActs(i, f, facts);
