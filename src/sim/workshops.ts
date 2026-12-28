@@ -84,6 +84,7 @@ function declareWorkshop(W: Workshop) {
   Records.declareFacility(W.what, {
     name: W.name,
     farm: true,
+    laid: true,
     may: () => null,
     stages: [{ hours: W.hours, loads: W.takes, timber: W.timber, name: `building the ${W.name}` }],
     can: W.can,
