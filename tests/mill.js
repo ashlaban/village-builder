@@ -480,7 +480,7 @@ VB['sim/kinds'].KINDS.grindAtMill.make = make0;
   Object.assign(fac, { condition: 0, condAt: st.t, structure: 0.001 });
   st.t += 24;
   F.villageUpkeep(st, v, agentOf(st, v.id));
-  check(fac.built === null && F.fallenIn(st, fac), 'the mill fallen in');
+  check(fac.built === null && F.stateOf(st, fac) === 'fallen', 'the mill fallen in');
   check(
     st.record.some((e) => e.kind === 'facilityFell' && e.village === v.id),
     'the fall told',
@@ -494,7 +494,7 @@ VB['sim/kinds'].KINDS.grindAtMill.make = make0;
   v.mill.held = { stone: MILL.stone, timber: MILL.timber, 'metal/iron': MILL.iron };
   Mill.meeting(st, v.id);
   check(
-    Mill.ownMill(st, v) === fac && !F.fallenIn(st, fac) && v.millstones === stones,
+    Mill.ownMill(st, v) === fac && F.stateOf(st, fac) === 'building' && v.millstones === stones,
     'founded again, its stones kept',
   );
 }

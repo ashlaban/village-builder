@@ -199,6 +199,9 @@ module.exports = function check(st, bad, $) {
         if (!o || !o[fac.owner.id]) bad.push(`${at}: owner ${JSON.stringify(fac.owner)}`);
       }
       const n2 = K.stages.length;
+      // the hour it fell in, kept until work on it begins again: of none that stands, or on which work is done
+      if (fac.fell !== undefined && !(fac.built === null && fac.fell <= st.t && fac.stage === 0 && fac.done === 0))
+        bad.push(`${at}: fell ${fac.fell}, built ${fac.built}, stage ${fac.stage}, done ${fac.done}`);
       if (!Number.isInteger(fac.stage) || fac.stage < 0 || fac.stage > n2 || (fac.built === null) !== fac.stage < n2)
         bad.push(`${at}: stage ${fac.stage} of ${n2}, built ${fac.built}`);
       if (

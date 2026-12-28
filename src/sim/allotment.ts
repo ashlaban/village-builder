@@ -8,8 +8,8 @@ import { on, emit } from './events.ts';
 import { log, fullName, spouseOf, settlementIdOf, personEvent, practice, landless } from './records.ts';
 import { landed, mayHoldFarm, contribute } from './holding.ts';
 import { ofAge } from './ages.ts';
-import { villageOf, COTTAGE } from './cottageplan.ts';
-import { livePlots, building, cottageAt, handToVillage, releasePlot } from './expansion.ts';
+import { villageOf } from './cottageplan.ts';
+import { livePlots, building, finished, handToVillage, releasePlot } from './expansion.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/allotment', {
@@ -40,7 +40,7 @@ function reallot(st: State, v: Village) {
       plot.to = pick;
       delete plot.vacant;
       allotted(st, v, plot);
-      if (cottageAt(plot) === COTTAGE.length) emit(st, 'plotRoofed', { plan: plot }); // it moves in by its Decision (sim/moving)
+      if (finished(plot)) emit(st, 'plotRoofed', { plan: plot }); // it moves in by its Decision (sim/moving)
     } else if (plot.vacant === undefined) plot.vacant = st.t;
     else if (st.t - plot.vacant >= VACANT_YEARS * YEAR) releasePlot(st, v, plot);
   }
