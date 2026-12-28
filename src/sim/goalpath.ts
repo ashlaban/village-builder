@@ -1,4 +1,4 @@
-// @sys sim/goalpath [agency]: the way to a goal (VB-2399; Proposed): from a making a head would begin, back through what it needs and the
+// @sys sim/goalpath [agency]: the way to a goal (VB-2399; Proposed): from what a head would begin, back through what it needs and the
 // acts that would give each, to the acts that may be done now. A read, made when it is asked; it chooses and changes nothing.
 import type { Farmstead, Household, State } from '../types.ts';
 import { decisionsOf, type Prereq } from './decisions.ts';
@@ -14,7 +14,9 @@ import * as Stores from './stores.ts';
 import { buyable } from './trading.ts';
 import { makerFor, makingFor } from './commission.ts';
 import { toMake } from './workshops.ts';
+import { goalWhy } from './goal.ts';
 import { HOMES, LAND, homeNeeds, homeState, homeWhy, landFor } from './homegoals.ts';
+import { childNeeds, childOf, grantWhy, type ChildAct } from './childgoal.ts';
 
 // The search is backward chaining: a goal's needs (sim/makings needs), the acts that would meet one that is not met (WAYS_TO), and each such
 // act's own needs, until an act is met that needs nothing more. Every need is read from the world now by the rule of the act itself, so what
@@ -23,8 +25,9 @@ import { HOMES, LAND, homeNeeds, homeState, homeWhy, landFor } from './homegoals
 // An act: work of a job kind for n of a good at a tile, a making begun (the verb project), a building of the house or yard put in the plan
 // (sim/ladder's `what`), land beside the yard offered for (sim/courtsale: household `from`, at `price` rations), a Decision taken (the
 // verb choose), or n of a good ordered of household `from` for `price` rations (the verb buyGood; -1: ordered already), or made to order
-// by it (the verb orderMade), a bloomery built for it first where it `builds`
+// by it (the verb orderMade), a bloomery built for it first where it `builds`; or the head's act for a child to be settled (sim/childgoal)
 export type Act =
+  | ChildAct
   | { do: 'work'; kind: string; good: string; n: number; tile: number }
   | { do: 'project'; what: string }
   | { do: 'build'; what: string }
@@ -237,12 +240,37 @@ function waysOf(at: At, k: string, n: number, path: Path): Step[] {
   return steps;
 }
 
-// The way to `what` for household hid, a making or a building of the house or yard (its key in HOMES): its beginning as a step, its needs
-// with their ways, and theirs; null with no farm or no such thing
+// A child of the head settled (sim/childgoal): a farm granted to it, once it stands, the child is grown and has its match
+function settled({ st, hh }: At, id: number): Step {
+  const needs = childNeeds(st, hh, id).map(({ way, ...p }): Need => ({
+      ...p,
+      ways: way ? [{ act: way.act, state: way.why === null ? 'now' : 'held', why: way.why, needs: [] }] : [],
+    })),
+    short = needs.filter((p) => !p.met),
+    why = short.length ? null : grantWhy(st, hh, id);
+  return {
+    act: { do: 'child', act: 'grant', id },
+    state: short.length
+      ? short.every((p) => p.ways.some((s) => s.state === 'now'))
+        ? 'later'
+        : 'held'
+      : why === null
+        ? 'now'
+        : 'held',
+    why,
+    needs,
+  };
+}
+
+// The way to `what` for household hid, a making, a building of the house or yard (its key in HOMES) or a child settled (its key in
+// sim/childgoal): its beginning as a step, its needs with their ways, and theirs; null with no farm or no such thing
 function goalPath(st: State, hid: number, what: string): Step | null {
   const hh = st.households[hid],
     f = !hh || hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  if (!f || f.household !== hid || !(HOMES.has(what) || makingOf(what))) return null;
+  if (!f || f.household !== hid) return null;
+  const kid = childOf(what);
+  if (kid !== null) return goalWhy(st, hh, f, what) === null ? settled({ st, hh, f }, kid) : null;
+  if (!(HOMES.has(what) || makingOf(what))) return null;
   return (HOMES.has(what) ? raised : begun)({ st, hh, f }, what, { taken: new Map(), seeking: [what] });
 }
 // The way to the iron a neighbour has ordered of household hid (sim/workshops commission): the smelting of what of it is not held yet, as a

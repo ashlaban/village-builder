@@ -311,4 +311,17 @@ on('torpRoofed', 'sim/torpgrant', (st: State, d) => {
 // At a household's season review (after sim/decisions' review has weighed the grants): a torp nobody can take is handed on.
 on('seasonJudged', 'sim/torpgrant', (st: State, d) => handOnUntaken(st, d.hh, true));
 
-export { GRANT, torpsOf, granteesOf, bookHerd, emptyTorps, unusedTorps, isTorp, plotState, waiting, roofedOf };
+export {
+  GRANT,
+  torpsOf,
+  meantOf,
+  forAnyone,
+  granteesOf,
+  bookHerd,
+  emptyTorps,
+  unusedTorps,
+  isTorp,
+  plotState,
+  waiting,
+  roofedOf,
+};
