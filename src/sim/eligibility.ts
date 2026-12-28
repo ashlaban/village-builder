@@ -35,15 +35,19 @@ const hiredFor = (st: State, t: Asked, p: Pawn) =>
   t.owner.type === 'household' && Hands.on(st, p.id) === t.owner.id && Hands.workOf(st, p.id) === 'project';
 // The task a basis is asked of: a job, or the owner alone of a work opportunity not yet posted (sim/opportunities).
 type Asked = Partial<Job> & Pick<Job, 'owner'>;
-// The basis on which the pawn may take the task, or null. One on duty or lent has that basis only; else it goes by the task's owner.
-function eligible(st: State, task: Asked, pawn: Pawn) {
+// Whether the task is one pawn p may be given at all, whatever its day holds: not named to others, not beyond its skill, not one pawn's own.
+function suits(st: State, task: Asked, pawn: Pawn) {
   // a task its household's plan names members for (VB-2090): theirs, and the hands' hired for its project beside them
   if (task.named !== undefined && !task.named.includes(pawn.id) && !(task.named.length && hiredFor(st, task, pawn)))
-    return null;
+    return false;
   const K = task.kind === undefined ? undefined : KINDS[task.kind];
-  if (K?.least !== undefined && level(st, pawn.id, K.craft!) < K.least) return null; // work for a skilled hand alone
-  const who = task.kind === undefined ? undefined : KINDS[task.kind].who?.(st, task);
-  if (who !== undefined && who !== null && who !== pawn.id) return null; // one pawn's work (sim/kinds who: a client's smith)
+  if (K?.least !== undefined && level(st, pawn.id, K.craft!) < K.least) return false; // work for a skilled hand alone
+  const who = K?.who?.(st, task);
+  return who === undefined || who === null || who === pawn.id; // one pawn's work (sim/kinds who: a client's smith)
+}
+// The basis on which the pawn may take the task, or null. One on duty or lent has that basis only; else it goes by the task's owner.
+function eligible(st: State, task: Asked, pawn: Pawn) {
+  if (!suits(st, task, pawn)) return null;
   const { type, id } = task.owner,
     owed = Days.on(st, pawn.id);
   // called for a day of work owed (sim/days), it takes the tasks of the household that is owed, and no other, for its hours (VB-462); a
@@ -58,4 +62,4 @@ function eligible(st: State, task: Asked, pawn: Pawn) {
   if (type === 'village') return villageOf(st, pawn) === id ? 'volunteer' : null;
   return 'self';
 }
-export { eligible, everyday };
+export { eligible, everyday, suits };
