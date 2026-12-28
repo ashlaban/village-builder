@@ -404,6 +404,40 @@ const crofterWorld = {
     after = granteesOf(st, hh, second);
   check(!after.includes(b.man) && !after.includes(b.woman), `no second torp for the couple (${after})`);
 }
+{
+  // a farm cleared for no one named (Kim, 28 Dec 2026: "one can e.g. rent it out too"): roofed, the head may grant it to a child or let
+  // it to a landless couple at once, though a child could take it later; and if the house dies out, its village has it
+  const T = VB['sim/torpgrant'];
+  for (const dies of [false, true]) {
+    const { st, hh, heir, p } = world(true),
+      wed = { ...st.betrothals[0] };
+    delete p.intended;
+    p.to = null;
+    const pair = crofterWorld.couple(st, hh);
+    if (!pair.includes(wed.man) && !pair.includes(wed.woman)) st.betrothals.push(wed);
+    finishCottageStage(st, p);
+    check(T.plotState(p) === 'empty', `roofed and empty (${T.plotState(p)})`);
+    check(
+      JSON.stringify(T.unusedTorps(st, hh).map((x) => [x.plan, x.was])) === JSON.stringify([[p.id, null]]),
+      `told of as unused (${JSON.stringify(T.unusedTorps(st, hh))})`,
+    );
+    const to = T.granteesOf(st, hh, p);
+    check(
+      pair.some((id) => to.includes(id)),
+      `a couple may have it (${to}; the pair ${pair}, the child ${heir})`,
+    );
+    if (dies) {
+      issue(st, { actor: hh.holder, verb: 'plotToVillage', target: hh.id, args: { plan: p.id }, source: 'player' });
+      check(p.by === undefined && p.holder.type === 'village', 'given up, its village has it');
+    } else {
+      const man = pair.find((id) => to.includes(id)),
+        args = { key: 'grant', args: { plan: p.id, to: man } };
+      const r = issue(st, { actor: hh.holder, verb: 'choose', args, source: 'player' });
+      check(r === true && p.crofter === true && p.to === man, `let to the couple (${r})`);
+    }
+    check(!checkState(st).length, 'invariants: ' + checkState(st).slice(0, 3).join('; '));
+  }
+}
 if (failed) {
   console.error(`torpgrant: ${failed} failed`);
   process.exit(1);

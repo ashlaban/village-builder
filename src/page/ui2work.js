@@ -1,8 +1,7 @@
 // @sys page/ui2work: giving a bridge or a church to the village (Kim, 27 Dec 2026): choosing it at the farm, its place on the land, and its own tile
 // ======== the gifts to the village (sim/works, sim/publicwork) ========
-// In the build mode the head's farm offers a bridge and the sizes of church its village may take; one chosen (ui.place), the tiles that would take
-// it are marked, and a tap
-// on one says what it takes and gives, with the one act, Give. In the build mode a tile that would take one offers it at once too. A
+// The build menu's tray holds them under Village (trayGifts; page/ui2tray): a new site's hexes are marked and one is tapped, and what goes on
+// a church or a mill that stands has its hex already. In the build mode a tile that would take one offers it at once too. A
 // church or a bridge has its own place panel: who gave it, how it stands, and for an heir of its giver the act that enlarges it.
 const GIFTS = {
   bridge: {
@@ -83,38 +82,41 @@ function bridgeSaves(i, f) {
     Object.assign(savedMemo, { key, hours: VB['sim/works'].savingOf(st, st.villages[f.village])(i) });
   return savedMemo.hours;
 }
+// The standing a gift gives its giver, on tile i where it is known
+function giftUp(what, i = -1) {
+  const up = VB['sim/works'].standingOf(what, VB['sim/facilityrecords'].at(st, i));
+  return {
+    k: 'gup',
+    icon: goodIcon('standing'),
+    n: `+${up}`,
+    cls: 'v0',
+    label: `${up} more standing`,
+    why: `Well kept, it gives its giver ${up} more standing.`,
+  };
+}
+// The walking a bridge at tile i would save the village
+function giftSaves(i, f) {
+  const h = Math.round(bridgeSaves(i, f) || 0);
+  return {
+    k: 'gsave',
+    icon: actIcon('walk'),
+    n: h ? `−${fmtWork(h, 'short')}` : '0',
+    cls: h ? 'v0' : 'v1',
+    label: h ? `Saves the village ${fmtWork(h)} of walking a year` : 'Saves the village no walking',
+    why: h
+      ? `Your village would walk about ${fmtWork(h)} less in a year.`
+      : 'Your village would walk no less for a bridge here.',
+  };
+}
 // What the gift at tile i takes and gives, as facts
 function giftFacts(what, i, f) {
-  const G = giftOf(what),
-    up = VB['sim/works'].standingOf(what, VB['sim/facilityrecords'].at(st, i)),
-    { hh } = playedHouse();
-  /** @type {object[]} */
-  const facts = [
+  const G = giftOf(what);
+  return [
     { k: 'gline', chip: false, icon: G.icon(), why: G.line },
-    {
-      k: 'gup',
-      icon: goodIcon('standing'),
-      n: `+${up}`,
-      cls: 'v0',
-      label: `${up} more standing`,
-      why: `Well kept, it gives its giver ${up} more standing.`,
-    },
-    ...buildNeedFacts(giftNeeds(hh, i, what), 'g-'),
+    giftUp(what, i),
+    ...buildNeedFacts(giftNeeds(playedHouse().hh, i, what), 'g-'),
+    ...(G === GIFTS.bridge ? [giftSaves(i, f)] : []),
   ];
-  if (G === GIFTS.bridge) {
-    const h = Math.round(bridgeSaves(i, f) || 0);
-    facts.push({
-      k: 'gsave',
-      icon: actIcon('walk'),
-      n: h ? `−${fmtWork(h, 'short')}` : '0',
-      cls: h ? 'v0' : 'v1',
-      label: h ? `Saves the village ${fmtWork(h)} of walking a year` : 'Saves the village no walking',
-      why: h
-        ? `Your village would walk about ${fmtWork(h)} less in a year.`
-        : 'Your village would walk no less for a bridge here.',
-    });
-  }
-  return facts;
 }
 const giftNeeds = (hh, i, what) => {
   const steps = VB['sim/works'].workSteps(st, i, what);
@@ -148,68 +150,124 @@ function giftAct(what, i, hh, go = true) {
     recipe: { ...buildRecipe(needs, G.icon()), ...tripLegs(i) },
   });
 }
-// At the farm in the build mode: the gifts that may be begun, each to be placed on the land
-function giftPicks(f) {
-  const out = [
-    act({ hud: 'buildpick', what: 'bridge' }, GIFTS.bridge.icon(), 'Bridge', {
-      say: 'Give a bridge: choose its place',
-      group: 'gift',
-    }),
-  ];
-  const W = VB['sim/works'];
-  for (const what of W.CHURCHES)
-    if (!W.placeWhy(st, f, what))
-      out.push(
-        act({ hud: 'buildpick', what }, GIFTS[what].icon(), GIFTS[what].name, {
-          say: `Give a ${GIFTS[what].name.toLowerCase()}: choose its place`,
-          group: 'gift',
-        }),
-      );
-  for (const what in W.GIVEN) {
-    const key = what.replace('/given', '');
-    if (W.placeWhy(st, f, what) === null)
-      out.push(
-        act({ hud: 'buildpick', what: key }, GIFTS[key].icon(), GIFTS[key].name, {
-          say:
-            key === 'millwalls'
-              ? 'Give the mill walls of stone: tap the mill'
-              : `Give a ${GIFTS[key].name.toLowerCase()}: choose its place`,
-          group: 'gift',
-        }),
-      );
-  }
-  return out;
-}
 // Whether tile j would take the gift being placed
 function giftTakes(what, j) {
   const { hh, id } = playedHouse(),
     g = giftAt(j, id, hh, what);
   return giftOf(g.what) === GIFTS[what] && g.why === null;
 }
-// A tile while a gift is placed (page/ui2place PlaceView)
-function giftView(i) {
-  const { hh, f, id } = playedHouse(),
-    G = GIFTS[ui.place],
-    g = giftAt(i, id, hh, ui.place),
-    fits = giftOf(g.what) === G,
-    why = fits ? g.why : ui.place === 'bridge' ? 'a bridge stands over a river' : 'a church stands on dry land',
-    ok = !why;
+// ---- the gifts in the build menu (page/ui2tray) ----
+// The gift `key` of GIFTS as a building of the tray: `at`, the one hex it goes on (a church's yard, the mill), or none, and its hex is chosen
+/** @returns {TrayItem} */
+function trayGift(key, f, at) {
+  const { hh, id } = playedHouse(),
+    W = VB['sim/works'],
+    G = GIFTS[key],
+    what = millGift(key) || key,
+    walls = W.onStanding(what),
+    recordAt = (i) => VB['sim/facilityrecords'].at(st, i),
+    mine = VB['sim/projects']
+      .projectsOf(st, 'household', hh.id)
+      .find((p) => (walls ? p.what === what : p.what === 'work' && giftOf(st.facilities[p.facility]?.kind) === G)),
+    // one of the household's own left half built is gone on with where it stands
+    half = st.facilities.find(
+      (x) =>
+        x &&
+        x.built === null &&
+        giftOf(x.kind) === G &&
+        x.owner?.type === 'household' &&
+        x.owner.id === hh.id &&
+        recordAt(x.tile) === x,
+    ),
+    tile = at ?? (half && !walls ? half.tile : undefined),
+    planned = ((planNow() || { tasks: [] }).tasks || []).some((t) => t.kind === 'publicwork' && giftOf(t.what) === G),
+    why = !holdsRole('household')
+      ? 'only the head of the household gives it'
+      : half && !walls
+        ? null
+        : walls
+          ? VB['sim/makings'].makingOf(what).why(st, hh, f, { tile })
+          : key === 'bridge'
+            ? null
+            : W.placeWhy(st, f, what);
+  const up = giftUp(what, tile);
   return {
-    name: VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river[i] > 0 ? ' (river)' : ''),
-    body: '',
-    facts: [
-      {
-        k: 'can',
-        icon: actIcon(ok ? 'vok' : 'no'),
-        n: '',
-        cls: ok ? 'v0' : 'v2',
-        label: ok ? 'Can stand here' : 'Cannot stand here',
-        why: ok ? `The ${G.name.toLowerCase()} can stand here.` : `Not here: ${plainWords(why)}.`,
-      },
-      ...(ok ? giftFacts(g.what, i, f) : []),
-    ],
-    acts: ok ? [giftAct(g.what, i, hh)] : [],
+    k: key,
+    name: G.name,
+    icon: G.icon,
+    line: G.line,
+    s: mine ? 'build' : planned ? 'plan' : why ? 'no' : 'can',
+    why: why || '',
+    needs: giftNeeds(hh, tile ?? -1, what),
+    left: mine ? projectLeft(mine) : 0,
+    gives: [up],
+    kind: 'gift',
+    what,
+    place: key,
+    at: tile,
+    site: (i) => {
+      const g = giftAt(i, id, hh, key);
+      if (giftOf(g.what) === G && !g.why)
+        return {
+          ok: true,
+          facts: G === GIFTS.bridge ? [giftSaves(i, f)] : [],
+          ...(half
+            ? { go: { label: 'Build on', icon: actIcon('build'), say: `Go on building the ${G.name.toLowerCase()}` } }
+            : {}),
+        };
+      return {
+        ok: false,
+        why: plainWords(
+          giftOf(g.what) === G
+            ? g.why
+            : key === 'bridge'
+              ? 'a bridge stands over a river'
+              : g.why || 'it cannot stand there',
+        ),
+        facts: [],
+      };
+    },
+    hire: true,
   };
+}
+// All the gifts to village v: a church and a mill that stand are what their walls, their porch and a larger church are given to; with none,
+// each takes a hex of its own. Of the two mills the one its land has a place for.
+function trayGifts(f, v) {
+  const W = VB['sim/works'],
+    M = VB['sim/mill'],
+    church = W.churchOf(st, v.id),
+    stood = church && church.built !== null ? church : null,
+    mill = M.ownMill(st, v),
+    grinds = mill && mill.built !== null ? mill : null,
+    has = (fac, walls) => {
+      const G = giftOf(fac.kind),
+        more = fac.walls === 'stone' ? null : trayGift(walls, f, fac.tile);
+      return {
+        k: fac.kind,
+        name: G.name,
+        icon: G.icon,
+        line: G.line,
+        s: 'has',
+        gives: [],
+        more: more ? { ...more, name: `${G.name} in stone` } : undefined,
+      };
+    },
+    sites = [trayGift('bridge', f)],
+    stands = [];
+  if (stood) {
+    stands.push(has(stood, 'stonechurch'));
+    for (const k of W.CHURCHES.slice(W.CHURCHES.indexOf(stood.kind) + 1)) stands.push(trayGift(k, f, stood.tile));
+    if (
+      stood.kind === 'church' &&
+      !stood.enlarged &&
+      stood.owner?.type === 'household' &&
+      stood.owner.id === f.household
+    )
+      stands.push(trayGift('enlarge', f, stood.tile));
+  } else for (const k of W.CHURCHES) sites.push(trayGift(k, f));
+  if (grinds) stands.push(has(grinds, 'millwalls'));
+  else sites.push(trayGift(M.siteFor(st, v) === null ? 'windmill' : 'mill', f));
+  return { sites, stands };
 }
 // The given work on tile i in its own panel, or null: its name, its facts, the switch for hired hands while the household builds it, and
 // for the head who may the act that goes on with it or enlarges it

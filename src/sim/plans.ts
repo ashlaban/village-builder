@@ -20,7 +20,7 @@ import { TICKS, DAY, HERD, cal } from './rules.ts';
 import { ROTATIONS } from './crops.ts';
 import * as Steps from './steps.ts';
 import { issue, register, VERBS } from './commands.ts';
-import { emit } from './events.ts';
+import { emit, on } from './events.ts';
 import { notLivingWhy, home } from './records.ts';
 import * as Projects from './projects.ts';
 import { makingOf } from './makings.ts';
@@ -591,6 +591,7 @@ function replan(st: State, id: number) {
   plan.replan = true;
   emit(st, 'planEdited', { household: hid }); // reviewed at once (sim/jobs)
 }
+on('goalSet', 'sim/plans', (st: State, { actor }) => replan(st, actor));
 // A household's verb `op` as a facade of the verb plan: target the household, args the op's own.
 const asPlan = (c: Command, op: string) => ({
   ...c,

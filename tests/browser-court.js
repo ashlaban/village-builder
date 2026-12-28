@@ -86,12 +86,9 @@ const shots = process.env.VB_SHOTS || null; // a directory to leave pictures of 
         ),
         false,
       );
-      // a hex that would take it offers it at once
-      const ring = `{ const { hh, f } = playedHouse(); buildView(${list[0][0]}, hh, f).acts.map((a) => a.label).join(); }`;
-      assert.match(await at(ring), buy ? /Offer/ : /Great house/);
-      await page.locator('[data-bset="new"]').click();
+      await page.locator('[data-hud="traypart"][data-k="site"]').click();
       await shot('0-button');
-      await page.locator('[data-bset="hall"]').click();
+      await page.locator('.u2-ttile[data-k="hall"]').click();
       await shot('1-marked');
       assert.strictEqual(await at('ui.place'), 'court');
       const marked = await at(`JSON.stringify([...placeTiles(playedHouse().f)].sort())`);
@@ -102,15 +99,16 @@ const shots = process.env.VB_SHOTS || null; // a directory to leave pictures of 
           crop !== undefined && list.some((c) => c[0] === crop && c[1] === 'field'),
           `a field in crop too: ${crop} of ${choices}`,
         );
-        assert.match(await at(`courtView(${crop}).facts.map((x) => x.label).join()`), /After the harvest/);
+        assert.match(await at(`courtSite(${crop}).facts.map((x) => x.n).join()`), /After the harvest/);
       }
       const site = list.find((c) => c[1] !== 'field')[0];
-      await at(`ui.at = ${site}; centreOn(${site}); redraw('all');`);
+      assert.ok(await page.locator('.u2-tgo').isDisabled(), 'no Build before a hex is tapped');
+      await at(`trayTap(${site}); centreOn(${site}); redraw('all');`);
       await shot('2-tapped');
-      const go = page.locator(`[data-hud="${buy ? 'courtask' : 'courtbuild'}"]`).first();
+      const go = page.locator('[data-hud="traybuild"]');
+      assert.match(await go.innerText(), buy ? /Offer/ : /Build/);
       await go.click();
       const done = buy ? 'playedHouse().f.court !== undefined' : 'ui.place === null';
-      if (!(await at(done))) await go.click(); // the first tap unfolds what it takes
       assert.strictEqual(await at(done), true, 'chosen');
       if (buy) {
         assert.strictEqual(await at('playedHouse().f.court'), site, 'bought');
@@ -121,9 +119,8 @@ const shots = process.env.VB_SHOTS || null; // a directory to leave pictures of 
           'that hex alone is marked',
         );
         await shot('2b-bought');
-        const build = page.locator('[data-hud="courtbuild"]').first();
-        await build.click();
-        if ((await at('ui.place')) !== null) await build.click();
+        assert.match(await go.innerText(), /Build/);
+        await go.click();
         assert.strictEqual(await at('ui.place'), null);
       }
       {

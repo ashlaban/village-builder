@@ -106,7 +106,9 @@ const { tilesOf } = Projects;
 // Why village v has no wood for one more hearth, or null (sim/territory hearthWhy): its households and the plots under way in it.
 const newHearthWhy = (st: State, v: Village) => hearthWhy(st, v, livePlots(st, v).length);
 const activePlots = (st: State, v: Village) => livePlots(st, v).filter((p: ProjectPlan) => p.open < 1);
-const building = (p: ProjectPlan) => p.open >= 1 && p.to !== null;
+// A household's plot cleared with no one named to have it (Kim, 28 Dec 2026): built all the same, for its head to grant or let.
+const unnamed = (p: ProjectPlan) => p.by !== undefined && !p.split && p.intended === undefined;
+const building = (p: ProjectPlan) => p.open >= 1 && (p.to !== null || unnamed(p));
 // The cottage's stage the plot stands at (as COTTAGE's index; COTTAGE.length once the roof is on), or -1 while it is cleared.
 const cottageAt = (p: ProjectPlan) => {
   if (p.open < 1) return -1;
@@ -296,7 +298,7 @@ function splitSite(st: State, v: Village, fields: number[]) {
 function startPlot(
   st: State,
   v: Village,
-  intended: number,
+  intended: number | undefined,
   by: number | null = null,
   site: { house: number; land?: number; fields?: number[] } | null = findSite(st, v),
 ) {
@@ -325,7 +327,7 @@ function startPlot(
       village: v.id,
       ...(by === null ? {} : { by }),
       plot: plotNumber(st, v),
-      intended,
+      ...(intended === undefined ? {} : { intended }),
       to: null,
       hours: {},
       started: st.t,
@@ -334,7 +336,7 @@ function startPlot(
     },
   });
   st.villageDirty.add(v.id);
-  if (by === null)
+  if (by === null && intended !== undefined)
     log(
       st,
       `${v.name} sets out to ${site.fields ? 'build a house by the fields of' : 'clear a plot for'} ${fullName(st.pawns[intended])}.`,
@@ -624,6 +626,7 @@ export {
   cottageAt,
   finished,
   stopped,
+  unnamed,
   roomAt,
   findSite,
   newHearthWhy,

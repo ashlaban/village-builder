@@ -391,9 +391,6 @@ function cropActs(i, facts) {
 const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
-  if (ui.place === 'torp') return torpView(i);
-  if (ui.place === 'court') return courtView(i);
-  if (ui.place) return GIFTS[ui.place] ? giftView(i) : placingView(i);
   const torp = torpPlotView(i, hh);
   if (ui.bmode && torp) return { name: torp.title, body: torp.body, facts: torp.facts, acts: [] };
   if (ui.bmode) return buildView(i, hh, f); // the construction ring (page/ui2bmode)
@@ -567,7 +564,7 @@ function placeView(i, id, hh, f) {
   if (i === f.house && hh.holder === id) {
     const clear = torpAct(hh); // a torp for a grown child of the head (sim/projectmenu heirWhy), the head's project
     if (clear) acts.push(clear);
-    if (!campOf(f)) acts.push(...aleAct(id, f, facts), ...workshopActs(hh)); // an ale evening tonight; the workshops (page/ui2smith)
+    if (!campOf(f)) acts.push(...aleAct(id, f, facts)); // an ale evening tonight
   }
   if (i !== f.house) {
     const fell = woodActs(i, f, facts);
@@ -1005,6 +1002,7 @@ function onBadge(p, sx, sy) {
 function mapTap(sx, sy) {
   const { id, f } = playedHouse();
   if (id < 0 || !f) return false;
+  if (ui.tpick) return trayTap(loc(...toWorld(sx, sy), [0, 0])); // the build menu's card is open
   // a mark under the finger is its tile's (it stands above the tile, often over another): its callout opens with the mark's words
   // the pin whose box (its badges with it, which stand out over its rim) holds the finger, the nearest by its centre where pins overlap
   // (Kim, 15 Dec: the badge of a pin, and a pin beside the farmstead, did not take the tap)
@@ -1041,7 +1039,7 @@ function mapTap(sx, sy) {
   }
   if (pin && pin.task !== undefined && planPinTap(pin.task)) return true;
   const at = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]),
-    i = pin || ui.place === 'court' ? at : VB['world/yards'].homeTile(w, at); // a court is its farm's yard
+    i = pin ? at : VB['world/yards'].homeTile(w, at); // a court is its farm's yard
   if (anchorTap(pin, at, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.band = pin && ui.at >= 0 ? pin : null;
