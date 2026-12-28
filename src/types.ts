@@ -967,6 +967,8 @@ export interface PlanStep {
   state?: string;
   wood?: number;
   timber?: number;
+  /** the loads of timber the walls of a new farm take where it starts as a farmhouse; absent, a cottage's (sim/cottageplan) */
+  takes?: number;
   spends?: Record<string, number>;
   places?: SitePlace[];
   done?: number;
@@ -1409,6 +1411,8 @@ export interface ProjectPlan {
   by?: number;
   /** a head's torp on new land: the village it was begun from; a new village is founded at the move-in (sim/torp) */
   newLand?: number;
+  /** a head's torp that starts as a farmhouse: the rung its farm is raised at; absent, a cottage (sim/expansion) */
+  rung?: 'timber';
   /** a settlers' plot: the id of its site, whose party builds it and moves in (sim/sites, VB-787) */
   siteNo?: number;
   /** a cleared plot nobody has: the game hour it was first found unclaimed (sim/allotment) */

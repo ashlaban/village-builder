@@ -238,6 +238,7 @@
   "lyingAt": 0.3956412405699916,
   "lyingDecay": 0.0022352612461581448,
   "makeOrBuy": 0,
+  "makersAsked": 0,
   "makersWeighed": 0.37775915060072646,
   "marketFarm": 0,
   "matchDayWalk": 0.9991617770326907,

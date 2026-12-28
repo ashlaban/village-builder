@@ -1211,3 +1211,5 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2408](backlog/VB-2408.md) | The faith claims its holy hours through the plans | ship | 2 | M | The hours of a holy day are claimed from the households of the faith, from the parish down |
 | [VB-2410](backlog/VB-2410.md) | The build menu, third part: main buildings with sizes, a tapped hex, and how well land suits | ship | 1 | S | In build mode a tapped hex narrows the tray to what can be built there; the construction ring is gone |
 | [VB-2413](backlog/VB-2413.md) | A child asks its guardian for work | ship | 1 | M | A played child under a grown head asks for work instead of being refused; the head answers at once |
+| [VB-2412](backlog/VB-2412.md) | A new farm can start as a farmhouse | ship | 1 | S | A head may clear a new farm that starts as a farmhouse, with its timber and hours, instead of a cottage |
+| [VB-2411](backlog/VB-2411.md) | Iron bought, or ordered of a neighbour, on the way to a goal | - | 1 | M | The way to a goal shows what a neighbour sells, and a neighbour with ore and clay takes an order for iron and builds the bloomery it needs |
