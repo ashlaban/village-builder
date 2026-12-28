@@ -14,7 +14,7 @@ const HOOK = 'let st = null,\n';
 const html = browserHTML(
   builtPage().replace(
     HOOK,
-    'window.__yardTest = { get st() { return st; }, get ui() { return ui; }, plan: () => planNow(), redraw: () => redraw("marks"), sites: () => [...placeTiles(playedHouse().f)], tap: (i) => trayTap(i), shut: () => u2Open(null) };\n' +
+    'window.__yardTest = { get st() { return st; }, get ui() { return ui; }, start: () => ({ speed, auto: Sim.controlOf(st, st.player.pawn).auto }), plan: () => planNow(), redraw: () => redraw("marks"), sites: () => [...placeTiles(playedHouse().f)], tap: (i) => trayTap(i), shut: () => u2Open(null) };\n' +
       HOOK,
   ),
 );
@@ -42,7 +42,11 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
     await page.waitForFunction(() => document.querySelector('[data-site="settle"]'));
     await page.evaluate(() => document.querySelector('[data-site="settle"]').click());
     await page.waitForFunction(() => document.querySelector('[data-site="begin"]'));
+    // Kim, 28 Dec 2026: the landing waits, paused and planned by hand, under its welcome and after it
+    const start = () => page.evaluate(() => window.__yardTest.start());
+    assert.deepStrictEqual(await start(), { speed: 0, auto: false }, 'the welcome: paused, planned by hand');
     await page.evaluate(() => document.querySelector('[data-site="begin"]').click());
+    assert.deepStrictEqual(await start(), { speed: 0, auto: false }, 'begun: paused, planned by hand');
     // the corner's mode buttons come with the game the landing begins: waited for (an Extended run on a loaded machine found none yet)
     await page.waitForFunction(
       () => document.querySelector('[data-mode="build"]') && window.__yardTest && window.__yardTest.st,

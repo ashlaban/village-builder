@@ -146,8 +146,26 @@ Records.raze(st, farm(b), 'smithy');
   hold(a, 'metal/iron', I.SMITHY.iron);
   const why = () => VB['sim/makings'].makingOf('smithy').why(st, a, farm(a));
   assert.match(why() || '', /^a smithy needs 1 more bloom of iron$/, "the tools' mending comes first");
+  // the same as data (sim/makings needs): a row a good, met or not, how much is held of how much is needed
+  const needs = () => VB['sim/makings'].makingOf('smithy').needs(st, a, farm(a));
+  const row = (good) => needs().find((p) => p.k === good);
+  assert.deepStrictEqual(
+    needs().map((p) => [p.k, p.sort, p.unit, p.met]),
+    [
+      ['stone', 'material', 'loads', true],
+      ['metal/iron', 'material', 'blooms', false],
+    ],
+    `the smithy's needs: ${JSON.stringify(needs())}`,
+  );
+  assert.strictEqual(row('metal/iron').have, I.SMITHY.iron, 'the iron held');
+  near(row('metal/iron').need, I.SMITHY.iron + I.mendingNeed(st, a), "the anvil's and the mending's");
   hold(a, 'metal/iron', I.SMITHY.iron + I.mendingNeed(st, a));
   assert.strictEqual(why(), null, 'the iron beyond it: it may be begun');
+  assert.ok(
+    needs().every((p) => p.met),
+    'every need met',
+  );
+  for (const what of SHOPS.keys()) assert.ok(VB['sim/makings'].makingOf(what).needs, `${what}: its needs as data`);
 }
 // what the page reads: each with its cost, its gain and what is lacking
 for (const V of S.workshopsView(st, a.id)) {
