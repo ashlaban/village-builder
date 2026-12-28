@@ -12,6 +12,7 @@ import type {
   VerbArgs,
 } from '../types.ts';
 import * as VB from '../vb.ts';
+import { villageRegard } from './regard.ts';
 import { wordOf } from './goods.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -39,7 +40,7 @@ import { atLeast, ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    gatheringEnds: { host: number; present: number[] };
+    gatheringEnds: { host: number; present: number[]; ale: number };
     gatheringSetOut: { pawn: number; household: number | null; until: number };
   }
 }
@@ -165,7 +166,8 @@ VB.counter(
 // Village v's effective hours to each village that can host within a day's walk (design.md, The gathering, How a village comes to host):
 // the walk between the greens (its own 0), less GATHERING.kin for each household of kin in the villages that went there last winter (at
 // most kinMax), less or plus up to `disposition` by the pull between the two villages, less `held` if it was held last winter, less up
-// to aleMax for the ale its host poured there. The hours added for customs that differ are not counted: opinion carries them (Kim, 12
+// to aleMax for the ale its host poured there, less up to nameMax for the host village's name (sim/villagename).
+// The hours added for customs that differ are not counted: opinion carries them (Kim, 12
 // Nov; VB-520, chemistry's customs term). [[hours, host id]] of those under TRAVEL.dayWalk, fewest first, then by id. One read of v's
 // row of st.villageHours (VB-286); no search.
 function rank(st: State, v: Village, people: Pawn[]) {
@@ -191,6 +193,7 @@ function rank(st: State, v: Village, people: Pawn[]) {
     e -= Math.min(G.kinMax, G.kin * (kin.get(h.id) || 0));
     e -= G.disposition * (disp.get(h.id) || 0);
     if (last) e -= G.held + Math.min(G.aleMax, G.ale * (last.ale || 0));
+    e -= Math.min(G.nameMax, G.name * villageRegard(h));
     if (e < TRAVEL.dayWalk) out.push([e, h.id]);
   }
   return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -789,7 +792,7 @@ function dayEnd(st: State, o: { village: number }, present: number[]) {
 // event, whose matches are the unions that it adds): the gathering's second purpose, design.md, The gathering, Marriages between villages.
 function matches(st: State, h: number, present: number[]) {
   const year = cal(st.t).year,
-    d = { host: h, present },
+    d = { host: h, present, ale: choiceOf(st, h)?.ale || 0 },
     unions = st.unions.length;
   for (const id of present) {
     const p = st.pawns[id];

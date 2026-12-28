@@ -310,6 +310,8 @@ function craftName(st: State, p: Pawn): { craft: Craft; word: CraftWord; v: numb
   }
   return best;
 }
+// What pawn p's best craft gives its standing now, 0 for none
+const craftOf = (st: State, p: Pawn) => craftName(st, p)?.v ?? 0;
 function stamp(st: State, p: Pawn) {
   const b = craftName(st, p),
     v = b ? b.v : 0;
@@ -868,6 +870,7 @@ const X_PAGE = [
   'updateTies',
 ] as const;
 export {
+  craftOf,
   officeStanding,
   CRAFT_STANDING,
   CRAFT_WEIGHT,
