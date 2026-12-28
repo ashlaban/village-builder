@@ -172,8 +172,9 @@ const ownMill = (st: State, v: Village) => {
 // Village v wants a mill: it has none, or its own has fallen in at the end of its structure (VB-2137 part 4: built again where it stood,
 // its loads gathered again as for a new one; its millstones kept, as they were).
 const wantsMill = (st: State, v: Village) => {
-  const fac = ownMill(st, v);
-  return !fac || Facilities.fallenIn(st, fac);
+  const fac = ownMill(st, v),
+    state = fac && Facilities.stateOf(st, fac);
+  return state === null || state === 'fallen' || state === 'left';
 };
 // The sharpness of village v's millstones now (VB-2137: the one wear model): dressed whole, blunted in a line over the millstones row's
 // years (sim/belongings) while they turn in the village's standing mill, from the later of their dressing and its raising; as last dressed
@@ -182,7 +183,7 @@ function stonesCond(st: State, v: Village) {
   const s = v.millstones;
   if (!s || s.condAt === undefined) return 1;
   const fac = ownMill(st, v);
-  if (!fac || fac.built === null || fac.built === undefined || Facilities.fallenIn(st, fac)) return s.cond ?? 1;
+  if (!fac || fac.built === null || fac.built === undefined) return s.cond ?? 1;
   return worn(s.cond ?? 1, Math.max(s.condAt, fac.built), st.t, 1 / wearOf('millstones'));
 }
 // The stones dressed whole by their dresser: sharp again from now.
@@ -197,14 +198,7 @@ function dressed(st: State, v: Village) {
 function dressWanted(st: State, v: Village) {
   const fac = ownMill(st, v),
     mend = belongingOf('millstones')?.mend;
-  return (
-    !!fac &&
-    fac.built !== null &&
-    fac.built !== undefined &&
-    !Facilities.fallenIn(st, fac) &&
-    typeof mend === 'number' &&
-    stonesCond(st, v) < mend
-  );
+  return !!fac && fac.built !== null && fac.built !== undefined && typeof mend === 'number' && stonesCond(st, v) < mend;
 }
 // The speed of a mill on sharp sound sandstone against the quern of the same: MILL.speed, or less where a batch (MILL.batch) is ground in
 // less than its MILL.grindHours.

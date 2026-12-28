@@ -88,6 +88,7 @@ check(
 check(Stores.reserved(st, hh, 'metal/iron') >= 2, 'the loads are reserved from the founding');
 check(/being built/.test(found(tile)), 'one facility a tile: one being built is not founded again');
 check(/being built/.test(Fac.view(st, fac).stage), 'the panel names its stage');
+check(Fac.stateOf(st, fac) === 'building', 'its state: building');
 // the household's hands raise it, stage by stage; the frame takes its iron as it is done
 let sawStage = false;
 for (let d = 0; d < 30 && fac.built === null; d++) {
@@ -111,6 +112,7 @@ const t0 = st.t;
 check(Fac.conditionOf(st, fac) > 0.99, 'built whole');
 fac.condAt = t0 - 3 * YEAR; // as if built three years ago (the test's hand on its own record)
 check(Math.abs(Fac.conditionOf(st, fac) - 0.4) < 1e-9, `0.2 a year: 0.4 after three (${Fac.conditionOf(st, fac)})`);
+check(Fac.stateOf(st, fac) === 'standing', 'its state: standing');
 check(/standing, in 40%/.test(Fac.view(st, fac).stage), 'the panel names its condition');
 for (let d = 0; d < 40 && fac.condAt < t0; d++) Sim.advance(st, DAY);
 check(
@@ -145,8 +147,12 @@ check(
   fac2.done > 0 && fac2.built === null && Rec.at(st, other) === fac2,
   `half-built, it stands (${JSON.stringify(fac2)})`,
 );
+check(Fac.stateOf(st, fac2) === 'left', `its state: left (${Fac.stateOf(st, fac2)})`);
+check(/^given up: stage/.test(Fac.view(st, fac2).stage), `the panel says so (${Fac.view(st, fac2).stage})`);
+check(Fac.upkeepWhy(st, fac2.id) === 'it was given up half built', 'no upkeep, and why');
 const done2 = fac2.done;
 check(found(other) === true, 'taken up again');
+check(Fac.stateOf(st, fac2) === 'building', 'its state: building again');
 const p3 = Projects.projectsOf(st, 'household', hh.id).find((p) => p.facility === fac2.id);
 const open2 = [6, 4][fac2.stage]; // the stage it stood at: the frame's 6 hours, or the roof's 4 once the frame was done in one leg
 check(
@@ -199,6 +205,31 @@ check(
 );
 bad = [...checkState(st), ...checkCaches(st)];
 check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
+// the other states (sim/facilities stateOf): a farm's outbuilding raised by its household's plan, and given up; one fallen in, until
+// work on it begins again; a church in whose place a larger one stands
+{
+  const barn = Rec.ofFarm(st, f, 'barn') || Rec.make(st, 'barn', f.house, f, st.t),
+    was = { ...barn },
+    raising = Projects.projectsOf(st, 'household', hh.id);
+  Object.assign(barn, { built: null, stage: 0, done: 0 });
+  check(Fac.stateOf(st, barn) === 'left', "a farm's barn no plan names: left");
+  const p = { id: -1, what: 'barn', holder: me, facility: barn.id, steps: [], open: 0 };
+  st.plans.projects.household.set(hh.id, [...raising, p]);
+  check(Fac.stateOf(st, barn) === 'building', "one its household's plan names: building");
+  st.plans.projects.household.set(hh.id, raising);
+  Object.assign(barn, was);
+  Rec.fallIn(st, barn);
+  check(Fac.stateOf(st, barn) === 'fallen' && barn.fell === st.t, 'at the end of its structure: fallen');
+  check(Fac.view(st, barn).stage === 'it has fallen in', 'the panel says so');
+  Rec.workedOn(barn, 1);
+  check(Fac.stateOf(st, barn) === 'left' && barn.fell === undefined, 'work begun on it anew: fallen no more');
+  Object.assign(barn, was);
+  check(Fac.stateOf(st, { ...barn, replaced: 0, built: null }) === 'replaced', 'one replaced');
+  check(
+    Fac.stateOf(st, { ...barn, replaced: 0, built: null, stage: 0, fell: st.t }) === 'replaced',
+    'fallen, then replaced',
+  );
+}
 // a save keeps the records and builds the index again
 const back = Sim.load(w, JSON.parse(JSON.stringify(Sim.save(st))));
 check(
