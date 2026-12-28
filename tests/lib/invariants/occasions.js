@@ -41,7 +41,10 @@ module.exports = function check(st, bad, $) {
         }
         if (o.kind === 'rite' && (o.for.length || ((o.start % D) + D) % D !== RITE.hour))
           bad.push(`${at}: a rite for ${o.for.join()} at ${o.start}`);
-        if (o.kind === 'evening' && (o.for.length || ((o.start % D) + D) % D !== EVENING.hour))
+        if (
+          o.kind === 'evening' &&
+          (o.for.length || ((o.start % D) + D) % D !== EVENING.hour - (o.overrides ? EVENING.holy : 0))
+        )
           bad.push(`${at}: a village evening for ${o.for.join()} at ${o.start}`);
         const asked = new Set(o.asked.map((g) => g.id));
         if (
