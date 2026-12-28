@@ -118,6 +118,16 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
       /Barn[\s\S]*Last[\s\S]*Build/,
       'the card: its name, its place in the queue, Build',
     );
+    // built with ironware, or not (sim/ironware): the switch on the card says so for the household
+    const iron = page.locator('#u2Tray [data-hud="fitiron"]');
+    assert.strictEqual(await iron.getAttribute('aria-pressed'), 'false', 'no ironware unasked');
+    await iron.click();
+    await page.waitForFunction(() => {
+      const st = window.__yardTest.st;
+      return st.households[st.pawns[st.player.pawn].household].fitsIron === true;
+    });
+    await page.waitForSelector('#u2Tray [data-hud="fitiron"][aria-pressed="true"]');
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-iron.png` });
     await page.click('#u2Tray [data-hud="traybuild"]');
     await page.waitForFunction(() => {
       const P = window.__yardTest.plan();

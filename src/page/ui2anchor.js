@@ -155,8 +155,9 @@ function anchorHall(f) {
         why: `Being built: ${kindName(V.building.step).toLowerCase()} now, about ${fmtWork(V.building.hoursLeft)} of work left.`,
       },
       ...hireFact(x, 'h-'),
+      ...ironFact(x, 'h-'),
     ],
-    extra: yardBar(x) + (hh.holder === played() ? `<div class="u2-facts">${hireSwitch()}</div>` : ''),
+    extra: yardBar(x) + (hh.holder === played() ? `<div class="u2-facts">${hireSwitch()}${ironSwitch()}</div>` : ''),
   };
 }
 // A field's crop mark's panel: the field's rows (its crop, work, rotation, ripening and yield: page/ui2place placeField) and the crops
@@ -348,6 +349,7 @@ const STORE_COUNTED = new Set([
     hide: 'Hides',
     pot: 'Pots',
     'cookpot/iron': 'Iron cooking pots',
+    ironware: 'Ironware',
     'crockery/clay': 'Clay crockery',
     rooftile: 'Roof tiles',
     cloth: 'Cloth',

@@ -1,5 +1,6 @@
 // @sys sim/forging [material]: what a household's own smithy makes because its head says so (VB-2414): n of one of the five tools, of
-// the iron pot or of the kettle, as a task of the plan. Kim, 28 Dec 2026: "The player should be able to just make the smithing goods if they want."
+// the iron pot, of ironware or of the kettle, as a task of the plan. Kim, 28 Dec 2026: "The player should be able to just make the smithing
+// goods if they want."
 // The household's own want and its orders post their jobs by themselves (sim/ironwork forge, sim/ironpot, sim/copper); this is the work beyond
 // them, for the store: to use, to sell, to give, and for the practice. It takes the same iron (or copper) free of what the household holds
 // back, the same charcoal and the same hours, and its grade is drawn by the smith's skill as any other's. No head but a player's plans it.
@@ -10,6 +11,7 @@ import { KIT } from './toolset.ts';
 import type { Tool } from './toolset.ts';
 import * as Iron from './ironwork.ts';
 import * as Ironpot from './ironpot.ts';
+import * as Ironware from './ironware.ts';
 import * as Copper from './copper.ts';
 import * as Workmanship from './workmanship.ts';
 import { atLeast } from './ages.ts';
@@ -41,6 +43,13 @@ const WARES: Record<string, () => Ware> = {
     takes: Ironpot.IRONPOT.iron,
     hours: Ironpot.IRONPOT.hours,
   }),
+  ironware: () => ({
+    kind: 'ironware',
+    good: Ironware.GOOD,
+    metal: 'metal/iron',
+    takes: Ironware.IRONWARE.iron,
+    hours: Ironware.IRONWARE.hours,
+  }),
   kettle: () => ({
     kind: 'kettle',
     good: 'kettle',
@@ -59,7 +68,7 @@ const lacksFor = (st: State, hh: Household, W: Ware, metal = freeMetal(st, hh, W
 const forgingGoal: GoalKind = {
   noun: 'forging',
   mark: null,
-  kinds: ['forge', 'ironpot', 'kettle'],
+  kinds: ['forge', 'ironpot', 'ironware', 'kettle'],
   which: ['forged', 'gone'],
   keyed: true,
   args: (g) => {

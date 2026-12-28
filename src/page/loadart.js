@@ -306,6 +306,7 @@ const BOUGHT_LOOK = {
   wool: 'wool',
   kettle: 'kettle',
   'cookpot/iron': 'pot',
+  ironware: 'iron',
   sheep: null,
 };
 // What agent a's household is buying, while a brings it home (the job `buy`), else null.
