@@ -1190,3 +1190,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2382](backlog/VB-2382.md) | A church in stone | - | 2 | M | Every size of church can have its timber walls laid anew in stone, given by a farm or voted by its village, for more standing, less wear and a longer life. |
 | [VB-2341](backlog/VB-2341.md) | A rich farm gives its village a mill, or walls of stone for it | - | 2 | M | A rich farm, or the player, gives the village a brook mill or a windmill, or walls of stone for its mill, and has the name of it |
 | [VB-2392](backlog/VB-2392.md) | A great house is begun with a quarter of its wages saved | - | 3 | S | BUILD.greatHouse.begin 1 to 0.25: about three times as many great houses, no more hunger |
+| [VB-2383](backlog/VB-2383.md) | An old field taken in again needs only its clearing | - | 2 | S | Ground broken once is never broken again: no breaking step |

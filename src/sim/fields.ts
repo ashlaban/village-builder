@@ -365,7 +365,11 @@ function rest(st: State, c: Cal) {
         fd.rest = 0.5;
         fd.used = c.day; // a fallow course is the field's use that year
       }
-      if (autumn && CROPS[fd.crop].fallow && fd.rest !== undefined) nextStep(fd);
+      if (autumn && CROPS[fd.crop].fallow && fd.rest !== undefined) {
+        // its tilling, if not done, ends with it: gone on with, it would sow the next course, barley in autumn (two courses)
+        emit(st, 'fieldPassing', { field: fd });
+        nextStep(fd);
+      }
       if (end && fd.rest !== undefined) {
         rested(fd);
         delete fd.rest;
