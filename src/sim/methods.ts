@@ -6,6 +6,7 @@
 import type { State, Job, Pawn, Agent } from '../types.ts';
 import type { JobKind } from './kinds.ts';
 import * as Hand from './hand.ts';
+import { homeTile } from '../world/yards.ts';
 
 // A goal, the task a method leads to (sim/doing goalOf): the job's kind, its site, its owner and the job.
 export type Goal = { kind: string; at: number; owner: any; amount: number; job: Job };
@@ -362,10 +363,16 @@ function where(st: State, name: string, g: Goal, p: Agent, v: MethodView, stray:
 }
 const least = (st: State, min: number | string, g: Goal, p: Agent, v: MethodView, good: string | null): number =>
   min === 'load' ? v.cap(st, p, good) : min === 'goal' ? g.amount : Number(min);
+// Whether p stands at the place: who stands in a farm's court counts as at the farm (world/yards homeTile), so a place in one, as a boat
+// built on a shore since taken for a court, is reached there (a carrier of its timber walked round it for 57 days: seed 1, year 5)
+const stands = (st: State, p: Agent, place: Place, v: MethodView) => {
+  const at = v.at(st, p);
+  return at === place || (typeof place === 'number' && at === homeTile(st.w, place));
+};
 function holds(st: State, f: Fact, g: Goal, p: Agent, v: MethodView, K: JobKind, stray: Place): boolean {
   switch (f.code) {
     case AT:
-      return v.at(st, p) === where(st, f.place ?? '', g, p, v, stray);
+      return stands(st, p, where(st, f.place ?? '', g, p, v, stray), v);
     case CARRIES: {
       const h = v.hands(st, p);
       return f.good === null ? !h : !!h && h.n > 0 && h.good === f.good && h.owner === g.owner;
@@ -422,7 +429,7 @@ function scan(
 function carryHome(st: State, p: Agent, v: MethodView, h: { owner: unknown }) {
   const to = v.storeOf(st, h.owner);
   if (to === null || to === undefined) return RULE.drop;
-  return v.at(st, p) === to ? RULE.unload : RULE.haul;
+  return stands(st, p, to, v) ? RULE.unload : RULE.haul;
 }
 const uses = (P: Plan, good: string | null) => good !== null && P.uses.indexOf(good) >= 0;
 // The pawn's next leg toward goal g (null: no goal, the pawn free): a step of a method or of a rule, DONE, or {blocked, step, fact}.

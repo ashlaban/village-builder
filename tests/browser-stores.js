@@ -61,6 +61,7 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
     await page.click('#u2Modes [data-mode="social"]');
     await page.click('#u2Modes [data-sub="household"]');
     await page.waitForSelector('.u2-astore li');
+    await page.waitForTimeout(500); // a tap that soon after the one that opened the panel presses nothing in it (page/ui2hud)
     const rows = await page.locator('.u2-astore li:has(.u2-aday)').count();
     assert.strictEqual(rows, want, 'a row for each good the head reckons');
     const chip = page.locator('.u2-astore .u2-aday').first();

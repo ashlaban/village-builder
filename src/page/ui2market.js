@@ -29,8 +29,9 @@ function marketPins() {
 // ---- its lists ----
 // The rows of a list, a few at a time, and a row that shows the next in their place, after the last the first again
 function marketRows(rows) {
-  const n = (ui.panel && ui.panel.rows) || MARKET_ROWS;
-  if (rows.length <= (n === MARKET_ROWS ? n + 1 : n)) return rows.join('');
+  const fitted = ui.panel && ui.panel.rows, // as many as its room holds (marketShorter), and never one over
+    n = fitted || MARKET_ROWS;
+  if (rows.length <= (fitted ? n : n + 1)) return rows.join('');
   const pages = Math.ceil(rows.length / n),
     at = ((ui.panel && ui.panel.more) || 0) % pages,
     left = rows.length - (at + 1) * n;

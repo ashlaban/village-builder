@@ -129,7 +129,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     a.rows !== 130 ||
     a.rr !== 7 ||
     a.lat !== 59 ||
-    Math.abs(a.above - 0.36) > 0.02 // the slider's share: the land and its lakes (as below)
+    // the slider's 36% less the lakes in it (0.328 to 0.352 at 49 seeds): the first world's seed is drawn by chance, and the lakes under the
+    // sea's level (as below) bring the land with its lakes to 0.38 or more at one seed in eight, 0.45 at the most
+    !(a.land > 0.31 && a.land <= 0.36)
   )
     fail(`the first world: ${JSON.stringify(a)}`);
   // the Water overlay draws the walk to fresh water, which a game lays as it begins: the editor lays it on its own world, with no run
@@ -189,7 +191,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edTools [data-tool="gen"]');
   // the facts are written as the panel opens: waited for, by the clock (an Extended run on a loaded machine read them before). The share
   // is near the 36% asked: the provinces' erosion and water table take a little of the noise's coast (35% at this seed, 17 Dec)
-  const share = /3[4-8]%/;
+  const share = /3[1-6]%/; // the dry land of the 36% asked (as above)
   await page
     .waitForFunction((re) => new RegExp(re).test(document.getElementById('edFactList').innerText), share.source, {
       timeout: 15000,
