@@ -27,7 +27,7 @@ const VIEW = `{
       tiles: [f.house], steps: [s], spare }),
     load = Object.fromEntries(hh.members.map((m) => [m, Array.from({ length: 48 }, (_, d) => (crew.includes(m) && d === 3 ? 17 : 0))]));
   const v = { y0, yEnd: at(48), days: 48, free: 12, hands: hh.members, load, today: st.t, season: 2, byHand: true,
-    goods: Sim.projectsView(st, id).goods, projects: [
+    goods: Sim.projectsView(st, id).goods, roles: Sim.projectsView(st, id).roles, projects: [
     project('work:dig', 'work', 'dig', 'dig', step('dig', 'dig', 6, 7, null, '', []), null),
     project('crop:barley', 'crop', 'barley', 'barley', step('harvest', 'reap', 3, 9, 30, 'frost', met('hay', 'hay')), 21),
     project('hay', 'hay', 'haymaking', 'hay', step('hay', 'mow', 3, 5, 4, 'end of haymaking', met('crop:barley', 'harvest')), -1),
@@ -240,7 +240,7 @@ async function added(page, { at, tap, box, frames, shot }) {
     await page.waitForSelector('.u2-jrow [data-k="hay"]');
     await frames();
     assert.strictEqual(await lit(), 'false,true', 'the Projects button alone is lit');
-    const names = await page.locator('.u2-jrow:not(.good) .u2-jname[data-k] b').allTextContents();
+    const names = await page.locator('.u2-jrow:not(.good, .role) .u2-jname[data-k] b').allTextContents();
     assert.deepStrictEqual(names, ['Haymaking', 'Barley', 'Digging'], 'the most urgent first');
     assert.strictEqual(await page.locator('.u2-jhead .u2-jchip').textContent(), '2 to solve', 'one late, one clash');
     assert.strictEqual(await page.locator('.u2-jrow.hand').count(), 2, 'only the hands wanted for too much');

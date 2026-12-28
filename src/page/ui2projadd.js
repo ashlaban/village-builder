@@ -95,7 +95,10 @@ function projPickMark(G, tiles) {
 // A tap on the map while a place is chosen (page/ui2land mapTap): a gold hex takes the work, any other tap changes nothing
 function projTap(i) {
   const { k, tiles } = ui.proj.pick;
-  if (tiles.has(i)) projPut(k, i);
+  if (tiles.has(i)) {
+    projPut(k, i);
+    ui.proj.let = true;
+  }
   return true;
 }
 

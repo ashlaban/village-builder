@@ -108,7 +108,8 @@ function roleBuild(v) {
     (open
       ? `<div class="u2-jmore">` +
         `<div class="u2-jcans">${can.map((x) => `<span>${x.icon()}${esc(x.name)}</span>`).join('') || 'Nothing yet'}</div>` +
-        `<div class="u2-jacts"><button type="button" class="u2-jshow" data-hud="projadd" data-k="build">${actIcon('build')}Open the build menu</button></div></div>`
+        `<div class="u2-jacts"><button type="button" class="u2-jshow" data-hud="projadd" data-k="build">` +
+        `${actIcon('build')}Open the build menu</button></div></div>`
       : '')
   );
 }

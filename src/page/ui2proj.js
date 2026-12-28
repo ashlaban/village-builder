@@ -459,7 +459,6 @@ function planOver() {
 }
 UI_CLICKS.projects = () => projOpen(!ui.proj.on);
 UI_CLICKS.projsel = (d) => {
-  if (ui.proj.let) return; // the tap a browser may make of a bar let go
   ui.proj.sel = ui.proj.sel === d.k ? null : d.k;
   ui.proj.to = ui.proj.sel ? 'row' : null;
   ui.proj.adding = false;
