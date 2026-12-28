@@ -288,8 +288,8 @@ function ringHTML(acts, tile) {
       acts.filter((a) => !a.walk).sort((a, b) => +!!b.go - +!!a.go), // go may be absent: undefined - true is NaN, no order
       tile,
     ),
-    // the main act on the right: the tile's own (`go`), else the first, unless it is one of a group: a group stays whole, none of its
-    // acts alone on the ring a level above the others (Kim, 28 Dec 2026)
+    // the main act on the right: the tile's own (`go`, drawn as such), else the first, unless it is one of a group: with no main act a
+    // group stays whole, its first act not alone on the ring a level above the others (Kim, 28 Dec 2026)
     lone = (a) => a.go || a.keep || !a.group || steady.filter((x) => x.group === a.group).length < 2,
     main = steady.length && lone(steady[0]) ? steady[0] : null,
     rest = main ? steady.slice(1) : steady,
@@ -490,8 +490,11 @@ function rotationRows(fd) {
 // The crop's row, the one place where a field's crop is set (Kim, 28 Dec 2026): where the played head may set it (page/ui2land
 // cropChoices) its name is a button, whose tap unfolds the crops under it, the one set now marked; one tap sets another.
 function cropRow(fd, icon, name) {
-  const val = fd.turn ? 'Out of turn' : '',
-    X = cropChoices(fd.tile);
+  const X = cropChoices(fd.tile),
+    // the crop it has is doubtful (no seed, too cold, too late): marked on the row itself, the words with the choices
+    val =
+      (fd.turn ? 'Out of turn' : '') +
+      (X && X.crops.some((c) => c.now && c.doubt) ? '<i class="u2-fixbang">!</i>' : '');
   if (!X) return placeRow(icon, name, val);
   const open = ui.cinfo === 'crop',
     row =

@@ -789,8 +789,17 @@ const UI_CLICKS = {
     if (!idea) return;
     if (idea.verb === 'sowOutOfTurn') return sowTurn(idea.args.tile, idea.args.crop, true);
     sayResult(Sim.head(st, st.player.pawn, idea.verb, { ...idea.args }), 'Done as suggested.');
+    unplantRested();
   },
 };
+// The Plant tasks of the household's fields set to rest are taken out of the plan, the last first (each by its place in the plan).
+function unplantRested() {
+  const { f } = playedHouse(),
+    rests = new Set(f.fields.filter((q) => VB['sim/crops'].CROPS[q.crop].fallow).map((q) => q.tile)),
+    tasks = planNow().tasks;
+  for (let i = tasks.length - 1; i >= 0; i--)
+    if (tasks[i].kind === 'plant' && rests.has(tasks[i].site)) playerPlan('remove', { i });
+}
 // Field `tile` takes `crop` (out of turn, or back to its turn), and with plant its Plant task goes into the plan: sown at its next sowing.
 // The choices fold, so that the crop's row shows what was set; a field set to rest has its Plant task taken out of the plan.
 function sowTurn(tile, crop, plant) {
@@ -798,8 +807,7 @@ function sowTurn(tile, crop, plant) {
     r = Sim.head(st, st.player.pawn, 'sowOutOfTurn', { tile, crop });
   if (r === true) {
     ui.cinfo = null;
-    const k = fallow ? planNow().tasks.findIndex((t) => t.kind === 'plant' && t.site === tile) : -1;
-    if (k >= 0) playerPlan('remove', { i: k });
+    unplantRested();
   }
   if (r !== true || fallow || !plant)
     return sayResult(r, fallow ? 'The field rests a year.' : `The field is to bear ${crop}: sown at its next sowing.`);

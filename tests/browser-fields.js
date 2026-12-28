@@ -15,7 +15,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
 const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
-    ' window.__fieldTest = { get st() { return st; }, open(i) { ui.at = sel = i; ui.cinfo = ui.ring = null; redraw("marks"); }, ' +
+    ' window.__fieldTest = { get st() { return st; }, open(i) { ui.at = sel = i; ui.cinfo = ui.ring = null; redraw("marks"); }, ring: (acts) => ringHTML(acts, 0), ' +
     'look: (fd) => fieldLook(fd), hasTex: (k) => !!fieldTex[k], summer: () => { seasonShown = seasonKey = null; for (const c of chunks.values()) c.stale = false; }, season: () => { refreshSeason(); return { shown: [...seasonShown], ' +
     'stale: [...chunks.values()].filter((c) => c.stale).length}; } };',
 );
@@ -114,6 +114,16 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
     // the crop is set in one place, its row in the panel, and never on the ring (Kim, 28 Dec 2026)
     const ringCrops = await page.$$eval('.u2-ring [data-hud="sowturn"], .u2-ring [data-slot="crop"]', (l) => l.length);
     assert.strictEqual(ringCrops, 0, 'no crop is picked on the ring');
+    // with no main act a group stays whole, its first act not on the ring a level above the others
+    const alone = await page.evaluate(() => {
+      const box = document.createElement('div'),
+        one = (k, go) => ({ data: { hud: 'job', target: k }, icon: '', label: k, group: 'land', go });
+      return [false, true].map((go) => {
+        box.innerHTML = window.__fieldTest.ring([one('a', go), one('b'), one('c')]);
+        return [...box.querySelectorAll('button')].map((b) => b.dataset.target || b.dataset.slot);
+      });
+    });
+    assert.deepStrictEqual(alone, [['land'], ['a', 'land']], 'a group is whole but for a main act');
     const set = async (crop) => {
       await page.locator('.u2-acrop button').dispatchEvent('click');
       await page.locator(`.u2-acrops [data-what="${crop}"]`).dispatchEvent('click');
