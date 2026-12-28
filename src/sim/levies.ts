@@ -47,6 +47,7 @@ import { margin } from './spare.ts';
 import * as M_sim_offers from './offers.ts';
 import { KINDS, isOpen } from './kinds.ts';
 import * as Days from './days.ts';
+import * as Holy from './holytime.ts';
 import { windowEnd } from './windows.ts';
 import { workedToday } from './work.ts';
 import { setAside } from './gifts.ts';
@@ -177,17 +178,20 @@ function takenToday(st: State, id: number, day: number) {
 // working day left; for the head pair, not levied, the working hours of the allotment's horizon (MATCH.day.horizon), at most the
 // working day left (Kim, 3 Dec: the day is never over-scheduled).
 // A clock hour of a member is its hands' worth of the levy, so the levy left in clock hours is the row's hours less the hours done.
+// The hours its faith claims of it today (sim/holytime) come out of both, those still ahead of the working day left.
 // `view`: nothing written (entryRead).
 function capacity(st: State, hh: Household, p: Pawn, c: Cal, view = false) {
   const e = (view ? entryRead : entry)(st, hh, p, c),
-    dayLeft = WORK[1] - Math.min(WORK[1], Math.max(WORK[0], c.hour));
+    [holyAhead, holy] = Holy.today(st, p.id, c.day),
+    dayLeft = WORK[1] - Math.min(WORK[1], Math.max(WORK[0], c.hour)) - holyAhead;
   if (!e || e[0] === null) return Math.min(MATCH.day.horizon * (WORK[1] - WORK[0]), dayLeft); // never past the day's end (Kim, 3 Dec)
   const day = c.day, // the hours done are that day's: none yet of a day to come
     left =
       inForce(grantsOf(st, hh), p.id, day, e[0]) -
       workedToday(st, p.id, day) -
       owedToday(st, p.id, day) -
-      takenToday(st, p.id, day);
+      takenToday(st, p.id, day) -
+      holy;
   return Math.max(0, Math.min(left, dayLeft));
 }
 // ---- the member's judgement and the head's demand (VB-1779; design.md section 7, The levy and own hours: The member's judgement, The
@@ -322,7 +326,8 @@ function leftToday(st: State, p: Pawn) {
   const row = levyOn(st, p, Math.floor(st.t / DAY));
   if (row === null) return null;
   const day = Math.floor(st.t / DAY);
-  return Math.max(0, row - workedToday(st, p.id, day) - owedToday(st, p.id, day) - takenToday(st, p.id, day));
+  const spent = workedToday(st, p.id, day) + owedToday(st, p.id, day) + takenToday(st, p.id, day);
+  return Math.max(0, row - spent - Holy.today(st, p.id, day)[1]);
 }
 // The day `day`'s record begins: the one before goes into the days behind (the oldest's array reused).
 function roll(st: State, p: Pawn, r: DayBook, day: number, tallied = true) {
@@ -488,9 +493,19 @@ function book(st: State, a: Agent) {
   const from = Math.min(Math.max(r.at, l.t), st.tick),
     // the hours of a breach (agent.taking, VB-1779) are taken while it lasts, in a leg of the pawn's own or in none
     tk = Number.isFinite(a.taking) ? Math.min(a.taking, st.tick) : -Infinity;
-  if (from > r.at) spanTaking(st, p, r, r.at, from, undefined, tk);
-  spanTaking(st, p, r, from, st.tick, l.by, tk);
+  if (from > r.at) spanHoly(st, p, r, r.at, from, tk);
+  if (l.by) spanTaking(st, p, r, from, st.tick, l.by, tk);
+  else spanHoly(st, p, r, from, st.tick, tk);
   if (Number.isFinite(a.taking) && a.taking <= st.tick) a.taking = undefined;
+}
+// The ticks [from, to) in no one's work: those the pawn's faith claimed of it, there or on the way, owed (sim/holytime); the rest its own.
+function spanHoly(st: State, p: Pawn, r: DayBook, from: number, to: number, tk: number) {
+  const c = Holy.claimOf(st, p.id),
+    lo = c && c.went ? Math.min(to, Math.max(from, Math.round(c.from * TICKS))) : to,
+    hi = c && c.went ? Math.max(lo, Math.min(to, Math.round(c.to * TICKS))) : to;
+  if (lo > from) spanTaking(st, p, r, from, lo, undefined, tk);
+  if (hi > lo) span(st, p, r, lo, hi, 'owed');
+  if (to > hi) spanTaking(st, p, r, hi, to, undefined, tk);
 }
 function spanTaking(st: State, p: Pawn, r: DayBook, from: number, to: number, by: string | undefined, tk: number) {
   if (by || tk <= from) return span(st, p, r, from, to, by);
@@ -693,8 +708,8 @@ VB.counter(
   'budgetDay',
   "Members' days of a season read for their levy in force by a household's labour budget reckoned (sim/levies budget, VB-1763)",
 );
-// The levy hours of household hh's members in each game week of the season of c, from its day on, less the outer levies' days: [weeks,
-// the outer days owed].
+// The levy hours of household hh's members in each game week of the season of c, from its day on, less the outer levies' days and the
+// hours its faith is reckoned to claim (sim/holytime): [weeks, the outer days owed].
 function weeksOf(st: State, hh: Household, c: Cal): [number[], number] {
   const from = c.sday,
     first = c.day - c.sday,
@@ -706,7 +721,8 @@ function weeksOf(st: State, hh: Household, c: Cal): [number[], number] {
       if (p.died === null) weeks[Math.floor(d / WEEK)] += budgetHours(st, hh, p, c, first + d);
     }
   const [w, outer] = outerDays(st, hh, c, from);
-  for (let k = 0; k < 3; k++) weeks[k] = Math.max(0, weeks[k] - w[k] * OUTER.hours);
+  const holy = Holy.byWeek(st, hh, seasonKey(c), first, c.day, (p) => handsNow(st, p));
+  for (let k = 0; k < 3; k++) weeks[k] = Math.max(0, weeks[k] - w[k] * OUTER.hours - holy[k]);
   return [weeks, outer];
 }
 VB.counter('fitRow', 'Season steps with hours left set against the labour budget at a fit (sim/levies fit, VB-1778)');
@@ -1239,10 +1255,10 @@ function adultFor(st: State, hh: Household, d: number | undefined) {
   return best;
 }
 // The days of levy o's window still to name, by the default author of whoever names them: the levied's, each the day that displaces
-// least of its windowed work (the earliest of equals), never a day another adult of its household is named for; the levier's, the
-// earliest days at the notice, the one sent picked on the day.
-// SWITCH.calendar (tools/q10.js only, off by default): the levied's days are put on the calendar's days instead, the first days of the window
-// after the notice, nobody's choice (no pawn named: the one sent is picked on the day).
+// least of its windowed work and of the hours its faith claims (the earliest of equals), never a day another adult of its household is
+// named for; the levier's, the earliest days at the notice, the one sent picked on the day. SWITCH.calendar (tools/q10.js only, off by
+// default): the levied's days are put on the calendar's days instead, the first days of the window after the notice, nobody's choice (no
+// pawn named: the one sent is picked on the day).
 const SWITCH = { calendar: false };
 function nameDays(st: State, o: DaysObligation, D: number) {
   const hh = st.households[o.debtor.id];
@@ -1256,13 +1272,14 @@ function nameDays(st: State, o: DaysObligation, D: number) {
   for (const x of Obligations.due(st, hhRef(hh.id), 'debtor', 'days')) for (const e of x.named) taken.add(e.day);
   const c = cal(st.t),
     onCalendar = SWITCH.calendar && !byLevier,
-    cap = byLevier || onCalendar ? 0 : capOf(st, hh, D);
+    cap = byLevier || onCalendar ? 0 : capOf(st, hh, D),
+    holy = new Map(byLevier ? [] : Holy.claims(st, hh, seasonKey(c), D, (p) => handsNow(st, p)));
   for (let k = unnamed(st, o); k > 0; k--) {
     let day = null,
       least = Infinity;
     for (let d = from; d <= to; d++) {
       if (taken.has(d)) continue;
-      const x = byLevier || onCalendar ? 0 : displaced(st, hh, c, d, cap);
+      const x = byLevier || onCalendar ? 0 : displaced(st, hh, c, d, cap) + (holy.get(d) ?? 0);
       if (x < least - 1e-9) [day, least] = [d, x];
       if (byLevier || onCalendar || least <= 0) break;
     }
@@ -2113,6 +2130,7 @@ export {
   rowOf,
   levyOf,
   levied,
+  budget,
   capacity,
   fitsLess,
   PARTS,

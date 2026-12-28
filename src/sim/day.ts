@@ -45,6 +45,7 @@ import { planOf, heads, planOp, planFacade } from './plans.ts';
 import { MORNING } from './plandays.ts';
 import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
+import * as Holy from './holytime.ts';
 import type { OpCmd } from './controller.ts';
 import { onDayCmd } from './controller.ts';
 import { score, urgency, bid, matchBar, joined, allotted, workCommand, jobsFor } from './fit.ts';
@@ -294,7 +295,7 @@ function demandAtRisk(st: State, hh: Household, H: Head, pairs: Pair[], ctx: Ctx
         if (ctx.lists[id].includes(j.key) && (ctx.fits[id][ctx.lists[id].indexOf(j.key)] ?? 0) > 0) continue;
         const r = Estimate.rateFor(st, H, id, j, true),
           had = ctx.hours[id].reduce((x: number, y: number) => x + y, 0),
-          h = r > 0 ? Math.min(u / r, dayLeft - had) : 0;
+          h = r > 0 ? Math.min(u / r, dayLeft - had - Holy.today(st, id, c.day)[0]) : 0;
         if (h < 1 || !Levies.demands(st, hh, p, h, (R * h * r) / u0)) continue;
         asked.add(id);
         VB.count.demandMade++;
