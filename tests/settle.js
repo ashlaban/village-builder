@@ -5,6 +5,7 @@
 // islands of tests/lib/probe.js since VB-856 (heirs at seed 22 since the one drainage moved the rivers, 19 Dec 2026; 13 before, the 48 by 34
 // island's first seed whose crowded village founds; on the default island it was seed 7). The scene placed by hand: the lone farm at tile 1214
 // (392 before the one drainage, 495 before its joined channels).
+const { moved } = require('./lib/moved.js');
 const { giveStake } = require('./lib/tiny.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -237,7 +238,7 @@ for (let d = 0; d < 2 * Sim.YEAR_DAYS && (sown === null || built === null || bor
   if (sown === null && f.fields.some((fd) => fd.stage !== 'stubble')) sown = d;
 }
 check(
-  came !== null && borne !== null && hh.ledger.some((e) => e.good === 'grain' && e.n > 0 && e.kind === 'provisions'),
+  came !== null && borne !== null && moved(hh, 'provisions', 'grain') > 0,
   `the grain comes in as it is borne (the first on day ${came}, all by day ${borne})`,
 );
 check(built !== null, `the cottage is built (booth ${JSON.stringify(f.rung === 'shelter')})`);

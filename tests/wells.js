@@ -5,6 +5,7 @@
 // no well is begun on ground with none, and the verb says why not; a village's green lies where the water is reckoned shallowest, its well's step by the depth, and a green whose
 // ground has no well is laid out without one; village.well is the well's tile, and a save with the boolean loads. Gradual wear
 // (Kim, 14 Dec): a well silts as it wears, and its water is the less good; its upkeep (maintaining) is offered half silted; a well silted up is rebuilt with its own stone.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   Water = VB['sim/water'],
@@ -95,11 +96,8 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
     `the head gathers 3 loads and begins a well of 24 hours on the house's tile (${JSON.stringify(begun)})`,
   );
   check(w.fresh[f.house] === FRESH.WELL && !wellPlan(st, hh), `water is struck within 60 days (${days})`);
-  const took = hh.ledger.filter((x) => x.kind === 'build' && x.good === 'stone').reduce((n, x) => n - x.n, 0);
-  check(
-    took === 2,
-    `the lining took 2 loads of the 3 set aside (${took}; ${JSON.stringify(hh.ledger.filter((x) => x.good === 'stone'))})`,
-  );
+  const took = -moved(hh, 'build', 'stone');
+  check(took === 2, `the lining took 2 loads of the 3 set aside (${took})`);
   check(f.water.tile === f.house && f.water.walk === 0, `it draws at its door (${JSON.stringify(f.water)})`);
   check(near(Sim.waterOf(st, f).good, 1), 'its water as good as can be');
   check(!Wells.pays(st, f) && /has a well/.test(project(st, hh)), `one already: no second (${project(st, hh)})`);

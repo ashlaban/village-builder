@@ -26,7 +26,7 @@ import { atLeast } from './ages.ts';
 // occasions the village holds, whose attending is the village's (the others, a call, an ale evening, a rite, are the pawn's own).
 const REASONS = Object.freeze({ closing: 3, village: Object.freeze(['meeting', 'gathering']) });
 // The occasions whose kind is not its own word.
-const OCCASION_WORDS: Record<string, string> = Object.freeze({ ale: 'ale evening', evening: 'evening on the green' });
+const OCCASION_WORDS: Record<string, string> = Object.freeze({ ale: 'ale evening', evening: 'village evening' });
 const BY = Object.freeze(['day', 'call', 'duty', 'lent', 'owed', 'village', 'player', 'self', 'none'] as const);
 // The step a card's reason tells of, as reasonWith gives it: taken back from a member's plan (tookBack), or at risk (atRisk).
 type StepSays = {

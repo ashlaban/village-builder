@@ -852,7 +852,8 @@ function strike(t) {
 function pose(R, a, t, winter, stride = a.stride) {
   const s = stride * Math.PI,
     walking = !!a.path,
-    anim = walking ? 'walk' : a.anim === 'hoe' && Sim.withOxen(st, a) ? 'plough' : a.anim;
+    work = a.job && a.leg?.kind === 'work' ? Sim.KINDS[a.job.kind].anim : null, // what its hands do: its kind's, while at it
+    anim = walking ? 'walk' : work === 'hoe' && Sim.withOxen(st, a) ? 'plough' : work || 'idle';
   const carry = carryLook(a); // the load drawn (page/loadart)
   let legF = 0,
     legB = 0,

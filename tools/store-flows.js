@@ -72,7 +72,7 @@ function run(seed) {
         filled: 0,
         harvest: 0,
         given: 0,
-        seed_: 0,
+        seed_: -Stores.yearSum(v, 'seed', y),
         rot: -Stores.yearSum(v, 'spoilage', y),
         takers: new Set(),
       };
@@ -85,7 +85,6 @@ function run(seed) {
             row.takers.add(e.to);
           }
         } else if (e.kind === 'harvest') row.harvest += e.n;
-        else if (e.kind === 'seed') row.seed_ -= e.n;
       }
       row.takers = row.takers.size;
       row.store = Stores.grainOf(v);

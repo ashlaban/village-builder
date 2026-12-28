@@ -4,6 +4,7 @@
 // loads each stage takes reserved at the founding and taken as it is done (sim/stores, reason `build`); a half-built one outlives its
 // dropped plan; its condition wears in closed form and its upkeep is offered on the owner's planning day. No kind is declared in the game:
 // a test kind here, declared before the first seed seals the registry. On a small constructed state.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { state } = require('./lib/probe.js');
@@ -102,7 +103,7 @@ check(
 );
 check(sawStage || fac.built !== null, 'the stages are raised in turn');
 // by its ledger: the third bloom may be sold to a neighbour meanwhile (one that means to build a smithy buys iron)
-const took = hh.ledger.reduce((n, e) => (e.kind === 'build' && e.good === 'metal' ? n - e.n : n), 0);
+const took = -moved(hh, 'build', 'metal');
 check(Math.abs(took - 2) < 1e-9, `the frame took its 2 loads of iron (${took})`);
 check(!Projects.projectsOf(st, 'household', hh.id).some((p) => p.what === 'facility'), 'the plan is finished');
 let bad = [...checkState(st), ...checkCaches(st)];

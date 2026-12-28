@@ -154,7 +154,7 @@ function emptyCase() {
   st.demand = [];
   const kids = [...c.hh.members];
   S.careForOrphans(st);
-  check(c.hh.dissolved && st.farmsteads[c.hh.farmstead].state === 'derelict', 'the farm stands empty');
+  check(c.hh.dissolved && st.farmsteads[c.hh.farmstead].household === null, 'the farm stands empty');
   check(
     kids.every(
       (id) =>
