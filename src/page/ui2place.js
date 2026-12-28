@@ -299,11 +299,14 @@ function ringHTML(acts, tile) {
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push(a);
   }
-  // Home the first group (Kim, 2 Dec), the others as first seen
+  const alerts = alertsPlayed(),
+    fixOf = (a) => fixLevel(alerts, a, tile);
+  // Home the first group (Kim, 2 Dec), then one that holds an alert's fix, so that it is not folded away, the others as first seen
+  const first = ([g, list]) => (g === 'home' ? 2 : list.some((x) => fixOf(x) >= 0) ? 1 : 0);
   let items = [
     ...rest.filter((x) => x.keep),
     ...[...groups]
-      .sort(([a], [b]) => +(b === 'home') - +(a === 'home'))
+      .sort((a, b) => first(b) - first(a))
       .map(([g, list]) => (list.length === 1 ? list[0] : { group: g, acts: list })),
   ];
   const max = walk.length ? 2 : 3;
@@ -315,8 +318,6 @@ function ringHTML(acts, tile) {
   if (main) slots.push([0, main]);
   items.forEach((x, k) => slots.push([RING_ARC[k], x]));
   if (walk[0]) slots.push([180, walk[0]]);
-  const alerts = alertsPlayed(),
-    fixOf = (a) => fixLevel(alerts, a, tile);
   let h = '';
   for (const [deg, a] of slots) {
     if (!a.acts) {
