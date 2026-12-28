@@ -539,31 +539,34 @@ const RITE = {
 // each village gathers after work, from `hour` for `hours`: on its green until a church of its own stands, and at the church from then on
 // (sim/venues commonPlace). It is where the people of different households meet, now that no pastime is a stroll (sim/pastimes), and the
 // root of their common worship. An adult of the village, and of a lone farm within `reach` walking hours of such a place,
-// comes at chance `come` × (0.5 + sociability), so most come; work is not stopped for it. It is led as the rite is, and each who came
-// gains SOCIAL.ties.rite to the leader. `mix`: the floor for strangers there (sim/encounters).
-const EVENING = { hour: 18, hours: 3, reach: 2, come: 0.9, mix: 0.2 };
+// comes at chance `come` × (0.5 + sociability), so most come; as a rule work is not stopped for it. It is led as the rite is, and each who came
+// gains SOCIAL.ties.rite to the leader. `mix`: the floor for strangers there (sim/encounters). `holy`: the hours earlier it begins, and stops
+// work, in a parish that holds holy days strictly (sim/faith; Proposed): a quarter of a working day, twelve times a year.
+const EVENING = { hour: 18, hours: 3, holy: 3, reach: 2, come: 0.9, mix: 0.2 };
 // The gathering (VB-294; design.md, The gathering; Kim, 10 Nov): a village's effective hours to a host are the walk between the greens,
 // less `kin` hours for each household of kin in the villages that went there last winter (at most `kinMax`), less or plus up to
 // `disposition` hours by the pull between the two villages' holders, less `held` if it was held last winter, less `ale` an hour for each
 // barrel its host poured there (at most `aleMax`); a village goes to the host with the fewest, under TRAVEL.dayWalk. A gathering stands
-// with `least` villages or more; a host lodges `lodge` guests a farm, `goers` from each household of a village beyond `homeHours` of
-// walk. `dates`: when it is held, by the key of its date (`harvest`: winter days 1 to 3, after the harvest; VB-809's custom adds others).
+// with `least` villages or more; a host lodges `lodge` guests a farm, and counts on `expect` from each household of a village beyond
+// `homeHours` of walk, which sends `goers` at most (about 1.2 came, measured: counted at `goers`, villages were turned from empty beds).
+// `dates`: when it is held, by the key of its date (`harvest`: winter days 1 to 3, after the harvest; VB-809's custom adds others).
 // Going there (VB-295): a household's goers are its holder, its unmarried of marrying age and, by wish, others of youth (sim/ages) or more, each
 // at `wish` times (0.5 + sociability); at least one of age (sim/ages) stays. A goer beyond homeHours lodges at a farm of the
 // host village, `house` in its house and `barn` in its barn (their sum is `lodge`); the barn is dry and its cold `barnCold` of the open
 // sky's, the beasts' warmth. The days on the green run from `from` to the end of work.
 const GATHERING = {
   kin: 0.5,
-  kinMax: 2,
-  disposition: 2,
-  held: 1,
-  ale: 0.25,
-  aleMax: 1,
-  name: 1, // hours a host is nearer by for each 100 points of its village's standing and renown (sim/villagename; Kim, 27 Dec 2026), at most nameMax
-  nameMax: 2,
+  kinMax: 1,
+  disposition: 1,
+  held: 0.5,
+  ale: 0.125,
+  aleMax: 0.5,
+  name: 3, // hours a host is nearer by for each 100 points of its village's standing and renown (sim/villagename; Kim, 27 Dec 2026), at most nameMax
+  nameMax: 6,
   least: 3,
   lodge: 10,
   goers: 3,
+  expect: 2,
   homeHours: 2,
   dates: { harvest: { season: 3, from: 0, days: 3 } },
   wish: 0.3,

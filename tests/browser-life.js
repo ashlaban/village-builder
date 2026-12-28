@@ -197,6 +197,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
       text: document.querySelector('#u2Life').textContent,
       speed: __lifeTest.speed,
       now: __lifeTest.played(),
+      auto: __lifeTest.Sim.controlOf(__lifeTest.st, __lifeTest.played()).auto,
     }));
     const meName = await page.evaluate((id) => __lifeTest.st.pawns[id].given, me);
     assert.strictEqual(both.n, 2, 'two cards, stacked');
@@ -206,6 +207,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     );
     assert.strictEqual(both.speed, 0, "the played pawn's death pauses");
     assert.notStrictEqual(both.now, me, 'the player goes on as the successor');
+    assert.strictEqual(both.auto, false, 'the successor is planned by hand (Kim, 28 Dec 2026)');
     await shot('life-succession');
     // the successor may raise a stone for it (Kim, 26 Dec 2026): what it takes and brings, and a button that puts it into the plan
     const stone = page.locator('#u2Life .u2-lifecard:not(.under) [data-life-stone]');
@@ -325,6 +327,19 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     );
     assert.ok(!(await page.locator('#u2Life').evaluate((e) => !e.hidden)), 'news is a badge alone: no card');
     await shot('life-news');
+    // automatic planning ticked in the debug panel stays on past a death
+    const now = await page.evaluate(() => {
+      document.getElementById('u2Dbg').click();
+      document.getElementById('dbgAuto').click();
+      return __lifeTest.played();
+    });
+    await kill('me');
+    await page.waitForFunction((id) => __lifeTest.played() >= 0 && __lifeTest.played() !== id, now);
+    assert.strictEqual(
+      await page.evaluate(() => __lifeTest.Sim.controlOf(__lifeTest.st, __lifeTest.played()).auto),
+      true,
+      'the debug tick is kept by the successor',
+    );
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('browser-life: ok');
   } finally {

@@ -50,7 +50,7 @@ import { AGES, ageOf, atLeast } from './ages.ts';
 declare module './events.ts' {
   interface EventData {
     headTookProject: { hh: Household };
-    heirFarm: { village: number; found: boolean; heir: number; by: number; site?: number };
+    heirFarm: { village: number; found: boolean; heir?: number; by: number; site?: number };
     plotToVillage: { household: any; plan: any; why: any };
   }
 }
@@ -440,14 +440,14 @@ function pauseTorp(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPla
   if (on) p.paused = st.t;
   else delete p.paused;
   A.shortSince = null;
-  const who = p.intended === undefined ? 'its heir' : fullName(st.pawns[p.intended]);
+  const who = p.intended === undefined ? '' : ` for ${fullName(st.pawns[p.intended])}`;
   tell(
     st,
     hh,
     on ? 'projectPaused' : 'projectResumed',
     on
-      ? `${f.name} stops work on the torp for ${who} until its surplus is back.`
-      : `${f.name} takes up work on the torp for ${who} again.`,
+      ? `${f.name} stops work on the torp${who} until its surplus is back.`
+      : `${f.name} takes up work on the torp${who} again.`,
   );
 }
 // The head's project under way watched for its surplus: given up (a torp paused) once the household's food has been short a whole season;
@@ -618,12 +618,14 @@ const barnWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'barn');
 // 2026), with no farm nor plot (one under way counts: hasPlot); beside any other project (VB-1668); the alderman's leave and a torp's site
 // (sim/torp torpWhy), or tile `site`, where its head names the torp's place (Kim, 27 Dec 2026: torpAt). The menu offers the heir's farm
 // by this same test.
-function heirWhy(st: State, hh: Household, heir: number, site?: number) {
+function heirWhy(st: State, hh: Household, heir: number | undefined, site?: number) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
-  const p = st.pawns[heir];
-  if (!p || !p.alive || p.household !== hh.id) return `pawn ${heir} is not of the household`;
-  if (isHolder(st, heir) || hasPlot(st, heir) || awaitsCottage(st, heir)) return `pawn ${heir} has a farm or a plot`;
+  if (heir !== undefined) {
+    const p = st.pawns[heir];
+    if (!p || !p.alive || p.household !== hh.id) return `pawn ${heir} is not of the household`;
+    if (isHolder(st, heir) || hasPlot(st, heir) || awaitsCottage(st, heir)) return `pawn ${heir} has a farm or a plot`;
+  }
   if (site === undefined) return torpWhy(st, hh); // the village's leave, and a torp's site (sim/torp)
   const at = torpAt(st, hh, site); // the place its head names
   return typeof at === 'string' ? at : null;
@@ -688,7 +690,7 @@ declareMaking('heirFarm', {
     emit(st, 'heirFarm', {
       village: at ? at.village.id : f.village,
       found: !!at && at.found,
-      heir: args.heir,
+      ...(args.heir === undefined ? {} : { heir: args.heir }),
       by: hh.id,
       ...(args.site === undefined ? {} : { site: args.site }),
     });

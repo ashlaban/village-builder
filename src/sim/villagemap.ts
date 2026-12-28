@@ -310,5 +310,5 @@ function villageMap(st: State): VillageMap {
   };
 }
 // what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['villageMap', 'LIVINGS'] as const;
-export { X_PAGE as PAGE, villageMap, groupsOf, LIVINGS };
+const X_PAGE = ['villageMap', 'holdOf', 'LIVINGS'] as const;
+export { X_PAGE as PAGE, villageMap, holdOf, groupsOf, LIVINGS };

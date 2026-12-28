@@ -85,7 +85,7 @@ type Dug = (typeof GOODS)[keyof typeof GOODS];
 // and peat last. Tin and lead-silver ore wait for their furnace (VB-738): with no one to smelt them none is wanted, though a task of the plan
 // digs them (the act is always there; the want is the head's).
 const DUG = ['clay', 'ore/bog', 'ore/iron', 'ore/copper', 'peat'] as const;
-type Good = (typeof DUG)[number];
+export type Good = (typeof DUG)[number];
 const wanted = (g: string | undefined): g is Good => DUG.some((d) => d === g);
 const dugGood = (g: string | undefined): g is Dug => Object.values(GOODS).some((d) => d === g);
 // The walking steps from the house within which good g is dug
@@ -259,15 +259,17 @@ function search(st: State, hh: Household, f: Farmstead): DigAt {
   return at;
 }
 // The nearest tile household hh may dig good `good` on, by the walk, its steps and the loads the reachable ground has left of it, or
-// null: a question, read only (it neither searches into hh.digAt nor counts as the household's own look; sim/ways reads it).
+// null (`within`: other steps than the good's own reach): a question, read only (it neither searches into hh.digAt nor
+// counts as the household's own look; sim/ways and sim/goalpath read it).
 function nearestDig(
   st: State,
   hh: Household,
   f: Farmstead,
   good: Good,
+  within = reachOf(good),
 ): { tile: number; steps: number; loads: number } | null {
   const w = st.w,
-    { dist } = bfs(w, f.house, reachOf(good), walkable(w));
+    { dist } = bfs(w, f.house, within, walkable(w));
   let best: { tile: number; steps: number; loads: number } | null = null,
     loads = 0;
   for (const [t, d] of dist) {

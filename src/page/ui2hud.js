@@ -8,7 +8,7 @@ const ui = {
   // ---- what is open ----
   /** @type {string | null} the open sheet: only 'build' draws one (Kim: sheets are not the main way to tell) */
   tab: null,
-  /** @type {{text: string, bad?: boolean} | null} the answer to the last act, or why it was refused */
+  /** @type {{text: string, bad?: boolean, goal?: string} | null} the answer to the last act, or why it was refused */
   msg: null,
   /** the tile whose panel and ring are open, or -1 */
   at: -1,
@@ -26,6 +26,25 @@ const ui = {
   face: null,
   /** @type {string | null} what is being placed on the map (page/ui2build) */
   place: null,
+  // ---- the build menu (page/ui2tray) ----
+  bmode: false, // the build mode on
+  /** @type {'expand' | 'site'} the part of the tray shown */
+  tray: 'expand',
+  /** @type {string | null} what is chosen in it, its card open */
+  tpick: null,
+  site: -1, // the hex tapped for it
+  /** @type {string | null} */ tinfo: null, // the card's open chip
+  twho: false, // the card's list of who does it, unfolded
+  /** @type {'back' | 'front'} where new work goes in the queue */
+  bq: 'back',
+  /** @type {number[] | null} who is to do it (null: the played pawn) */
+  bwho: null,
+  /** @type {string | null} the role the plan strip's lanes are for */
+  brole: null,
+  /** @type {number | null} the child a farmstead is for, or null for anyone (page/ui2torp) */
+  torpFor: null,
+  /** @type {string | null} the overlay on before its sites were chosen */
+  torpLens: null,
   /** @type {string | null} the building whose card is open in the yard (page/ui2build) */
   yard: null,
   yardShow: false, // a yard card just opened: scrolled into view once
@@ -90,6 +109,9 @@ const ui = {
   letAll: false, // every landless adult listed under an empty farm there, not the first few
   oweActs: 0, // the acts done on that list, so that it is drawn anew while the game is paused
   ftab: 'sum', // the tab open on the portrait's panel (page/ui2pawn): Summary, where it opens
+  /** @type {'faith' | 'culture'} the one shown on the panel beside it (page/ui2ways) */
+  ways: 'faith',
+  wtab: { faith: 'beliefs', culture: 'customs' }, // and the open tab of each
   /** @type {string | null} */ pinfo: null, // the plan bar
   /** @type {string | null} */ binfo: null, // the Build sheet
   /** @type {string | null} */ yinfo: null, // the season's line, or an alert of the column ('alert-' and its key)
@@ -119,6 +141,8 @@ const ui = {
   sites: null,
   /** @type {{key: string, set: Set<number>} | null} the tiles that can take what is being placed (page/ui2build) */
   placeTiles: null,
+  /** no hex in view takes what is placed (page/ui2build markPlaces) */
+  placeNone: false,
   /** @type {{key: string, tile: number, d: number} | null} the wood nearest the farm, kept by its key (page/ui2wood) */
   woodNear: null,
   /** @type {Map<number, number> | null} tile -> the most its stooks held this year (harvestNews) */
@@ -344,6 +368,7 @@ function drawHud() {
   renderDec(); // the Decisions button and its list (page/ui2dec)
   perfPiece('decisions');
   faceRender(id);
+  waysRender(id); // the faith's and the culture's panel (page/ui2ways)
   perfPiece('portrait');
   renderMarket(); // the catchment of the gathering whose market is open (page/ui2market)
   renderWant(); // the goods of the Wanted lens (page/ui2want)
@@ -356,6 +381,7 @@ function drawHud() {
   u2.season.classList.toggle('empty', empty);
   u2.acol.classList.toggle('empty', empty);
   renderBuild(f);
+  renderTray();
   perfPiece('market, orders, build');
   landMarks(id, hh, f);
   perfPiece('marks on the land');
@@ -422,6 +448,7 @@ const OPEN_THINGS = [
     () => !!ui.lpop || !!ui.pc,
     () => ((ui.lpop = ui.lhands = ui.lstep = ui.pc = null), (ui.aheadHTML = ''), redraw('plan', 'marks')),
   ],
+  [() => !!ui.tpick, () => trayPick(null)],
   [() => !!ui.tab || ui.bmode, () => u2Open(null)],
 ];
 function closeTop() {
@@ -495,11 +522,7 @@ const UI_CLICKS = {
     ui.sell.fit = performance.now();
   },
   buildpick: (d) => buildPick(d.what),
-  placeoff: () => buildPick(null),
-  buildhere: () => buildHere(),
   upgrade: (d) => ladderAdd(d.kind, d.what),
-  courtbuild: (d) => courtBuild(+d.site), // the great house's hex (page/ui2court)
-  courtask: (d) => courtAsk(+d.site),
   hirehands: (d) =>
     sayResult(
       Sim.head(st, st.player.pawn, d.daily ? 'hireDaywork' : 'hireBuilders', { on: d.on === '1' }),
@@ -620,21 +643,8 @@ const UI_CLICKS = {
           : `You wish to marry ${st.pawns[want].given}: the offer is made as soon as it can be.`,
     );
   },
-  // a workshop (page/ui2smith workshopActs): the head's project of the making `target`
-  workshop: (d, b, id) => {
-    const V = Sim.workshopsView(st, st.pawns[id].household).find((x) => x.what === d.target);
-    if (V && V.lacks) return sayResult(`${V.lacks}: ${workshopWorth(V)}`);
-    sayResult(
-      Sim.command(st, {
-        actor: id,
-        verb: 'project',
-        target: st.pawns[id].household,
-        args: { what: d.target },
-        source: 'player',
-      }),
-      `A ${WORKSHOPS[d.target].label.toLowerCase()} is begun.`,
-    );
-  },
+  // a workshop (page/ui2smith): the head's project of the making `target`
+  workshop: (d) => shopBegin(d.target),
   // the acts on a household's debts to the played one, on one or on all (page/ui2pawn debtActs): one command a debt
   press: (d, b, id) =>
     sayEach(d.k, (k) => owedCommand(id, 'press', k), 'Pressed: heard at the next meeting of its village.'),

@@ -29,7 +29,7 @@ import { keptDone } from './progress.ts';
 import { landRate } from './crops.ts';
 import { DIG, waitedBy } from './dig.ts';
 import * as Projects from './projects.ts';
-import { WORKSHOP, declareWorkshop, smelting, keeps, bestAt, spareHours } from './workshops.ts';
+import { WORKSHOP, declareWorkshop, smelting, keeps, goalLacks, bestAt, spareHours } from './workshops.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -382,7 +382,8 @@ const nextWorth = (st: State, hh: Household) =>
     (w, u) => (ironOf(hh) >= toolIron(st, hh) && u.blooms(st, hh) > 0 ? Math.max(w, u.worth(st, hh)) : w),
     bloomWorth(st, hh),
   );
-const wants = (st: State, hh: Household) => ironOf(hh) < Targets.target(st, hh, 'metal/iron');
+const wants = (st: State, hh: Household) =>
+  ironOf(hh) < Targets.target(st, hh, 'metal/iron') || goalLacks(st, hh, 'metal/iron') > 1e-9;
 // Iron as a made good (VB-698): its need the mending's; beyond it what the household's spare hours smelt, where its digging ground has bog
 // ore (as last searched, sim/dig: the view reads no new search; a ground not yet searched is taken to have it) and its farm a bloomery
 // standing (21 Dec 2026: iron was ordered of households with ore and no bloomery, which never smelted it).
@@ -461,6 +462,11 @@ Charcoal.burntBy(
     hh.farmstead !== null &&
     Records.standing(st, st.farmsteads[hh.farmstead], 'furnace/bloomery') !== null &&
     wants(st, hh),
+);
+// For a goal that takes iron (sim/workshops goalLacks) the charcoal of the blooms it lacks is burnt whatever the year's target, two blooms' at
+// most at a time, also before a bloomery stands to smelt them in
+Charcoal.askedBeyond(
+  (st: State, hh: Household) => IRON.charcoal * Math.min(2, Math.ceil(goalLacks(st, hh, 'metal/iron') - 1e-9)),
 );
 // Its digging goes before other work while the furnace stands without ore and iron is wanted (sim/dig DIG.waited)
 waitedBy(
@@ -1027,6 +1033,7 @@ jobs('sim/ironwork', KINDS, {
 export {
   TOOLS,
   IRON,
+  IRON_ORES,
   oreLoads,
   smeltOre,
   BLOOM,

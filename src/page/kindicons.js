@@ -141,6 +141,7 @@ const ACT_PATHS = {
   furnace:
     '<path d="M6 21L8 6h8l2 15zM9.5 21v-4a2.5 2.5 0 0 1 5 0v4M7.3 11h9.4"/><path d="M12 5c-1.5-1.5-1-3 0-4 1 1 1.5 2.5 0 4z"/>',
   charcoal: '<path d="M2.5 20c1-6 5-9 9.5-9s8.5 3 9.5 9zM12 11V8.5M12.5 6.5c-1.2-1-.3-2.2 1-2.8M8 16.5h8"/>',
+  flag: '<path d="M6 2.5V21.5M6 4c4-2 8 2 13 0v9c-5 2-9-2-13 0"/>',
   pick: '<path d="M13 8L6.5 21"/><path d="M3.5 8.5C7 4.5 15 3 20.5 6 15 5.5 8.5 6.5 3.5 8.5z"/>',
   tongs: '<path d="M4 21L14 7l1-4M10 21L12 9l5-5"/><circle cx="12.7" cy="9" r="1"/>',
   scales:
@@ -317,6 +318,7 @@ const ACT_STEN = {
     '<path d="M12 5c-1.6-1.5-1.2-3 0-4 1.2 1 1.6 2.5 0 4z"/>',
   charcoal:
     '<path d="M2.5 20c1-6 5-9 9.5-9s8.5 3 9.5 9z"/><path class="l" d="M12 10.5V8.5M12.5 6.5c-1.2-1-.3-2.2 1-2.8"/><path class="c" d="M8 16.5h8"/>',
+  flag: '<path class="l" d="M6 2.5V21.5"/><path d="M6 4c4-2 8 2 13 0v9c-5 2-9-2-13 0z"/>',
   pick: '<path class="l" d="M13 8L6.5 21"/><path d="M3 9C6.5 4.5 15 2.6 21 6 15 5.6 8.5 6.6 3 9z"/>',
   tongs: '<path class="l" d="M4 21L14 7l1-4M10 21L12 9l5-5"/><circle cx="12.7" cy="9" r="1.6"/>',
   scales:

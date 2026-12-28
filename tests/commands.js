@@ -1302,6 +1302,7 @@ console.log(
     'smithView', // the way to the smithy with the worn tools (sim/mending, VB-2247)
     ...['marketRound', 'marketWhen', 'marketWalk'], // the market round a gathering (sim/market, VB-2224)
     'villageMap', // the map of the villages (sim/villagemap, VB-2238)
+    ...['gatheringsAhead', 'holdOf'], // the next evening and rite (sim/venues), what holds a village to its culture (sim/villagemap): VB-2405
     ...['villageWants', 'smithClient', 'wantedGoods'], // who wants a good on the whole map (sim/market)
     'projectsView', // the household's projects over a year, for the Projects plan mode (sim/projectview; Kim, 18 Dec 2026)
     'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
@@ -1436,6 +1437,9 @@ console.log(
     'wellCare',
     'wareOrders', // the pots and crockery sets neighbours ordered of the played household (sim/potter; page/ui2cookpot)
     'toolsView', // the played household's five tools, each with its condition, grade and spares (sim/toolset; page/ui2anchor)
+    'goalOf', // the played household's goal (sim/workshops; page/ui2goal)
+    'goalPath', // the way to it: what it needs and what gives each (sim/goalpath; page/ui2goal)
+    'nextActs', // the acts of that way that may be done now
     'workshopsView', // the workshops the played household may begin, their cost and gain, and what is lacking (sim/workshops; page/ui2smith)
     'crockeryView', // what the played household eats from, and what it may fire or carve (sim/crockery; page/ui2cookpot)
     'kettleView', // the played household's copper kettle: in use, its grade, until when, and what the head reckons one worth (sim/copper)
