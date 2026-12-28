@@ -355,7 +355,7 @@ function projHTML(v) {
     projHead(v, rows) +
     `<div class="u2-jscroll"><div class="u2-jyear" style="--jdays:${v.days}">` +
     `<div class="u2-jrow axis"><div class="u2-jname"></div><div class="u2-jtrk">${projAxis(v)}</div></div>` +
-    (rows.map((P) => projRow(v, P)).join('') || '<p class="u2-jnone">No long work ahead.</p>') +
+    (rows.map((P) => projRow(v, P)).join('') || '<p class="u2-jnone">Nothing planned yet.</p>') +
     `${projAdder()}${projGoods(v)}${projHands(v)}</div></div>`
   );
 }

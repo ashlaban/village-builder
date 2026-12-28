@@ -9901,3 +9901,45 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   width: 19px;
   height: 19px;
 }
+.u2-jrole {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  box-sizing: border-box;
+  padding: 10px 12px 6px;
+  border-top: var(--line);
+  background: var(--paper2);
+}
+.u2-jrole span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.u2-jrole svg {
+  width: 20px;
+  height: 20px;
+}
+.u2-jrole .u2-jchip {
+  margin-left: auto;
+}
+.u2-jrow.role {
+  height: 48px;
+}
+/* the days a thing can be done, not yet planned: a dashed place for a bar */
+.u2-jcan {
+  top: 9px;
+  height: 30px;
+  box-sizing: border-box;
+  border: 2px dashed var(--pine);
+  border-radius: 8px;
+  background: #8fcf9a44;
+  color: var(--pine);
+  display: flex;
+  align-items: center;
+}
+.u2-jcan b {
+  position: sticky;
+  left: calc(var(--jname) + 6px);
+  padding: 0 6px;
+  font: 700 13px/1 var(--body);
+}
