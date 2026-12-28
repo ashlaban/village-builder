@@ -25,9 +25,9 @@
  * @typedef {{k: string, name: string, icon: () => string, line: string, s: string, why?: string, needs?: any, left?: number,
  *   gives: any[], kind?: string, what?: string, place?: string, at?: number, site?: (i: number) => TraySite,
  *   begin?: (i: number) => any, hire?: boolean, free?: boolean, cut?: boolean, on?: number, more?: TrayItem, size?: string,
- *   stands?: boolean, sizes?: TrayItem[]}} TrayItem
+ *   stands?: boolean, up?: number, sizes?: TrayItem[]}} TrayItem
  * A kind of main building holds its `sizes`, smallest first, each a building with its `size`, a word for the row; its own `s` sums theirs
- * up. `stands`: one of this size stands, though what the item builds is another.
+ * up. `stands`: one of this size stands, though what the item builds is another; `up`: the hex where it is built up instead.
  */
 const TRAY_PARTS = [
   { k: 'main', name: 'Main building' },
@@ -86,8 +86,8 @@ const trayKind = (k, name, icon, sizes) => ({
   gives: [],
   sizes,
 });
-// The farmstead's sizes: a cottage, on new land or, over the shelter, at home; the farmhouse the cottage is built up to, where it stands;
-// the great house, on its own hex beside the yard
+// The farmstead's sizes: a cottage and a farmhouse, each started on new land (Kim, 28 Dec 2026) or, where the house that stands is the one
+// below it, built up at home; the great house, on its own hex beside the yard
 const HOUSE_SIZES = ['shelter', 'cottage', 'timber']; // the rungs that are built up in place
 function trayFarm(f, V, X) {
   const at = (k) => YARD_SIZES.indexOf(k),
@@ -106,14 +106,24 @@ function trayFarm(f, V, X) {
               }),
             };
     };
+  const larger = house('timber', 'cottage');
   return trayKind('farm', 'Farmstead', () => goodIcon('torp'), [
     {
       ...(at(V.rung) < at('cottage') ? house('cottage', 'shelter') : { ...trayTorp(), stands: V.rung === 'cottage' }),
       size: 'Cottage',
     },
-    { ...house('timber', 'cottage'), size: 'Farmhouse' },
+    { ...(at(V.rung) < at('cottage') ? larger : trayFarmhouse(f, V, larger)), size: 'Farmhouse' },
     { ...trayHall(f), size: 'Great house' },
   ]);
+}
+// The farmhouse of a farm with a cottage or more: a new farm's, and at home what the cottage is built up to (`up`), which is what the item
+// is once the home's hex is the one chosen, or is all it can be
+function trayFarmhouse(f, V, up) {
+  const torp = trayTorp('timber');
+  if (up.s === 'has') return { ...torp, stands: true };
+  if (up.s === 'build' || up.s === 'plan' || torp.s !== 'can') return up;
+  if (up.s !== 'can') return torp;
+  return ui.site === f.house ? up : { ...torp, up: f.house, site: (i) => (i === f.house ? up.site(i) : torpSite(i)) };
 }
 /** Hex i for a larger house: the farm's own, built up where it stands @returns {TraySite} */
 const houseSite = (f, i, name) =>
@@ -123,7 +133,7 @@ const houseSite = (f, i, name) =>
         facts: [],
         go: { label: 'Build up', icon: actIcon('build'), say: `Build the house up to a ${name.toLowerCase()}` },
       }
-    : { ok: false, why: 'A new farm starts as a cottage, and is built up once it stands', facts: [] };
+    : { ok: false, why: 'Your house is built up where it stands', facts: [] };
 // Part `k` of the menu for farm f, as sections of buildings; a camp has but its farmstead to place
 function trayPart(f, k) {
   const camp = campOf(f),
@@ -168,8 +178,8 @@ function trayCamp() {
     site: campSite,
   };
 }
-/** @returns {TrayItem} */
-function trayTorp() {
+/** A new farm, starting as a cottage or, `rung` 'timber', as a farmhouse @returns {TrayItem} */
+function trayTorp(rung) {
   const { hh } = playedHouse(),
     why = holdsRole('household')
       ? VB['sim/projectmenu'].heirWhy(st, hh, undefined)
@@ -177,17 +187,22 @@ function trayTorp() {
     at = ui.site >= 0 ? ui.site : playedHouse().f.house,
     { RUNGS } = VB['sim/ladder'];
   return {
-    k: 'torp',
-    name: 'Farmstead',
-    icon: () => goodIcon('torp'),
-    line: 'A cottage on land cleared for it: a farm of its own, for you to grant to a child or let to a couple.',
+    k: rung || 'torp',
+    name: rung ? ladderOf(rung).name : 'Farmstead',
+    icon: rung ? ladderOf(rung).icon : () => goodIcon('torp'),
+    line:
+      (rung ? 'A farmhouse' : 'A cottage') +
+      ' on land cleared for it: a farm of its own, for you to grant to a child or let to a couple.',
     s: why ? 'no' : 'can',
     why: why || '',
-    needs: torpNeeds(at),
-    gives: trayGive(yardGives('cottage')).map((g) => ({ ...g, why: `Room for ${RUNGS.cottage.gives.sleeps} people.` })),
+    needs: torpNeeds(at, rung),
+    gives: trayGive(yardGives(rung || 'cottage')).map((g) => ({
+      ...g,
+      why: `Room for ${RUNGS[rung || 'cottage'].gives.sleeps} people.`,
+    })),
     place: 'torp',
     site: torpSite,
-    begin: torpBegin,
+    begin: (i) => torpBegin(i, rung),
     free: true,
     cut: true,
   };
@@ -320,7 +335,7 @@ function trayWell(v) {
 function trayHere(f, i) {
   const built = VB['sim/facilityrecords'].at(st, i), // a building there: only itself, half built, is gone on with
     own = !campOf(f) && (i === f.house || i === f.court),
-    there = (x) => (x.at ?? x.on) === i,
+    there = (x) => (x.at ?? x.on) === i || x.up === i,
     fits = (x) => x.s === 'can' && x.site && (!built || x.at === i) && x.site(i).ok,
     here = (x) => traySizes(x).some((y) => there(y) || fits(y));
   return ['main', 'small', 'out'].flatMap((k) =>
@@ -357,7 +372,9 @@ const trayNow = (S = traySections()) => {
 const trayStands = () => {
   const kind = trayKindNow();
   return kind && kind.sizes
-    ? [...new Set(kind.sizes.filter((x) => x.s === 'can' && x.at !== undefined && x.k !== ui.tpick).map((x) => x.at))]
+    ? [
+        ...new Set(kind.sizes.filter((x) => x.s === 'can').map((x) => x.up ?? (x.k === ui.tpick ? undefined : x.at))),
+      ].filter((i) => i !== undefined)
     : [];
 };
 // The size a kind opens with: the first that can be built (on the hex tapped, if one is), else what is under way, stands, or waits
@@ -582,17 +599,27 @@ function trayPick(k) {
   if (o && o.s === 'can' && o.at !== undefined)
     [ui.place, ui.site] = [o.place, o.at]; // its hex is known: nothing to choose
   else if (ui.place && ui.thex >= 0) ui.site = ui.thex; // tapped before it
-  const farm = FARM_PLACE.includes(ui.place);
-  if (farm !== FARM_PLACE.includes(was)) torpLens(farm);
+  trayPlace(was);
   redraw('marks', 'tray', 'placing');
 }
-// Another size of the kind whose card is open: the hex chosen is kept, unless it was only the one its size had to have
+// What is placed, as the hex chosen makes it: a farmhouse is a new farm's or the home's built up. The House sites overlay is on for a farm
+// alone; `was`: what was placed before.
+function trayPlace(was = ui.place) {
+  const x = trayOf(trayNow());
+  if (x && x.s === 'can' && x.place && ui.place) ui.place = x.place;
+  const farm = FARM_PLACE.includes(ui.place);
+  if (farm !== FARM_PLACE.includes(was)) torpLens(farm);
+}
+// Another size of the kind whose card is open: whom it is for and the hex chosen are kept, unless it was only the one its size had to have
 function traySize(k) {
   if (k === ui.tpick) return;
   const x = trayOf(trayNow()),
-    site = x && x.at === ui.site ? -1 : ui.site;
+    site = x && x.at === ui.site ? -1 : ui.site,
+    kid = ui.torpFor;
   trayPick(k);
+  ui.torpFor = kid;
   if (ui.place && site >= 0) ui.site = site;
+  trayPlace();
 }
 // Building k's card opened, in the part that holds it
 function trayOpen(k) {
@@ -607,9 +634,10 @@ function trayTap(i) {
     if (ui.thex >= 0) [ui.tray, ui.thex] = [trayPartOf(ui.tpick), -1]; // another hex: the whole part again
     // the hex of the building that stands: the size it can be built up to
     const kind = trayKindNow(),
-      up = kind && kind.sizes && kind.sizes.find((x) => x.s === 'can' && x.at === i);
-    if (up && trayNow().at !== i) trayPick(up.k);
+      up = kind && kind.sizes && kind.sizes.find((x) => x.s === 'can' && (x.at === i || x.up === i));
+    if (up && up.k !== ui.tpick) (trayPick(up.k), (ui.site = i));
     else ui.site = i === ui.site || i < 0 ? -1 : i;
+    trayPlace();
     ui.msg = ui.tinfo = null;
     redraw('tray');
   }

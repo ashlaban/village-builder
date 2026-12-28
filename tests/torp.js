@@ -344,17 +344,24 @@ for (const far of [false, true]) {
   const kid = VB['sim/records'].childrenOf(s5, h0.holder).find((id) => s5.pawns[id].household === h0.id);
   s5.pawns[kid].born -= 20 * 48 * 24; // grown
   s5.pawns[kid].age += 20;
-  const ask = (site) =>
+  const ask = (site, rung) =>
     issue(s5, {
       actor: h0.holder,
       verb: 'project',
       target: h0.id,
-      args: { what: 'heirFarm', heir: kid, site },
+      args: { what: 'heirFarm', heir: kid, site, ...(rung ? { rung } : {}) },
       source: 'player',
     });
   check(typeof ask(home) === 'string', 'refused on the home farm');
-  check(ask(at.house) === true, 'begun at the place named');
-  const p = Projects.ownOf(s5, h0.id);
+  check(typeof ask(at.house, 'hall') === 'string', 'no new farm starts as a great house');
+  // on the near site a farmhouse from the start (Kim, 28 Dec 2026), on the far one a cottage
+  const rung = far ? undefined : 'timber',
+    B = VB['sim/rules'].BUILD;
+  check(ask(at.house, rung) === true, 'begun at the place named');
+  const p = Projects.ownOf(s5, h0.id),
+    walls = p.steps.find((x) => x.kind === 'walls');
+  check(p.rung === rung && walls.takes === (rung ? B.timberHouse.timber : undefined), 'the size it starts at');
+  check(walls.hours === (rung ? B.timberHouse.hours[0] : B.house.cottage.walls), "its walls' hours");
   check(p.steps[0].places[0].tile === at.house && (p.newLand === a.id) === far, 'at that place, on new land or not');
   // among the household's projects, a step a stage one after another, on no hand's load (Kim, 27 Dec 2026)
   const v = VB['sim/projectview'].projectsView(s5, h0.holder),

@@ -20,10 +20,11 @@ import * as Steps from './steps.ts';
 import { issue } from './commands.ts';
 import { log, fullName } from './records.ts';
 import { makingOf } from './makings.ts';
-import { facilityName } from './facilityrecords.ts';
+import { FACILITY, facilityName } from './facilityrecords.ts';
 import * as Projects from './projects.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import * as Goods from './goods.ts';
 import { wordOf } from './goods.ts';
 import type { PartyKind } from './party.ts';
 // reserved, its open step advanced as done, reviewed when a store or a right of its holder changes, handed on, and dropped (its timber
@@ -67,12 +68,13 @@ function besideKind(st: State, id: number, what: string, steps: PlanStep[]) {
 }
 // A project plan for holder {type, id}, from {what, steps, hold, ...its own fields} (sim/fields' fieldProject, sim/meadows', a plot): what
 // its steps spend is reserved from the holder's free stock (null, and no plan, when another plan holds it), `hold` kept back for after it.
+// What a workshop of a household's takes is carried to its site at once (layOut).
 function makeProject(st: State, type: PartyKind, id: number, { what, steps, hold = null, ...own }: ProjectSpec) {
   const holder = holderOf(st, { type, id }),
     P = st.plans.projects,
     spend: Record<string, number> = {},
     side = type === 'household' && !own.side && besideKind(st, id, what, steps);
-  const plan = {
+  const plan: ProjectPlan = {
     id: ++st.plans.projectSeq,
     holder: { type, id },
     kind: 'project',
@@ -93,8 +95,42 @@ function makeProject(st: State, type: PartyKind, id: number, { what, steps, hold
       dropProject(st, plan);
       return null;
     }
+  if (type === 'household' && FACILITY[what]?.laid && Object.keys(spend).length) layOut(st, id, plan, spend);
   if (hold) for (const good in hold) Stores.reserve(st, holder, plan, good, hold[good], 'field');
   return plan;
+}
+// The loads of a household's workshop laid at its site as it is begun (VB-2415; Kim, 28 Dec 2026): out of the store and off its
+// reservation, so that no mending, pot or foundation uses them and the work begun stands. Each by its kind, as the store takes them (the
+// common stone first), kept on the plan (plan.laid) until a step builds them in; what is left goes back to the store (takeUp).
+function layOut(st: State, id: number, plan: ProjectPlan, spend: Record<string, number>) {
+  const hh = st.households[id];
+  plan.laid = {};
+  for (const good in spend) {
+    Stores.release(st, hh, plan, good, 'build');
+    let left = spend[good];
+    for (const kind of good === 'stone' ? Goods.goodOf('stone').cheapest.map((k: string) => `stone/${k}`) : [good]) {
+      const got = left > 1e-9 ? Stores.take(st, hh, kind, Math.min(left, Stores.heldOf(hh, kind)), 'build') : 0;
+      if (got > 0) plan.laid[kind] = got;
+      left -= got;
+    }
+  }
+}
+// n of a good built in, of what is laid there
+function buildIn(plan: ProjectPlan, good: string, n: number) {
+  const laid = plan.laid!;
+  for (const kind of Object.keys(laid)) {
+    if (kind !== good && !kind.startsWith(`${good}/`)) continue;
+    const x = Math.min(n, laid[kind]);
+    n -= x;
+    if (laid[kind] - x > 1e-9) plan.laid![kind] -= x;
+    else delete plan.laid![kind];
+  }
+}
+// What still lies at the site of a plan that ends goes back into its household's store: the building is done, or given up
+function takeUp(st: State, plan: ProjectPlan) {
+  if (plan.laid && plan.holder.type === 'household')
+    for (const kind in plan.laid) Stores.put(st, st.households[plan.holder.id], kind, plan.laid[kind], 'build');
+  delete plan.laid;
 }
 // The open step done: what it spends taken from the store with its reservation, the next step open; after the last, the plan finished.
 function advance(st: State, plan: ProjectPlan) {
@@ -102,6 +138,10 @@ function advance(st: State, plan: ProjectPlan) {
     holder = holderOf(st, plan.holder);
   if (s.spends)
     for (const good in s.spends) {
+      if (plan.laid) {
+        buildIn(plan, good, s.spends[good]);
+        continue;
+      }
       const left = plan.reserved[good] - s.spends[good];
       if (left > 1e-9) Stores.reserve(st, holder, plan, good, left, 'build');
       else Stores.release(st, holder, plan, good, 'build');
@@ -110,12 +150,14 @@ function advance(st: State, plan: ProjectPlan) {
   if (++plan.open < plan.steps.length)
     Steps.advanced(st, plan, s); // its step done, the next open (VB-1752)
   else {
+    takeUp(st, plan);
     Stores.releaseAll(plan);
     remove(st, plan);
   }
 }
 // The plan is given up: its reservations released, the plan removed, and `text` told as a notable event when given.
 function dropProject(st: State, plan: ProjectPlan, text: string | null = null, at: Record<string, number> = {}) {
+  takeUp(st, plan);
   Stores.releaseAll(plan);
   remove(st, plan);
   leftWood(st, plan);

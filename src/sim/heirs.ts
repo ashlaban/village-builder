@@ -37,6 +37,7 @@ import { hoursBetween, byLand } from './villagehours.ts';
 import { aboard } from './boating.ts';
 import { moveWhy, wishOf } from './wishes.ts';
 import { landed } from './holding.ts';
+import { headAsked, keptHome } from './leave.ts';
 import { passGoodwill } from './relations.ts';
 import { dropStakes } from './stakes.ts';
 import * as Lying from './lying.ts';
@@ -815,6 +816,29 @@ function handOn(st: State, hh: Household, giver: number, home: number, reason = 
     for (const id of added) away.delete(id);
   }
 }
+// The landless adult of household hh's village who has waited longest for land, then the oldest, who may take its farm; or undefined
+function landlessFor(st: State, hh: Household): number | undefined {
+  const v = st.farmsteads[hh.farmstead].village,
+    at = (id: number) => st.pawns[id];
+  return st.demand
+    .filter((id) => {
+      const q = at(id),
+        sp = spouseOf(st, id);
+      return (
+        q.alive &&
+        ofAge(st, q) &&
+        q.household !== null &&
+        q.household !== hh.id &&
+        st.farmsteads[st.households[q.household].farmstead].village === v &&
+        !isHolder(st, id) &&
+        (sp === null || !isHolder(st, sp)) &&
+        !(st.liveHouseholds ?? []).some((hid) => st.households[hid].guardian === id) &&
+        !keptHome(st, id) &&
+        (wishOf(st, id, 'claim') ?? hh.farmstead) === hh.farmstead
+      ); // its wish: no farm, or only the one it names (VB-212, VB-680)
+    })
+    .sort((a, b) => (at(b).landWait || 0) - (at(a).landWait || 0) || at(a).born - at(b).born || a - b)[0];
+}
 // handOnNow's arguments, in order (kept positional; the signature stays on one line).
 type HandOnArgs = [State, Household, number, number, string, number | null, boolean];
 function handOnNow(...[st, hh, giver, home, reason, spouse, follows]: HandOnArgs) {
@@ -826,27 +850,9 @@ function handOnNow(...[st, hh, giver, home, reason, spouse, follows]: HandOnArgs
       hh.members.some(
         (id) => id !== giver && (!follows || id !== spouse) && st.pawns[id].alive && ofAge(st, st.pawns[id]),
       ));
-  const v = st.farmsteads[hh.farmstead].village,
-    at = (id: number) => st.pawns[id];
-  const claim = keeps
-    ? undefined
-    : st.demand
-        .filter((id) => {
-          const q = at(id),
-            sp = spouseOf(st, id);
-          return (
-            q.alive &&
-            ofAge(st, q) &&
-            q.household !== null &&
-            q.household !== hh.id &&
-            st.farmsteads[st.households[q.household].farmstead].village === v &&
-            !isHolder(st, id) &&
-            (sp === null || !isHolder(st, sp)) &&
-            !(st.liveHouseholds ?? []).some((hid) => st.households[hid].guardian === id) &&
-            (wishOf(st, id, 'claim') ?? hh.farmstead) === hh.farmstead
-          ); // its wish: no farm, or only the one it names (VB-212, VB-680)
-        })
-        .sort((a, b) => (at(b).landWait || 0) - (at(a).landWait || 0) || at(a).born - at(b).born || a - b)[0];
+  const first = keeps ? undefined : landlessFor(st, hh);
+  // one of a played head's house asks its head first (Kim, 28 Dec 2026): the farm falls empty, and it may claim it, which asks (sim/moving)
+  const claim = first !== undefined && headAsked(st, first) !== null ? undefined : first;
   const stays = keeps || (claim === undefined && heir !== null) ? heir : null;
   const kids = [
     ...new Set([...childrenOf(st, giver), ...(follows && spouse !== null ? childrenOf(st, spouse) : [])]),

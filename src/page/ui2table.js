@@ -183,6 +183,18 @@ function tableExtra(T) {
         '</span>',
     );
   else fact(`${goodIcon('wedmove')}${esc(farm)}`, `They will live at ${farm}`);
+  for (const m of T.movers) {
+    const given = (id) => st.pawns[id].given,
+      kids = m.with.map(given),
+      also = kids.length
+        ? ` with ${kids.length > 1 ? `${kids.slice(0, -1).join(', ')} and ` : ''}${kids[kids.length - 1]}`
+        : '',
+      left = m.leaves === null ? '' : `. ${st.farmsteads[m.leaves].name} then passes to its next in line`;
+    fact(
+      `${[m.id, ...m.with].map((id) => faceImg(id, 'mini')).join('')}${actIcon('walk')}`,
+      `${given(m.id)} would move to ${farm}${also}${left}`,
+    );
+  }
   if (T.heir !== null)
     fact(
       `${faceImg(T.heir, 'mini')}${goodIcon('heir')}!`,

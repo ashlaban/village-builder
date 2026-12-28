@@ -7410,6 +7410,24 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-cull li.gone > span:not(.u2-cctl) {
   opacity: 0.55;
 }
+/* the forge's rows (page/ui2forge): what to make, who works, how many; each one line, scrolled sideways where it is longer */
+.u2-forge > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.u2-forge .u2-chip {
+  flex: none;
+  min-height: 34px;
+  padding: 2px 8px;
+}
+.u2-forge > div > b {
+  min-width: 22px;
+  text-align: center;
+}
 /* animals placed out (page/ui2keeper): a row an animal, pressed when it is the one offered; what each head would say */
 .u2-placing li {
   display: block;
@@ -9501,7 +9519,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-abody.u2-goal {
   top: -8px;
   translate: 0 0;
-  width: 250px;
+  width: 300px;
   max-width: calc(100vw - 84px);
 }
 .u2-abody.u2-goal::after {
@@ -9543,6 +9561,26 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   justify-content: flex-start;
   color: var(--ink2);
   font-size: 13px;
+}
+.u2-goalway li.deal .u2-goalname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.u2 .u2-goalway li.deal .u2-chip {
+  padding: 0 9px;
+}
+.u2-goalway li.deal svg {
+  width: 18px;
+  height: 18px;
+}
+.u2-goalway li.deal i,
+.u2-goalway li.deal .u2-anum {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 .u2-goalway li.shut svg {
   width: 18px;

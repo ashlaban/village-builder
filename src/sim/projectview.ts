@@ -19,6 +19,8 @@ import { isHand } from './ages.ts';
 import { taskPlan, headOf } from './steps.ts';
 import { agenda } from './strip.ts';
 import { projectsOf } from './projects.ts';
+import { SHOPS } from './workshops.ts';
+import { FACILITY } from './facilityrecords.ts';
 import { finished, clearingLeft } from './expansion.ts';
 
 // min: the hand-hours from which the plan's other work is a project (Kim, 18 Dec: about a day's work for one hand; work for one hand a
@@ -64,7 +66,7 @@ type Step = {
 type Meet = { key: string; label: string; who: number[]; from: number; to: number };
 type Project = {
   key: string;
-  kind: 'crop' | 'hay' | 'wood' | 'build' | 'torp' | 'work';
+  kind: 'crop' | 'hay' | 'wood' | 'build' | 'torp' | 'shop' | 'work';
   name: string;
   crop: string | null;
   icon: string; // a page icon name hint: the crop, or the step's kind
@@ -72,6 +74,7 @@ type Project = {
   tiles: number[]; // where its work is, for the map
   steps: Step[];
   spare: number | null; // game days between the tightest step's end and its window's close
+  todo?: string | null; // a workshop's: the job of its open stage while it is posted and in nobody's plan, for the head to put there
 };
 
 // The free hours a hand has in a working day
@@ -113,10 +116,10 @@ function plannedTasks(st: State, id: number, hands: number[]): Planned[] {
   return (pp ? pp.steps : [])
     .filter((s) => s.what)
     .map((s) => {
-      const g = s.what.goal as { kind: string; site: number } | undefined,
+      const g = s.what.goal as { kind: string; site: number; key?: string } | undefined,
         kind = (g ? g.kind : (s.what.kind as string)) || '',
         site = g ? g.site : ((s.what.site as number) ?? -1),
-        key = (s.what.key as string) ?? null,
+        key = g?.key ?? (s.what.key as string) ?? null,
         e = laid.find((x) => (key !== null && x.key === key) || (x.kind === kind && x.site === site)) || null;
       return { kind, site, key, who: (s.who || []).filter((m: number) => hands.includes(m)), e };
     });
@@ -376,7 +379,7 @@ function otherProjects(c: Ctx): Project[] {
   const other = new Map<string, Project>();
   for (const pl of c.planned) {
     const e = pl.e;
-    if (['plant', 'harvest', 'hay'].includes(pl.kind) || CHORE.has(pl.kind)) continue;
+    if (['plant', 'harvest', 'hay'].includes(pl.kind) || CHORE.has(pl.kind) || shopTask(c, pl)) continue;
     if (!e || e.starts === null || e.ends === null || !e.hours) continue;
     const crew = pl.who.length ? pl.who : [c.crew0[0]],
       hours = e.hours.mid * crew.length,
@@ -441,6 +444,55 @@ function torpProjects(c: Ctx): Project[] {
   }
   return out;
 }
+// ---- a workshop begun (sim/workshops; Kim, 28 Dec 2026): one project each, a step a stage, with the hours left ----
+// Raised as a farm is, in the hours the rest leaves: a forecast at TORP_PACE, on no hand's load, unless the plan lays its open stage
+// (then that task is not shown again among the plan's other work: shopTask).
+const shopTask = (c: Ctx, pl: Planned) => {
+  const j = pl.key === null ? undefined : c.st.jobs.get(pl.key);
+  return projectsOf(c.st, 'household', c.hid).find((p) => SHOPS.has(p.what) && j && j.project === p.id) ?? null;
+};
+function shopProjects(c: Ctx): Project[] {
+  return projectsOf(c.st, 'household', c.hid)
+    .filter((p) => SHOPS.has(p.what))
+    .map((p) => {
+      const pl = c.planned.find((x) => shopTask(c, x) === p),
+        laid = pl && pl.e && pl.e.starts !== null && pl.e.ends !== null ? pl.e : null,
+        fac = p.facility === undefined ? null : c.st.facilities[p.facility],
+        open = fac ? FACILITY[fac.kind].stages[fac.stage] : null; // its hours done are kept on the building, also when given up between
+      let at = c.st.t,
+        todo: string | null = null;
+      if (!pl) for (const [key, j] of c.st.jobs) if (j.project === p.id) todo = key;
+      const steps = p.steps.slice(p.open).map((s, i) => {
+        const hours = !i && open ? Math.max(0, open.hours - fac!.done) : (s.hours ?? 0),
+          start = !i && laid ? laid.starts! : at;
+        at =
+          !i && laid
+            ? laidEnd(pl, spanEnd(start, hours, (pl!.who.length ? pl!.who : c.crew0).length, c.free))
+            : start + (hours / TORP_PACE) * DAY;
+        return step({
+          kind: s.kind,
+          label: s.kind,
+          hours,
+          start,
+          end: at,
+          crew: (!i && pl && pl.who) || [],
+          planned: !i && !!laid,
+        });
+      });
+      return {
+        key: `shop:${p.id}`,
+        kind: 'shop' as const,
+        name: p.what,
+        crop: null,
+        icon: 'build',
+        fields: [],
+        tiles: [c.f.house],
+        steps,
+        spare: null,
+        todo,
+      };
+    });
+}
 // ---- each hand's load a day, and where it runs over its free hours ----
 // The days of the year shown between two hours
 function daysOf(c: Ctx, from: number, to: number) {
@@ -493,7 +545,7 @@ function projectsView(st: State, id: number) {
   const c = context(st, id);
   if (!c) return null;
   const hay = hayProject(c),
-    projects = [...cropProjects(c), ...(hay ? [hay] : []), ...otherProjects(c), ...torpProjects(c)],
+    projects = [...cropProjects(c), ...(hay ? [hay] : []), ...otherProjects(c), ...shopProjects(c), ...torpProjects(c)],
     load = loads(c, projects);
   flag(c, projects, load);
   const { y0, yEnd, free, crew0 } = c;

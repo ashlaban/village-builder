@@ -285,6 +285,7 @@ const household: Record<keyof Household, 0> = {
   cloth: 0,
   cold: 0,
   coldLog: 0,
+  commission: 0,
   cookpot: 0,
   cookpots: 0,
   crockery: 0,

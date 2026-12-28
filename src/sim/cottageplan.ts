@@ -35,25 +35,34 @@ function stageOf(s: PlanStep): SiteStage {
   if (!isStage(s)) throw new Error(`a step of ${s.kind} is no cottage's stage`);
   return s;
 }
-// The loads of timber a cottage's site needs at its stage i (as COTTAGE's index): its walls' BUILD.timber until they stand, then none.
-const timberNeed = (i: number) => (i <= COTTAGE.indexOf('walls') ? BUILD.timber : 0);
-// A site's walls wait until BUILD.timber loads of wood lie there (VB-328; site: a plot's walls step, or a site's, sim/sites).
-const waitsForTimber = (site: { wood?: number }, i: number) =>
-  COTTAGE[i] === 'walls' && Projects.lacks(site, timberNeed(i)) > 0;
+// The loads of timber a site whose walls are `walls` needs at its stage i (as COTTAGE's index): its walls' until they stand, then none.
+const wallsTake = (walls: { takes?: number }) => walls.takes ?? BUILD.timber;
+const timberNeed = (i: number, walls: { takes?: number } = {}) =>
+  i <= COTTAGE.indexOf('walls') ? wallsTake(walls) : 0;
+// A site's walls wait until the timber they take lies there (VB-328; site: a plot's walls step, or a site's, sim/sites).
+const waitsForTimber = (site: { wood?: number; takes?: number }, i: number) =>
+  COTTAGE[i] === 'walls' && Projects.lacks(site, timberNeed(i, site)) > 0;
 // A cottage's stages at `house` as steps of a plan (a plot's after its clearing; a site's, sim/sites): each its hours
-// and its `done`, the walls the `wood` brought to the site (VB-328).
-const cottageSteps = (house: number) =>
+// and its `done`, the walls the `wood` brought to the site (VB-328). A new farm that starts as a farmhouse (rung 'timber'; Kim, 28 Dec
+// 2026) goes through the same stages: its foundation and hearth a cottage's, its walls and roof the frame and roof a cottage is built up
+// with, in their hours and timber (BUILD.timberHouse, sim/timberhouse), so it takes less than a cottage built and then built up.
+const FARMHOUSE_HOURS: Record<string, number> = {
+  ...COTTAGE_HOURS,
+  walls: BUILD.timberHouse.hours[0],
+  roof: BUILD.timberHouse.hours[1],
+};
+const cottageSteps = (house: number, rung?: 'timber') =>
   COTTAGE.map((kind) => ({
     kind,
     place: house,
-    hours: COTTAGE_HOURS[kind],
+    hours: (rung ? FARMHOUSE_HOURS : COTTAGE_HOURS)[kind],
     done: 0,
-    ...(kind === 'walls' ? { wood: 0 } : {}),
+    ...(kind === 'walls' ? { wood: 0, ...(rung ? { takes: BUILD.timberHouse.timber } : {}) } : {}),
   }));
 // Cottage stage k is built, a plot's or a settlers' site's (sim/sites): one rule for both. The walls take their timber (VB-328); its
 // house is drawn anew.
-function stageBuilt(st: State, k: { kind: string; place?: number; wood?: number }) {
-  if (k.kind === 'walls') k.wood = (k.wood ?? 0) - BUILD.timber;
+function stageBuilt(st: State, k: { kind: string; place?: number; wood?: number; takes?: number }) {
+  if (k.kind === 'walls') k.wood = (k.wood ?? 0) - wallsTake(k);
   if (k.place !== undefined) st.biomeDirty.add(k.place);
 }
 // A cottage stage of plot `plan` is done: the walls take their timber; the last stage hands the plot to sim/cottage, which makes the
@@ -132,6 +141,7 @@ export {
   farmTimber,
   COTTAGE,
   COTTAGE_HOURS,
+  FARMHOUSE_HOURS,
   villageOf,
   wallsOf,
   stageOf,

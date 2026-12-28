@@ -29,7 +29,8 @@ declare module '../types.ts' {
 // wear (condition lost a year once built), upkeep (hours to mend it from nothing), small (a small construction, VB-1414: built beside any
 // other project), farm (VB-1911: it stands at a farm's house and goes with the farm, its `farm` that farm and owner null, one of the kind a
 // farm; founded by foundOn as its household's making, not by the verb `found`, and kept out of the index by tile, as several stand on
-// the house tile)}. A stage may name its job kind (`job`, its module's; raisestage by default) and the timber it waits for at its site
+// the house tile), laid (VB-2415: its loads are laid at its site as it is begun, sim/projectplans: a workshop's)}. A stage may name its
+// job kind (`job`, its module's; raisestage by default) and the timber it waits for at its site
 // (`timber`, felled in the village's wood, as a building step's). No kind is declared here: each craft's task declares its own, and
 // sim/ladder the farm's outbuildings (OUTBUILDINGS).
 export type FacilityStage = {
@@ -49,6 +50,7 @@ export type FacilityKind = {
   upkeep?: number;
   small?: boolean;
   farm?: boolean;
+  laid?: boolean;
   unseen?: boolean;
   fallsAs?: string;
   fell?: (st: State, fac: Facility) => void;

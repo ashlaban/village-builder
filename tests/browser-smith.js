@@ -1,6 +1,7 @@
 // @suite extended
 // The smith's workshops on the page (page/ui2smith, VB-2242): the four workshops stand in the build menu's tray (page/ui2tray),
-// dimmed while something is lacking, which their card says, and begun from there; one begun or built is marked so.
+// dimmed while something is lacking, which their card says, and begun from there; one begun or built is marked so. And the forge's panel
+// (page/ui2forge, VB-2414), with its order put in the plan.
 const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -13,7 +14,8 @@ const html = browserHTML(
   builtPage().replace(
     HOOK,
     'window.__smithTest = { get st() { return st; }, get Sim() { return Sim; }, pause: () => setSpeed(0), stale: () => alertsStale(), ' +
-      'farm: () => playedHouse().f, hh: () => playedHouse().hh, open: () => { ui.at = -1; buildMode(); redraw("all"); }, VB };\n' +
+      'farm: () => playedHouse().f, hh: () => playedHouse().hh, open: () => { ui.at = -1; buildMode(); redraw("all"); }, ' +
+      'forge: (house) => { u2Open(null); jumpToAlert({ tile: house }); UI_CLICKS.forge(); redraw("all"); }, VB };\n' +
       HOOK,
   ),
 );
@@ -102,6 +104,21 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     await press(way);
     await page.waitForFunction((x) => !document.querySelector(x), way, { timeout: 10000 }).catch(() => {});
     assert.strictEqual(await page.locator(way).count(), 0, 'in the plan, no longer a button');
+    // a neighbour's iron on the way too, on a line of its own with its price: bought there, it is on order and no button more
+    await page.evaluate(() => {
+      const T = window.__smithTest,
+        { VB, st } = T,
+        near = VB['sim/farmways'].neighbours(st, T.farm(), 27);
+      for (const [o] of near) if (o.holder !== null) VB['sim/stores'].put(st, o, 'metal/iron', 14, 'plot');
+      VB['sim/board'].countAll(st);
+      T.stale();
+    });
+    const buy = '.u2-goal .u2-goalway li.deal button[data-hud="buygood"]';
+    await page.waitForSelector(buy);
+    assert.match(await page.locator('.u2-goal li.deal .u2-anum').first().textContent(), /[1-9]/, 'its price');
+    await press(buy);
+    await page.waitForFunction((x) => !document.querySelector(x), buy);
+    assert.match(await page.locator('.u2-goal .u2-goalway').textContent(), /ordered, and not home yet/);
     await press('.u2-goal .u2-goalflag');
     assert.strictEqual(await goal(), null, 'dropped');
     assert.strictEqual(await page.locator(entry).count(), 0, 'and its entry gone');
@@ -132,6 +149,29 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
       return T.Sim.workshopsView(T.st, T.hh().id).length;
     });
     assert.strictEqual(left, 0, 'with all built, none to begin');
+    // the forge (page/ui2forge): from the house's ring, what and how many, put in the plan for the smith picked
+    await page.evaluate((house) => {
+      const T = window.__smithTest,
+        R = T.VB['sim/facilityrecords'];
+      R.raze(T.st, T.farm(), 'smithy'); // the one under way
+      R.seedOn(T.st, T.farm(), 'smithy');
+      T.VB['sim/stores'].put(T.st, T.hh(), 'charcoal', 6, 'plot');
+      T.forge(house);
+    }, farm);
+    await page.waitForSelector('.u2-forge', { timeout: 15000 });
+    await page.waitForTimeout(400);
+    await press('.u2-forge [data-what="sickle"]');
+    await page.waitForSelector('.u2-forge [data-what="sickle"][aria-pressed="true"]', { timeout: 5000 });
+    await press('.u2-forge [data-hud="forgestep"][data-d="1"]');
+    if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-forge.png` });
+    await press('.u2-forge [data-hud="forgeplan"]');
+    const order = await page.evaluate(() => {
+      const T = window.__smithTest,
+        t = T.Sim.planView(T.st, T.st.player.pawn).tasks.find((x) => x.kind === 'forging');
+      return t && [t.what, t.n, t.got];
+    });
+    assert.deepStrictEqual(order, ['sickle', 4, 0], 'four sickles in the plan');
+    assert.match(await page.locator('.u2-forge').textContent(), /0\/4/, 'and the panel says so');
     assert.deepStrictEqual(errors, [], 'no page error');
     console.log('browser-smith ok: the four workshops begun from the build menu, dimmed with what is lacking');
   } finally {

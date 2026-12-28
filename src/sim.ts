@@ -59,6 +59,7 @@ import * as M_sim_hangings from './sim/hangings.ts';
 import * as M_sim_heirlooms from './sim/heirlooms.ts';
 import * as M_sim_toolset from './sim/toolset.ts';
 import * as M_sim_workshops from './sim/workshops.ts';
+import * as M_sim_forging from './sim/forging.ts';
 import * as M_sim_potter from './sim/potter.ts';
 import * as M_sim_drying from './sim/drying.ts';
 import * as M_sim_memorial from './sim/memorial.ts';
@@ -164,6 +165,7 @@ const PAGE_MODULES = [
   ['sim/hangings', M_sim_hangings],
   ['sim/toolset', M_sim_toolset],
   ['sim/workshops', M_sim_workshops],
+  ['sim/forging', M_sim_forging],
   ['sim/potter', M_sim_potter],
   ['sim/drying', M_sim_drying],
   ['sim/memorial', M_sim_memorial],

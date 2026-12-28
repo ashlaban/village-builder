@@ -27,6 +27,7 @@ declare module '../types.ts' {
   interface Household {
     workshops?: Record<string, number>;
     goal?: string;
+    commission?: Commission;
   }
 }
 // @tunable WORKSHOP: repay, the years within which a workshop is to repay its cost (Kim, 24 Dec 2026: 3 for all); rivals, how many of
@@ -54,6 +55,9 @@ export type Workshop = {
   ready?(st: State, hh: Household): boolean;
   brings(st: State, hh: Household, f: Farmstead): Brings;
 };
+/** Work a neighbour has ordered of a household (sim/commission): n units of a good for household `to`, at `price` rations in all, agreed at
+ *  hour `made`; `what`, the workshop it is still to build for it, or null. */
+export type Commission = { good: string; n: number; to: number; price: number; made: number; what: string | null };
 // What neighbours ask for of a good and no maker has taken on, in units and in rations it pays: registered at load by sim/asks, which keeps
 // the asks and is built on the workshops' goods
 type Unserved = (st: State, hh: Household, good: string) => { n: number; pay: number };
@@ -80,6 +84,7 @@ function declareWorkshop(W: Workshop) {
   Records.declareFacility(W.what, {
     name: W.name,
     farm: true,
+    laid: true,
     may: () => null,
     stages: [{ hours: W.hours, loads: W.takes, timber: W.timber, name: `building the ${W.name}` }],
     can: W.can,
@@ -233,10 +238,25 @@ function goalOf(st: State, hh: Household) {
   const f = hh.goal === undefined ? null : farmOf(st, hh);
   return f && none(st, hh, f, hh.goal!) ? hh.goal! : null;
 }
-// The workshops household hh gathers for: those its head means to build, and its goal
+// @state household.commission: Commission, the one order it has taken of a neighbour (Kim, 28 Dec 2026), absent for none: a goal handed to
+//   it, so the workshop it takes is gathered for as its own goal's, and its good is made beyond its need and kept for the one who ordered
+//   (sim/targets holds). Written only here (commission), as sim/commission asks: taken, brought up to date once a day, ended.
+// @notstock household.commission: what is promised, no quantity held
+const commission = (hh: Household, c: Commission | undefined) => {
+  hh.commission = c;
+};
+const commissionOf = (hh: Household) => hh.commission ?? null;
+// The units of a good household hh has promised a neighbour, and those of them it holds
+const promised = (hh: Household, good: string) => (hh.commission?.good === good ? hh.commission.n : 0);
+Targets.holds((_st, hh, good) => {
+  const n = promised(hh, good);
+  return n > 0 ? Math.min(n, Stores.heldOf(hh, good)) : 0;
+});
+// The workshops household hh gathers for: those its head means to build, its goal, and what a neighbour's order takes
 const meant = (hh: Household) => {
   const out = Object.keys(hh.workshops ?? {});
-  return hh.goal === undefined || out.includes(hh.goal) ? out : [...out, hh.goal];
+  for (const what of [hh.goal, hh.commission?.what]) if (what && !out.includes(what)) out.push(what);
+  return out;
 };
 // The most of a good any workshop household hh gathers for still lacks: `beside` the loads it holds
 function lacking(st: State, hh: Household, good: string) {
@@ -352,6 +372,9 @@ export {
   wantsStone,
   goalOf,
   goalLacks,
+  commission,
+  commissionOf,
+  promised,
   bestAt,
   spareHours,
   readsAsks,
