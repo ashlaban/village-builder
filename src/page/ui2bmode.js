@@ -12,7 +12,10 @@ function buildMode() {
   ui.at = -1;
   ui.panel = null;
   ui.tpick = null;
-  if (campOf(playedHouse().f) === 'camp' && !buildTasked()) trayPick('farmstead'); // the first thing to do
+  if (buildCalls(playedHouse().f)) {
+    ui.tray = 'site'; // the first thing to do
+    trayPick('farmstead');
+  }
   redraw('sheet', 'marks', 'modes', 'tray');
 }
 const BROLES = [

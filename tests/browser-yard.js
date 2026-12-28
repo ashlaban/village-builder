@@ -14,7 +14,7 @@ const HOOK = 'let st = null,\n';
 const html = browserHTML(
   builtPage().replace(
     HOOK,
-    'window.__yardTest = { get st() { return st; }, get ui() { return ui; }, plan: () => planNow(), redraw: () => redraw("marks") };\n' +
+    'window.__yardTest = { get st() { return st; }, get ui() { return ui; }, plan: () => planNow(), redraw: () => redraw("marks"), sites: () => [...placeTiles(playedHouse().f)], tap: (i) => trayTap(i), shut: () => u2Open(null) };\n' +
       HOOK,
   ),
 );
@@ -47,7 +47,19 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
     await page.waitForFunction(
       () => document.querySelector('[data-mode="build"]') && window.__yardTest && window.__yardTest.st,
     );
+    // the camp: the menu opens on its first farmstead, and builds it on a hex tapped
+    await page.waitForFunction(() => {
+      window.__yardTest.shut();
+      document.querySelector('[data-mode="build"]').click();
+      return window.__yardTest.ui.tpick === 'farmstead' && window.__yardTest.sites().length > 0;
+    });
+    await page.evaluate(() => window.__yardTest.tap(window.__yardTest.sites()[0]));
+    await page.waitForSelector('#u2Tray .u2-tsite .u2-pips');
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-camp.png` });
+    await page.click('#u2Tray [data-hud="traybuild"]');
+    await page.waitForFunction(() => window.__yardTest.plan().tasks.some((t) => t.kind === 'farmstead'));
     await page.evaluate(() => {
+      window.__yardTest.shut();
       const st = window.__yardTest.st,
         f = st.farmsteads[st.households[st.pawns[st.player.pawn].household].farmstead];
       f.camp = false; // a cottage, with its byre: the rungs as the state derives them (sim/ladder rungOf)
@@ -57,6 +69,7 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
       document.querySelector('[data-mode="build"]').click(); // the Build mode (page/ui2tray): no sheet, the build menu's tray
     });
     const tile = (k) => `#u2Tray .u2-ttile[data-k="${k}"]`;
+    await page.click('#u2Msets [data-k="expand"]');
     await page.waitForSelector(tile('barn'));
     const first = await page.evaluate(() => ({
       sheet: !document.getElementById('u2Sheet').hidden,
