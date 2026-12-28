@@ -309,6 +309,10 @@ function laneTaskBar({ S, t, i, v, name, keep, doneWord }, pin, hiT, cls = '') {
 const laneUnlaidBar = ({ t, i, name, keep }) =>
   `<button type="button" class="u2-lbar mine unlaid%SEL%" data-lp="%LP%" data-i="${i}" style="left:0;width:22px" ` +
   `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>`;
+// A task done when there is time (sim/ahead spareWork), on the row of its own: a chip, no hour told for it.
+const laneSpareBar = ({ t, i, name, keep }) =>
+  `<button type="button" class="u2-lbar mine spare%SEL%" data-lp="%LP%" data-i="${i}" ` +
+  `aria-label="${esc(`${name}: when there is time`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>`;
 // The lane's HTML: the days' heads, a lane a person, a row a window with nothing planned.
 function laneHTML(A, P) {
   const S = laneScale(),
@@ -433,6 +437,7 @@ function laneHTML(A, P) {
       i,
       hands: s && s.who && s.who.length ? [...s.who] : (bars && e && e.who) || [],
       hours: e && e.hours ? e.hours.mid : undefined,
+      spare: !!(e && e.spare),
       t0: pin ? pin.t0 : undefined,
       t1: pin ? pin.t1 : e ? e.ends : undefined,
       frac: pin ? pin.frac : 0, // its share done: the green ring round its icon, as its pin's on the map
@@ -451,7 +456,7 @@ function laneHTML(A, P) {
       hiT = laid ? laneHi(e, P) : null,
       mark = d ? dead(d, pc, v === 'late', name) : '',
       put = (m, html) => {
-        const key = m === played() || m === 'u' ? pc : `${pc}@${m}`;
+        const key = m === played() || m === 'u' || m === 'w' ? pc : `${pc}@${m}`;
         LANE_POPS[key] = LANE_POPS[pc];
         lanes.set(
           m,
@@ -469,7 +474,8 @@ function laneHTML(A, P) {
         const { html, c } = laneTaskBar(X, b.pin, b.to === e.ends ? hiT : null, b.first ? '' : ' ghost');
         put(b.m, (k ? '' : mark) + html + (risk && !k ? riskMark(`min(${lanePct(c)}, 100% - 9px)`) : ''));
       });
-      if (!bars.length && e && e.stands && e.hours && !e.who.length) put('u', mark + laneUnlaidBar(X));
+      if (e && e.spare) put('w', laneSpareBar(X));
+      else if (!bars.length && e && e.stands && e.hours && !e.who.length) put('u', mark + laneUnlaidBar(X));
       return;
     }
     let r = '',
@@ -523,7 +529,13 @@ function laneHTML(A, P) {
       laneOf(L.id, L.bars + tableBars(L.id) + (lanes.get(L.id) || '') + laneOverHTML(S, ivOf(L.id), L.id), L.name),
     )
     .join('');
-  for (const [m, bars] of lanes) if (m !== 'u' && !shown.has(m)) rows += laneOf(m, bars + laneOverHTML(S, ivOf(m), m));
+  for (const [m, bars] of lanes)
+    if (m !== 'u' && m !== 'w' && !shown.has(m)) rows += laneOf(m, bars + laneOverHTML(S, ivOf(m), m));
+  // the clay and stone dug when there is time (Kim, 28 Dec): chips side by side, on no day; a row only while there are any
+  if (lanes.has('w'))
+    rows +=
+      `<div class="u2-lrow u2-lane spare" data-m="w"><i class="u2-lwho none" title="When there is time" aria-label="When there is time">` +
+      `${actIcon('wait')}</i><span class="u2-lspare" style="left:${lanePct(now)}">${lanes.get('w')}</span></div>`;
   // the row of the plan's work no one is given yet: shown always, empty too
   rows +=
     `<div class="u2-lrow u2-lane unset" data-m="u"><i class="u2-lwho none" title="Not assigned" aria-label="Not assigned">` +

@@ -7,7 +7,7 @@ const assert = require('assert');
 const { targets: TG, season: SP } = require('./lib/season.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
-  { DAY } = VB['sim/rules'],
+  { DAY, WORK } = VB['sim/rules'],
   { PLAN_MAX } = VB['sim/controller'];
 const { setAutoOff } = require('./lib/byhand.js')(VB);
 const { tinyWorld, tinyState, wantsField } = require('./lib/tiny.js'),
@@ -520,8 +520,18 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
     { allotted } = VB['sim/fit'];
   Sim.inhabit(st, FARMER);
   Sim.setAuto(st, FARMER, true);
+  // clay under every tile, and pots enough that no household is pressed for it: digging for the slack
+  const { N } = st.w;
+  Object.assign(st.w, {
+    deposit: new Uint8Array(N).fill(VB['world/geology'].DEPOSIT.CLAY),
+    depositLeft: new Uint8Array(N).fill(9),
+    depositFull: new Uint8Array(N).fill(9),
+    dugDay: new Int32Array(N),
+  });
+  for (const i of st.liveHouseholds) VB['sim/stores'].put(st, st.households[i], 'cookpot', 4, 'plot');
   let tasks = 0,
-    heads = 0;
+    heads = 0,
+    spare = 0;
   for (let k = 0; k < 12; k++) {
     Sim.advance(st, k % 3 === 0 ? 7 : k % 3 === 1 ? 5 : 12);
     for (const id of st.liveHouseholds) {
@@ -535,6 +545,16 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
       heads++;
       for (const e of A.plan) {
         const j = e.key ? st.jobs.get(e.key) : null;
+        // clay and stone no lack makes pressing are for when there is time: on nobody's row, no hour told (Kim, 28 Dec 2026)
+        if (e.spare) {
+          spare++;
+          assert(
+            ['dig', 'quarry', 'pick'].includes(j.kind) && !e.who.length && e.starts === null,
+            `${e.key} on no day`,
+          );
+          assert(!Object.values(A.lanes).some((row) => row.some((x) => x.key === e.key)), `${e.key} in no lane`);
+          continue;
+        }
         if (!j || !hh.members.some((m) => allotted(st, st.pawns[m]) && eligible(st, j, st.pawns[m]))) continue;
         tasks++;
         assert(e.who.length > 0, `${e.key} has a hand at ${st.t}`);
@@ -551,6 +571,32 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
     }
   }
   assert(heads > 12 && tasks > 30, `setup: plans looked at (${heads}, ${tasks} tasks)`);
+  assert(spare > 0, 'setup: some clay or stone waits for the time');
+  // a day a member is named to work off its household's levy is kept free of its own household's tasks
+  const hid = st.liveHouseholds.find((i) => {
+      const A = VB['sim/ahead'].agenda(st, st.households[i].holder, st.households[i].holder, false);
+      return A && A.lanes && Object.values(A.lanes).some((r) => r.some((x) => x.from > dayAt(1) && x.to < dayAt(2)));
+    }),
+    hh = st.households[hid],
+    lanes = () => VB['sim/ahead'].agenda(st, hh.holder, hh.holder, false).lanes,
+    onDay = (m) => lanes()[m].some((x) => x.from < dayAt(1) + WORK[1] && x.to > dayAt(1) + WORK[0]),
+    m = hh.members.find((x) => lanes()[x] && onDay(x));
+  function dayAt(n) {
+    return (Math.floor(st.t / DAY) + n) * DAY;
+  }
+  assert(m !== undefined, 'setup: a member with work tomorrow');
+  const owed = VB['sim/obligations'].create(st, {
+    kind: 'days',
+    debtor: { type: 'household', id: hid },
+    creditor: { type: 'household', id: st.liveHouseholds.find((i) => i !== hid) },
+    owes: { days: 1 },
+    due: st.t + 10 * DAY,
+    source: 'debt',
+    terms: { ...VB['sim/days'].TERMS.debt },
+    window: [Math.floor(st.t / DAY), Math.floor(st.t / DAY) + 9],
+  });
+  VB['sim/obligations'].setLevy(st, owed, { named: [{ day: Math.floor(st.t / DAY) + 1, pawn: m }] });
+  assert(!onDay(m), `the day pawn ${m} owes is free of its household's work`);
 }
 {
   const st = alone({ herds: true }),

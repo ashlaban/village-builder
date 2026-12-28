@@ -198,6 +198,7 @@ function lanePopHTML(key) {
     h += fact(`<span class="u2-lpicon">${progRing(X.frac)}</span>`, `${Math.round(Math.min(1, X.frac) * 100)}%`);
   if (hours) h += fact(actIcon('clock'), fmtWork(Math.max(1, Math.round(hours)), 'short'));
   if (W) h += fact(actIcon(W.days ? 'day' : 'clock'), W.when);
+  if (X.spare) h += fact(actIcon('wait'), 'When there is time');
   h += '</div>' + laneStepsHTML(X);
   if (X.say) h += `<p class="u2-lsay">${esc(X.say)}</p>`; // a problem explained (Kim, 4 Dec): an overlap, a household task running late
   if (X.i !== undefined) {
@@ -339,6 +340,7 @@ function laneDropAt(from, y) {
   if (!row || row === from) return null;
   const m = row.dataset.m;
   if (!(typeof bRoles === 'function' && bRoles().some((r) => r.k === 'household'))) return null;
+  if (m === 'w') return null; // the household's own, when there is time: a task is given to nobody by dropping it there
   if (m !== 'u' && !bPawns().some((p) => p.ok && p.id === +m)) return null;
   return row;
 }
@@ -358,7 +360,9 @@ addEventListener('pointermove', (e) => {
     if (to) to.classList.add('drop');
     D.to = to;
   }
-  laneLand(D.el, to || D.el.closest('.u2-lane'));
+  const own = D.el.closest('.u2-lane');
+  if (!to && own.dataset.m === 'w') laneLandOff();
+  else laneLand(D.el, to || own);
 });
 addEventListener('pointerup', () => {
   const D = laneDrag,
@@ -376,7 +380,7 @@ addEventListener('pointerup', () => {
     // one on the unassigned row
     const i = +b.dataset.i,
       X = Object.values(LANE_POPS).find((x) => x.i === i),
-      was = lane.dataset.m === 'u' ? null : +lane.dataset.m,
+      was = lane.dataset.m === 'u' || lane.dataset.m === 'w' ? null : +lane.dataset.m,
       m = onto.dataset.m === 'u' ? null : +onto.dataset.m,
       hands = m === null ? [] : [...new Set([...(X ? X.hands : []).filter((h) => h !== was), m])],
       r = playerPlan('hand', { i, hand: hands.length ? hands : null }),
@@ -390,6 +394,12 @@ addEventListener('pointerup', () => {
     ui.aheadHTML = '';
     if (r !== true) sayResult(r, '');
     redraw('sheet', 'marks', 'plan');
+    return;
+  }
+  if (lane.dataset.m === 'w') {
+    // let go on its own row: still when there is time
+    b.style.transform = '';
+    b.classList.remove('drag');
     return;
   }
   const from = +b.dataset.i,

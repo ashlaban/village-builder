@@ -12,7 +12,8 @@ import { AWAKE, SLEEP, owedBy } from './sleep.ts';
 import { courseFor } from './rotations.ts';
 import * as Camp from './camp.ts';
 import { KINDS, GOALS, goalOf, goalSteps } from './kinds.ts';
-import { allotted, laidUp, rank, score, standOf } from './fit.ts';
+import { allotted, laidUp, rank, score, standOf, urgency } from './fit.ts';
+import { MATCH } from './roles.ts';
 import { suits } from './eligibility.ts';
 import * as VB from '../vb.ts';
 import { fodderAhead } from './byre.ts';
@@ -26,6 +27,7 @@ import { cause } from './reasons.ts';
 import { listOf } from './daylist.ts';
 import { routeHours } from './routes.ts';
 import { claimOf } from './holytime.ts';
+import * as Obligations from './obligations.ts';
 //   agenda, VB-1647's plan laid into days, VB-1764): its queue laid end to end from now and the open work it may take, each with the hours
 //   the looking pawn reckons it takes with the hands its household's day gives it (sim/estimate handsFor; principle "The future is
 //   someone's estimate"), the deadline that presses (a field's sowing window, the frost the head expects, the haymaking window) and whether
@@ -98,6 +100,7 @@ type PlanEntry = Omit<Entry, 'walk' | 'starts' | 'ends' | 'key' | 'kind'> & {
   steps?: { kind: string; key: string | null | undefined; hours: Range; rough: boolean; from: number; what?: string }[];
   who?: number[]; // the members it is laid on, by an automatic household's timetable or given by name
   laid?: Laid[]; // where
+  spare?: boolean; // done when there is time: laid on nobody's days to come (spareWork)
 };
 type Sleep = { from: number; until: number } | null;
 // What presses at job j, {t (game hour), what}, or null: the end of its season window (sim/windows): the sowing window of its field's
@@ -461,6 +464,7 @@ function rowOf(st: State, who: number | null, m: number, starts: Map<string, num
     take(row, s);
     row.laid.push({ ...s, who: m, i: null, kind: holy.kind, key: `holy:${m}` });
   }
+  owedAway(st, row);
   if (j) {
     const e = list && list.entries.find((x) => x.key === j.key),
       h = e ? hoursOf(e) : estimate(st, who, j, [m]).mid + legsHours(homeLeg(st, j, routeHours));
@@ -471,11 +475,13 @@ function rowOf(st: State, who: number | null, m: number, starts: Map<string, num
         done = after(st.t, h),
         s = { from: st.t, to: off ? Math.min(done, Math.max(t, closeOf(st.t, 0))) : done };
       if (s.to < done) row.cut = j.key;
-      const rest = holy && holy.from > s.from && holy.from < s.to ? workBetween(holy.from, s.to) : 0;
-      if (holy && rest > 0) s.to = holy.from;
+      // hours taken already (holy ones, a day owed) break it off, its rest laid after them
+      const B = row.busy.find((x) => x.from > s.from && x.from < s.to),
+        rest = B ? workBetween(B.from, s.to) : 0;
+      if (B && rest > 0) s.to = B.from;
       take(row, s);
       row.laid.push({ ...s, who: m, i: null, kind: j.kind, key: j.key });
-      t = holy && rest > 0 ? layWork(row, null, j.kind, j.key, holy.to, 0, rest) : s.to;
+      t = B && rest > 0 ? layWork(row, null, j.kind, j.key, B.to, 0, rest) : s.to;
     }
   }
   if (!allotted(st, p)) {
@@ -498,6 +504,17 @@ function leaveOpen(row: Row, slack: number, set: number[]) {
     const to = closeOf(row.now, d);
     take(row, { from: Math.max(row.now, to - slack * LEN), to });
   }
+}
+// The days to come member row.who is named to work off its household's levies (sim/levies: named three days ahead) are taken: its own
+// household's tasks are not laid on them.
+function owedAway(st: State, row: Row) {
+  const hid = st.pawns[row.who].household;
+  if (hid === null) return;
+  for (const o of Obligations.due(st, { type: 'household', id: hid }, 'debtor', 'days'))
+    for (const e of o.named) {
+      const from = e.day * DAY + WORK[0];
+      if (e.pawn === row.who && from > row.now) take(row, { from, to: from + LEN });
+    }
 }
 // The rows of members in one layout, as `who` reckons them, each made when first asked for.
 function memberRows(
@@ -610,6 +627,11 @@ function layHousehold(
     const has = named(i).length
       ? named(i)
       : members.filter((m) => row(m).laid.some((x) => parts[i].some((P) => P.key && P.key === x.key)));
+    // clay and stone no lack makes pressing, in nobody's day and with no hour set for it: when there is time (Kim, 28 Dec 2026)
+    if (!has.length && startOf(i) === undefined && spareWork(st, parts[i], c, memo)) {
+      E.spare = true;
+      continue;
+    }
     const fits = has.length
       ? has.map((m): [number, number] => [m, Infinity])
       : fitsOf(st, hid, E, parts[i][0], members, c, memo);
@@ -619,21 +641,29 @@ function layHousehold(
   open.sort((x, y) => Number(y.first) - Number(x.first) || (x.first ? 0 : best(y) - best(x)) || x.i - y.i);
   for (const { i, fits, first } of open) {
     const E = entries[i];
-    let on = fits.map((f) => f[0]);
-    if (!first) {
-      const from = Math.max(st.t, parts[i][0].from),
-        dayOf = (m: number) => Math.floor((openings(row(m), from, OPENING)[0]?.from ?? Infinity) / DAY);
-      on = fits
-        .map(([m, s]) => ({ m, s, d: Number.isFinite(from) ? dayOf(m) : 0 }))
-        .sort((x, y) => x.d - y.d || y.s - x.s || x.m - y.m)
-        .slice(0, 1)
-        .map((x) => x.m);
-    }
+    const on = first ? fits.map((f) => f[0]) : soonest(fits, row, Math.max(st.t, parts[i][0].from));
     if (!on.length) continue;
     layTask(E, i, parts[i], on.map(row));
     if (E.ends !== null) E.verdict = verdict(E.deadline, E.ends, after(E.ends, E.hours!.hi - E.hours!.mid));
   }
   return Object.fromEntries(members.map((m) => [m, row(m).laid]));
+}
+// Of the members `fits` ([pawn id, its fit]), the one with hours free the soonest day from game hour `from`, the best fit among those;
+// none for no members.
+function soonest(fits: [number, number][], row: (m: number) => Row, from: number) {
+  const dayOf = (m: number) => Math.floor((openings(row(m), from, OPENING)[0]?.from ?? Infinity) / DAY);
+  return fits
+    .map(([m, s]) => ({ m, s, d: Number.isFinite(from) ? dayOf(m) : 0 }))
+    .sort((x, y) => x.d - y.d || y.s - x.s || x.m - y.m)
+    .slice(0, 1)
+    .map((x) => x.m);
+}
+// Whether a task, by its parts, is digging or quarrying that weighs no more than upkeep: the slack's work, which other work puts off day
+// after day, so no day can be told for it. A household with no pot to cook in, or a furnace standing still for ore, weighs it more.
+const SPARE = new Set(['dig', 'quarry', 'pick']);
+function spareWork(st: State, parts: Part[], c: Cal, memo: Map<Job, number>) {
+  const j = parts.length === 1 && parts[0].key ? st.jobs.get(parts[0].key) : undefined;
+  return !!j && SPARE.has(j.kind) && urgency(st, j, c, memo) <= MATCH.urgency.repair;
 }
 // Whom of the household's members the head could give a task to on a day to come, by its first part P: [pawn id, its fit]. One ill or
 // away counts only where nobody else may do it.
