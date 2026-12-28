@@ -225,6 +225,10 @@ check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
   check(Fac.stateOf(st, barn) === 'left' && barn.fell === undefined, 'work begun on it anew: fallen no more');
   Object.assign(barn, was);
   check(Fac.stateOf(st, { ...barn, replaced: 0, built: null }) === 'replaced', 'one replaced');
+  check(
+    Fac.stateOf(st, { ...barn, replaced: 0, built: null, stage: 0, fell: st.t }) === 'replaced',
+    'fallen, then replaced',
+  );
 }
 // a save keeps the records and builds the index again
 const back = Sim.load(w, JSON.parse(JSON.stringify(Sim.save(st))));

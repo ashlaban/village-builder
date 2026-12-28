@@ -210,9 +210,9 @@ const rules = (w, name, gently = true) => {
   for (const c of curves) {
     const a = [c[2] - c[0], c[3] - c[1]],
       b = [c[4] - c[2], c[5] - c[3]];
-    // (a piece whose arms are shorter than half the way is wide shows no turn)
+    // (a piece whose arms are shorter than the way is wide shows no turn)
     if (
-      Math.max(Math.hypot(...a), Math.hypot(...b)) > c[6] / 2 &&
+      Math.max(Math.hypot(...a), Math.hypot(...b)) > c[6] &&
       Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1])) > (75 / 180) * Math.PI
     )
       sharp++;

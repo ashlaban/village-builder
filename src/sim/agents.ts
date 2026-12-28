@@ -863,8 +863,9 @@ on('dayGiven', 'sim/agents', (st: State, d) => {
   if (a.job) release(st, a, true);
   if (!a.inside && !(Hand.held(a) > 0)) goHome(st, a);
 });
-// Field fd passes to another farm (VB-034: an heir's field, as its house stands; sim/heirland): the tasks on it go, and those working
-// them stop, a load in hand put down where its carrier stands, as at a household's end (stopWorkFor).
+// Field fd passes to another farm (VB-034: an heir's field, as its house stands; sim/heirland), or from fallow to its next course
+// (sim/fields rest): the tasks on it go, and those working them stop, a load in hand put down where its carrier stands, as at a
+// household's end (stopWorkFor).
 on('fieldPassing', 'sim/agents', (st: State, { field }) => {
   for (const j of [...st.jobs.values()]) {
     if (j.field !== field) continue;

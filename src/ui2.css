@@ -2017,6 +2017,10 @@ body:not(.ui2) .u2 {
     linear-gradient(90deg, var(--bar) 0 var(--mid, 100%), transparent var(--mid, 100%)),
     repeating-linear-gradient(135deg, var(--bar) 0 3px, var(--paper) 3px 6px);
 }
+/* a bar with little room before the next on its lane (page/ui2pins laneRoom): its icon is clipped, not drawn over the next */
+.u2 .u2-lbar[style*='min-width'] {
+  overflow: hidden;
+}
 /* a background task (Kim, 3 Dec): thin, just below the ordinary tasks of its lane; its icon behind a tap */
 .u2 .u2-lbar.side {
   top: 32px;

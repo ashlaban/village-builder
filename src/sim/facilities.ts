@@ -71,10 +71,11 @@ function buildPlan(st: State, fac: Facility) {
 //   fallen    fallen in at the end of its structure, not yet taken up again (a well silted up: until it stands, as its digging is a
 //             making of the household's that names no facility)
 //   replaced  a smaller church in whose place a larger one stands: the record alone is kept (sim/works replace)
+// @asks st.facilities[].replaced: sim/works, which writes it, stands above this module
 type FacilityState = 'standing' | 'building' | 'left' | 'fallen' | 'replaced';
 function stateOf(st: State, fac: Facility): FacilityState {
+  if (fac.replaced !== undefined) return 'replaced';
   if (fac.built !== null) return 'standing';
-  if (fac.stage >= FACILITY[fac.kind].stages.length) return 'replaced'; // raised to its last stage, yet it stands no more
   if (buildPlan(st, fac)) return 'building';
   return fac.fell === undefined ? 'left' : 'fallen';
 }

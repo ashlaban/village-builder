@@ -119,7 +119,7 @@ const HINTS = {
   'sim/byre': { a: 'candidate' }, // byre: a candidate for slaughter {herd, head | sheep}
   'sim/rng': { r: 'st.rng' },
   'sim/crops': { FIELDS: 'local' }, // a rule's values derived at load from the crops' hours (FIELDS.perHand), not state
-  'sim/ahead': { entries: 'local' }, // the layout's own entries, made fresh each reading
+  'sim/ahead': { entries: 'local', E: 'local', row: 'local', x: 'local' }, // the layout's own entries and its members' rows, made fresh each reading
   'sim/debtors': { r: 'local' }, // a tenant's or debtor's line, made fresh each reading
   'sim/projectview': { R: 'local', s: 'local', P: 'local' }, // the view's reckoning, steps and projects, made fresh each reading
   'sim/daylist': { t: 'local' }, // the list's cursor range {lo, mid, hi}, made fresh each reading

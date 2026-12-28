@@ -165,12 +165,12 @@ module.exports = function check(st, bad, $) {
           bad.push(`farmsteads[${f.id}]: project tile ${pj.place} owned before it is made`);
       }
   }
-  // the facilities (VB-361): ids their indexes, a known kind on a tile of the world, one a tile, owned by a household or a village that
+  // the facilities (VB-361): ids their indexes, a known kind on a tile of the world, one a tile (a church aside, below), owned by a household or a village that
   // is; a farm's outbuilding (VB-1911) a kind declared `farm`, owned by a farm, at its house, one of a kind a farm; a stage within its kind's stages (all of them once built), its hours done within the stage's, its condition in 0..1 at a time not
   // after now; built not after now, and null exactly while a stage is left to raise
   if (st.facilities !== undefined) {
     const F = globalThis.VB['sim/facilityrecords'].FACILITY,
-      tiles = new Set(),
+      tiles = new Map(),
       outs = new Set();
     st.facilities.forEach((fac, n) => {
       const at = `facilities[${n}]`,
@@ -191,8 +191,20 @@ module.exports = function check(st, bad, $) {
           bad.push(`${at}: ${fac.kind} of farm ${fac.farm} at ${fac.tile}`);
         outs.add(k);
       } else {
-        if (!tileOk(fac.tile) || tiles.has(fac.tile)) bad.push(`${at}: tile ${fac.tile}`);
-        tiles.add(fac.tile);
+        // one a tile, but that a larger church is raised round a smaller one, which leaves its record as it is replaced (sim/works, VB-2315)
+        const C = globalThis.VB['sim/works'].CHURCHES,
+          round = C.includes(fac.kind) && fac.built === null,
+          there = tiles.get(fac.tile);
+        if (!tileOk(fac.tile)) bad.push(`${at}: tile ${fac.tile}`);
+        if (fac.replaced !== undefined) {
+          const by = st.facilities[fac.replaced];
+          if (!by || by.tile !== fac.tile || C.indexOf(by.kind) <= C.indexOf(fac.kind))
+            bad.push(`${at}: ${fac.kind} replaced by ${fac.replaced}`);
+        } else {
+          if (there && !(round && C.includes(there.kind) && C.indexOf(there.kind) < C.indexOf(fac.kind)))
+            bad.push(`${at}: ${fac.kind} on tile ${fac.tile} of ${there.kind} ${there.id}`);
+          tiles.set(fac.tile, fac);
+        }
         const o =
           fac.owner &&
           (fac.owner.type === 'household' ? st.households : fac.owner.type === 'village' ? st.villages : null);
@@ -202,7 +214,12 @@ module.exports = function check(st, bad, $) {
       // the hour it fell in, kept until work on it begins again: of none that stands, or on which work is done
       if (fac.fell !== undefined && !(fac.built === null && fac.fell <= st.t && fac.stage === 0 && fac.done === 0))
         bad.push(`${at}: fell ${fac.fell}, built ${fac.built}, stage ${fac.stage}, done ${fac.done}`);
-      if (!Number.isInteger(fac.stage) || fac.stage < 0 || fac.stage > n2 || (fac.built === null) !== fac.stage < n2)
+      if (
+        !Number.isInteger(fac.stage) ||
+        fac.stage < 0 ||
+        fac.stage > n2 ||
+        (fac.built === null) !== (fac.stage < n2 || fac.replaced !== undefined)
+      )
         bad.push(`${at}: stage ${fac.stage} of ${n2}, built ${fac.built}`);
       if (
         !(fac.done >= 0) ||

@@ -47,9 +47,9 @@ assert.ok(
 );
 
 // 4. One game day with the automatic behaviour off: the played pawn takes no work and walks nowhere of its own; the planner only sends it
-// home at the end of work.
+// home at the end of work, and an occasion held for it calls it (Kim, 26 Dec 2026) and sends it home after (sim/occasions).
 assert.ok(a.autoOff && a.autoOff.player >= 1, JSON.stringify(a.autoOff));
-const own = a.autoOff.others.filter((x) => !/^talk:haltForTalk/.test(x));
+const own = a.autoOff.others.filter((x) => !/^(talk:haltForTalk|occasion:(attend|goHome))@/.test(x));
 assert.ok(
   own.every((x) => /^planner:goHome@(1[89]|2\d|[0-5])\./.test(x)),
   `only the dark sent it home: ${own}`,

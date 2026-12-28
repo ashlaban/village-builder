@@ -280,6 +280,29 @@ function laneKept(L, S, pins, iv, mine) {
   for (const id of K.pins) pins.drawn.add(id);
   return K.bars;
 }
+// The bar of a task of the plan (X: the scale S, the task t, its entry e, its place i, its verdict v, its name, its kept mark, its share
+// done in words) from its pin's start to its end, striped on to `hiT`, the top of its range (null: none), never over the lane's next bar;
+// `cls` its look beside. {html, c (its right edge, %)}
+function laneTaskBar({ S, t, i, v, name, keep, doneWord }, pin, hiT, cls = '') {
+  const a = S.x(pin.t0),
+    b = Math.max(a + 0.5, S.x(pin.t1)),
+    hi = hiT === null ? null : Math.max(Math.min(hiT, pin.next ?? Infinity), pin.t1),
+    c = hi === null ? b : Math.max(b, S.x(hi)),
+    more = (hi === null ? pin.t1 : hi) >= S.end,
+    w = Math.max(0.01, c - a);
+  const html =
+    `<button type="button" class="u2-lbar mine${cls} v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}` +
+    `%SEL%" data-lp="%LP%" data-i="${i}" ` +
+    `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(c - a)};--mid:${(((b - a) / w) * 100).toFixed(1)}%;` +
+    `--done:${(((b - a) / w) * pin.frac * 100).toFixed(1)}%${laneRoom(S, pin)}" ` +
+    `aria-label="${esc(`${name}: ${laneDate(pin.t0)} to ${laneDate(pin.t1)}${v ? `, ${v}` : ''}${doneWord}`)}" title="${esc(name)}">` +
+    `${taskIcon(t)}${keep}</button>`;
+  return { html, c };
+}
+// The bar of a task not laid in the days ahead: a dashed square at the lane's start.
+const laneUnlaidBar = ({ t, i, name, keep }) =>
+  `<button type="button" class="u2-lbar mine unlaid%SEL%" data-lp="%LP%" data-i="${i}" style="left:0;width:22px" ` +
+  `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>`;
 // The lane's HTML: the days' heads, a lane a person, a row a window with nothing planned.
 function laneHTML(A, P) {
   const S = laneScale(),
@@ -295,7 +318,12 @@ function laneHTML(A, P) {
         (k) => k !== undefined && k !== null,
       ),
     ),
-    others = laneOthers().map((L) => ({ ...L, bars: laneKept(L, S, pins, ivOf(L.id), mine) })); // the other lanes' bars: the strip shows for them alone too
+    table = laneTable(A, P), // an automatic household's timetable, its members' bars (page/ui2pins)
+    others = laneOthers().map((L) => ({
+      ...L,
+      bars: table && table.has(L.id) ? '' : laneKept(L, S, pins, ivOf(L.id), mine), // the table's own: laid below
+    })); // the other lanes' bars: the strip shows for them alone too
+  if (table) (laneSettle(pins, table), laneTrimDone(pins, table));
   // shown even with nothing on it: its button beside the mode selector puts it away (Kim, 2 Dec), and its lanes show who there is
   const D = Sim.DAY,
     now = S.x(st.t);
@@ -377,37 +405,70 @@ function laneHTML(A, P) {
       riskMark = (left) =>
         `<button type="button" class="u2-lrisk" data-pc="${pc}" style="left:${left}" ` +
         `aria-label="${esc(`${name}: ${late ? 'too late' : riskWord.toLowerCase()}`)}" title="${late ? 'Too late' : riskWord}">!</button>`;
+    // its bars in the table: one a stretch, on each lane it is worked on (none: its work is gone, or stands for another task's)
+    const bars = table
+      ? [...table].flatMap(([m, row]) => row.filter((b) => b.i === i).map((b) => ({ ...b, m })))
+      : null;
     const laid = e && Number.isFinite(e.ends) && Number.isFinite(e.starts),
       // the work left, the chain's steps to sowing counted in (as the card's work fact)
       left = e && e.hours ? e.hours.mid + (e.then ? e.then.steps.reduce((n, x) => n + x.hours.mid, 0) : 0) : NaN,
       // laid now, its pin laid or extended; not laid now (under way, or waiting), its pin as it stands: the plan set holds
       // a task the player dropped at an hour stands there (step.start, Kim, 17 Dec), for the hours the estimate gives it
-      pin = laid
-        ? lanePin(pins, lanePinId(t), Math.max(st.t, e.starts), e.ends, left, t.key ?? null, s ? s.start : undefined)
-        : pins.map.get(lanePinId(t)) || null;
-    if (pin && !laid && st.t > pin.t1) pin.t1 = st.t; // still in the plan past its end: it takes longer
+      pin = bars
+        ? (bars.find((b) => b.first) || {}).pin || null
+        : laid
+          ? lanePin(pins, lanePinId(t), Math.max(st.t, e.starts), e.ends, left, t.key ?? null, s ? s.start : undefined)
+          : pins.map.get(lanePinId(t)) || null;
+    if (pin && bars) lanePinDone(pin, left);
+    if (pin && !laid && !bars && st.t > pin.t1) pin.t1 = st.t; // still in the plan past its end: it takes longer
     LANE_POPS[pc] = {
       icon: taskIcon(t),
       name: laneShort(t),
       i,
-      hands: s && s.who ? [...s.who] : [],
+      hands: s && s.who && s.who.length ? [...s.who] : (bars && e && e.who) || [],
       hours: e && e.hours ? e.hours.mid : undefined,
       t0: pin ? pin.t0 : undefined,
       t1: pin ? pin.t1 : e ? e.ends : undefined,
       frac: pin ? pin.frac : 0, // its share done: the green ring round its icon, as its pin's on the map
       steps: laneTaskSteps(t, e, lanePinId(t)), // its steps in order, done ones too (page/ui2lpop)
     };
+    const X = {
+        S,
+        t,
+        e,
+        i,
+        v,
+        name,
+        keep,
+        doneWord: pin && pin.frac >= 0.01 ? `, ${Math.round(pin.frac * 100)}% done` : '',
+      },
+      hiT = laid ? laneHi(e, P) : null,
+      mark = d ? dead(d, pc, v === 'late', name) : '',
+      put = (m, html) => {
+        const key = m === played() || m === 'u' ? pc : `${pc}@${m}`;
+        LANE_POPS[key] = LANE_POPS[pc];
+        lanes.set(
+          m,
+          (lanes.get(m) || '') +
+            html.replaceAll('%LP%', key).replaceAll('%SEL%', ui.pc === pc || ui.lpop === key ? ' sel' : ''),
+        );
+      };
+    if (bars) {
+      // an automatic household's: a bar a stretch, on the lane it is worked on, those within the days shown; the mark of its deadline and
+      // of its risk with the first; the striped hours beyond its middle estimate with the last
+      const shownBars = bars.filter((b) => b.pin.t0 < S.end);
+      shownBars.forEach((b, k) => {
+        ivOf(b.m).push({ a: b.pin.t0, b: b.pin.t1, name: kindName(t.kind) });
+        b.pin.lanes = [b.m];
+        const { html, c } = laneTaskBar(X, b.pin, b.to === e.ends ? hiT : null, b.first ? '' : ' ghost');
+        put(b.m, (k ? '' : mark) + html + (risk && !k ? riskMark(`min(${lanePct(c)}, 100% - 9px)`) : ''));
+      });
+      if (!bars.length && e && e.stands && e.hours && !e.who.length) put('u', mark + laneUnlaidBar(X));
+      return;
+    }
     let r = '',
       bar = ''; // the bar alone: a ghost of it on the other participants' lanes
     if (pin) {
-      const a = S.x(pin.t0),
-        b = Math.max(a + 0.5, S.x(pin.t1)),
-        hiT = laid ? laneHi(e, P) : null,
-        hi = hiT === null ? null : Math.max(hiT, pin.t1),
-        c = hi === null ? b : Math.max(b, S.x(hi)),
-        more = (hi === null ? pin.t1 : hi) >= S.end,
-        w = Math.max(0.01, c - a),
-        doneWord = pin.frac >= 0.01 ? `, ${Math.round(pin.frac * 100)}% done` : '';
       pin.lanes = laneFor(t, s);
       // a member's own task laid round its household's (laneLaid): the hours it is laid in, piece by piece, count to the overlaps
       const parts = laidMe && e ? laidMe.filter((g) => g.what === 'task' && g.key === e.key) : [];
@@ -415,31 +476,18 @@ function laneHTML(A, P) {
         if (m === played() && parts.length)
           for (const g of parts) ivOf(m).push({ a: g.from, b: g.to, name: kindName(t.kind) });
         else if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1, name: kindName(t.kind) });
-      bar =
-        `<button type="button" class="u2-lbar mine v${VERDICT_TONE[v] || 0}${v ? '' : ' none'}${more ? ' more' : ''}` +
-        `%SEL%" data-lp="%LP%" data-i="${i}" ` +
-        `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(c - a)};--mid:${(((b - a) / w) * 100).toFixed(1)}%;` +
-        `--done:${(((b - a) / w) * pin.frac * 100).toFixed(1)}%" ` +
-        `aria-label="${esc(`${name}: ${laneDate(pin.t0)} to ${laneDate(pin.t1)}${v ? `, ${v}` : ''}${doneWord}`)}" title="${esc(name)}">` +
-        `${taskIcon(t)}${keep}</button>`;
+      const B = laneTaskBar(X, pin, hiT);
+      bar = B.html;
       r += bar;
-      if (risk) r += riskMark(`min(${lanePct(c)}, 100% - 9px)`);
+      if (risk) r += riskMark(`min(${lanePct(B.c)}, 100% - 9px)`);
     } else {
-      bar =
-        `<button type="button" class="u2-lbar mine unlaid%SEL%" data-lp="%LP%" data-i="${i}" style="left:0;width:22px" ` +
-        `aria-label="${esc(`${name}: not laid in the days ahead`)}" title="${esc(name)}">${taskIcon(t)}${keep}</button>`;
+      bar = laneUnlaidBar(X);
       r += bar + (risk ? riskMark('24px') : '');
     }
-    if (d) r = dead(d, pc, v === 'late', name) + r;
+    r = mark + r;
     // its lane: the played pawn's, or each member's the plan gives it to (Kim, 2 Dec); a bar a lane, its panel keyed by the lane. Worked by
     // several, it is an ordinary task on the first's lane and a ghost (dashed, paler) on the others' (Kim, 15 Dec)
-    laneFor(t, s).forEach((m, k) => {
-      const key = m === played() || m === 'u' ? pc : `${pc}@${m}`,
-        on = ui.pc === pc || ui.lpop === key ? ' sel' : '',
-        html = k ? bar.replace('class="u2-lbar mine', 'class="u2-lbar mine ghost') : r;
-      LANE_POPS[key] = LANE_POPS[pc];
-      lanes.set(m, (lanes.get(m) || '') + html.replaceAll('%LP%', key).replaceAll('%SEL%', on));
-    });
+    laneFor(t, s).forEach((m, k) => put(m, k ? bar.replace('class="u2-lbar mine', 'class="u2-lbar mine ghost') : r));
   });
   // a round with ordered goods under way (page/ui2sell)
   const sale = sellBar(S);
@@ -453,17 +501,21 @@ function laneHTML(A, P) {
         b = Math.max(a + 0.5, S.x(p.t1)),
         g =
           `<i class="u2-lbar mine finished" ` +
-          `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" title="Done"></i>`;
+          `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}${table ? ';min-width:0' : ''}" title="Done"></i>`;
       for (const m of p.lanes || ['u']) lanes.set(m, g + (lanes.get(m) || '')); // on the lanes it was drawn on
     }
+  const tableBars = (m) => (table && table.has(m) ? laneTableOthers(S, m, table.get(m), ivOf(m)) : '');
   rows += laneOf(
     played(),
     (lanes.get(played()) || '') +
+      tableBars(played()) +
       laneDayBars(S, pins, ivOf(played()), laidMe) +
       laneOverHTML(S, ivOf(played()), played()),
   );
   rows += others
-    .map((L) => laneOf(L.id, L.bars + (lanes.get(L.id) || '') + laneOverHTML(S, ivOf(L.id), L.id), L.name))
+    .map((L) =>
+      laneOf(L.id, L.bars + tableBars(L.id) + (lanes.get(L.id) || '') + laneOverHTML(S, ivOf(L.id), L.id), L.name),
+    )
     .join('');
   for (const [m, bars] of lanes) if (m !== 'u' && !shown.has(m)) rows += laneOf(m, bars + laneOverHTML(S, ivOf(m), m));
   // the row of the plan's work no one is given yet: shown always, empty too
