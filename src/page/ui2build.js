@@ -624,7 +624,7 @@ function ironFact(x, pre) {
   ];
 }
 function ironSwitch() {
-  const on = !!playedHouse().hh.fitsIron;
+  const { on } = VB['sim/ironware'].ironwareView(st, playedHouse().hh.id);
   return (
     `<button type="button" class="u2-chip${on ? ' go' : ''}" data-hud="fitiron" data-on="${on ? '' : '1'}" aria-pressed="${on}" ` +
     `aria-label="Build with ironware">${goodIcon('ironware')} Ironware${on ? ' ✓' : ''}</button>`

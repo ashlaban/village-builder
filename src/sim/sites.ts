@@ -61,6 +61,7 @@ import { toRef } from './party.ts';
 declare module './events.ts' {
   interface EventData {
     plotFor: { plot: ProjectPlan; to: number };
+    siteLeft: { plan: ProjectPlan; farm: Farmstead | null }; // a site given up, its plan gone; the empty farm left there, or null
   }
 }
 declare module '../types.ts' {
@@ -164,6 +165,11 @@ const ofFarm = (st: State, fid: number): FarmSite | null =>
   st.sites && st.sites.length ? index(st).farms.get(fid) || null : null;
 const staked = (s: Site): s is StakedSite => s.farm === undefined;
 const byId = (st: State, id: number) => (st.sites || []).find((s) => s.id === id) || null;
+// The shore a party over the sea lands at for site `id`; undefined for one reached on foot, or none
+const landingOf = (st: State, id: number) => {
+  const s = byId(st, id);
+  return s && staked(s) ? s.landing : undefined;
+};
 // The tiles of a site a stake or a house move holds: its house, and its field where it has one.
 const tilesOf = (s: Site): number[] => (s.field === null ? [s.house] : [s.house, s.field]);
 const leaderClaim = (s: StakedSite) => toRef('pawn', s.leader);
@@ -609,9 +615,11 @@ function end(st: State, s: Site, why: string | null = null) {
   let kept = '';
   // over the sea nobody of the old village would come to it: its work stands for the next party
   if (staked(s) && s.stage === 'roofed' && plot && s.landing === undefined) {
-    emptyFarm(st, s, v, plot);
+    const farm = emptyFarm(st, s, v, plot);
+    if (plan) emit(st, 'siteLeft', { plan, farm });
     kept = ', its roofed cottage an empty farm';
   } else {
+    if (plan) emit(st, 'siteLeft', { plan, farm: null });
     if (staked(s)) Land.raze(st, s.house); // the ground marked a house's from the stake (stakeSite): walked over again
     if (hours > 0) {
       st.given = st.given.filter((g) => g.house !== s.house);
@@ -709,6 +717,7 @@ VB.migration(90, sitesLoaded); // an older save has no sites under way (VB-787)
 sharedRule('sim/sites', 'farmAfterPlans', 30, farmWork);
 sharedRule('sim/sites', 'island', 70, siteWork);
 export {
+  landingOf,
   lapsedSites,
   sitesLoaded,
   siteOf,

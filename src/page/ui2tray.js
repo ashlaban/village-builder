@@ -430,6 +430,7 @@ function trayWho(x) {
   const who = bWho(),
     front = ui.bq === 'front',
     { hh } = playedHouse(),
+    irons = VB['sim/ironware'].ironwareView(st, hh.id).on,
     names = who.map((m) => st.pawns[m].given).join(', ');
   return (
     `<button type="button" class="u2-twho" data-hud="traywho" aria-expanded="${ui.twho}" aria-label="${esc(`Done by: ${names}`)}">` +
@@ -445,7 +446,7 @@ function trayWho(x) {
         `aria-label="Hire hands each morning">${goodIcon('people')}Hire</button>`
       : '') +
     (trayIron(x)
-      ? `<button type="button" class="u2-tq" data-hud="fitiron" data-on="${hh.fitsIron ? '' : '1'}" aria-pressed="${!!hh.fitsIron}" ` +
+      ? `<button type="button" class="u2-tq" data-hud="fitiron" data-on="${irons ? '' : '1'}" aria-pressed="${irons}" ` +
         `aria-label="Build with ironware">${goodIcon('ironware')}Ironware</button>`
       : '')
   );
