@@ -45,6 +45,7 @@ const PROJ_END = {
   sowing: ['Sowing ends', 'the sowing ends'],
   'end of haymaking': ['Haymaking ends', 'haymaking ends'],
   frost: ['Frost', 'the frost comes'],
+  fuel: ['Firewood runs out', 'the firewood runs out'],
   'lost standing': ['Crop lost', 'the crop is lost where it stands'],
 };
 const projEnd = (win) => PROJ_END[win.what] || [cap(win.what), win.what];
@@ -95,12 +96,19 @@ function projTroubles(v) {
         });
       }
     }
+  if (projCold(v))
+    T.set('fuel', {
+      rows: v.projects.filter(projCuts).map((P) => P.key),
+      bad: `Firewood runs out on ${laneDate(v.goods.fuel.out)}`,
+      good: 'Firewood lasts the winter',
+    });
   return T;
 }
 // Its chip: late first, then the clash, then the days to spare before its tightest deadline
-function projChip(P) {
+function projChip(v, P) {
   if (projLate(P)) return `<span class="u2-jchip red">${projDays(P.spare)}d late</span>`;
   if (projClash(P)) return '<span class="u2-jchip red">clash</span>';
+  if (projCuts(P) && projCold(v)) return '<span class="u2-jchip red">too little</span>';
   if (projOpenWork(P)) return '<span class="u2-jchip tight">unplanned</span>';
   if (P.spare === null) return '<span class="u2-jchip no">any time</span>';
   return `<span class="u2-jchip${P.spare < 1.5 ? ' tight' : ''}">${projDays(P.spare)}d spare</span>`;
@@ -241,13 +249,14 @@ function projTrack(v, P, open) {
 // ---- a row, and what it unfolds ----
 function projRow(v, P) {
   const open = ui.proj.sel === P.key,
+    bad = projLate(P) || projClash(P) || (projCuts(P) && projCold(v)),
     T = projTrack(v, P, open),
     n = P.fields.length > 1 ? `<s>×${P.fields.length}</s>` : '',
     at = `data-hud="projsel" data-k="${esc(P.key)}"`;
   return (
-    `<div class="u2-jrow${open ? ' open' : ''}${projLate(P) || projClash(P) ? ' bad' : ''}${projSolved(P) ? ' done' : ''}" style="height:${T.high}px">` +
+    `<div class="u2-jrow${open ? ' open' : ''}${bad ? ' bad' : ''}${projSolved(P) ? ' done' : ''}" style="height:${T.high}px">` +
     `<button type="button" class="u2-jname" ${at} aria-expanded="${open}"><i>${projIcon(P)}${n}</i>` +
-    `<span><b>${esc(projName(P))}</b>${projChip(P)}</span></button><div class="u2-jtrk" ${at}>${T.html}</div></div>` +
+    `<span><b>${esc(projName(P))}</b>${projChip(v, P)}</span></button><div class="u2-jtrk" ${at}>${T.html}</div></div>` +
     (open ? projMore(v, P) : '')
   );
 }
@@ -277,7 +286,8 @@ function projWhy(v, P) {
     out.push('<b>Not in the plan yet:</b> nobody does it until you drag its bar to the day it should begin.');
   if (projClash(P)) out.push('Drag a bar to days that aren’t shaded.');
   else if (projLate(P)) out.push('Drag it earlier, or add people.');
-  if (out.length) return out;
+  const goods = projGoodsWhy(v, P);
+  if (out.length || goods.length) return [...out, ...goods];
   const tight = P.steps.filter((s) => s.win).sort((a, b) => a.win.close - a.end - (b.win.close - b.end))[0];
   return [
     tight
@@ -292,7 +302,7 @@ function projStep(v, s) {
   return (
     `<li${s.late || s.clash ? ' class="bad"' : ''}>${projStepIcon(s)}<span><b>${esc(cap(projStepName(s.label)))}</b>` +
     `${esc(from + to)}</span>` +
-    `<em>${actIcon('clock')}${Math.round(s.hours)}h</em>${projCrew(v, s)}</li>`
+    `<em>${actIcon('clock')}${Math.round(s.hours)}h</em>${projCrew(v, s)}${projAmount(s)}</li>`
   );
 }
 function projMore(v, P) {
@@ -308,7 +318,7 @@ function projMore(v, P) {
     `<ul>${[...P.steps]
       .sort((a, b) => a.start - b.start)
       .map((s) => projStep(v, s))
-      .join('')}</ul>${plan}${show}</div>`
+      .join('')}</ul><div class="u2-jacts">${plan}${projOff(v, P)}${show}</div></div>`
   );
 }
 // A row for each hand wanted for more hours than a day has, and only then: the hours on each such day
@@ -346,7 +356,7 @@ function projHTML(v) {
     `<div class="u2-jscroll"><div class="u2-jyear" style="--jdays:${v.days}">` +
     `<div class="u2-jrow axis"><div class="u2-jname"></div><div class="u2-jtrk">${projAxis(v)}</div></div>` +
     (rows.map((P) => projRow(v, P)).join('') || '<p class="u2-jnone">No long work ahead.</p>') +
-    `${projHands(v)}</div></div>`
+    `${projAdder()}${projGoods(v)}${projHands(v)}</div></div>`
   );
 }
 
@@ -354,10 +364,12 @@ function projHTML(v) {
 const projG = new PIXI.Graphics(); // the tiles of the project shown, ringed in gold
 L.hover.addChild(projG);
 function projMark() {
-  const P = ui.proj.on ? ui.proj.shown : null,
-    key = P ? `${P.key}|${P.tiles}|${cam.z.toFixed(3)}` : '';
+  const at = projPicking(),
+    P = ui.proj.on ? ui.proj.shown : null,
+    key = at ? `${at.k}|${at.tiles.size}|${cam.z.toFixed(3)}` : P ? `${P.key}|${P.tiles}|${cam.z.toFixed(3)}` : '';
   if (!needsDraw('projmark', key)) return;
   projG.clear();
+  if (at) return projPickMark(projG, at.tiles);
   if (!P) return;
   for (const [width, color] of [
     [9, 0x2c201c],
@@ -384,7 +396,8 @@ function projScroll(v) {
   const r = box.getBoundingClientRect(),
     over = more.getBoundingClientRect().bottom - r.bottom,
     room = more.previousElementSibling.getBoundingClientRect().top - r.top - 40; // the row itself stays under the days
-  if (over > 0) box.scrollTop += Math.min(over, room);
+  const foot = box.querySelectorAll('.u2-jrow.pin').length * (PROJ_LEVEL + 1); // the goods kept in sight over it
+  if (over + foot > 0) box.scrollTop += Math.min(over + foot, room);
 }
 // The Projects button beside the plan's, and its panel in place of the plan strip while open; one of the two buttons is lit.
 function renderProjects() {
@@ -395,25 +408,45 @@ function renderProjects() {
   u2.projbtn.setAttribute('aria-label', on ? 'Projects: tap to close' : 'Projects: the year’s long work');
   u2.projbtn.title = 'Projects';
   u2.proj.hidden = !on;
-  if (needsDraw('projtall', `${on}${!!S.shown}`)) redraw('year'); // the alerts' column ends above the panel
+  if (needsDraw('projtall', `${on}${!!S.shown}${!!S.pick}`)) redraw('year'); // the alerts' column ends above the panel
   if (on) projDraw(S);
   projMark();
 }
 function projDraw(S) {
   const held = S.held && S.held.on ? { id: S.held.id, start: S.held.start } : null, // a bar held: the view as if it stood there
-    key = [Math.floor(st.t), S.sel, S.shown && S.shown.key, S.to, played(), u2Epoch, held && held.start].join('|');
+    key = [
+      Math.floor(st.t),
+      S.sel,
+      S.shown && S.shown.key,
+      S.to,
+      played(),
+      u2Epoch,
+      held && held.start,
+      S.adding,
+      S.pick && S.pick.k,
+    ].join('|');
   if (!needsDraw('proj', key)) return;
   const v = Sim.projectsView(st, played(), held),
     P = (v && S.shown && v.projects.find((x) => x.key === S.shown.key)) || null;
   S.shown = P && { key: P.key, tiles: P.tiles }; // done meanwhile: the list again; another farm played: its own tiles
   u2.proj.hidden = !v;
-  u2.proj.classList.toggle('back', !!P);
-  patchHTML(u2.proj, P ? projBack(P) : v ? projHTML(v) : '');
-  if (v && !P) projScroll(v);
+  u2.proj.classList.toggle('back', !!P || !!S.pick);
+  patchHTML(u2.proj, v && S.pick ? projPickBar(S.pick) : P ? projBack(P) : v ? projHTML(v) : '');
+  if (v && !P && !S.pick) projScroll(v);
   projBubble(v);
 }
 function projOpen(on) {
-  Object.assign(ui.proj, { on, sel: null, shown: null, order: null, to: on ? 'now' : null, held: null, said: null });
+  Object.assign(ui.proj, {
+    on,
+    sel: null,
+    shown: null,
+    order: null,
+    to: on ? 'now' : null,
+    held: null,
+    said: null,
+    adding: false,
+    pick: null,
+  });
   ui.aheadHTML = null;
   redraw('plan', 'proj');
 }
@@ -427,6 +460,7 @@ UI_CLICKS.projsel = (d) => {
   if (ui.proj.let) return; // the tap a browser may make of a bar let go
   ui.proj.sel = ui.proj.sel === d.k ? null : d.k;
   ui.proj.to = ui.proj.sel ? 'row' : null;
+  ui.proj.adding = false;
 };
 UI_CLICKS.projshow = (d) => {
   const P = Sim.projectsView(st, played()).projects.find((x) => x.key === d.k);
@@ -435,6 +469,6 @@ UI_CLICKS.projshow = (d) => {
   centreOn(P.tiles[0], false);
 };
 UI_CLICKS.projback = () => {
-  ui.proj.shown = null;
+  ui.proj.shown = ui.proj.pick = null;
   ui.proj.to = 'now';
 };

@@ -1030,6 +1030,7 @@ console.log(
   const acts = [
     { verb: 'layOut', target: v.id, args: { what: 'found' } },
     { verb: 'layOut', target: v.id, args: { what: 'commons' } },
+    { verb: 'layOut', target: v.id, args: { what: 'church', kind: 'chapel' } },
     { verb: 'callWorkday', target: v.id },
     { verb: 'chargeTar', target: v.id, args: { household: s2.pawns[holders[0]].household } },
     { verb: 'fillStore', target: v.id },
@@ -1444,6 +1445,7 @@ console.log(
     'toolsView', // the played household's five tools, each with its condition, grade and spares (sim/toolset; page/ui2anchor)
     'goalOf', // the played household's goal (sim/workshops; page/ui2goal)
     'goalPath', // the way to it: what it needs and what gives each (sim/goalpath; page/ui2goal)
+    'orderPath', // the same to the iron a neighbour ordered (sim/goalpath; page/ui2goal)
     'nextActs', // the acts of that way that may be done now
     'workshopsView', // the workshops the played household may begin, their cost and gain, and what is lacking (sim/workshops; page/ui2smith)
     'crockeryView', // what the played household eats from, and what it may fire or carve (sim/crockery; page/ui2cookpot)

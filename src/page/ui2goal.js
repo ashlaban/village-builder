@@ -144,11 +144,9 @@ function goalShut(way, hh, f, acts, deep) {
     ? goalRows(way, hh, f, acts, deep)
     : say(actIcon(way.state === 'held' ? 'wait' : 'no'), way.why || 'not yet');
 }
-const goalWay = (hh, what) => {
-  const s = Sim.goalPath(st, hh.id, what),
-    f = st.farmsteads[hh.farmstead];
-  return s ? `<ul class="u2-alist u2-goalway">${goalRows(s, hh, f, Sim.nextActs(s))}</ul>` : '';
-};
+const goalWayOf = (hh, s) =>
+  s ? `<ul class="u2-alist u2-goalway">${goalRows(s, hh, st.farmsteads[hh.farmstead], Sim.nextActs(s))}</ul>` : '';
+const goalWay = (hh, what) => goalWayOf(hh, Sim.goalPath(st, hh.id, what));
 // The flag that makes workshop `what` the goal, or takes it back: on the card of one that cannot be begun yet (page/ui2tray)
 const goalFlag = (hh, what) => {
   const on = Sim.goalOf(st, hh) === what;
@@ -159,22 +157,26 @@ const goalFlag = (hh, what) => {
 };
 // The goal's entry: the act to do next as its icon, the first open to the player, else the goal's own with why there is none; and what it
 // unfolds, `goal`: its name, the same act, and the way. It is made with the entry, so that the column is drawn again when any of it changes.
+const goalNext = (s, hh, f) => {
+  const acts = Sim.nextActs(s).map((a) => goalAct(a, hh, f));
+  return {
+    next: acts.find((x) => x.to),
+    why: acts.length
+      ? 'What can be done is in the plan'
+      : s.state === 'never'
+        ? 'It cannot be made by your own work here'
+        : 'It has to wait',
+  };
+};
 conditionAlert('goal', {
   level: 'info',
   check: () => {
     const { id, hh, f } = playedHouse(),
       what = hh && hh.holder === id ? Sim.goalOf(st, hh) : null,
       s = what === null ? null : Sim.goalPath(st, hh.id, what);
-    if (!s) return null;
-    const acts = Sim.nextActs(s).map((a) => goalAct(a, hh, f));
-    return { what, hh, next: acts.find((x) => x.to), any: acts.length > 0, never: s.state === 'never' };
+    return s && { what, hh, ...goalNext(s, hh, f) };
   },
-  look: ({ what, hh, next, any, never }) => {
-    const why = any
-      ? 'What can be done is in the plan'
-      : never
-        ? 'It cannot be made by your own work here'
-        : 'It has to wait';
+  look: ({ what, hh, next, why }) => {
     return {
       icon: (next ? next.icon : goalThing(what)) + `<i class="u2-goalmark">${actIcon('flag')}</i>`,
       n: '',
@@ -183,6 +185,32 @@ conditionAlert('goal', {
         `<div class="u2-abody u2-ypanel side a0 u2-goal"><header><h2>${goalThing(what)} ${esc(cap(goalName(what)))}</h2></header>` +
         `<div class="u2-goalnext">${next ? goalActHTML(next) : `<p class="u2-ywords">${why}.</p>`}</div>` +
         `${goalWay(hh, what)}${goalFlag(hh, what)}</div>`,
+    };
+  },
+});
+// Iron a neighbour has ordered of the played household: whose, the price, the time left, the act to do next and the way to it
+conditionAlert('promise', {
+  level: 'info',
+  check: () => {
+    const { id, hh, f } = playedHouse(),
+      c = hh && hh.holder === id ? VB['sim/workshops'].commissionOf(hh) : null;
+    if (!c) return null;
+    const s = Sim.orderPath(st, hh.id);
+    return { hh, c, s, ...(s ? goalNext(s, hh, f) : { next: null, why: 'It is made, and waits to be fetched' }) };
+  },
+  look: ({ hh, c, s, next, why }) => {
+    const who = sellWho(c.to).given,
+      left = sellLeft(c.made + VB['sim/commission'].COMMISSION.years * Sim.YEAR - st.t),
+      what = `${sellN(c.n)} ${goalName(c.good)}`;
+    return {
+      icon: (next ? next.icon : goalThing(c.good)) + `<i class="u2-goalmark">${actIcon('purse')}</i>`,
+      n: '',
+      line: `${who} ordered ${what} of you. ${next ? `Next: ${next.label.toLowerCase()}` : why}`,
+      goal:
+        `<div class="u2-abody u2-ypanel side a0 u2-goal"><header><h2>${goalThing(c.good)} ${esc(what)}</h2></header>` +
+        `<ul class="u2-alist u2-sell"><li class="u2-sellwho">${sellFace(c.to)}<span>${esc(who)} <small>${esc(noticeFarm(c.to).name)}</small></span>` +
+        `<small title="Time left">${actIcon('clock')}${left}</small>${sellPay(c.price)}</li></ul>` +
+        `<div class="u2-goalnext">${next ? goalActHTML(next) : `<p class="u2-ywords">${why}.</p>`}</div>${goalWayOf(hh, s)}</div>`,
     };
   },
 });
