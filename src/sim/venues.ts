@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
-import { DAY, YEAR, WEEK_DAYS, BREW, ALE_EVENING, RITE, EVENING, cal } from './rules.ts';
+import { DAY, YEAR, SEASON_DAYS, WEEK_DAYS, BREW, ALE_EVENING, RITE, EVENING, cal } from './rules.ts';
 import { emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
@@ -23,6 +23,8 @@ import { atLeast, ofAge } from './ages.ts';
 import { regard } from './regard.ts';
 import { taughtAt } from './faith.ts';
 import { churchesStanding } from './works.ts';
+import { seasonKey } from './grants.ts';
+import * as Holy from './holytime.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -327,6 +329,39 @@ function gatheringsAhead(st: State, vid: number) {
       }
   return out;
 }
+// As a season begins (sim/clock), once each parish has settled what it teaches: the holy days of the season for which work rests laid on
+// each village's plan (sim/holytime), its parish's rite and, held strictly, its own weekly evenings. The households' plans set the hours aside.
+function planHolyDays(st: State) {
+  const churches = churchesStanding(st),
+    c = cal(st.t),
+    first = c.day - c.sday;
+  for (const v of st.villages) {
+    const holy = taughtAt(st, v.id, 'holydays'),
+      seat = riteSeat(st, v, churches),
+      days: Holy.HolyDay[] = [];
+    if (holy > 0 && seat !== null) {
+      const i = RITE.days.findIndex((d) => d[0] === c.season),
+        at = st.villages[seat],
+        walk = seat === v.id ? 0 : hoursBetween(st, v.id, seat);
+      if (i >= 0)
+        days.push({
+          day: first + (keepsOwnDays(st, at) ? riteDaysOf(st, at)[i] : RITE.days[i][1]),
+          kind: 'rite',
+          seat,
+          hours: Holy.hoursOf(RITE.hour, RITE.hour + RITE.hours, walk),
+        });
+    }
+    if (holy > 1 && gathers(v, churches))
+      for (let d = WEEK_DAYS - 1; d < SEASON_DAYS; d += WEEK_DAYS)
+        days.push({
+          day: first + d,
+          kind: 'evening',
+          seat: v.id,
+          hours: Holy.hoursOf(EVENING.hour - EVENING.holy, EVENING.hour, 0),
+        });
+    Holy.plan(st, v.id, seasonKey(c), days);
+  }
+}
 // On a rite's day, at midnight (sim/clock): each village that keeps rites (riteSeat) and whose day it is calls one; the adults whose rite
 // it is come, each at RITE.come + RITE.piety × its piety, however far they walk. Under 'common' days, those of a village with no place of
 // its own (a lone farm) within RITE.reach walking hours of a rite go to the nearest. Under 'own' days, the adults of any other village
@@ -346,7 +381,7 @@ function callRites(st: State) {
     const p = st.pawns[m];
     if (!p.alive || !ofAge(st, p) || going.has(m)) return;
     VB.count.occasionAsked++;
-    if (!(rnd(st.rng.occasions) < (RITE.come + RITE.piety * Traits.of(st, m, 'piety')) * scale)) return;
+    if (!(rnd(st.rng.occasions) < Holy.comes(st, m, 'rite') * scale)) return;
     going.add(m);
     if (!asked.has(g)) asked.set(g, { ids: [], hours: [] });
     asked.get(g).ids.push(m);
@@ -384,7 +419,8 @@ function callRites(st: State) {
     if (!a) continue;
     VB.count.riteCalled++;
     // whether work stops for it is its parish's teaching (sim/faith), as a rule yes
-    call(st, 'rite', day, commonPlace(st, v, churches), a.ids, a.hours, [], 0, taughtAt(st, v.id, 'holydays') > 0);
+    const rests = taughtAt(st, v.id, 'holydays') > 0;
+    Holy.lay(st, call(st, 'rite', day, commonPlace(st, v, churches), a.ids, a.hours, [], 0, rests));
   }
 }
 // The rite's leader: of those standing at it, the holder highest in piety × regard (sim/regard; read now, stored nowhere but in its event); with
@@ -455,7 +491,7 @@ function callEvenings(st: State) {
       const p = st.pawns[m];
       if (!p.alive || !ofAge(st, p)) continue;
       VB.count.occasionAsked++;
-      if (!(rnd(st.rng.occasions) < EVENING.come * (0.5 + Traits.of(st, m, 'sociability')))) continue;
+      if (!(rnd(st.rng.occasions) < Holy.comes(st, m, 'evening'))) continue;
       let a = asked.get(at[0]);
       if (!a) asked.set(at[0], (a = { ids: [], hours: [] }));
       a.ids.push(m);
@@ -469,7 +505,8 @@ function callEvenings(st: State) {
     VB.count.eveningCalled++;
     // where its parish holds holy days strictly it begins before the day's work is done, and who goes leaves the work
     const holy = taughtAt(st, v.id, 'holydays') > 1;
-    call(st, 'evening', day, commonPlace(st, v, churches), a.ids, a.hours, [], holy ? -EVENING.holy : 0, holy);
+    const place = commonPlace(st, v, churches);
+    Holy.lay(st, call(st, 'evening', day, place, a.ids, a.hours, [], holy ? -EVENING.holy : 0, holy));
   }
 }
 onEnd('ale', { end: (st: State, o, pre, present, far) => aleEnds(st, o, present, far) });
@@ -503,4 +540,5 @@ export {
   gatheringsAhead,
   callEvenings,
   parishes,
+  planHolyDays,
 };

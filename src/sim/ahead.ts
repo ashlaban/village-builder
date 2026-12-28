@@ -24,6 +24,7 @@ import { workFor } from './opportunities.ts';
 import { cause } from './reasons.ts';
 import { listOf } from './daylist.ts';
 import { routeHours } from './routes.ts';
+import { claimOf } from './holytime.ts';
 //   agenda, VB-1647's plan laid into days, VB-1764): its queue laid end to end from now and the open work it may take, each with the hours
 //   the looking pawn reckons it takes with the hands its household's day gives it (sim/estimate handsFor; principle "The future is
 //   someone's estimate"), the deadline that presses (a field's sowing window, the frost the head expects, the haymaking window) and whether
@@ -452,6 +453,13 @@ function rowOf(st: State, who: number | null, m: number, starts: Map<string, num
     es = list ? list.entries.filter((x) => !j || x.key !== j.key) : [],
     hoursOf = (e: { start: Range; end: Range }) => Math.max(0, e.end.mid - e.start.mid);
   let t = after(st.t, 0);
+  // the hours its faith claims today (sim/holytime) stand first: work is laid round them
+  const holy = claimOf(st, m);
+  if (holy && holy.to > st.t) {
+    const s = { from: Math.max(holy.from, st.t), to: holy.to };
+    take(row, s);
+    row.laid.push({ ...s, who: m, i: null, kind: holy.kind, key: `holy:${m}` });
+  }
   if (j) {
     const e = list && list.entries.find((x) => x.key === j.key),
       h = e ? hoursOf(e) : estimate(st, who, j, [m]).mid + legsHours(homeLeg(st, j, routeHours));
@@ -462,9 +470,11 @@ function rowOf(st: State, who: number | null, m: number, starts: Map<string, num
         done = after(st.t, h),
         s = { from: st.t, to: off ? Math.min(done, Math.max(t, closeOf(st.t, 0))) : done };
       if (s.to < done) row.cut = j.key;
+      const rest = holy && holy.from > s.from && holy.from < s.to ? workBetween(holy.from, s.to) : 0;
+      if (holy && rest > 0) s.to = holy.from;
       take(row, s);
       row.laid.push({ ...s, who: m, i: null, kind: j.kind, key: j.key });
-      t = s.to;
+      t = holy && rest > 0 ? layWork(row, null, j.kind, j.key, holy.to, 0, rest) : s.to;
     }
   }
   if (!allotted(st, p)) {

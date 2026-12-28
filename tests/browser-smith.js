@@ -52,6 +52,7 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
       return T.farm().house;
     });
     await page.waitForTimeout(600);
+    await page.evaluate(() => document.querySelector('.u2-tpart[data-k="out"]').click());
     // a workshop's tile in the tray, and its card opened, with the words it then says
     const at = (what) => `.u2-ttile[data-k="${what}"]`,
       stands = (what) => page.evaluate((q) => document.querySelector(q).className.split(' ').pop(), at(what)),

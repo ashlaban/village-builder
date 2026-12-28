@@ -25,12 +25,14 @@ const MOVE_STEPS = {
   leftTimber: 'Fetch the wood',
   leftGoods: 'Fetch the goods', // no move's, but left lying as they are
 };
+const HOLY_NAMES = { rite: 'The season’s rite', evening: 'The village evening' }; // hours the faith claims (sim/holytime)
 const kindName = (k) =>
-  k === 'sleep'
+  HOLY_NAMES[k] ||
+  (k === 'sleep'
     ? 'Sleep'
     : TILE_CHAINS[k]
       ? TILE_CHAINS[k].name
-      : MOVE_STEPS[k] || (Sim.KINDS[k] && Sim.KINDS[k].name) || k;
+      : MOVE_STEPS[k] || (Sim.KINDS[k] && Sim.KINDS[k].name) || k);
 // A job's name, by its key where that says more than its kind: which building is mended ("Mend the barn"; sim/facilities mendingOf)
 const jobName = (kind, key) => {
   const m = kind === 'mendfacility' && key ? VB['sim/facilities'].mendingOf(st, key) : null;
