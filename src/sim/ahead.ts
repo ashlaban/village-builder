@@ -14,7 +14,6 @@ import { KINDS, GOALS, goalOf, goalSteps } from './kinds.ts';
 import { allotted, laidUp, rank, score, standOf } from './fit.ts';
 import { suits } from './eligibility.ts';
 import * as VB from '../vb.ts';
-import { fodderAhead } from './byre.ts';
 import { tileHere, walkHours } from './pose.ts';
 import { carriesTo } from './doing.ts';
 import { controlOf, waitsOf, asleepAt } from './controller.ts';
@@ -704,15 +703,6 @@ function routineHours(
     hours: piece(st, id, routineJob(st, hid, k), home >= 0 ? home : at, home, who).hours,
   }));
 }
-// The daily kinds laid as routine kinds besides pawn id's own routine: the foddering a head on its own plan takes each morning of the
-// stall season when no member of its household's day is there to (sim/controller vitalJob: a daily task left unmanned), its herds
-// standing away counted (a move's landing, sim/byre fodderAhead).
-function vitalKinds(st: State, id: number, routine: string[]) {
-  const hid = st.pawns[id].household,
-    hh = hid === null ? null : st.households[hid];
-  if (!hh || hh.holder !== id || routine.includes('fodder') || !(fodderAhead(st, hh, cal(st.t)) > 0)) return [];
-  return hh.members.some((m) => m !== id && st.pawns[m].died === null && allotted(st, st.pawns[m])) ? [] : ['fodder'];
-}
 // When each routine kind of `daily` may be taken on day d, for household hid's member laying its days from now: today, posted now or at
 // its window's opening later today; after, as said above.
 function opensOf(st: State, hid: number | null, daily: string[]) {
@@ -838,7 +828,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
       left.push(K.mid);
       plan.push(K.entry);
     }
-  const daily = pp ? [...pp.routine, ...vitalKinds(st, id, pp.routine)] : [],
+  const daily = pp ? pp.routine : [],
     opens = opensOf(st, hid, daily);
   let day = d0,
     done = new Set([...(pp && pp.day === d0 ? pp.done : []), ...begun]),

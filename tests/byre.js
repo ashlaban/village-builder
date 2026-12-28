@@ -217,19 +217,6 @@ check(!checkState(st).length, 'founders after 3 years: ' + checkState(st).slice(
 // hay or hunger) lambs as at home, but has no hay where it stands: in the byre season it goes hungry and its weakest lot dies each day
 // from starveDays; a flock far past its hay is culled by lots of a kind, not one entry an animal
 {
-  // VB-1906: the day's byre work the head's season estimate reads (dayHours) is the job byreJobs posts that day: the fodder while stalled
-  const s = fresh(),
-    h0 = s.households[0],
-    c = cal(Sim.HERD.stall[0] + 1);
-  h0.fodderDay = -1;
-  const fod = Y.byreJobs(s, h0, c).find((j) => j[1] === 'fodder');
-  check(
-    fod && Math.abs(Y.dayHours(s, h0, c) - fod[2].hours) < 1e-9,
-    `dayHours: the fodder's hours ${fod && fod[2].hours}`,
-  );
-  check(Y.dayHours(s, h0, cal(Sim.HERD.stall[1] + 20)) === 0, 'dayHours: no fodder out of the stall');
-}
-{
   const s = fresh(),
     h0 = s.households[0],
     flock = H.herdOf(s, h0, 'sheep');

@@ -54,7 +54,6 @@ declare module './events.ts' {
 declare module '../types.ts' {
   interface Household {
     haySpoilt: number;
-    fodderDay: number;
   }
 }
 // is, shearing at the fold, and hunger in the byre
@@ -68,7 +67,7 @@ M_sim_eventkinds.eventKinds('sim/byre', {
 });
 
 // A herd's cull[]: animals to slaughter, {id (within the herd), head (cattle head id) or sheep ('ewe'|'ram'|'lamb') and lot (how many
-// of them, VB-1682), lean}; herd.cullSeq numbers them. herd.lean counts stall days without fodder since the last count; herd.unfed stall
+// of them, VB-1682), lean}; herd.cullSeq numbers them. herd.lean counts stall days without full hay since the last count; herd.unfed stall
 // days running without full hay (VB-134).
 
 // Stall days still to come after the day c, while in the byre.
@@ -549,8 +548,9 @@ function spoilHay(st: State, hh: Household) {
   hh.haySpoilt = (hh.haySpoilt || 0) + Stores.take(st, hh, 'hay', lost, 'spoilage');
 }
 // At the start of each game day: food past its day spoils; in the byre the herds eat their hay (a herd unfed starveDays running loses its
-// least valuable animal each day), a day without fodder is a lean day; an emergency slaughter when hay runs short. The autumn count is the
-// calendar's (sim/clock, CALENDAR: autumnCounts, on HERD.countDay, after this).
+// least valuable animal each day), a day short of hay is a lean day; feeding is no task (Kim, 28 Dec 2026), and a day fed puts its dung on
+// the heap; an emergency slaughter when hay runs short. The autumn count is the calendar's (sim/clock, CALENDAR: autumnCounts, on
+// HERD.countDay, after this).
 // ---- a herd with no herder (VB-136; docs/review-animals.md, G7) ----
 // Yesterday the cattle stayed by the farm (sim/clock, CALENDAR: strays): where a stretch of the village's fence is broken (below
 // HERD.stray.below) beside a standing crop of the village, they get in with HERD.stray.chance: the crop nearest their grazing spot loses
@@ -623,16 +623,15 @@ function byreDay(st: State, c: Cal) {
     const herds = herdsOf(st, hh);
     for (const herd of herds) tidy(herd);
     if (!stalled(c)) continue;
-    const yesterday = { doy: (c.doy + 47) % 48 };
-    if (stalled(yesterday) && c.doy !== HERD.stall[0] && hh.fodderDay !== c.day - 1)
-      for (const herd of herds)
-        herd.lean += M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'byre') ? 1 : HERD.openLean; // in the open: faster (VB-1665)
     const need = herds.reduce((s, hd) => s + dailyHay(hd), 0);
     if (feed(st, hh, need, stallLeft(c) + 1)) {
       for (const herd of herds) herd.unfed = 0;
+      hh.manure += dungOf(herds);
     } else {
+      const lean = M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'byre') ? 1 : HERD.openLean; // in the open: faster (VB-1665)
       for (const herd of herds) {
         herd.unfed++;
+        herd.lean += lean;
         if (herd.unfed < HERD.starveDays) continue;
         const a = animals(st, hh, true).find((x) => x.herd === herd) || null; // the weakest: young first, marked or not
         if (!a) continue;
@@ -721,45 +720,16 @@ const atFold = (st: State, hh: Household, c: Cal) => {
   for (const herd of herdsOf(st, hh)) if (byFold(herd)) n += unshorn(herd, c);
   return n;
 };
-// Fed and mucked out: the day's dung goes on the heap (VB-137).
-function fodderDone(st: State, hh: Household, c: Cal) {
-  hh.fodderDay = c.day;
-  for (const herd of herdsOf(st, hh)) {
-    hh.manure +=
-      herd.species === 'cattle' ? SOIL.cattle * herd.head.length : SOIL.sheep * (herd.ewes + herd.rams + herd.lambs);
-  }
-}
-// Fodder: hours a day by the size of the herds.
-const fodderOf = (herds: Herd[]) =>
-  HERD.fodder[0] +
+// The dung a stall day of `herds` leaves on the heap (VB-137), in loads.
+const dungOf = (herds: Herd[]) =>
   herds.reduce(
     (s, hd) =>
-      s + (hd.species === 'cattle' ? HERD.fodder[1] * hd.head.length : HERD.fodder[2] * (hd.ewes + hd.rams + hd.lambs)),
+      s + (hd.species === 'cattle' ? SOIL.cattle * hd.head.length : SOIL.sheep * (hd.ewes + hd.rams + hd.lambs)),
     0,
   );
-const fodderHours = (st: State, hh: Household) => fodderOf(herdsOf(st, hh));
-// The hours of household hh's foddering on the day of c as its head reckons the days ahead: its herds standing away counted too (a
-// move's landing, sim/camp: they are driven home and foddered there); 0 out of the stall season or with no animals.
-function fodderAhead(st: State, hh: Household, c: Cal) {
-  if (!stalled(c)) return 0;
-  const herds = [
-    ...herdsOf(st, hh),
-    ...(st.herdsAway || []).map((id) => st.herds[id]).filter((hd) => hd.household === hh.id),
-  ];
-  return herds.some((hd) => (hd.species === 'cattle' ? hd.head.length : hd.ewes + hd.rams + hd.lambs) > 0)
-    ? fodderOf(herds)
-    : 0;
-}
-const hasAnimals = (st: State, hh: Household) =>
-  herdsOf(st, hh).some((hd) => (hd.species === 'cattle' ? hd.head.length : hd.ewes + hd.rams + hd.lambs) > 0);
-// The hours of household hh's daily foddering on the day of c, as its job would be posted then; 0 where none would be (VB-1906: read by
-// the head's estimate of the season's daily routines, sim/estimate setLeft).
-const dayHours = (st: State, hh: Household, c: Cal) => (stalled(c) && hasAnimals(st, hh) ? fodderHours(st, hh) : 0);
 // The byre's jobs for a household now: [key, kind, extra]; refreshJobs posts them.
 function byreJobs(st: State, hh: Household, c: Cal) {
   const out: [string, string, Record<string, unknown>, (number | null)?][] = [];
-  if (stalled(c) && hh.fodderDay !== c.day && hasAnimals(st, hh))
-    out.push([`fodder:h${hh.id}:${c.day}`, 'fodder', { hours: fodderHours(st, hh) }]);
   for (const id of hh.herds) {
     const herd = st.herds[id];
     // a lot of sheep stands as up to SLAUGHTER.atOnce jobs, each the slaughter of one (VB-1682)
@@ -932,53 +902,13 @@ const byreSpot = (st: State, a: Agent, j: Job) =>
   j.site === j.farm.house
     ? spotOn('byreDoor', st.w, a, j.site)
     : [st.w.hx[j.site] + a.ox * 0.5, st.w.hy[j.site] + a.oy * 0.4];
-// The byre's work at the cottage, for a household with herds or meat in its larder: fodder, slaughter, salting, milking (sim/byre).
+// The byre's work at the cottage, for a household with herds or meat in its larder: slaughter, salting, shearing (sim/byre).
 function byreWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
   if (hh.herds.length || hh.larder.length)
     for (const [key, kind, extra, site] of byreJobs(st, hh, c)) post(key, site ?? f.house, { farm: f, ...extra }, kind);
 }
-// Whether a byre stands on the farm of job j's household.
-const byreStands = (st: State, j: Job) => {
-  const hh = j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null,
-    f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
-  return !!(f && M_sim_facilityrecords.standing(st, f, 'byre'));
-};
 // The job kinds (sim/kinds joins them into KINDS; a kind's fields are described there).
 const KINDS: Record<string, JobKind> = {
-  fodder: kind({
-    words: {
-      verb: 'Feeding and mucking out in the byre',
-      go: 'Going to the byre',
-      // VB-1670: on a farm with no byre standing (farmstead.byre, sim/byrehouse) the animals are foddered where they stand
-      of: (st: State, j: Job) =>
-        byreStands(st, j) ? {} : { verb: 'Foddering the animals', go: 'Going to the animals' },
-      name: 'Fodder the animals',
-      label: 'Byre',
-    },
-    where: {
-      at: ['byre'],
-      needs: ['hay'],
-      gives: ['manure'],
-      anim: 'gather',
-      spot: byreSpot,
-    },
-    work: {
-      hours: 1,
-      hands: 1,
-      type: 'husbandry',
-    },
-    find: {
-      window: { from: WORK[0] - 1 },
-      available: byreWork,
-    },
-    value: {
-      urgency: (st: State, j: Job, c, U) => U.fodder,
-    },
-    rhythm: { every: 1 }, // its hours reserved before anything authored (VB-1755)
-    ends: {
-      done: (st: State, j: Job, hh: Household, c) => fodderDone(st, hh, c),
-    },
-  }),
   shear: kind({
     words: {
       verb: 'Shearing the sheep',
@@ -1074,7 +1004,7 @@ function cullLoaded(st: State) {
   for (const herd of st.herds) if (herd.cull) for (const e of herd.cull) if ('sheep' in e && e.sheep) e.lot ??= 1;
 }
 VB.migration(100, cullLoaded);
-jobs('sim/byre', KINDS, { fodder: 170, slaughter: 200, shear: 210, salt: 220 });
+jobs('sim/byre', KINDS, { slaughter: 200, shear: 210, salt: 220 });
 sharedRule('sim/byre', 'farm', 30, byreWork);
 export {
   wouldGo,
@@ -1097,12 +1027,9 @@ export {
   slaughterDone,
   saltDone,
   milkDone,
-  fodderDone,
   byreDay,
   milkEwes,
   shearing,
   shearDone,
   byreJobs,
-  dayHours,
-  fodderAhead,
 };

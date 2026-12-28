@@ -335,7 +335,7 @@ conditionAlert('held', {
 });
 // warning: a task of the plan the settler's own estimate finishes after its window's deadline (Kim, 10 Dec: a warning, no reordering of
 // its own; the playtest of 10 Dec: Plant tasks queued behind a 13-day cottage would have missed the sowing unwarned). One entry for
-// them all, the first first; Jump to its tile, where its pin and its card (Earlier) are.
+// them all, the first first; Jump to its tile, where its pin is.
 conditionAlert('late', {
   level: 'warning',
   check: () => {
@@ -360,12 +360,12 @@ conditionAlert('late', {
     return {
       icon: taskIcon(t) + actIcon('wait'),
       n: alertCount(late),
-      // first in the plan, there is no earlier place (the playtest of 11 Dec: "move it earlier" on the first task, Earlier greyed out)
+      // first in the plan, there is no earlier place (the playtest of 11 Dec: "move it earlier" on the first task)
       line:
         `${C ? C.name : cap(t.kind)} will miss ${d.what || 'its deadline'} ` +
         (first ? 'even first in the plan' : 'at this place in the plan') +
         alertMore(late) +
-        (first ? '' : ': move it earlier'),
+        (first ? '' : ': drag it earlier'),
       go: Number.isInteger(t.site) && t.site >= 0 ? { tile: t.site, chain: null } : undefined,
     };
   },

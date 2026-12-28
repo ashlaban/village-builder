@@ -4,7 +4,7 @@
 // For each household that lives through a whole year: at the year's start, sim/carry carryOf: hours a person a year its food takes there
 // (null: the place does not carry it), and the hours and rations it reckons by way (fields, fishing); over the year, measured: the
 // hours its members spent on field work (plough, sow, reap, haul; work and the walks of those jobs), on fishing (fish,
-// rackfish) and on the meadows and herd (mow, hay, leftHay, fodder, milk, slaughter), sampled at every 6-minute step as tools/hours.js does, and what they brought: grain harvested less seed sown, and the
+// rackfish) and on the meadows and herd (mow, hay, leftHay, slaughter), sampled at every 6-minute step as tools/hours.js does, and what they brought: grain harvested less seed sown, and the
 // catch, and the herd's milk, butter and meat (its ledger and yearly totals, as tools/accounts.js reads them). Printed: a line a household-year, then by year the medians,
 // and how the estimate's hours a person stand to the measured (their ratio, p10 / p50 / p90).
 // It reads only (nothing in st changes; a seed is the same run with or without it). Breaking new land is not in the estimate, so it is
@@ -34,7 +34,7 @@ const { YEAR } = VB['sim/rules'],
   TICKS = VB['sim/rules'].TICKS,
   FIELD = new Set(['plow', 'reap', 'haul']),
   FISH = new Set(['fish', 'rackfish']),
-  MEADOW = new Set(['mow', 'hay', 'leftHay', 'fodder', 'milk', 'slaughter']);
+  MEADOW = new Set(['mow', 'hay', 'leftHay', 'slaughter']);
 
 const yearOf = (t) => Math.floor(t / YEAR) + 1;
 // what household hh brought in year y: grain harvested less seed sown, and fish caught (rations)
