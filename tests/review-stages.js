@@ -36,6 +36,7 @@ const ORDER = [
   '161 sim/commission household day',
   '162 sim/seabuy household day',
   '163 sim/gifts household day',
+  '164 sim/commission household week',
   '165 sim/selling household week',
   '166 sim/mending household every',
   '170 sim/estimate household every',

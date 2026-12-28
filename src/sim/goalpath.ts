@@ -13,6 +13,7 @@ import * as Records from './facilityrecords.ts';
 import * as Stores from './stores.ts';
 import { buyable } from './trading.ts';
 import { makerFor, makingFor } from './commission.ts';
+import { toMake } from './workshops.ts';
 
 // The search is backward chaining: a goal's needs (sim/makings needs), the acts that would meet one that is not met (WAYS_TO), and each such
 // act's own needs, until an act is met that needs nothing more. Every need is read from the world now by the rule of the act itself, so what
@@ -215,6 +216,14 @@ function goalPath(st: State, hid: number, what: string): Step | null {
   if (!f || f.household !== hid || !makingOf(what)) return null;
   return begun({ st, hh, f }, what, { taken: new Map(), seeking: [what] });
 }
+// The way to the iron a neighbour has ordered of household hid (sim/workshops commission): the smelting of what of it is not held yet, as a
+// step; null with no order, or all of it made
+function orderPath(st: State, hid: number): Step | null {
+  const hh = st.households[hid],
+    x = toMake(hh);
+  if (!x || hh.farmstead === null) return null;
+  return smelted({ st, hh, f: st.farmsteads[hh.farmstead] }, x.n, { taken: new Map(), seeking: ['metal/iron'] });
+}
 const same = (a: Act, b: Act) => {
   const key = (x: Act) => JSON.stringify(x.do === 'work' ? [x.kind, x.good, x.tile] : x);
   return key(a) === key(b);
@@ -234,5 +243,5 @@ function nextActs(step: Step): Act[] {
   return out;
 }
 
-const X_PAGE = ['goalPath', 'nextActs'] as const;
-export { X_PAGE as PAGE, goalPath, nextActs, WAYS_TO };
+const X_PAGE = ['goalPath', 'orderPath', 'nextActs'] as const;
+export { X_PAGE as PAGE, goalPath, orderPath, nextActs, WAYS_TO };
