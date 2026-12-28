@@ -20,10 +20,10 @@ import { HOMES, LAND, homeNeeds, homeState, homeWhy, landFor } from './homegoals
 // act's own needs, until an act is met that needs nothing more. Every need is read from the world now by the rule of the act itself, so what
 // the search says and what the act's check says are one.
 
-// An act: work of a job kind for n of a good at a tile, a making begun (the verb project), a building of the house or yard put in the
-// plan (sim/ladder's `what`), land beside the yard offered for (sim/courtsale: household `from`, at `price` rations), a Decision taken (the verb choose), or n of
-// a good ordered of household `from` for `price` rations (the verb buyGood; -1: ordered already),
-// or made to order by it (the verb orderMade), a bloomery built for it first where it `builds`
+// An act: work of a job kind for n of a good at a tile, a making begun (the verb project), a building of the house or yard put in the plan
+// (sim/ladder's `what`), land beside the yard offered for (sim/courtsale: household `from`, at `price` rations), a Decision taken (the
+// verb choose), or n of a good ordered of household `from` for `price` rations (the verb buyGood; -1: ordered already), or made to order
+// by it (the verb orderMade), a bloomery built for it first where it `builds`
 export type Act =
   | { do: 'work'; kind: string; good: string; n: number; tile: number }
   | { do: 'project'; what: string }

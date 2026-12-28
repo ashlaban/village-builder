@@ -1,4 +1,4 @@
-// @sys sim/goal [agency]: the household's goal, a building its head works towards: what may be one, the verb that sets it, and when it ends
+// @sys sim/goal [material]: the household's goal, a building its head works towards: what may be one, the verb that sets it, and when it ends
 import type { Farmstead, Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Rules from './registry.ts';
