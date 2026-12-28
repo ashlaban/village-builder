@@ -969,6 +969,8 @@ export interface PlanStep {
   state?: string;
   wood?: number;
   timber?: number;
+  /** the loads of timber the walls of a new farm take where it starts as a farmhouse; absent, a cottage's (sim/cottageplan) */
+  takes?: number;
   spends?: Record<string, number>;
   places?: SitePlace[];
   done?: number;
@@ -1397,6 +1399,8 @@ export interface ProjectPlan {
   open: number;
   /** the facility a facility plan builds or mends (sim/facilities, sim/facilityrecords) */
   facility?: number;
+  /** the stone, clay and metal laid at the site of the workshop it raises, by good and kind, and not yet built in (sim/projectplans) */
+  laid?: Record<string, number>;
   reserved: Record<string, any>;
   reasons: Record<string, string>;
   water?: number;
@@ -1411,6 +1415,8 @@ export interface ProjectPlan {
   by?: number;
   /** a head's torp on new land: the village it was begun from; a new village is founded at the move-in (sim/torp) */
   newLand?: number;
+  /** a head's torp that starts as a farmhouse: the rung its farm is raised at; absent, a cottage (sim/expansion) */
+  rung?: 'timber';
   /** a settlers' plot: the id of its site, whose party builds it and moves in (sim/sites, VB-787) */
   siteNo?: number;
   /** a cleared plot nobody has: the game hour it was first found unclaimed (sim/allotment) */
@@ -1430,6 +1436,8 @@ export interface ProjectPlan {
   /** a restoring pawn's project: the game hour it was begun (sim/farmclaims) */
   since?: number;
   guests?: number[];
+  /** an upkeep nobody asked for, of a household planned by hand: its job is a suggestion until its plan takes it up (sim/facilities) */
+  offered?: true;
   /** true when begun beside a plan (sim/projectplans) */
   side?: boolean;
   /** a gate's plan: the side of the house it turns to, 0 to 5 (sim/gateturn) */

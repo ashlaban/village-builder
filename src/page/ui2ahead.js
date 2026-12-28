@@ -53,7 +53,7 @@ const LANE_NOUN = {
 const laneNoun = (t) =>
   (t.kind === 'upgrade' || t.kind === 'outbuilding') && t.what && LADDER[t.what]
     ? `The ${LADDER[t.what].name.toLowerCase()}`
-    : giftNoun(t) || LANE_NOUN[t.kind] || `“${kindName(t.kind)}”`;
+    : giftNoun(t) || forgeNoun(t) || LANE_NOUN[t.kind] || `“${kindName(t.kind)}”`;
 // The deadline an entry is judged against: the whole chain's (a field broken now, sown in time?), else its own.
 const laneDeadline = (e) => (e && e.then && e.then.deadline) || (e && e.deadline) || null;
 // The plan's task steps, by the tasks' index (at risk: state 'at-risk', risk.short in hours).
@@ -230,7 +230,11 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
     sleep = (planNow() || {}).sleep || null,
     at = (h) => VB['sim/ahead'].past(st.t, h, sleep),
     bar = laneBarOf(L, S, pins, iv),
-    laid = laneLaid(L.id, played());
+    laid = laneLaid(L.id, played()),
+    // the hours its faith claims today, its work laid round them (sim/holytime)
+    holy = VB['sim/holytime'].claimOf(st, L.id),
+    rite =
+      holy && holy.to > st.t ? bar(holy.kind, holy.from, holy.to, 'h', 'Work rests while the parish gathers.') : '';
   if (laid)
     return laid
       .filter((g) => (g.what === 'day' || g.what === 'task') && !mine.has(g.key))
@@ -239,7 +243,8 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
   if (row && row.list && row.list.entries.length)
     return row.list.entries
       .filter((e) => e.end.mid > e.start.mid && !mine.has(e.key)) // the plan's own tasks: drawn as its bars
-      .map((e) => bar(e.kind, at(e.start.mid), at(e.end.mid)))
+      .flatMap((e) => VB['sim/holytime'].around(st, L.id, at(e.start.mid), at(e.end.mid)).map((x) => bar(e.kind, ...x)))
+      .concat(rite)
       .join('');
   const A = Sim.agenda(st, L.id);
   return A
@@ -248,8 +253,9 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
           (e) => e.kind && Number.isFinite(e.starts) && Number.isFinite(e.ends) && e.ends > st.t && !mine.has(e.key),
         )
         .map((e) => bar(e.kind, e.starts, e.ends))
+        .concat(rite)
         .join('')
-    : '';
+    : rite;
 }
 // The other lanes' bars, kept: a lane is worked out again when what lays it has changed (its person's job, own plan or orders, its household's
 // plan or day, the played pawn's tasks), when the player acts or the strip's days turn, and at most LANE_KEEP_MS of the player's time after
@@ -399,7 +405,7 @@ function laneHTML(A, P) {
       frost = frostRisk(e, P), // ends after the earliest frost (page/ui2alerts)
       risk = (s && s.state === 'at-risk') || late || near || !!frost,
       riskWord = frost && !late && !near && !(s && s.state === 'at-risk') ? 'Frost may come first' : 'At risk',
-      name = `${i + 1}. ${kindName(t.kind)}`,
+      name = `${i + 1}. ${jobName(t.kind, t.key)}`,
       pc = `t:${i}`,
       keep = s && s.kept ? `<i class="u2-lkeep" aria-label="Kept">${actIcon('pin')}</i>` : '',
       riskMark = (left) =>
@@ -561,7 +567,7 @@ function laneHTML(A, P) {
           const pc = `s:${j.key}`;
           return (
             `<button type="button" class="u2-lgap sugg${ui.pc === pc ? ' sel' : ''}" data-pc="${esc(pc)}" ` +
-            `aria-label="${esc(`Suggested: ${kindName(j.kind)}`)}" title="${esc(kindName(j.kind))}">` +
+            `aria-label="${esc(`Suggested: ${jobName(j.kind, j.key)}`)}" title="${esc(jobName(j.kind, j.key))}">` +
             `${actIcon(KIND_ICON[j.kind] || 'hoe')}</button>`
           );
         })
@@ -589,7 +595,7 @@ function laneHTML(A, P) {
 // The plan strip is shown or put away by its button beside the mode selector (Kim, 2 Dec; ui.planOff, page state); shown, it is drawn
 // whether the plan is followed or the household plans for the pawn (automatic behaviour on).
 function renderAhead(A, P) {
-  const on = !ui.planOff && !ui.planAside;
+  const on = !ui.planOff && !ui.planAside && !ui.proj.on;
   patchHTML(u2.planbtn, actIcon('queue')); // the lanes of work ahead, apart from the Plan mode's own icon
   u2.planbtn.setAttribute('aria-pressed', String(on));
   u2.planbtn.setAttribute('aria-label', on ? 'The plan: tap to put it away' : 'The plan: tap to show it');
@@ -632,7 +638,7 @@ const LANE_SHORT = {
 const laneShort = (t) =>
   (t.kind === 'upgrade' || t.kind === 'outbuilding') && t.what && LADDER[t.what]
     ? LADDER[t.what].name
-    : giftName(t) || LANE_SHORT[t.kind] || kindName(t.kind);
+    : giftName(t) || (forgeWare(t) && forgeName(forgeWare(t))) || LANE_SHORT[t.kind] || jobName(t.kind, t.key);
 // The day of the season a game hour falls on: the chip's number for a date.
 const laneDayN = (t) => String(Sim.cal(t).sday + 1);
 // A second date after a first: its day alone in the same season ("10"), else in full.
@@ -867,7 +873,7 @@ function laneLyingCard(arg) {
 function laneSuggested() {
   const { hh } = playedHouse();
   if (!hh || hh.holder !== st.player.pawn) return [];
-  return [...(st.jobsBy.get(`household:${hh.id}`) || [])].filter((j) => j.suggested).sort((a, b) => a.id - b.id);
+  return VB['sim/jobs'].suggestedTo(st, hh.id);
 }
 // The card of suggestion `key`: what it is, why nobody does it, and its acts (into the plan; its place on the map).
 function laneSuggestCard(key) {
@@ -875,7 +881,7 @@ function laneSuggestCard(key) {
   if (!j || !j.suggested) return null;
   const icon = `<span class="gap">${actIcon(KIND_ICON[j.kind] || 'hoe')}</span>`;
   return {
-    title: kindName(j.kind),
+    title: jobName(j.kind, j.key),
     icon,
     facts: [
       {
@@ -967,6 +973,7 @@ const loneHand = () => {
   return !!hh && hh.members.every((m) => m === id || st.pawns[m].died !== null);
 };
 UI_CLICKS.planstrip = () => {
+  if (ui.proj.on) return planOver(); // the Projects panel stood in its place (page/ui2proj)
   if (ui.planAside) return planAside(false); // asked for again while it stood aside
   ui.planOff = !ui.planOff;
   ui.aheadHTML = null;

@@ -53,7 +53,8 @@ function torpPick(kid) {
     can = kidsHome(id).filter((k) => kidSiteWhy(hh, k) === null);
   for (const k of can) ui.torpSeen.add(`kid${k}`); // the chooser opened: their coming of 14 has been answered (page/ui2conds)
   ui.bmode = true;
-  ui.tray = 'site';
+  ui.tray = 'main';
+  ui.thex = -1;
   if (ui.tpick !== 'torp') trayPick('torp');
   ui.torpFor = kid !== undefined && can.includes(kid) ? kid : null;
   redraw('all');
@@ -81,19 +82,19 @@ function torpForRow() {
     '</div>'
   );
 }
-// The edge of the land where a farm may be cleared, drawn round it so that the overlay's shades stay clear (page/ui2build placeG)
-function torpOutline() {
-  const { places } = torpPlaces(playedHouse().hh);
-  for (const i of places.keys()) for (let d = 0; d < 6; d++) if (!places.has(w.nb[i * 6 + d])) edge(placeG, i, d, 0.94);
+// The edge of `land`, the hexes where a farm may be, drawn round them so that the overlay's shades stay clear (page/ui2build placeG)
+function farmOutline(land) {
+  for (const i of land) for (let d = 0; d < 6; d++) if (!land.has(w.nb[i * 6 + d])) edge(placeG, i, d, 0.94);
   placeG.stroke({ width: Math.max(1.5, 2 / cam.z), color: 0xfff7ec, alpha: 0.95 });
 }
-// The work of clearing and building a torp at tile i
-function torpNeeds(i) {
-  const { COTTAGE_HOURS } = VB['sim/cottageplan'],
+// The work of clearing and building a torp at tile i, starting as a cottage or, `rung` 'timber', as a farmhouse
+function torpNeeds(i, rung) {
+  const { COTTAGE_HOURS, FARMHOUSE_HOURS } = VB['sim/cottageplan'],
+    { BUILD } = VB['sim/rules'],
     clear = VB['sim/expansion'].stepsFor(w, i, 'house').reduce((n, s) => n + (s.hours || 0), 0);
   return {
-    hours: clear + Object.values(COTTAGE_HOURS).reduce((a, b) => a + b, 0),
-    timber: VB['sim/rules'].BUILD.timber,
+    hours: clear + Object.values(rung ? FARMHOUSE_HOURS : COTTAGE_HOURS).reduce((a, b) => a + b, 0),
+    timber: rung ? BUILD.timberHouse.timber : BUILD.timber,
   };
 }
 // What tile i would be as a farm: where it joins or founds a village, the walk, the soil, and what the overlay reads there
@@ -177,7 +178,7 @@ function torpPlotView(i, hh) {
         ? 'Work has stopped until the farm has food to spare'
         : state === 'clearing'
           ? 'The land is being cleared'
-          : `Building ${TORP_STAGE[s.kind] || 'the cottage'}, stage ${p.open} of ${stages - 1}`,
+          : `Building ${TORP_STAGE[s.kind] || 'the house'}, stage ${p.open} of ${stages - 1}`,
     alive = k !== null && k !== undefined && st.pawns[k] && st.pawns[k].died === null,
     open =
       done && p.granted === undefined
@@ -243,10 +244,12 @@ function kidActs(id, me) {
     more = '',
     says = '';
   if (keep) {
-    const days = Math.max(1, Math.ceil((keep.lapses - st.t) / Sim.DAY));
+    // a farm it is still mending: no day set yet (sim/moving)
+    const days = keep.lapses === null ? 0 : Math.max(1, Math.ceil((keep.lapses - st.t) / Sim.DAY)),
+      when = days ? `in ${days} ${days === 1 ? 'day' : 'days'}` : 'once it is mended';
     says += row(
       actIcon('home'),
-      `${p.given} means to move to ${VB['sim/moving'].leavesFor(st, id)} in ${days} ${days === 1 ? 'day' : 'days'}, unless you say no`,
+      `${p.given} means to move to ${VB['sim/moving'].leavesFor(st, id)} ${when}, unless you say no`,
     );
     chips += `<button type="button" class="u2-chip" data-hud="kidgrant" data-id="${esc(decId(keep))}">${actIcon('home')} Keep at home</button>`;
   }
@@ -295,14 +298,14 @@ function kidActs(id, me) {
     ? `<div class="u2-kid">${chips ? `<div class="u2-row2">${chips}</div>` : ''}${more}${says}</div>`
     : '';
 }
-// A farmstead begun on tile `site`, for whom the card names, if any
-function torpBegin(site) {
+// A farmstead begun on tile `site`, for whom the card names, if any; `rung` 'timber': it starts as a farmhouse
+function torpBegin(site, rung) {
   const id = played(),
     r = Sim.command(st, {
       actor: id,
       verb: 'project',
       target: st.pawns[id].household,
-      args: { what: 'heirFarm', site, ...(ui.torpFor === null ? {} : { heir: ui.torpFor }) },
+      args: { what: 'heirFarm', site, ...(ui.torpFor === null ? {} : { heir: ui.torpFor }), ...(rung ? { rung } : {}) },
       source: 'player',
     });
   sayResult(r, 'The farmstead is begun.');

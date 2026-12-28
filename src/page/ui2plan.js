@@ -25,12 +25,19 @@ const MOVE_STEPS = {
   leftTimber: 'Fetch the wood',
   leftGoods: 'Fetch the goods', // no move's, but left lying as they are
 };
+const HOLY_NAMES = { rite: 'The season’s rite', evening: 'The village evening' }; // hours the faith claims (sim/holytime)
 const kindName = (k) =>
-  k === 'sleep'
+  HOLY_NAMES[k] ||
+  (k === 'sleep'
     ? 'Sleep'
     : TILE_CHAINS[k]
       ? TILE_CHAINS[k].name
-      : MOVE_STEPS[k] || (Sim.KINDS[k] && Sim.KINDS[k].name) || k;
+      : MOVE_STEPS[k] || (Sim.KINDS[k] && Sim.KINDS[k].name) || k);
+// A job's name, by its key where that says more than its kind: which building is mended ("Mend the barn"; sim/facilities mendingOf)
+const jobName = (kind, key) => {
+  const m = kind === 'mendfacility' && key ? VB['sim/facilities'].mendingOf(st, key) : null;
+  return m ? `Mend the ${m.name}` : kindName(kind);
+};
 // An agenda entry for a job's key, wherever the agenda holds it.
 // A plan task's entry in the agenda: a plant task by its tile, another by its job's key; and its icon.
 // The tasks at a tile that carry a chain of work through (VB-1649, VB-1650): the goals with an act of their own (sim/kinds TileAct: the
@@ -74,9 +81,11 @@ const taskIcon = (t) =>
     ? LADDER[t.what].icon()
     : giftName(t) // a bridge or a church (page/ui2work)
       ? giftOf(t.what).icon()
-      : TILE_CHAINS[t.kind]
-        ? TILE_CHAINS[t.kind].icon()
-        : actIcon(KIND_ICON[t.kind] || 'hoe');
+      : forgeWare(t) // the thing made (page/ui2forge)
+        ? goodIcon(forgeWare(t).good)
+        : TILE_CHAINS[t.kind]
+          ? TILE_CHAINS[t.kind].icon()
+          : actIcon(KIND_ICON[t.kind] || 'hoe');
 const agendaEntry = (A, key) =>
   A
     ? (A.plan || []).find((x) => x.key === key) ||
@@ -105,7 +114,7 @@ function renderPlan() {
       ui.brole || '', // the role its lanes are for
       ui.laneSpan || '',
       ui.laneBig ? 'big' : '', // the strip made larger
-      ui.projOn ? 'proj' : '', // the Projects panel in its place (page/ui2proj)
+      ui.proj.on ? 'proj' : '', // the Projects panel in its place (page/ui2proj)
     ].join('|');
   if (!needsDraw('plan', key)) return laneNow();
   const now = P.now || {},

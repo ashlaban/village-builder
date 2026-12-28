@@ -11,19 +11,25 @@ import * as Dig from './dig.ts';
 import * as Iron from './ironwork.ts';
 import * as Records from './facilityrecords.ts';
 import * as Stores from './stores.ts';
+import { buyable } from './trading.ts';
+import { makerFor, makingFor } from './commission.ts';
 
 // The search is backward chaining: a goal's needs (sim/makings needs), the acts that would meet one that is not met (WAYS_TO), and each such
 // act's own needs, until an act is met that needs nothing more. Every need is read from the world now by the rule of the act itself, so what
 // the search says and what the act's check says are one.
 
-// An act: work of a job kind for n of a good at a tile, a making begun (the verb project), or a Decision taken (the verb choose)
+// An act: work of a job kind for n of a good at a tile, a making begun (the verb project), a Decision taken (the verb choose), or n of
+// a good ordered of household `from` for `price` rations (the verb buyGood; -1: ordered already),
+// or made to order by it (the verb orderMade), a bloomery built for it first where it `builds`
 export type Act =
   | { do: 'work'; kind: string; good: string; n: number; tile: number }
   | { do: 'project'; what: string }
-  | { do: 'decide'; key: string; args: object };
+  | { do: 'decide'; key: string; args: object }
+  | { do: 'buy'; good: string; n: number; from: number; price: number }
+  | { do: 'order'; good: string; n: number; from: number; price: number; builds: boolean };
 // An act on the way, and how it stands: `now`, it may be done; `later`, once its needs are met, and something would meet each; `held`, by
-// `why`, or by a need no act meets (a trading party not long home, a building under way); `never`, as the land lies
-// (what a neighbour or a fair might sell is not looked for).
+// `why`, or by a need no act meets (a trading party not long home, a building under way, an order not home yet);
+// `never`, as the land lies. What nobody within a day's walk sells now has no way of buying at all.
 export type Step = { act: Act; state: 'now' | 'later' | 'held' | 'never'; why: string | null; needs: Need[] };
 // What an act needs, with the acts that would meet it while it is not met, each a way of its own
 export type Need = Prereq & { ways: Step[] };
@@ -144,6 +150,24 @@ function smelted(at: At, short: number, path: Path): Step {
   return stepOf(at, act, asked, path, null);
 }
 const BLOOMERY = 'furnace/bloomery';
+// A good bought at a neighbour's door (sim/trading): one errand at a time, in the lot the seller spares, whatever is asked of it
+function bought({ st, hh }: At, good: string): Step[] {
+  const b = buyable(st, hh, good);
+  if (!b) return [];
+  const { from, n, price } = b.row ?? { from: -1, n: b.due, price: 0 };
+  return [{ act: { do: 'buy', good, n, from, price }, state: b.why === null ? 'now' : 'held', why: b.why, needs: [] }];
+}
+// Iron a neighbour makes to order (sim/commission), where none sells it: the order out, by how far it is, else the one that would take it on
+function madeFor({ st, hh }: At, n: number): Step[] {
+  const out = makingFor(st, hh);
+  if (out) return [{ act: { do: 'order', ...out.order }, state: 'held', why: out.stands, needs: [] }];
+  const x = makerFor(st, hh, n);
+  return x ? [{ act: { do: 'order', ...x }, state: 'now', why: null, needs: [] }] : [];
+}
+const ironOf = (at: At, n: number) => {
+  const out = bought(at, 'metal/iron');
+  return out.length ? out : madeFor(at, n);
+};
 // A metal sent for: the Decisions open to the head for a trading party for it, with what holds each back
 const sentFor = ({ st, hh }: At, good: string): Step[] =>
   hh.holder === null
@@ -163,10 +187,10 @@ const WAYS_TO: Record<string, ((at: At, n: number, path: Path) => Step[])[]> = {
   'ore/bog': [(at, n, path) => [dug(at, 'ore/bog', n, path)]],
   'ore/iron': [(at, n, path) => [dug(at, 'ore/iron', n, path)]],
   stone: [(at, n) => [stone(at, n)]],
-  charcoal: [(at, n) => [inWood(at, 'burncharcoal', 'charcoal', n)]],
-  timber: [(at, n) => [inWood(at, 'wood', 'timber', n)]],
-  wood: [(at, n, path) => [cut(at, n, path)]],
-  'metal/iron': [(at, n, path) => [smelted(at, n, path)], (at) => sentFor(at, 'metal/iron')],
+  charcoal: [(at, n) => [inWood(at, 'burncharcoal', 'charcoal', n)], (at) => bought(at, 'charcoal')],
+  timber: [(at, n) => [inWood(at, 'wood', 'timber', n)], (at) => bought(at, 'timber')],
+  wood: [(at, n, path) => [cut(at, n, path)], (at) => bought(at, 'wood')],
+  'metal/iron': [(at, n, path) => [smelted(at, n, path)], ironOf, (at) => sentFor(at, 'metal/iron')],
   [BLOOMERY]: [(at, _n, path) => [begun(at, BLOOMERY, path)]],
 };
 // The ways to n more of thing k. Each is looked at by itself; what the first that is open takes stays taken for what comes after.

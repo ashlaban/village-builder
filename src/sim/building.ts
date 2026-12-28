@@ -26,7 +26,7 @@ import * as M_sim_methods from './methods.ts';
 import * as Methods from './methods.ts';
 import { HOUSE, houseCondition, keepHouse, roofNow } from './house.ts';
 import { emit, on } from './events.ts';
-import { headTasks } from './steps.ts';
+import { headTasks, plansIn, taskAt, goalGot } from './steps.ts';
 import { register } from './commands.ts';
 import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
@@ -58,7 +58,8 @@ import * as Stonewalls from './stonewalls.ts';
 import { heldFarms } from './ownership.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
 import { setStones } from './ground.ts';
-import { kind, jobs, sharedRule } from './tasks.ts';
+import { kind, jobs, goals, sharedRule } from './tasks.ts';
+import type { GoalKind } from './kinds.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -573,15 +574,19 @@ const quarry = (w: World, t: number) => {
 const rockAt = (w: World, t: number) => rockKey(w, t) || 'granite';
 // The rock of a load of the kind ('pick' | 'quarry') got on tile t: a picked one is granite, the field stone the ice left.
 const loadRock = (w: World, kind: string, t: number) => (kind === 'quarry' ? rockAt(w, t) : 'granite');
+// Whether tile t is farm f's household's own or its village's outland, and whether it lies within the hours' walk of a stone trip
+const stoneOwn = (st: State, f: Farmstead, t: number) =>
+  st.owner![t] === (f.household ?? 0) + 1 || (st.owner![t] === -f.village - 1 && !st.used.has(t));
+const stoneNear = (w: World, f: Farmstead, t: number) => findRoute(w, f.house, t, BUILD.stoneWalk * SPEED) !== null;
 function stoneSource(st: State, f: Farmstead, hew: ((rock: string) => boolean) | null) {
   const w = st.w,
     O = st.owner;
   if (!O) return { tile: -1, kind: null };
-  const own = (t: number) => O[t] === (f.household ?? 0) + 1 || (O[t] === -f.village - 1 && !st.used.has(t));
+  const own = (t: number) => stoneOwn(st, f, t);
   const picked = !hew || hew('granite'); // whether a picked load will do
   // Proposed (merge of VB-332 with VB-359, 11 Nov): the tile is also within BUILD.stoneWalk hours' walk of the house, so that a trip up a
   // steep slope does not end in the dark (tests/daylight.js); the nearest few of each kind are tried, nearest first.
-  const near = (t: number) => findRoute(w, f.house, t, BUILD.stoneWalk * SPEED) !== null,
+  const near = (t: number) => stoneNear(w, f, t),
     picks: [number, number][] = [],
     rocks: [number, number][] = [];
   for (const [t, d] of bfs(w, f.house, BUILD.stoneReach, walkable(w)).dist) {
@@ -611,17 +616,16 @@ function stoneSource(st: State, f: Farmstead, hew: ((rock: string) => boolean) |
 // the step is the head's own rule, as a project begun by it is, and one open when the hold began is closed; but for the foundation
 // alone while the player's plan holds its task (VB-1663, sim/upgrade's chain foundation: the plan's task asks the head's rule for it).
 // And while it means to lay the walls of a building in stone and its heap lacks the loads (sim/stonewalls, VB-370), the player's task as
-// the foundation's. The stone the household's goal lacks (sim/workshops goalLacks) is the player's asking too.
+// the foundation's.
 function buildStep(st: State, plan: HouseholdPlan, hh: Household) {
   const f = hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null,
     held = Projects.heldOff(st, hh.id);
-  const goal = held && !!f && Workshops.goalLacks(st, hh, 'stone') > 1e-9;
-  if (held && !goal && !foundationAsked(st, hh, f) && !(f && Stonewalls.askedOf(st, hh, f))) return null;
+  if (held && !foundationAsked(st, hh, f) && !(f && Stonewalls.askedOf(st, hh, f))) return null;
   const old = plan.build || null,
     quern = !held && !!f && wantsStone(st, hh),
     well = !held && !!f && (f.rung !== 'shelter' || !!f.wellMeant) && stoneLacking(st, hh, f) > 0,
     walls = !!f && Stonewalls.stoneShort(st, hh, f) > 0,
-    other = quern || well || walls || goal;
+    other = quern || well || walls;
   if (
     !f ||
     f.household !== hh.id ||
@@ -691,8 +695,7 @@ function bringStone(
   post: Post,
 ) {
   const kind = step.kind ?? undefined,
-    // a picked tile gives what it holds over what a meadow keeps, the last load begun
-    lies = kind === 'pick' ? Math.ceil((st.w.stones[step.tile] - BUILD.keepStones) / STONES_PER_LOAD) : Infinity,
+    lies = kind === 'pick' ? stoneLies(st.w, step.tile) : Infinity,
     each = KINDS[step.kind as 'pick' | 'quarry'].hours,
     trip = (want: number) => {
       const loads = Carts.loadsFor(hh, 'stone', each, Math.min(want, lies));
@@ -701,6 +704,83 @@ function bringStone(
     first = trip(lacks);
   post(`${step.kind}:h${hh.id}`, step.tile, first, kind);
   if (lacks > first.loads) post(`${step.kind}:h${hh.id}b`, step.tile, trip(lacks - first.loads), kind);
+}
+// ---- stone as a task of the plan (Kim, 28 Dec 2026: "Stone should be ordered in batches, as is timber"): n loads picked or quarried on a
+// tile, each trip carried home, whatever the household wants stone for; once that tile is picked bare the order goes on at the nearest place
+// that has more, since a meadow tile often holds but a load or two ----
+const STONES_MAX = 20;
+const stonesKey = (hid: number, tile: number) => `stones:h${hid}:${tile}`;
+// The kind of work that gets stone on tile t, whether or not any is left to pick; null where there is none to be had
+const stoneKind = (w: World, t: number) => (w.biome[t] === B.MEADOW ? 'pick' : quarry(w, t) ? 'quarry' : null);
+// The loads a picked tile gives, what it holds over what a meadow keeps, the last load begun; a quarry has no end
+const stoneLies = (w: World, t: number) =>
+  stoneKind(w, t) === 'pick' ? Math.max(0, Math.ceil((w.stones[t] - BUILD.keepStones) / STONES_PER_LOAD)) : Infinity;
+// Why the household of farm f may not get stone on tile t, or null: stones to pick on its own or its village's free land, or rock on
+// that or on no one's, within the reach of its trips (stoneSource).
+function stonesWhy(st: State, f: Farmstead, t: number) {
+  const kind = stoneKind(st.w, t);
+  if (!kind) return 'there is no stone here';
+  if (stoneLies(st.w, t) <= 0) return 'too few stones lie here to pick';
+  if (!stoneOwn(st, f, t) && !(kind === 'quarry' && st.owner![t] === 0)) return "it is another's land";
+  if (!bfs(st.w, f.house, BUILD.stoneReach, walkable(st.w)).dist.has(t))
+    return `it lies beyond ${BUILD.stoneReach} steps of the house`;
+  return stoneNear(st.w, f, t) ? null : 'the way there is too long for a day';
+}
+// Whether the stone task at tile t of household hid waits for no trip still on its way and finds nothing more to pick there
+const stonesBare = (st: State, hid: number, t: number) => stoneLies(st.w, t) <= 0 && !st.jobs.has(stonesKey(hid, t));
+// The place such a task of farm f's household goes on at, one no other stone task of its is at, or -1
+function stonesNext(st: State, hid: number, f: Farmstead) {
+  const { tile } = stoneSource(st, f, null);
+  return tile >= 0 && !taskAt(st, hid, 'stones', tile) ? tile : -1;
+}
+const stonesGoal: GoalKind = {
+  noun: 'gathering stone',
+  mark: null,
+  kinds: ['pick', 'quarry'],
+  which: ['gathered', 'gone'],
+  keyed: true,
+  args: (g) => {
+    const n = g.n === undefined || g.n === null ? 1 : g.n;
+    return Number.isInteger(n) && n >= 1 && n <= STONES_MAX
+      ? { n, got: 0 }
+      : `cannot plan ${g.n} loads of stone (1 to ${STONES_MAX})`;
+  },
+  at: (st: State, hid: number, tile: number, task) => {
+    const hh = st.households[hid],
+      f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+    if (!f || hh.dissolved || !stoneKind(st.w, tile)) return null;
+    const t = task || taskAt(st, hid, 'stones', tile);
+    return { f, hh, tile, n: t ? t.n : 1, got: t ? t.got : 0 };
+  },
+  none: (tile: number) => `there is no stone at ${tile}`,
+  why: (st: State, { f, tile }) => stonesWhy(st, f, tile),
+  steps: (st: State, hid: number, { tile, n, got }) =>
+    got < n ? [{ kind: stoneKind(st.w, tile)!, n: n - got, from: -Infinity, keys: [stonesKey(hid, tile)] }] : [],
+  // with its tile bare and no other place to go on at, it ends once its last load is home
+  gone: (st: State, { hh, f, n, got, tile }) =>
+    got >= n ? 'gathered' : stonesBare(st, hh.id, tile) && stonesNext(st, hh.id, f) < 0 ? 'gone' : null,
+  deadline: () => null,
+  // the plan asks its head at once for a trip it would post but has not, so a task added is worked the same day
+  ask: (st: State, hid: number, task) => !!task && !st.jobs.has(stonesKey(hid, task.site)),
+};
+goals('sim/building', { stones: [stonesGoal, 2097] });
+// The trips of the stone tasks of household hh's plans, one at a time at each task's tile
+function stonesWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
+  if (f.household !== hh.id) return;
+  for (const t of plansIn(st, hh.id).flatMap((p) => p.tasks)) {
+    if (t.key !== undefined || t.kind !== 'stones' || (t.got ?? 0) >= (t.n ?? 1)) continue;
+    if (stonesBare(st, hh.id, t.site)) {
+      const next = stonesNext(st, hh.id, f);
+      if (next < 0) continue;
+      t.site = next;
+    }
+    const kind = stoneKind(st.w, t.site);
+    if (!kind || stonesWhy(st, f, t.site) !== null) continue;
+    const each = KINDS[kind].hours,
+      want = Math.min((t.n ?? 1) - (t.got ?? 0), stoneLies(st.w, t.site)),
+      loads = Carts.loadsFor(hh, 'stone', each, want);
+    post(stonesKey(hh.id, t.site), t.site, { farm: f, loads, hours: loads * each }, kind);
+  }
 }
 // A load carried home onto the heap; a picked load off its tile, as clearing takes them. A quarried load is of its tile's bedrock; a
 // picked one is granite, the field stone the ice left (Decided, 11 Nov; VB-733), as is a quarry's on a world made without the ground layers.
@@ -717,6 +797,7 @@ function stoneTaken(st: State, a: Agent, j: Job) {
 // Home with the basket: the stone onto the heap (a lying basket fetched: `j.site` is where it was taken, sim/lying).
 function stoneHome(st: State, j: Job, hh: Household, f: Farmstead, a: Agent) {
   Stores.put(st, hh, 'stone/' + loadRock(st.w, j.kind, j.site), Hand.held(a), j.kind);
+  if (j.key === stonesKey(hh.id, j.site)) goalGot(st, hh.id, 'stones', j.site, Hand.held(a) / bears('stone'));
   stoneIn(st, hh); // a site's well is begun with the last load of its lining (sim/wells, VB-1587)
 }
 // The house raised: the foundation's stone off the heap, and the house on stone from now (its condition carried over at this hour, so the
@@ -1337,7 +1418,7 @@ Methods.bring(KINDS.leftGoods, 'leftGoods', {
     });
   },
 });
-const X_PAGE = ['boothCondition'] as const;
+const X_PAGE = ['boothCondition', 'STONES_MAX', 'stoneKind', 'stoneLies'] as const;
 jobs('sim/building', KINDS, {
   foundation: 250,
   walls: 260,
@@ -1363,6 +1444,7 @@ jobs('sim/building', UPKEEP, {
 });
 sharedRule('sim/building', 'farmAfterPlans', 20, shelterRule);
 sharedRule('sim/building', 'farmAfterPlans', 140, stoneWork);
+sharedRule('sim/building', 'farmAfterPlans', 141, stonesWork);
 sharedRule('sim/building', 'island', 30, stakedWork);
 sharedRule('sim/building', 'island', 40, timberWork);
 export {
@@ -1395,6 +1477,9 @@ export {
   stoneWork,
   buildStep,
   stoneSource,
+  STONES_MAX,
+  stoneKind,
+  stoneLies,
   barnSteps,
   seedBarns,
   noBarn,

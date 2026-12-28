@@ -716,6 +716,8 @@ function beginMaking(st: State, hh: Household, M: Making | null, args: VerbArgs[
     p &&
     makeProject(st, 'household', hh.id, M.small ? { ...p, what: args.what, small: true } : { ...p, what: args.what });
   if (plan && M.made) M.made(st, hh, st.farmsteads[hh.farmstead], plan);
+  // planned by hand, its work is posted the same day, so that the head can put it in the plan (VB-2415)
+  if (plan && Steps.byHand(st, hh.id)) emit(st, 'planAsks', { household: hh.id });
 }
 // The household's project of its own choosing that the verb dropProject gives up: the one of id when given (a field, a meadow, a barn, a
 // boat, a cart, a tar pit...; never a settler household's cottage), else its large project (ownOf), else the first small one under way.

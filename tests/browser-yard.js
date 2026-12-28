@@ -73,19 +73,42 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
       document.querySelector('[data-mode="build"]').click(); // the Build mode (page/ui2tray): no sheet, the build menu's tray
     });
     const tile = (k) => `#u2Tray .u2-ttile[data-k="${k}"]`;
-    await page.click('#u2Msets [data-k="expand"]');
+    // the farmstead's sizes: the cottage that stands, a new one on other land; the farmhouse, built up in place; the great house, later
+    await page.click('#u2Msets [data-k="main"]');
+    await page.click(tile('farm'));
+    const sizes = await page.evaluate(() =>
+      [...document.querySelectorAll('.u2-tsizes button')].map((b) => [b.dataset.k, b.className]),
+    );
+    assert.strictEqual(sizes.length, 3);
+    assert.match(sizes[0][1], /stands/, 'the cottage stands');
+    assert.deepStrictEqual(sizes[1], ['timber', 'can'], 'the farmhouse can be built up to');
+    assert.deepStrictEqual(sizes[2], ['hall', 'no'], 'the great house waits');
+    await page.click('[data-hud="traysize"][data-k="timber"]');
+    await page.evaluate(() => {
+      const T = window.__yardTest;
+      T.tap(T.st.farmsteads[T.st.households[T.st.pawns[T.st.player.pawn].household].farmstead].house);
+    });
+    await page.locator('.u2-tgo', { hasText: 'Build up' }).waitFor(); // on the home's own hex it is built up; a new hex, a new farm
+    await page.click(tile('farm'));
+    await page.click('#u2Msets [data-k="out"]');
     await page.waitForSelector(tile('barn'));
     const first = await page.evaluate(() => ({
       sheet: !document.getElementById('u2Sheet').hidden,
-      parts: [...document.querySelectorAll('#u2Msets [data-hud="traypart"]')].map((b) => b.textContent),
+      parts: [...document.querySelectorAll('#u2Msets [data-hud="traypart"]')].map((b) =>
+        b.textContent.replace('\u00ad', ''),
+      ),
       can: [...document.querySelectorAll('#u2Tray .u2-ttile.can')].map((b) => b.dataset.k).sort(),
       has: [...document.querySelectorAll('#u2Tray .u2-ttile.has')].map((b) => b.dataset.k).sort(),
       days: [...document.querySelectorAll('#u2Tray .u2-ttile.can em')].every((e) => /\d/.test(e.textContent)),
     }));
     assert.strictEqual(first.sheet, false, 'the Build mode opens no sheet (Kim, 1 Dec)');
-    assert.deepStrictEqual(first.parts, ['Expand', 'New site'], 'the two parts of the build menu (Kim, 28 Dec)');
-    assert.deepStrictEqual(first.can, ['barn', 'foundation', 'roof', 'storehouse', 'timber'], 'what can be built');
-    assert.deepStrictEqual(first.has, ['byre', 'cottage'], 'what stands');
+    assert.deepStrictEqual(
+      first.parts,
+      ['Main building', 'Small buildings', 'Outbuildings'],
+      'the parts of the build menu (Kim, 28 Dec)',
+    );
+    assert.deepStrictEqual(first.can, ['barn', 'foundation', 'roof', 'storehouse'], 'what can be built');
+    assert.deepStrictEqual(first.has, ['byre'], 'what stands');
     assert(first.days, 'each building shows its days of work at once');
     // a tap on the barn opens its card; its button puts it in the plan and folds the card
     await page.click(tile('barn'));

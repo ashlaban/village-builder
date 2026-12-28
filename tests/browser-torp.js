@@ -53,8 +53,8 @@ assert(html.includes('window.__work'), 'page hook exists');
     assert.ok(await at(`ui.torpSeen.has('kid${kid}')`), 'the alert is answered');
     await at(`trayPick(null); buildMode(); redraw('all');`);
     assert.strictEqual(await at('overlayOn'), null, 'the overlay is put away');
-    await tap('[data-hud="traypart"][data-k="site"]');
-    await tap('.u2-ttile[data-k="torp"]');
+    await tap('[data-hud="traypart"][data-k="main"]');
+    await tap('.u2-ttile[data-k="farm"]');
     assert.strictEqual(await at('ui.place'), 'torp', 'a site is being chosen');
     assert.strictEqual(await at('ui.torpFor'), null, 'for anyone, unless a child is chosen (Kim, 28 Dec 2026)');
     await tap(`[data-hud="torpfor"][data-pawn="${kid}"]`);
@@ -62,7 +62,14 @@ assert(html.includes('window.__work'), 'page hook exists');
     assert.ok(await at('hsNewLine.length > 0'), 'the line beyond which a farm founds a village');
     const site = await at(`{ const t = [...torpPlaces(playedHouse().hh).places.values()].find((x) => x.found).house;
       cam.z = zt = 60 / w.HW; centreOn(t); trayTap(t); redraw('all'); t; }`);
+    // it may start as a farmhouse (Kim, 28 Dec 2026): the hex and the child are kept, the overlay stays
+    await tap('[data-hud="traysize"][data-k="timber"]');
+    assert.strictEqual(
+      await at('JSON.stringify([ui.tpick, ui.place, ui.site, ui.torpFor, overlayOn.id])'),
+      JSON.stringify(['timber', 'torp', site, kid, 'sitescore']),
+    );
     await tap('[data-hud="traybuild"]');
+    assert.strictEqual(await at('torpPlans(playedHouse().hh)[0].rung'), 'timber', 'begun as a farmhouse');
     const plan = await at(
       `JSON.stringify(torpPlans(playedHouse().hh).map((p) => [torpHouse(p), torpChild(p), p.newLand !== undefined]))`,
     );

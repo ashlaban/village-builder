@@ -28,11 +28,12 @@ const ui = {
   place: null,
   // ---- the build menu (page/ui2tray) ----
   bmode: false, // the build mode on
-  /** @type {'expand' | 'site'} the part of the tray shown */
-  tray: 'expand',
+  /** @type {string} the part of the tray shown */
+  tray: 'main',
   /** @type {string | null} what is chosen in it, its card open */
   tpick: null,
   site: -1, // the hex tapped for it
+  thex: -1, // the hex tapped with nothing chosen: the tray shows what can be built there
   /** @type {string | null} */ tinfo: null, // the card's open chip
   twho: false, // the card's list of who does it, unfolded
   /** @type {'back' | 'front'} where new work goes in the queue */
@@ -80,6 +81,8 @@ const ui = {
   loanPick: null, // a line of that list taken: {side, tile, good, n}, the act its tile's ring offers (page/ui2give borrowView, lendView)
   /** @type {{cut: Record<string, number>} | null} the cull's panel open on the house, how many of each kind go (page/ui2cull) */
   cull: null,
+  /** @type {{what: string, n: number, who: number | null} | null} the forge's panel open on the house (page/ui2forge) */
+  forge: null,
   /** @type {{tile: number, side: string, pick: string | null, n: number, rent: number, years: number} | null}
    *  the trade in animals placed out, open at another farm (page/ui2keeper) */
   keeper: null,
@@ -95,6 +98,10 @@ const ui = {
   pmove: null,
   /** @type {{from: number, until: number} | null} the sleeping hours last set, to switch them back on */
   sleepWas: null,
+  /** the Projects panel (page/ui2proj): open or not, the row unfolded, the project shown on the map with the panel folded, the rows' order
+   *  since it was opened, and what the next draw scrolls to: 'now' as it opens, 'row' the row just unfolded
+   * @type {{on: boolean, sel: string | null, shown: {key: string, tiles: number[]} | null, order: string[] | null, to: 'now' | 'row' | null}} */
+  proj: { on: false, sel: null, shown: null, order: null, to: null },
   days3: false, // the day strip shows three days, not one
   // ---- the open chip of each surface ----
   /** @type {string | null} */ cinfo: null, // a tile's panel
@@ -449,6 +456,7 @@ const OPEN_THINGS = [
     () => ((ui.lpop = ui.lhands = ui.lstep = ui.pc = null), (ui.aheadHTML = ''), redraw('plan', 'marks')),
   ],
   [() => !!ui.tpick, () => trayPick(null)],
+  [() => ui.bmode && ui.thex >= 0, () => trayHex(-1)],
   [() => !!ui.tab || ui.bmode, () => u2Open(null)],
 ];
 function closeTop() {
@@ -503,7 +511,7 @@ const UI_CLICKS = {
     ui.panel = null;
     ui.at = t;
     ui.band = null;
-    ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
+    ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
     ui.up = false;
     ui.msg = null;
     ui.tapAt = performance.now();
@@ -570,6 +578,7 @@ const UI_CLICKS = {
       `Added to the plan: ${plural(+d.n, 'ration')} of grain to ${giveName(+d.tile)}.`,
     ),
   cull: () => {
+    ui.forge = null;
     ui.cull = ui.cull ? null : { cut: {} }; // the house's panel turns into the cull's, or back (page/ui2cull)
     ui.cinfo = null;
   },

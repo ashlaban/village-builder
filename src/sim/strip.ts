@@ -22,6 +22,7 @@ import * as Obligations from './obligations.ts';
 import * as Stores from './stores.ts';
 import { planOf } from './plans.ts';
 import * as Estimate from './estimate.ts';
+import * as Holy from './holytime.ts';
 import * as Levies from './levies.ts';
 import { offersFrom, pawnSide } from './offers.ts';
 import * as Ahead from './ahead.ts';
@@ -122,9 +123,11 @@ function agentFor(st: State, body: PartyRef) {
   return agentOf(st, body.id);
 }
 // The outer levy pawn id works today, with whom it is owed to: [{basis ('right': an outer levy's day, sim/days; 'agreement': a hand
-// lent or hired, sim/hands), to (the levier, a party), obligation (its id, by right), hire (by agreement), hours (worked so far)}].
+// lent or hired, sim/hands; 'faith': a gathering that stops work, sim/holytime), to (the levier, a party), obligation (its id, by
+// right), hire (by agreement), hours (worked so far)}].
 function owedNow(st: State, id: number, day: number) {
-  const out: { basis: string; to: PartyRef | null; obligation?: number; hire?: boolean; hours: number }[] = [],
+  const c = Holy.claimOf(st, id, day),
+    out: { basis: string; to: PartyRef | null; obligation?: number; hire?: boolean; hours: number }[] = [],
     D = st.daysToday,
     e = D && D.day === day ? D.by[id] : null,
     H = st.handsToday,
@@ -134,6 +137,7 @@ function owedNow(st: State, id: number, day: number) {
     out.push({ basis: 'right', to: o ? { ...o.creditor } : null, obligation: e[0], hours: e[1] });
   }
   if (f) out.push({ basis: 'agreement', to: { type: 'household', id: f.household }, hire: f.hired, hours: f.worked });
+  if (c) out.push({ basis: 'faith', to: { type: 'village', id: c.village }, hours: Holy.today(st, id, day)[1] });
   return out;
 }
 // The days of outer levies household hh (or pawn id) bears named in [from, to] for pawn id (or any member, id null): [{day, pawn,

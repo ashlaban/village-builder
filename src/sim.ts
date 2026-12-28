@@ -59,6 +59,7 @@ import * as M_sim_hangings from './sim/hangings.ts';
 import * as M_sim_heirlooms from './sim/heirlooms.ts';
 import * as M_sim_toolset from './sim/toolset.ts';
 import * as M_sim_workshops from './sim/workshops.ts';
+import * as M_sim_forging from './sim/forging.ts';
 import * as M_sim_potter from './sim/potter.ts';
 import * as M_sim_drying from './sim/drying.ts';
 import * as M_sim_memorial from './sim/memorial.ts';
@@ -91,6 +92,7 @@ import * as M_sim_placed from './sim/placed.ts';
 import * as M_sim_matching from './sim/matching.ts';
 import * as M_sim_visits from './sim/visits.ts';
 import * as M_sim_venues from './sim/venues.ts';
+import * as M_sim_holytime from './sim/holytime.ts';
 import * as M_sim_selling from './sim/selling.ts';
 import * as M_sim_mending from './sim/mending.ts';
 import * as M_sim_market from './sim/market.ts';
@@ -163,6 +165,7 @@ const PAGE_MODULES = [
   ['sim/hangings', M_sim_hangings],
   ['sim/toolset', M_sim_toolset],
   ['sim/workshops', M_sim_workshops],
+  ['sim/forging', M_sim_forging],
   ['sim/potter', M_sim_potter],
   ['sim/drying', M_sim_drying],
   ['sim/memorial', M_sim_memorial],
@@ -197,6 +200,7 @@ const PAGE_MODULES = [
   ['sim/placed', M_sim_placed],
   ['sim/visits', M_sim_visits],
   ['sim/venues', M_sim_venues],
+  ['sim/holytime', M_sim_holytime],
   ['sim/selling', M_sim_selling],
   ['sim/mending', M_sim_mending],
   ['sim/market', M_sim_market],

@@ -26,10 +26,11 @@ import { YEAR, DAY, SPEED } from './rules.ts';
 import { hoursApart, neighbours, stepsApart } from './farmways.ts';
 import { kind, jobs } from './tasks.ts';
 import { keptDone } from './progress.ts';
+import { goalGot } from './steps.ts';
 import { landRate } from './crops.ts';
 import { DIG, waitedBy } from './dig.ts';
 import * as Projects from './projects.ts';
-import { WORKSHOP, declareWorkshop, smelting, keeps, goalLacks, bestAt, spareHours } from './workshops.ts';
+import { WORKSHOP, declareWorkshop, smelting, keeps, goalLacks, promised, bestAt, spareHours } from './workshops.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -405,7 +406,9 @@ Targets.made({
   held: (st: State, hh: Household) => ironOf(hh),
   // a household that smelts keeps IRON.reserve beyond its need for buyers (the need is still its own: the reserve is spare, sold at a door,
   // to a party, and smelted again)
-  level: (st: State, hh: Household) => ironNeed(st, hh) + reserveOf(st, hh) + Targets.heldFor(st, hh, 'metal/iron'),
+  // what a neighbour has ordered of it (sim/commission) is made whole, held already or not
+  level: (st: State, hh: Household) =>
+    ironNeed(st, hh) + reserveOf(st, hh) + Math.max(promised(hh, 'metal/iron'), Targets.heldFor(st, hh, 'metal/iron')),
 });
 // Iron's need term (the rule sim/foodneed declares): what a household lacks of its target (by default its mending need) is worth what
 // its head reckons a bloom saves it (bloomWorth: above custom's worth where its tools work many hours, so a village with no bog takes
@@ -728,6 +731,12 @@ function forged(st: State, hh: Household, by: number, t: Tool) {
   putToUse(st, hh);
   return 1;
 }
+// The job of a piece of `what` the player has put in the plan (sim/forging: a tool, the iron pot or the kettle) for household hid; and such
+// a piece made by its job j, counted on its task
+const forgingKey = (hid: number, what: string) => `forging:h${hid}:${what}`;
+function pieceMade(st: State, hh: Household, j: Job, what: string) {
+  if (j.key === forgingKey(hh.id, what)) goalGot(st, hh.id, 'forging', j.site, 1, what);
+}
 // Each new tool household hh holds, held for no one, and wants (wantsNew) goes into use, in place of one worn to a wooden one's condition
 // or of one less well made; the old one's ironwork, where any is left above the wooden ceiling, back in the store as scrap.
 function putToUse(st: State, hh: Household) {
@@ -965,7 +974,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
-        if (j.tool) forged(st, hh, by, j.tool);
+        if (j.tool && forged(st, hh, by, j.tool)) pieceMade(st, hh, j, j.tool);
       },
     },
   }),
@@ -1055,6 +1064,8 @@ export {
   mendHoursOf,
   forgeHoursOf,
   forged,
+  forgingKey,
+  pieceMade,
   putToUse,
   wantsNew,
   wornTools,

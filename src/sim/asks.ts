@@ -744,6 +744,7 @@ export {
   unmade,
   ASKS,
   fetchOrders,
+  handAtDoor,
   payOut,
   fetchGain,
   fetchWalk,

@@ -676,6 +676,7 @@ function buildPick(what) {
 const PLACE_MAX = 900; // tiles in view asked at most
 function placeTiles(f, what = ui.place) {
   if (what === 'court') return new Set(courtChoices().keys()); // a few hexes, which change as the player builds
+  if (what === 'house') return new Set([f.house]); // the farm's own house, built up where it stands
   const [x0, y0, x1, y1] = viewRect(w.R),
     q = (v) => Math.round(v / (w.R * 4)),
     key = `${what}|${Math.floor(st.t)}|${f.house}|${q(x0)},${q(y0)},${q(x1)},${q(y1)}`;
@@ -716,6 +717,7 @@ function renderBuild(f) {
   if (
     ui.place &&
     ui.place !== 'torp' &&
+    ui.place !== 'house' &&
     !(ui.place === 'court' && courtNext()) &&
     ui.place !== 'green' &&
     !GIFTS[ui.place] &&
@@ -725,35 +727,44 @@ function renderBuild(f) {
   ui.buildCall = buildCalls(f) && !ui.place && !ui.bmode && ui.tab !== 'build'; // the mode button's mark (page/ui2modes)
   markPlaces(f);
 }
-// The tiles that take what is placed: a farm's land outlined, so that its overlay's shades stay clear; else each hex marked, in gold what
-// the build menu places; the hex chosen for it (ui.site) with a heavier edge.
+// The tiles that take what is placed: a farm's land outlined, so that its overlay's shades stay clear; else each hex marked in gold, and
+// shaded by how well it suits (page/ui2suit); the building that stands and can be built up instead
+// marked too (page/ui2tray trayStands); the hex chosen for it (ui.site) with a heavier edge.
 function markPlaces(f) {
   const mark = ui.place,
     key = mark
       ? `${mark}|${Math.floor(st.t)}|${f.court}|${cam.z.toFixed(3)}|${Math.round(cam.x / w.R)},${Math.round(cam.y / w.R)}|${ui.at}|${ui.site}`
-      : '';
+      : ui.bmode && ui.thex >= 0
+        ? `hex|${ui.thex}|${cam.z.toFixed(3)}`
+        : '';
   if (!needsDraw('placing', key)) return;
   placeG.clear();
-  if (!mark) return;
+  const edge = (i) => {
+    placeG.poly(hexPoly(i, 0.9)).stroke({ width: 9 / cam.z, color: 0x2c201c });
+    placeG.poly(hexPoly(i, 0.9)).stroke({ width: 5 / cam.z, color: 0xf2c14e });
+  };
+  if (!mark) {
+    suitShade(null, null);
+    return key && edge(ui.thex);
+  }
   const none = !placeTiles(f, mark).size;
   if (ui.placeNone !== none) redraw('tray'); // its card says so
   ui.placeNone = none;
-  if (mark === 'torp') torpOutline();
+  const suits = suitShade(mark, placeTiles(f, mark));
+  if (mark === 'torp') farmOutline(torpPlaces(playedHouse().hh).places);
+  else if (mark === 'farmstead') farmOutline(placeTiles(f, mark));
   else {
     const lay = () => {
         for (const j of placeTiles(f, mark)) if (j !== ui.at) placeG.poly(hexPoly(j, 0.86));
         return placeG;
       },
-      few = mark !== 'farmstead', // on few hexes the gold is strong, seen on snow and stubble alike
       color = 0xf2c14e;
-    lay().fill({ color, alpha: few ? 0.38 : 0.28 });
-    if (few) lay().stroke({ width: 7 / cam.z, color: 0x2c201c, alpha: 0.75 });
-    lay().stroke({ width: (few ? 4 : 2.5) / cam.z, color, alpha: few ? 1 : 0.9 });
+    if (!suits) lay().fill({ color, alpha: 0.38 });
+    lay().stroke({ width: 7 / cam.z, color: 0x2c201c, alpha: 0.75 }); // the gold strong, seen on snow and stubble alike
+    lay().stroke({ width: 4 / cam.z, color });
   }
-  if (ui.site < 0) return;
-  const chosen = () => placeG.poly(hexPoly(ui.site, 0.9));
-  chosen().stroke({ width: 9 / cam.z, color: 0x2c201c });
-  chosen().stroke({ width: 5 / cam.z, color: 0xf2c14e });
+  for (const i of trayStands()) edge(i);
+  if (ui.site >= 0) edge(ui.site);
 }
 /** Tile i for the first farmstead, as the card says it (page/ui2tray TraySite): the site's reading, as the landing screen words it @returns {TraySite} */
 function campSite(i) {

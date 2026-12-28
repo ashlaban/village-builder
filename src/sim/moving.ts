@@ -16,25 +16,20 @@ import { declareDecision } from './decisions.ts';
 import type { Prereq } from './decisions.ts';
 import { spouseOf, played, childrenOf, fullName, headedBy } from './records.ts';
 import { goesWith, landed } from './holding.ts';
+import { LEAVE, leaveOf, askLeave, keepAt, headAsked, keptHome } from './leave.ts';
 import { trustOf } from './ownership.ts';
 import { BETROTH } from './betrothal.ts';
 import { promisedOf, takePlace, dropPlace } from './service.ts';
 import * as Sites from './sites.ts';
 import { provisions as partyProvisions, takeProvisions } from './settle.ts';
 import * as CL from './claims.ts';
-import { claimOn, claimed, claimOf, mended, provisions, holds, moveIn } from './farmclaims.ts';
+import { claimOn, claimed, claimOf, mended, provisions, holds, moveIn, byRight, endClaim } from './farmclaims.ts';
 import { livePlots, cottageAt } from './expansion.ts';
 import { villageOf, COTTAGE } from './cottageplan.ts';
 import { CROPS } from './crops.ts';
 import { bookHerd, isTorp, roofedOf, waiting } from './torpgrant.ts';
 import { atLeast, isHand } from './ages.ts';
 
-// The pawn field this module owns, declared beside its code (the shared record is src/types.ts's Pawn; TypeScript merges them).
-declare module '../types.ts' {
-  interface Pawn {
-    leaving?: { since: number; way: object; kept?: true };
-  }
-}
 type Way =
   | { way: 'farm'; farm: number }
   | { way: 'plot'; village: number; plot: number }
@@ -86,13 +81,21 @@ function headOver(st: State, p: Pawn): number | null {
     heads = [holder, spouseOf(st, holder)];
   return heads.some((h) => h !== null && (p.father === h || p.mother === h)) ? holder : null;
 }
+// The head pawn p asks before it goes by way w: a played head is asked by anyone of its house who takes over a farm it has no right to
+// (Kim, 28 Dec 2026: "In most cases a no should hold. Inheritance may be different"), and by nobody who takes the old family's; else as above.
+function asked(st: State, p: Pawn, w: Way): number | null {
+  const head = w.way === 'farm' ? headAsked(st, p.id) : null;
+  if (head === null || w.way !== 'farm') return headOver(st, p);
+  return byRight(st, st.farmsteads[w.farm], p.id) ? null : head;
+}
 // The head's yes for pawn id to leave its household (Kim, 5 Dec 2026: a head may refuse a grown child leaving): only a child of its head
 // or of the head's spouse, unmarried, needs it; the head gives it unless it would be left with no other grown hand at home.
-function headYes(st: State, id: number) {
+function headYes(st: State, id: number, w: Way) {
   const p = st.pawns[id],
-    holder = headOver(st, p);
+    holder = asked(st, p, w);
   if (holder === null) return true;
-  if (p.leaving?.kept && played(st, holder) && st.t - p.leaving.since <= LEAVE.again) return false;
+  if (keptHome(st, id)) return false;
+  if (headOver(st, p) === null) return true; // the word is its head's to say, and it has said nothing
   const hh = st.households[p.household!],
     goes = goesWith(st, id);
   return hh.members.some((m) => {
@@ -102,14 +105,14 @@ function headYes(st: State, id: number) {
 }
 // Why `by` cannot move to its home of `fields` fields now, by prerequisite: the home ready, the head's yes, a winter's food beyond the
 // fields' seed for all who go (what they bring and their homes can spare: sim/farmclaims provisions).
-function prereqsOf(st: State, by: number, ready: boolean, what: string, fields: number) {
+function prereqsOf(st: State, by: number, w: Way, ready: boolean, what: string, fields: number) {
   const members = goesWith(st, by),
     seed = fields * CROPS.barley.seed,
     { n: have, rations } = provisions(st, fields, members, true),
     food = Math.ceil(((BETROTH.winter * YEAR) / DAY) * rations);
   return [
     one(what, 'place', ready ? 1 : 0, 1),
-    one("the head's yes", 'social', headYes(st, by) ? 1 : 0, 1),
+    one("the head's yes", 'social', headYes(st, by, w) ? 1 : 0, 1),
     one("a winter's food", 'material', Math.floor(Math.max(0, have - seed)), food, 'rations'),
   ];
 }
@@ -128,7 +131,7 @@ function prereqs(st: State, w: Way, by: number) {
     const hh = st.households[w.household];
     return [
       one('a place promised', 'place', hh && !hh.dissolved && hh.holder !== null && !trustOf(st, hh.id) ? 1 : 0, 1),
-      one("the head's yes", 'social', headYes(st, by) ? 1 : 0, 1),
+      one("the head's yes", 'social', headYes(st, by, w) ? 1 : 0, 1),
       one('no child at the breast', 'social', atBreast(st, by) ? 0 : 1, 1),
     ];
   }
@@ -136,7 +139,7 @@ function prereqs(st: State, w: Way, by: number) {
     const f = st.farmsteads[w.farm],
       c = f && f.household === null ? claimOn(st, f) : null;
     return c
-      ? prereqsOf(st, c.by, mended(c), 'the house mended', f.fields.length)
+      ? prereqsOf(st, c.by, w, mended(c), 'the house mended', f.fields.length)
       : [one('the house mended', 'place', 0, 1)];
   }
   const p = plotOf(st, w),
@@ -148,7 +151,7 @@ function prereqs(st: State, w: Way, by: number) {
   return p && p.to !== null && p.to !== undefined
     ? [
         one('the cottage roofed', 'place', 1, 1),
-        one("the head's yes", 'social', headYes(st, p.to) ? 1 : 0, 1),
+        one("the head's yes", 'social', headYes(st, p.to, w) ? 1 : 0, 1),
         one('provisions to the harvest', 'material', partyProvisions(st, partyOf(st, p).all) ? 1 : 0, 1),
         one('no household of its own', 'social', landed(st, p.to) ? 0 : 1, 1),
         ...(over
@@ -214,53 +217,83 @@ declareDecision('move', {
 // ---- a played head's word on a child who means to leave (Kim, 27 Dec 2026: a head may refuse them moving) ----
 // The child, its new home ready, says so and waits LEAVE.days for its head, who may keep it at home by the Decision "Keep … at home"; unsaid,
 // it goes. A child kept asks again after LEAVE.again. A torp its head granted it needs no second word.
-// @tunable LEAVE (Proposed): days, the game days a child waits for a played head's word; again, the game hours a refusal holds
-const LEAVE = { days: 4, again: YEAR };
-// @state pawn.leaving: absent, or the leave a child of a played head waits for or was refused: {since (game hours: when it said so, or was
-//   refused), way (where to), kept (true once its head keeps it at home)}; written here only
 function awaitsHead(st: State, id: number, w: Way) {
   const p = st.pawns[id],
-    head = headOver(st, p);
+    head = asked(st, p, w);
   if (head === null || !played(st, head)) return false;
   const plot = w.way === 'plot' ? plotOf(st, w) : null;
   if (plot && isTorp(plot) && plot.by === p.household) return false;
-  const l = p.leaving;
-  if (!l || !same(l.way as Way, w) || l.kept || st.t - l.since > LEAVE.again) p.leaving = { since: st.t, way: w };
-  return st.t - p.leaving!.since < LEAVE.days * DAY;
+  const l = leaveOf(st, id);
+  if (l && same(l.way as Way, w) && !l.kept && st.t - l.since <= LEAVE.again) return st.t - l.since < LEAVE.days * DAY;
+  askLeave(st, id, w);
+  return true;
 }
-// The children at home who have asked played head `id` for leave, by a way still open to them
+// The ways pawn id may ask leave for: its ways to go, and the farm it has claimed and is still mending
+const openWays = (st: State, id: number): Way[] => {
+  const f = claimOf(st, id);
+  return f && !mendedOf(st, id) ? [...waysOf(st, id), { way: 'farm', farm: f.id }] : waysOf(st, id);
+};
+// Those of the house who have asked played head `id` for leave, by a way still open to them
 const askingLeave = (st: State, id: number) => {
   const hh = headedBy(st, id);
   return !hh || !played(st, id)
     ? []
     : hh.members.filter((m) => {
-        const l = st.pawns[m].leaving;
-        return !!l && !l.kept && headOver(st, st.pawns[m]) === id && waysOf(st, m).some((x) => same(x, l.way as Way));
+        const l = leaveOf(st, m);
+        return (
+          !!l &&
+          !l.kept &&
+          asked(st, st.pawns[m], l.way as Way) === id &&
+          openWays(st, m).some((x) => same(x, l.way as Way))
+        );
       });
 };
-// Where child `id` means to go, named
-const leavesFor = (st: State, id: number) => nameOf(st, st.pawns[id].leaving!.way as Way);
+// Where pawn `id` means to go, named
+const leavesFor = (st: State, id: number) => nameOf(st, leaveOf(st, id)!.way as Way);
+// Who goes with pawn `id` of its own household, in words: "with Jöns and 2 children", or ''
+function company(st: State, id: number) {
+  const [, ...rest] = goesWith(st, id).filter((m) => m === id || st.pawns[m].household === st.pawns[id].household),
+    sp = spouseOf(st, id),
+    kids = rest.filter((m) => m !== sp).length,
+    who = [
+      ...(sp !== null && rest.includes(sp) ? [st.pawns[sp].given] : []),
+      ...(kids ? [kids === 1 ? '1 child' : `${kids} children`] : []),
+    ];
+  return who.length ? ` with ${who.join(' and ')}` : '';
+}
 declareDecision('keepHome', {
-  label: 'Keep a child at home',
+  label: 'Keep at home',
   icon: 'home',
   who: (st, pawn) => askingLeave(st, pawn).length > 0,
   options: (st, pawn) => askingLeave(st, pawn).map((to) => ({ to })),
   title: (st, pawn, a: { to?: number }) => {
-    const q = a.to === undefined ? null : st.pawns[a.to];
-    return q && q.leaving
-      ? `Keep ${q.given} at home, who means to move to ${leavesFor(st, q.id)}`
-      : 'Keep a child at home';
+    const q = a.to === undefined ? null : st.pawns[a.to],
+      l = q && leaveOf(st, q.id);
+    return q && l
+      ? `Keep ${q.given} at home, who means to ${(l.way as Way).way === 'farm' ? 'take over' : 'move to'} ${leavesFor(st, q.id)}${company(st, q.id)}`
+      : 'Keep at home';
   },
   prereqs: (st, pawn, a: { to?: number }) => [
     one('asks to leave', 'social', a.to !== undefined && askingLeave(st, pawn).includes(a.to) ? 1 : 0, 1),
   ],
   lapses: (st, pawn, a: { to?: number }) => {
-    const l = a.to === undefined ? undefined : st.pawns[a.to].leaving;
-    return l ? l.since + LEAVE.days * DAY : null;
+    const l = a.to === undefined ? null : leaveOf(st, a.to);
+    if (!l) return null;
+    const w = l.way as Way; // a farm still being mended: it cannot go yet, whatever the days
+    return w.way === 'farm' && mendedOf(st, a.to!)?.id !== w.farm ? null : l.since + LEAVE.days * DAY;
   },
   take: (st, pawn, a: { to?: number }) => {
     const q = st.pawns[a.to!];
-    q.leaving = { ...q.leaving!, since: st.t, kept: true };
+    const w = leaveOf(st, q.id)!.way as Way;
+    keepAt(st, q.id);
+    if (w.way === 'farm') {
+      const f = st.farmsteads[w.farm];
+      endClaim(
+        st,
+        f,
+        `${fullName(st.pawns[pawn])} keeps ${fullName(q)} at home, and the claim on ${f.name} is given up.`,
+      );
+    }
     return `Kept ${fullName(q)} at home`;
   },
 });
@@ -299,9 +332,13 @@ VB.counter(
 function movingDay(st: State) {
   for (const f of st.farmsteads) {
     const c = f.household === null ? claimOn(st, f) : null;
-    if (!c || !mended(c)) continue;
+    if (!c || !holds(st, f)) continue;
+    if (!mended(c)) {
+      // of a played head's house: it asks as it sets about the mending, so that the head's word comes in time
+      if (headAsked(st, c.by) !== null && !keptHome(st, c.by)) awaitsHead(st, c.by, { way: 'farm', farm: f.id });
+      continue;
+    }
     VB.count.movingWalk++;
-    if (!holds(st, f)) continue;
     if (!takeIfUnplayed(st, c.by, { way: 'farm', farm: f.id })) CL.renewClaim(st, f.house, { type: 'pawn', id: c.by });
   }
   for (const v of st.villages)

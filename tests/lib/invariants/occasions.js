@@ -16,7 +16,8 @@ module.exports = function check(st, bad, $) {
         if (!Number.isInteger(o.id) || o.id < 0 || o.id >= st.occasionSeq || live.has(o.id))
           bad.push(`${at}: id against occasionSeq ${st.occasionSeq}`);
         live.set(o.id, o);
-        if (!O[o.kind] || o.overrides !== O[o.kind].overrides)
+        // a parish's teaching says whether work stops for its rites and evenings (sim/faith)
+        if (!O[o.kind] || (!['rite', 'evening'].includes(o.kind) && o.overrides !== O[o.kind].overrides))
           bad.push(`${at}: kind ${o.kind}, overrides ${o.overrides}`);
         if (!(o.start < o.end && o.due <= o.end)) bad.push(`${at}: start ${o.start}, end ${o.end}, due ${o.due}`);
         if (

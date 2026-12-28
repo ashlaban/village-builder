@@ -104,16 +104,27 @@ function waysParishes(v) {
 // Where and when the village next gathers: the week's evening, and the season's rite where its parish keeps it
 function waysMeet(v) {
   const rows = VB['sim/venues']
-    .gatheringsAhead(st, v)
-    .map((g) =>
-      faceRow(
-        g.church ? actIcon(g.church) : actIcon('village'),
-        waysLabel(
-          g.kind === 'rite' ? 'The season’s rite' : 'The village evening',
-          `${g.church ? 'At the church of' : 'On the green of'} ${waysName(g.village)}${g.rest ? '; work rests' : ''}`,
+      .gatheringsAhead(st, v)
+      .map((g) =>
+        faceRow(
+          g.church ? actIcon(g.church) : actIcon('village'),
+          waysLabel(
+            g.kind === 'rite' ? 'The season’s rite' : 'The village evening',
+            `${g.church ? 'At the church of' : 'On the green of'} ${waysName(g.village)}${g.rest ? '; work rests' : ''}`,
+          ),
+          '<span></span>',
+          `<b>${g.days === 0 ? 'today' : `${g.days}d`}</b>`,
         ),
+      ),
+    { hh } = playedHouse(),
+    hours = hh ? Math.round(VB['sim/holytime'].setAside(st, hh.id)) : 0;
+  if (hours > 0)
+    rows.push(
+      faceRow(
+        actIcon('queue'),
+        waysLabel('Your household’s hours', 'Set aside in its plan, to the season’s end'),
         '<span></span>',
-        `<b>${g.days === 0 ? 'today' : `${g.days}d`}</b>`,
+        `<b>${hours}h</b>`,
       ),
     );
   return faceList(rows, 'ways');
