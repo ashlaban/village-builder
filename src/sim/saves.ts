@@ -333,6 +333,7 @@ WORLD.push('fresh'); // VB-1582: the wells (sim/water); a save without it has th
 WORLD.push('shut'); // VB-816: passage (sim/passage); a save without it has its fields closed at the next day's sweep
 WORLD.push('gate', 'yard', 'court'); // VB-1951: the houses' gates and the yards laid by them (sim/entrances)
 WORLD.push('tended'); // VB-091: the last work on a tile (sim/spread); a save without it has its front made anew
+WORLD.push('broken'); // the tiles ever broken for a field (sim/fieldrec); a save without it has its fields' only
 WORLD.push('soil', 'veg'); // the land's layers under its biome (world/terrain); a save without them has the generated ones
 WORLD.push('landmark'); // the natural landmarks (world/landmarks); a save without them has the generated ones
 WORLD.push('crossing'); // the bridges built (sim/works); a save without it has the generated fords

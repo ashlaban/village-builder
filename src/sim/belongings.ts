@@ -139,10 +139,20 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     lasts: 55,
     from: 'read by sim/facilityrecords',
   }),
+  'mill/given': row({
+    ...facility(),
+    lasts: 55,
+    from: 'read by sim/facilityrecords; the same mill while a farm raises it (sim/millgift)',
+  }),
   windmill: row({
     ...facility(),
     lasts: 55,
     from: 'read by sim/facilityrecords',
+  }),
+  'windmill/given': row({
+    ...facility(),
+    lasts: 55,
+    from: 'read by sim/facilityrecords; the same mill while a farm raises it (sim/millgift)',
   }),
   bridge: row({
     ...facility(),

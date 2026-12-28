@@ -72,8 +72,9 @@ function tended(st: State, t: number) {
   st.w.tended[t] = Math.floor(st.t / DAY) + 1;
 }
 // @tunable LAPSE: abandoned fields (VB-1527; Kim, 23 Nov): a field let go is developed ground `years` game years untended, then wild
-// ground of its terrain again. 8 is when scrub would stand on open land beside a wood (SPREAD.scrub of SPREAD.years); an estimate.
-const LAPSE = { years: 8 };
+// ground of its terrain again, and one a farm holds unused as long leaves it (sim/fields lapseFields; Kim, 27 Dec 2026: 2 years for all).
+// Fields turn to meadow within 1 to 2 years; an estimate.
+const LAPSE = { years: 2 };
 // @state st.lapsed: Set of tile indexes; the tiles of fields let go (sim/fields' letGo) that are still developed ground (w.dev 1) in
 //   nobody's use, visited once a game day (spreadForest); a tile taken into use again leaves it, and one LAPSE.years untended reverts
 //   (w.dev 0) and leaves it. Made at seed; at the load of an older save, on the first day, from the developed tiles in nobody's use.
@@ -100,7 +101,7 @@ VB.counter(
   'Tiles of fields let go visited by spreadForest, once a game day, until they revert or are used again (sim/spread; VB-1527)',
 );
 // Once a game day: lapsed ground taken into use again is no longer lapsed; LAPSE.years untended, it is wild ground of its terrain,
-// walked and drawn as its biome, and never farmed to whoever breaks it next (its stones do not come back).
+// walked and drawn as its biome (its stones do not come back, and its soil is no fresh land: sim/fieldrec, w.broken).
 function revert(st: State, day: number) {
   const w = st.w,
     lapsed = lapsedOf(st);

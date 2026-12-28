@@ -7,7 +7,7 @@ import { B, wooded } from '../world/biomes.ts';
 import { kindAt } from '../world/landmarks.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { FIELDS, ECON, SETTLE, SPEED } from './rules.ts';
-import { openGround as farmable, clearable } from './crops.ts';
+import { openGround as farmable, clearable, SOIL } from './crops.ts';
 import { emit, on } from './events.ts';
 import { bfs, hexSteps, cutsOff, rimFull } from './hex.ts';
 import { walkable, cutTests } from './walking.ts';
@@ -28,6 +28,7 @@ import { clearTile, fellAll, FELL_HOURS, GRUB_HOURS } from './forest.ts';
 import { thick, clearScrub, tended } from './spread.ts';
 import * as Stores from './stores.ts';
 import { BREAK_HOURS, clearHours, builtTiles } from './fieldplans.ts';
+import { breakGround } from './fieldrec.ts';
 import { finishFell, finishGrub } from './newground.ts';
 import { onField } from './fieldwork.ts';
 import { doneOf, keptDone } from './progress.ts';
@@ -472,7 +473,8 @@ function workTile(st: State, tr: SitePlace, wallsOf: () => { wood?: number }) {
   } else if (tr.kind === 'field') {
     // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or, in an older save,
     // from a given-up site's house (dev 3, VB-789) that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
-    tr.fresh = !Land.ground(st, tr.tile, Land.GROUND.worked);
+    Land.ground(st, tr.tile, Land.GROUND.worked);
+    tr.fresh = breakGround(w, tr.tile) === SOIL.fresh;
   }
   tended(st, tr.tile);
   delete tr.done; // the hours kept of a loaded farm site's open step, spent
