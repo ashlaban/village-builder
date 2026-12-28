@@ -17,7 +17,7 @@ const kidsHome = (id) =>
 const torpHouse = (p) => p.steps[0].places[0].tile;
 const torpPlans = (hh) => VB['sim/projects'].projectsOf(st, 'household', hh.id).filter((p) => p.what === 'plot');
 const torpChild = (p) => p.to ?? p.intended;
-const torpDone = (p) => VB['sim/expansion'].cottageAt(p) >= VB['sim/cottageplan'].COTTAGE.length;
+const torpDone = (p) => VB['sim/expansion'].finished(p);
 // The torp of household hh meant for child k, or null
 const torpOfKid = (hh, k) => torpPlans(hh).find((p) => torpChild(p) === k) || null;
 // Why child k of household hh cannot be given a farm site, in a few words, or null
@@ -205,12 +205,15 @@ function torpPlotView(i, hh) {
   const k = torpChild(p),
     stages = p.steps.length,
     done = torpDone(p),
+    state = VB['sim/torpgrant'].plotState(p),
     s = p.steps[p.open],
     words = done
       ? torpStands(p)
-      : p.open < 1
-        ? 'The land is being cleared'
-        : `Building ${TORP_STAGE[s.kind] || 'the cottage'}, stage ${p.open} of ${stages - 1}`,
+      : state === 'paused'
+        ? 'Work has stopped until the farm has food to spare'
+        : state === 'clearing'
+          ? 'The land is being cleared'
+          : `Building ${TORP_STAGE[s.kind] || 'the cottage'}, stage ${p.open} of ${stages - 1}`,
     alive = k !== null && k !== undefined && st.pawns[k] && st.pawns[k].died === null,
     open =
       done && p.granted === undefined

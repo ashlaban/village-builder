@@ -8,12 +8,12 @@ import { issue, register } from './commands.ts';
 import * as names from './names.ts';
 import { makeFarmstead } from './layout.ts';
 import { personEvent, log, fullName, atHousehold } from './records.ts';
-import { wallsOf, COTTAGE } from './cottageplan.ts';
+import { wallsOf } from './cottageplan.ts';
 import { landed, goesWith } from './holding.ts';
 import { startHerd, payInAnimals } from './droving.ts';
 import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
-import { livePlots, cottageAt } from './expansion.ts';
+import { livePlots, finished } from './expansion.ts';
 import { shareWood } from './building.ts';
 import { heldOf, settle } from './heirland.ts';
 import { foundHousehold } from './membership.ts';
@@ -200,7 +200,7 @@ register('finishCottage', {
   does: 'A cottage under way is done and the household moves in.',
   check: (st: State, c) => {
     const plot = plotNamed(st, c);
-    return plot && cottageAt(plot) >= COTTAGE.length ? null : 'there is no finished cottage';
+    return plot && finished(plot) ? null : 'there is no finished cottage';
   },
   run: (st: State, c) => {
     const plot = plotNamed(st, c),

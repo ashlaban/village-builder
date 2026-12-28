@@ -273,16 +273,27 @@ function workView(i, id, hh, f) {
       label: `${fac.stones} loads of stone lie here`,
       why: `${fac.stones} loads of stone lie here for its walls.`,
     });
-  if (fac.built === null) {
+  const state = VB['sim/facilities'].stateOf(st, fac);
+  if (state === 'fallen')
+    facts.push({
+      k: 'stage',
+      icon: actIcon('build'),
+      n: '',
+      cls: 'v2',
+      label: 'Fallen in',
+      why: 'It has fallen in, and nobody is building it again.',
+    });
+  else if (state !== 'standing') {
     const S = VB['sim/facilityrecords'].FACILITY[fac.kind].stages,
-      left = S.slice(fac.stage).reduce((n, s) => n + s.hours, 0) - fac.done;
+      left = S.slice(fac.stage).reduce((n, s) => n + s.hours, 0) - fac.done,
+      where = state === 'left' ? 'Given up, and nobody is building it: it stopped at' : 'Being built,';
     facts.push({
       k: 'stage',
       icon: actIcon('clock'),
       n: fmtWork(left, 'short'),
-      cls: 'v1',
-      label: `Being built: ${fmtWork(left)} of work left`,
-      why: `Being built, stage ${fac.stage + 1} of ${S.length}: ${S[fac.stage].name || 'raising it'}. About ${fmtWork(left)} of work left.`,
+      cls: state === 'left' ? 'v2' : 'v1',
+      label: `${state === 'left' ? 'Given up' : 'Being built'}: ${fmtWork(left)} of work left`,
+      why: `${where} stage ${fac.stage + 1} of ${S.length}: ${S[fac.stage].name || 'raising it'}. About ${fmtWork(left)} of work left.`,
     });
   } else {
     const c = Math.round(VB['sim/facilities'].conditionOf(st, fac) * 100);
@@ -310,7 +321,7 @@ function workView(i, id, hh, f) {
   const own = (what) =>
       hh.holder === id &&
       VB['sim/projects'].projectsOf(st, 'household', hh.id).some((p) => p.what === what && p.facility === fac.id),
-    working = (mine && fac.built === null) || own('enlarge') || own('stonechurch') || own('millwalls');
+    working = (mine && state === 'building') || own('enlarge') || own('stonechurch') || own('millwalls');
   if (working) facts.push(...hireFact({ what: 'gift' }, 'g'));
   return {
     title: fac.walls === 'stone' && VB['sim/mill'].isMill(fac) ? `Stone ${G.name.toLowerCase()}` : G.name,
