@@ -13,18 +13,21 @@ const GOAL_WORK = {
 };
 // A thing of the way: a workshop, a building of the house or yard ('home/' and what the ladder calls it), the land for one, or a good
 const goalHome = (k) => (k.startsWith('home/') ? k.slice(5) : null);
-// What a child settled needs (sim/childgoal), each with its icon and name; `child/<pawn>` is the goal itself, shown by the child's face
+// What a child settled (sim/childgoal) and a village mill (sim/millgoal) need, with icon and name; the goal `child/<pawn>` has the child's face
 const goalKid = (k) => (/^child\/\d/.test(k) ? +k.slice(6) : null);
-const GOAL_KID = {
+const GOAL_OWN = {
   'child/farm': { icon: () => goodIcon('torp'), name: 'a farm' },
   'child/age': { icon: () => actIcon('clock'), name: 'age' },
   'child/match': { icon: () => goodIcon('courting'), name: 'a match' },
+  mill: { icon: () => actIcon('mill'), name: 'a mill for the village' },
+  'mill/farms': { icon: () => actIcon('home'), name: 'farms in the village' },
+  'mill/yes': { icon: () => actIcon('village'), name: 'the village’s yes' },
 };
 const goalThing = (k) => {
   const what = goalHome(k),
     kid = goalKid(k);
   if (kid !== null) return faceImg(kid, 'face') || actIcon('me');
-  if (GOAL_KID[k]) return GOAL_KID[k].icon();
+  if (GOAL_OWN[k]) return GOAL_OWN[k].icon();
   if (what) return what === 'land' ? goodIcon('tile') : ladderOf(what).icon();
   return WORKSHOPS[k] ? WORKSHOPS[k].icon() : goodIcon(k);
 };
@@ -32,7 +35,7 @@ const goalName = (k) => {
   const what = goalHome(k),
     kid = goalKid(k);
   if (kid !== null) return `a farm for ${st.pawns[kid].given}`;
-  if (GOAL_KID[k]) return GOAL_KID[k].name;
+  if (GOAL_OWN[k]) return GOAL_OWN[k].name;
   if (what) return what === 'land' ? 'land beside the yard' : ladderOf(what).name.toLowerCase();
   return (WORKSHOPS[k] ? WORKSHOPS[k].label : sellName(k)).toLowerCase();
 };
@@ -46,6 +49,11 @@ const goalKidAct = ({ act, id }) =>
           : { icon: goodIcon('torp'), label: 'Grant the farm' }),
         to: `data-hud="goalkid" data-k="${act}" data-pawn="${id}"`,
       };
+// The acts for the village's mill: one given by the household, on its card in the build menu; a place chosen for one more farm
+const goalMillAct = ({ act, kind }) =>
+  act === 'gift'
+    ? { icon: actIcon('mill'), label: 'Give the mill yourself', to: `data-hud="goalbuild" data-k="${kind}"` }
+    : { icon: goodIcon('torp'), label: 'Choose a place for a farm', to: 'data-hud="torpsite" data-pawn=""' };
 /**
  * An act of the way as the player may do it: its icon and words, and `to`, the attributes of the button that does it; `say`, more words
  * for it, where the label leaves something out; `planned`, it is in the plan already; neither, its work is not given out yet (a burning
@@ -54,6 +62,7 @@ const goalKidAct = ({ act, id }) =>
  */
 function goalAct(a, hh, f) {
   if (a.do === 'child') return goalKidAct(a);
+  if (a.do === 'mill') return goalMillAct(a);
   if (a.do === 'project')
     return {
       icon: actIcon('build'),
@@ -196,12 +205,21 @@ function goalShut(way, hh, f, acts, deep) {
 const goalWayOf = (hh, s) =>
   s ? `<ul class="u2-alist u2-goalway">${goalRows(s, hh, st.farmsteads[hh.farmstead], Sim.nextActs(s))}</ul>` : '';
 const goalWay = (hh, what) => goalWayOf(hh, Sim.goalPath(st, hh.id, what));
-// The goal that item x of the build menu would be (page/ui2tray), or null: a workshop or a building of the farm's own that waits for something
+// The goal that item x of the build menu would be (page/ui2tray), or null: a workshop or a building of the farm's own that waits for something,
+// or the village's mill
 const goalKey = (x) => {
   const { hh, f } = playedHouse(),
     { GOALS } = VB['sim/goal'],
-    key = [x.k, `home/${x.k}`].find((k) => GOALS.has(k));
-  return x.s === 'no' && x.place !== 'torp' && key && holdsRole('household') && !GOALS.get(key)(st, hh, f) ? key : null;
+    mill = x.k === 'mill' || x.k === 'windmill',
+    key = mill ? 'mill' : [x.k, `home/${x.k}`].find((k) => GOALS.has(k));
+  // a mill the farm could give may be the goal too: the village may build it instead
+  return (x.s === 'no' || (mill && x.s === 'can')) &&
+    x.place !== 'torp' &&
+    key &&
+    holdsRole('household') &&
+    !GOALS.get(key)(st, hh, f)
+    ? key
+    : null;
 };
 // The flag that makes building `what` the goal, or takes it back: on the card of one that cannot be begun yet (page/ui2tray)
 const goalFlag = (hh, what, label = 'Make it the goal') => {
@@ -215,8 +233,9 @@ const goalFlag = (hh, what, label = 'Make it the goal') => {
 // unfolds, `goal`: its name, the same act, and the way. It is made with the entry, so that the column is drawn again when any of it changes.
 const goalNext = (s, hh, f) => {
   const acts = Sim.nextActs(s).map((a) => goalAct(a, hh, f));
-  // what a child waits for is time or another's yes, and the first of its waits says which
-  const wait = s.act.do === 'child' && s.needs.flatMap((p) => p.ways).find((x) => x.why !== null);
+  // what a child or the village's mill waits for is time or another's yes, and the first of its waits says which
+  const wait =
+    (s.act.do === 'child' || s.act.do === 'mill') && s.needs.flatMap((p) => p.ways).find((x) => x.why !== null);
   return {
     next: acts.find((x) => x.to),
     why: acts.length

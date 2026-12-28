@@ -3,7 +3,7 @@
 // stores and the ground's clay and ore set by hand.
 const assert = require('assert');
 const VB = require('../src/load.js'),
-  { tinyWorld, tinyState } = require('./lib/tiny.js');
+  { tinyWorld, tinyState, tileAt } = require('./lib/tiny.js');
 const G = VB['sim/goalpath'],
   Stores = VB['sim/stores'],
   Records = VB['sim/facilityrecords'],
@@ -240,5 +240,62 @@ for (const what of VB['sim/workshops'].SHOPS.keys())
   assert.match(land().why, /none for sale/);
   at('hall', 'stone');
   assert.strictEqual(Sim.goalOf(st, hh), null, 'reached');
+}
+// --- a mill for the village (sim/millgoal): its farms and its meeting's yes, or a gift; then the loads, whoever holds them
+for (const wet of [true, false]) {
+  const Sim = VB.sim,
+    Mill = VB['sim/mill'],
+    w = tinyWorld(Array(18).fill('.'.repeat(28)), { seed: 7, stones: 200 }),
+    brook = tileAt(w, 9, 3);
+  if (wet) [w.river[brook], w.fresh[brook]] = [1, VB['world/water'].FRESH.BROOK];
+  const st = tinyState(w, [{ at: [9, 9], farms: 3, sizes: [5, 5, 5] }], { seed: 7, herds: true }),
+    v = st.villages[0],
+    [hh, other] = v.farmsteads.map((id) => st.households[st.farmsteads[id].household]),
+    path = () => G.goalPath(st, hh.id, 'mill'),
+    acts = () => G.nextActs(path()).map((a) => (a.do === 'mill' ? `${a.act} ${a.kind}` : `${a.kind} ${a.good} ${a.n}`)),
+    meets = () => need(path(), 'mill/yes').ways.find((x) => x.act.act === 'village').why,
+    kind = wet ? 'mill' : 'windmill';
+  v.alderman = hh.holder;
+  VB['sim/graph'].single(st, 'alderman', v.id, v.alderman);
+  Sim.inhabit(st, hh.holder);
+  assert.strictEqual(
+    Sim.command(st, { actor: hh.holder, verb: 'setGoal', args: { what: 'mill' }, source: 'player' }),
+    true,
+  );
+  const last = v.farmsteads.pop();
+  assert.ok(!need(path(), 'mill/farms').met && !acts().some((a) => a.startsWith('gift')), 'two farms: no mill yet');
+  v.farmsteads.push(last);
+  assert.deepStrictEqual(acts(), [`gift ${kind}`], 'it may be given at once');
+  if (!wet) {
+    assert.match(meets(), /no brook/);
+    continue;
+  }
+  for (const g of st.farmsteads) g.meadows = g.meadows.filter((m) => hexSteps(w, m.tile, brook) > 1); // none its pond would flood
+  const [, yes] = /^(\d) of 3 farms/.exec(meets());
+  Mill.meeting(st, v.id);
+  const vote = st.record.find((e) => e.kind === 'millVote');
+  assert.deepStrictEqual([vote.n, !!v.mill], [+yes, +yes > 1], 'the voices it told are the ones given');
+  assert.ok(v.mill && need(path(), 'mill/yes').met, 'agreed');
+  // the loads: another farm's count, and what is short is gathered
+  assert.deepStrictEqual(
+    path()
+      .needs.slice(2)
+      .map((p) => [p.k, p.need]),
+    [
+      ['millstones', 2],
+      ['stone', 10],
+      ['timber', 20],
+    ],
+  );
+  Stores.put(st, other, 'stone/granite', 7, 'plot');
+  assert.ok(need(path(), 'millstones').met, 'of a neighbour’s rock');
+  assert.ok(acts().includes('pick stone 3'), acts().join());
+  Stores.put(st, other, 'stone/granite', 7, 'plot');
+  Stores.put(st, hh, 'timber', 20, 'plot');
+  assert.deepStrictEqual([path().state, acts()], ['held', []]);
+  assert.match(path().why, /hews the millstones/);
+  // it ends with the mill
+  Records.make(st, 'mill', brook, { type: 'village', id: v.id }, st.t);
+  assert.deepStrictEqual([Sim.goalOf(st, hh), path()], [null, null], 'reached');
 }
 console.log('goalpath ok');
