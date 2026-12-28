@@ -129,12 +129,12 @@ assert(html.includes('window.__sellTest'), 'page hook exists');
       'each pays as chosen',
     );
     await shot('planned');
+    await tap('#u2Job'); // the panel away again, and the strip back if it stood aside
     assert.strictEqual(
       await page.locator('.u2-lbar.mine[title*="Selling trip"]').count(),
       1,
       'a task in the plan strip',
     );
-    await tap('#u2Job'); // the panel away again
     // out on the round, and home: the card tells what came in
     const run = (cond) =>
       page.evaluate((cond) => {

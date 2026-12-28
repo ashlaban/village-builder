@@ -43,7 +43,10 @@ assert(html.includes('window.__mkt'), 'page hook exists');
     };
     await page.goto('https://village.test/#pt7');
     await page.waitForSelector('#choose:not([hidden])');
-    await page.locator('button', { hasText: 'Play as' }).first().click();
+    // a game starts planned by hand (Kim, 28 Dec 2026), and here the head's own rules plan: no one is chosen, then the suggested pawn is
+    // taken over, on automatic as any pawn is
+    await page.click('#chooseWatch');
+    await run('Sim.inhabit(st, suggestedPawn()); 0');
     await page.waitForFunction(() => !document.getElementById('u2').hidden);
     // past the first gathering (the autumn's meetings choose where it is held), and on till the next year's orders
     const host = await run(`(async () => {

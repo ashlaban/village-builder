@@ -75,7 +75,18 @@ function flyToFarmOf(id) {
   const f = farmOf(st.pawns[id]);
   if (f) flyTo(w.hx[f.house], w.hy[f.house]);
 }
-const playAs = (id) => Sim.inhabit(st, id); // true, or why not
+// Whoever is played is planned by hand (Kim, 28 Dec 2026: automatic planning is a debugging aid). autoRun: the run whose debug panel has
+// it ticked (page/drawer), so that it stays on past a death; no other game's.
+let autoRun = null;
+const byHand = () => {
+  if (autoRun !== st) planBegin();
+};
+// Plays pawn id: true, or why not.
+function playAs(id) {
+  const r = Sim.inhabit(st, id);
+  if (r === true) byHand();
+  return r;
+}
 // Follow: the camera stays on the played pawn, or its house while it is indoors; dragging the map lets go (page/input).
 function followCamera() {
   const id = played();
@@ -132,6 +143,7 @@ function succeedNow(dead) {
       `${Sim.fullName(st.pawns[dead])} has died. You now play ${Sim.fullName(q)}, ${heShe(dead)} ${next.why}, ` +
       `${Sim.age(st, q)}${q.age < ADULT ? `: a child, who ${childLine(next.id)}` : ''}`;
   if (Sim.succeed(st, next.id) !== true) return false;
+  byHand();
   lineNews = { t: st.t, dead, pawn: next.id, text };
   return true;
 }
@@ -234,5 +246,8 @@ $('succession').addEventListener('click', (e) => {
   const id = +b.dataset.succeed,
     r = Sim.succeed(st, id);
   succAt = 0;
-  if (r === true) focusPawn(id); // refused only if it died meanwhile: the successor is read again at once
+  if (r === true) {
+    byHand();
+    focusPawn(id);
+  } // refused only if it died meanwhile: the successor is read again at once
 });

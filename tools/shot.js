@@ -80,8 +80,8 @@ fs.writeFileSync(page_, html);
   await page.waitForFunction(() => document.getElementById('loader').classList.contains('done'), null, {
     timeout: 180000,
   });
-  // A new game opens on the choice of whom to play, which holds the game paused and gives the game its speed back when it closes: leave it
-  // as Watch only does, then pause (the new interface's pace corner: page/ui2), so that the shots show the run they were asked for. The
+  // A new game opens on the choice of whom to play, and stays paused when it closes: leave it
+  // as Watch only does, and pause if it runs (the new interface's pace corner: page/ui2), so that the shots show the run they were asked for. The
   // corners are hidden, so the shots show the map alone.
   await page.evaluate(() => {
     const w = document.getElementById('chooseWatch');
