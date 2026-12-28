@@ -1,6 +1,6 @@
 // @sys page/ui2plan: the new interface's plan bar: every day's routine, the sleeping hours and the tasks in order as a row of icons, each with its card
 // ---- the plan: every day's routine, the sleeping hours and the tasks in order, a row of icons; the words are a tap away ----
-// Planned by hand (Kim; every scenario's start, 28 Dec 2026): the played pawn follows the plan the player lays (Sim.plan, Sim.planView;
+// Planned by hand (Kim; whoever is played, 28 Dec 2026): the played pawn follows the plan the player lays (Sim.plan, Sim.planView;
 // VB-1646), automatic planning off.
 // The first morning's sleeping hours: 9 of them, an hour more than a day's need (SLEEP.need 8), so a walk home after the hour struck
 // is slept off within a few nights (playtest of 11 Dec: with 22 to 6, every hour slept was a waking day's owed and no more, a late walk

@@ -16,7 +16,7 @@ const rawHTML = builtPage().replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__mobile = { get st() { return st; }, get speed() { return speed; }, ' +
     'get cam() { return { ...cam }; }, ' +
     'get shown() { return !!(start && start.shown); }, ' +
-    'play: (id) => playAs(id), lines: () => { drawLens(); return lens.getLocalBounds().width > 0; }, ' +
+    'play: (id) => Sim.inhabit(st, id), lines: () => { drawLens(); return lens.getLocalBounds().width > 0; }, ' +
     'houseRow: () => { const h = playedHouse().f.house; return [...u2Anchor].filter(([k, a]) => a.tile === h && !a.anchor).map(([k, a]) => [k, a.off]); }, ' +
     'later: (d) => { Sim.advance(st, d * Sim.DAY); }, ' +
     'faceNow: () => faceOf(st.player.pawn) === document.querySelector("#u2Face img").src, ' +
@@ -296,7 +296,7 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     await page.evaluate(() => {
       const st = window.__mobile.st,
         hh = st.households.find((h) => !h.dissolved && h.holder !== null && h.farmstead !== null);
-      return window.__mobile.play(hh.holder);
+      return window.__mobile.play(hh.holder); // on automatic planning, so that the strip has bars
     });
     await setPace(page, 0);
     await page.waitForSelector('#u2Bottom:visible');

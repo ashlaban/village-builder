@@ -176,7 +176,6 @@ $('choose').addEventListener('click', (e) => {
       renderChoose();
       return;
     }
-    planBegin(); // planned by hand from the first morning (Kim, 28 Dec 2026)
     closeChoose();
     focusPawn(id);
     flyToFarmOf(id); // the camera on its farm, not on the meadow it is crossing (VB-1027)

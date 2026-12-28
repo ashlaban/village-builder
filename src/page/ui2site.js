@@ -250,7 +250,6 @@ async function siteSettle() {
   const id = suggestedPawn(),
     f = sim.farmsteads[0];
   if (id >= 0) playAs(id);
-  planBegin(); // planned by hand before the clock can run: Space starts it over the welcome too
   flyTo(w.hx[f.house], w.hy[f.house], clamp(46 / w.HW, zMin(), zMax));
   u2Welcome(id, f);
 }

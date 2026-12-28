@@ -284,13 +284,11 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
   zt = cam.z;
   vel.x = vel.y = 0;
   loader.classList.add('done');
-  // a quick start asks nothing: the scenario's suggested pawn is played at once, planned by hand
+  // a quick start asks nothing: the scenario's suggested pawn is played at once
   if (site && !landFirst) closeSite(); // a solo landing left for another game: its choice of a site ends with it (page/ui2site)
   if (landFirst) openSite(seed);
-  else if (quick && !sim.player && suggestedPawn() >= 0) {
-    playAs(suggestedPawn());
-    planBegin();
-  } else if (!save && !sim.player) openChoose();
+  else if (quick && !sim.player && suggestedPawn() >= 0) playAs(suggestedPawn());
+  else if (!save && !sim.player) openChoose();
   building = false;
 }
 
