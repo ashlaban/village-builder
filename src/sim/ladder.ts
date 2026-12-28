@@ -425,6 +425,47 @@ function outWhy(st: State, id: number, f: Farmstead | null, what: string) {
     (planned(st, f, what) ? `the ${what} is planned already` : null)
   );
 }
+// ---- any of them by one name: a rung, 'foundation', 'roof', 'walls' (the house's, of stone) or an outbuilding (sim/homegoals) ----
+// How building `what` is at farm f: 'stands', 'building' or 'planned'; null for none of these
+function homeState(st: State, f: Farmstead, what: string) {
+  const hh = householdOf(st, f),
+    at = (k: string) => Object.keys(RUNGS).indexOf(k),
+    rung = Object.hasOwn(RUNGS, what),
+    making: Record<string, string> = { timber: 'timberhouse', hall: 'greathouse' };
+  const stands = rung
+    ? at(rungOf(st, f)) >= at(what)
+    : what === 'foundation'
+      ? f.grade !== 'ground' && f.rung !== 'shelter'
+      : what === 'roof'
+        ? tiled(f)
+        : what === 'walls'
+          ? Stonewalls.inStone(st, f, 'house')
+          : !!Facilities.standing(st, f, what);
+  if (stands) return 'stands';
+  const building =
+    what === 'cottage'
+      ? homeSite(st, f)
+      : what === 'foundation'
+        ? stoneBuilding(st, hh, f)
+        : what === 'roof'
+          ? roofBuilding(st, f)
+          : what === 'walls'
+            ? wallsBuilding(st, f, 'house')
+            : hh && Projects.underWay(st, hh.id, making[what] ?? what);
+  if (building) return 'building';
+  return (what === 'walls' ? wallsPlanned(st, f, 'house') : planned(st, f, what)) ? 'planned' : null;
+}
+// Why pawn id cannot plan it now, or null
+const homeWhy = (st: State, id: number, f: Farmstead, what: string) =>
+  what === 'foundation'
+    ? foundationWhy(st, id, f)
+    : what === 'roof'
+      ? tileroofWhy(st, id, f)
+      : what === 'walls'
+        ? stonewallsWhy(st, id, f, 'house')
+        : Object.hasOwn(OUTBUILDINGS, what)
+          ? outWhy(st, id, f, what)
+          : upgradeWhy(st, id, f, what);
 // What can be built up next at farm f (farmView): the rungs built from the one standing, and a great house's next round of decoration
 function nextOf(st: State, f: Farmstead, hh: Household | null, rung: string, handPawn: number | null) {
   const next = Object.keys(RUNGS)
@@ -508,6 +549,8 @@ export {
   tileroofWhy,
   stonewallsWhy,
   outWhy,
+  homeState,
+  homeWhy,
   farmView,
   X_PAGE as PAGE,
 };

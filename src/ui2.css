@@ -4432,6 +4432,9 @@ p.u2-pinfo {
   align-items: center;
   gap: 8px;
 }
+.u2-tcard footer {
+  flex-wrap: wrap; /* who, the queue, hands, ironware and Build do not fit one line of a phone */
+}
 .u2-tcard header > svg {
   width: 22px;
   height: 22px;

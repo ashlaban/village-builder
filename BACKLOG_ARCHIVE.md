@@ -1219,3 +1219,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2416](backlog/VB-2416.md) | Projects are planned by dragging their bars | - | 1 | M | Kim, 28 Dec 2026: the Projects panel's second part: a bar dragged to other days, or its people changed, changes the real plan; what the move solves or causes is shown at once, with Undo |
 | [VB-2179](backlog/VB-2179.md) | Going to church: a practice the village meeting votes | ship | 3 | S | A voted practice, free or bound; bound adults come at 0.85 and an absent one loses a little standing with the leader. |
 | [VB-2417](backlog/VB-2417.md) | Ironware for what is built | ship | 2 | M | A smith's nails and hinges, a lot at a time, built into a house or an outbuilding: a fifth less work on the stages not begun and a quarter slower wear; optional |
+| [VB-2420](backlog/VB-2420.md) | Every building on the farm can be the goal | - | 2 | M | The goal flag on every building of the farm |
