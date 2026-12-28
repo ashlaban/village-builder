@@ -8,6 +8,11 @@ const isWidow = (p) =>
 const isWidowed = (p) =>
   Sim.spouseOf(st, p.id) === null && st.unions.some((u) => (u.a === p.id || u.b === p.id) && u.end !== null);
 // A person's state in its family where no other person's chip can say it (VB-1035): [[state icon key, words]], each of unmarried or
+// Whether p lives in the house of a child of its who holds the farm
+function headsParent(p) {
+  const h = p.household === null || p.household === undefined ? null : st.households[p.household].holder;
+  return h !== null && h !== undefined && (st.pawns[h].father === p.id || st.pawns[h].mother === p.id);
+}
 // widowed, expecting, nursing; the old card's marks and the new pawn panel's chips (page/ui2pawn).
 function pawnStates(id) {
   const p = st.pawns[id],
@@ -31,6 +36,8 @@ function pawnStates(id) {
   );
 }
 const roleLine = (p) => {
+  if (headsParent(p) && (p.role === 'son' || p.role === 'daughter'))
+    return p.sex === 'f' ? 'Mother of the holder' : 'Father of the holder';
   if (p.role === 'farmer' && p.sex === 'f')
     return isWidow(p) ? 'Widow holding the farm (änka)' : 'Holds the farm (bonde)';
   const r = Sim.ROLES[p.role];

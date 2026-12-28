@@ -283,8 +283,23 @@ function ownFirstOf(st: State, hh: Household | null = null, among: Iterable<numb
   }
   return out;
 }
+// Whether p is the father or mother of the holder it lives with: it works on in the house (Kim, 28 Dec 2026)
+function parentOfHead(st: State, p: Pawn) {
+  const h = p.household === null ? null : st.households[p.household].holder;
+  return h !== null && (st.pawns[h].father === p.id || st.pawns[h].mother === p.id);
+}
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['heirRanking'] as const;
 // each other household's first heir, as [pawn, household] (ownFirstOf)
 type OwnFirst = [number, number][];
-export { heirsPlace, successorOf, heirRanking, firstHeir, customHeir, nameHeir, ownFirstOf, X_PAGE as PAGE };
+export {
+  heirsPlace,
+  successorOf,
+  heirRanking,
+  firstHeir,
+  customHeir,
+  nameHeir,
+  ownFirstOf,
+  parentOfHead,
+  X_PAGE as PAGE,
+};

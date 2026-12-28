@@ -55,7 +55,7 @@ import { stopWorkFor } from './agents.ts';
 import * as Terms from './terms.ts';
 import * as Heirlooms from './heirlooms.ts';
 import { dropPlan } from './plans.ts';
-import { heirsPlace, heirRanking, ownFirstOf } from './heirranking.ts';
+import { heirsPlace, heirRanking, ownFirstOf, parentOfHead } from './heirranking.ts';
 import { divide } from './heirland.ts';
 import { ofAge } from './ages.ts';
 import { layDown } from './ironwork.ts';
@@ -277,7 +277,13 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
     const sibs = Terms.sharers(st, hh, siblingsOf(st, heir)); // a sibling paid out as it left takes no part (sim/terms)
     const wt = (q: number) => Terms.shareWeight(st, cu, q);
     // a widow's morning gift is hers before any division, and a dowry given is an advance on the share (sim/terms, VB-276)
-    const wd = reason === 'death' && op && op.died !== null ? spouseOf(st, op.id, op.died - 0.01) : null,
+    // (the surviving spouse's too, who held the farm until the heir was of age)
+    const wd =
+        reason === 'of age'
+          ? old
+          : reason === 'death' && op && op.died !== null
+            ? spouseOf(st, op.id, op.died - 0.01)
+            : null,
       dower = wd !== null && st.pawns[wd].alive ? Terms.dowerOf(st, wd, hh) : 0;
     const value = Terms.estateWorth(st, hh, dower),
       total = [...sibs, heir].reduce((s, q) => s + wt(q), 0),
@@ -661,11 +667,25 @@ function setGuardian(st: State, hh: Household, ward: number) {
   hh.guardian = guardianOf(st, hh, ward);
   hh.ward = ward;
 }
-// Daily: a ward who has turned 18 needs no guardian; a ward who holds the farm takes charge of it, and one whose surviving parent held it
-// until then, by the widow's custom `keep`, takes it over that day, where it is still the first in line and has no place of its own (Kim, 28
-// Dec 2026).
+// The surviving spouse who holds hh by the widow's custom `keep` holds it for the heir (the line is still the dead holder's; Kim, 28 Dec 2026).
+// Once the ward is 18, or has died, the first in line takes the farm if grown, and is the next ward if a child. One who has a place of its own
+// is not in the ranking (heirRanking); with nobody in line the spouse keeps the farm.
+function heldForHeir(st: State, hh: Household) {
+  const f = st.farmsteads[hh.farmstead],
+    cu = farmPractice(st, f),
+    line = f.line;
+  if (cu.widow !== 'keep' || hh.holder === null || line === null || line === undefined || line === hh.holder) return;
+  if (st.pawns[line].alive || !st.pawns[hh.holder].alive) return;
+  const next = heirRanking(st, hh, cu).find((id: number) => id !== hh.holder && comesTo(st, hh, id));
+  if (next === undefined || heirsPlace(st, next)) return;
+  if (!ofAge(st, st.pawns[next])) return setGuardian(st, hh, next);
+  transfer(st, hh, next, 'of age');
+  refreshRoles(st);
+}
+// Daily: a ward who has turned 18, or died, needs no guardian; a ward who holds the farm takes charge of it, and one whose farm a surviving
+// spouse held until then takes it over (heldForHeir).
 function comeOfAge(st: State) {
-  const due: [Household, number][] = [];
+  const due: Household[] = [];
   for (const liveId of st.liveHouseholds ?? []) {
     const hh = st.households[liveId];
     if (hh.dissolved || hh.guardian === undefined || hh.guardian === null) continue;
@@ -673,9 +693,8 @@ function comeOfAge(st: State) {
       throw new Error(`comeOfAge: household ${hh.id} has a guardian and no ward`);
     const ward = st.pawns[hh.ward];
     if (ward.alive && !ofAge(st, ward)) continue;
-    const held = hh.guardian === hh.holder;
     hh.guardian = null;
-    if (held && ward.alive) due.push([hh, ward.id]);
+    if (hh.holder !== ward.id) due.push(hh);
     if (ward.alive && hh.holder === ward.id)
       personEvent(
         st,
@@ -685,13 +704,13 @@ function comeOfAge(st: State) {
         atHousehold(st, hh),
       );
   }
-  for (const [hh, id] of due) {
-    const cu = farmPractice(st, st.farmsteads[hh.farmstead]);
-    if (hh.dissolved || cu.widow !== 'keep' || heirsPlace(st, id)) continue;
-    if (heirRanking(st, hh, cu)[0] !== id) continue;
-    transfer(st, hh, id, 'of age');
-    refreshRoles(st);
-  }
+  for (const hh of due) if (!hh.dissolved) heldForHeir(st, hh);
+}
+// Whether pawn id could come to household hh to hold it: not on its way out of a farm being handed on, nor over the sea from it.
+function comesTo(st: State, hh: Household, id: number) {
+  if (away.has(id)) return false;
+  const h = st.pawns[id].household;
+  return h === null || h === hh.id || reachable(st, st.households[h], hh);
 }
 // The heir who takes the farm: the first in line, but when no adult is left in the house to be a minor's guardian (other than `leaving`),
 // the first adult in line, if there is one (stability review): a child does not keep a farm alone. One who lives over the sea from the
@@ -704,11 +723,7 @@ function heirFor(
   leaving: number | null = null,
   companion: number | null = null,
 ) {
-  ranking = ranking.filter((id: number) => {
-    if (away.has(id)) return false;
-    const h = st.pawns[id].household;
-    return h === null || h === hh.id || reachable(st, st.households[h], hh);
-  });
+  ranking = ranking.filter((id: number) => comesTo(st, hh, id));
   if (!ranking.length) return null;
   const grown = hh.members.some(
     (id) => id !== leaving && id !== companion && id !== hh.holder && st.pawns[id].alive && ofAge(st, st.pawns[id]),
@@ -949,6 +964,7 @@ function staysWhy(
   if (wish !== true && placeIfMarried(st, p.id, own) !== null) return 'heir to the farm at home';
   if (claimOf(st, p.id)) return 'restoring a farm it claimed'; // (sim/farmclaims)
   if (wish !== null) return wish ? null : 'it wishes to stay'; // an heir's wait is the pawn's wish (sim/wishes, VB-680)
+  if (parentOfHead(st, p)) return 'lives with its child, who holds the farm';
   if (heirs) {
     if (heirs.has(p.id)) return 'heir to a farm';
   } // heir somewhere else

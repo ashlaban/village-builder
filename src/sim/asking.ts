@@ -34,7 +34,7 @@ import { chooseWish, wishOf, wishesOf, nextAsking, askingIn, authored } from './
 import { landed, mayHoldFarm } from './holding.ts';
 import { conclude, askOf } from './offers.ts';
 import { claimableFarm, askLand, barred } from './farmclaims.ts';
-import { heirRanking } from './heirranking.ts';
+import { heirRanking, parentOfHead } from './heirranking.ts';
 import { placeIfMarried, staysWhy } from './heirs.ts';
 import { kinOk, sideScore, matchRules, courts, visitOf, askerOf, askedOf, askedBy, poolFor } from './matching.ts';
 import * as Customs from './customs.ts';
@@ -517,7 +517,8 @@ function askFor(st: State, id: number, at: number | null = null) {
     const r = askCourted(st, id, answered);
     if (r !== 'wait') return r === 'made' ? 'match' : 'held';
   }
-  const rank = wishesOf(st, id).rank;
+  const rank = wishesOf(st, id).rank,
+    withChild = !authored(st, id) && parentOfHead(st, p); // it asks for no land or place of its own, but may marry
   let heirFirst = false,
     tried = false;
   for (const r of rank) {
@@ -535,6 +536,7 @@ function askFor(st: State, id: number, at: number | null = null) {
       if (askMatch(st, id, answered, { only: typeof w === 'number' ? w : null }) === 'made') return 'match';
       continue;
     }
+    if (withChild && r !== 'match') continue;
     if (r === 'farm' || r === 'plot' || r === 'party') {
       const got = landRung(st, id, r, answered, late, heirFirst);
       if (got === 'tried') tried = true;

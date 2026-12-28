@@ -146,7 +146,7 @@ function positionName(id) {
       spouse: he ? 'Holder’s husband' : 'Holder’s wife',
       heir: 'Heir',
       heiress: 'Heiress',
-      child: 'Younger child',
+      child: headsParent(p) ? (he ? 'Father of the holder' : 'Mother of the holder') : 'Younger child',
       servant: (Sim.ROLES[p.role] || { title: 'Servant' }).title,
       retired: 'Retired',
       landless: 'Without a household',
