@@ -368,7 +368,6 @@ const KIND_ICON = {
   rake: 'rake',
   haul: 'hay',
   hay: 'hay',
-  fodder: 'hay',
   wood: 'chop',
   fell: 'chop',
   grub: 'stump',

@@ -790,7 +790,6 @@ function makeState(
   //   herds[] (ids into st.herds), haySpoilt (hay lost in store since the start; sim/byre),
   //   larder[] ({kind 'meat'|'salt meat'|'smoked meat'|'milk'|'butter'|'dried fish'|'salt herring' (sim/goods FOODS), n (rations), until}: stored food lots;
   //   sim/hunger), fresh[] ({food 'fish'|'gathered' (sim/goods FOODS held 'fresh'), day, qty (units)}: fresh food in batches by day; sim/pot, VB-119),
-  //   fodderDay (the last day the animals were fed in the byre; sim/byre),
   //   manure (loads on the heap by the byre; VB-137),
   //   spoilt (rations of grain lost in store since the start; sim/hunger)}
   // @notstock household.id, household.farmstead, household.members, household.holder, household.guardian, household.ward: identity, links and membership
