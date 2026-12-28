@@ -1223,3 +1223,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2419](backlog/VB-2419.md) | Firewood, timber and new work in the Projects panel | - | 1 | M | The store as rows on the projects' timeline, the amount of firewood, and a row that adds work |
 | [VB-2422](backlog/VB-2422.md) | Ironware at home | ship | 2 | S | A lot of ironware in use at home for ten years: a tenth less firewood and a twentieth fewer illnesses |
 | [VB-2421](backlog/VB-2421.md) | Every building on the farm can be the goal | - | 2 | M | The goal flag on every building of the farm |
+| [VB-2425](backlog/VB-2425.md) | A field's crop is set in one place, its panel | - | 2 | S | The ring's Crop group goes; the crop's row in the field's panel unfolds the crops; a group of acts on the ring stays whole |

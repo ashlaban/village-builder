@@ -14,7 +14,7 @@ function anchorTarget(pin, i, f) {
   if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house', down: true }; // under the gauges, off the farmstead (Kim)
   // the build-up sign beside the house: what can follow, a small panel of its own over the sign (Kim, 15 Dec: its own response)
   if (pin && pin.mark === 'up') return { kind: 'up', tile: f.house, over: 'up' };
-  // a field's crop mark: the crop, where the field is in its rotation, and the crops it may take next (Kim, 15 Dec)
+  // a field's crop mark: the crop, where the field is in its rotation, and its crop to set (Kim, 15 Dec)
   if (pin && /^f\d+$/.test(pin.mark)) return { kind: 'crop', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(1) };
   if (pin && pin.mark.startsWith('occ')) return { kind: 'occ', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(3) }; // a gathering's mark (page/ui2occ)
   if (pin && pin.mark.startsWith('mkt'))
@@ -160,25 +160,11 @@ function anchorHall(f) {
     extra: yardBar(x) + (hh.holder === played() ? `<div class="u2-facts">${hireSwitch()}${ironSwitch()}</div>` : ''),
   };
 }
-// A field's crop mark's panel: the field's rows (its crop, work, rotation, ripening and yield: page/ui2place placeField) and the crops
-// it may take, one tap each (the ring's own crop acts, page/ui2land cropActs: Plant puts the field's Plant task in the plan, Rest a
-// year's rest); null once the field is gone.
+// A field's crop mark's panel: the field's rows as on its tile's panel (page/ui2place placeField: its crop, set there, its work, rotation,
+// ripening and yield); null once the field is gone.
 function anchorCrop(f, k) {
   const fd = f.fields[k];
-  if (!fd) return null;
-  const facts = [],
-    acts = cropActs(fd.tile, facts),
-    btns = acts
-      .map(
-        (a) =>
-          `<button type="button" class="u2-chip${a.plan ? ' go' : ''}" ${actAttrs(a)}>${a.icon}<span>${esc(a.label)}</span></button>`,
-      )
-      .join('');
-  return {
-    title: fieldName(fd),
-    facts,
-    extra: placeField(fd) + (btns ? `<div class="u2-facts u2-crops">${btns}</div>` : ''),
-  };
+  return fd ? { title: fieldName(fd), facts: [], extra: placeField(fd) } : null;
 }
 // The household's stores, one table for every view of them (the stores panel, the house's words): the good's key in Sim.supplyOutlook,
 // its icon, its name, its unit's icon (Kim: units as small icons) and the unit's name for the screen reader and the words.

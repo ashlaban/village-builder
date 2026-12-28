@@ -815,9 +815,9 @@ const UI_CLICKS = {
       `Queued: ${(d.name || b.textContent.trim()).toLowerCase()}.`,
     ),
   drop: (d) => sayResult(Sim.head(st, st.player.pawn, 'dropProject', { id: +d.id }), 'Given up.'),
-  // a field's crop this year, out of its turn, and its Plant task into the plan in the same tap (page/ui2land cropActs; Kim, 15 Dec)
+  // a field's crop this year, out of its turn, and its Plant task into the plan in the same tap (page/ui2land cropChoices; Kim, 15 Dec)
   sowturn: (d) => sowTurn(+d.tile, d.what, d.plant === '1'),
-  // what the head's own rule would do with the fields, taken by the player (sim/plans plan.idea; page/ui2land cropActs)
+  // what the head's own rule would do with the fields, taken by the player (sim/plans plan.idea; page/ui2land cropChoices)
   idea: () => {
     const hh = st.households[st.pawns[st.player.pawn].household],
       idea = hh && st.plans.households.get(hh.id)?.idea;
@@ -827,9 +827,15 @@ const UI_CLICKS = {
   },
 };
 // Field `tile` takes `crop` (out of turn, or back to its turn), and with plant its Plant task goes into the plan: sown at its next sowing.
+// The choices fold, so that the crop's row shows what was set; a field set to rest has its Plant task taken out of the plan.
 function sowTurn(tile, crop, plant) {
   const fallow = VB['sim/crops'].CROPS[crop].fallow,
     r = Sim.head(st, st.player.pawn, 'sowOutOfTurn', { tile, crop });
+  if (r === true) {
+    ui.cinfo = null;
+    const k = fallow ? planNow().tasks.findIndex((t) => t.kind === 'plant' && t.site === tile) : -1;
+    if (k >= 0) playerPlan('remove', { i: k });
+  }
   if (r !== true || fallow || !plant)
     return sayResult(r, fallow ? 'The field rests a year.' : `The field is to bear ${crop}: sown at its next sowing.`);
   sayResult(playerPlan('add', { plant: tile }), `Added to the plan: ${crop} sown here at its next sowing.`);
