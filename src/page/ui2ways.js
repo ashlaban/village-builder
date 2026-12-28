@@ -171,7 +171,7 @@ function waysVillages(v) {
     mine = C.cultureAt(st, v),
     all = st.villages
       .filter((x) => C.cultureAt(st, x.id) === mine)
-      .map((x) => ({ id: x.id, hold: VB['sim/villagemap'].holdOf(st, x.id) }))
+      .map((x) => ({ id: x.id, hold: Sim.holdOf(st, x.id) }))
       .sort((a, b) => +(b.id === v) - +(a.id === v) || b.hold.tie - a.hold.tie);
   return waysTable(
     ['tie', 'own customs'],
