@@ -7,7 +7,7 @@ import { issue, VERBS } from './commands.ts';
 import { emit } from './events.ts';
 import { AGES, ageOf, ofAge } from './ages.ts';
 import { GOALS, goalSteps } from './kinds.ts';
-import { opinionOf, remember } from './relations.ts';
+import { memoryOf, opinionOf, remember } from './relations.ts';
 import { fosterOf } from './fosterlings.ts';
 import { fullName, isLiving } from './records.ts';
 import { shortWeeks } from './levies.ts';
@@ -121,7 +121,7 @@ Offers.basis('task', {
   },
   refused: (st: State, o, no) => {
     if (!isLiving(st, o.from) || !isLiving(st, no.by)) return;
-    const told = st.pawns[o.from].rel.get(no.by)?.mem.refusedUs;
+    const told = memoryOf(st, o.from, no.by, 'refusedUs');
     if (!told || st.t - told.t >= DAY) remember(st, o.from, no.by, 'refusedUs'); // a no again the same day is the same no
   },
   what: (st: State, o) => `an ask of work by ${fullName(st.pawns[o.from])}`,
