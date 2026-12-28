@@ -26,7 +26,7 @@ declare module '../types.ts' {
     parish?: { kind: string; year: number };
   }
 }
-M_sim_eventkinds.eventKinds('sim/parish', { churchVote: {} }); // the meeting's vote on raising a church
+M_sim_eventkinds.eventKinds('sim/parish', { churchVote: {}, churchCalled: {} }); // the meeting's vote on raising a church; its alderman's own call
 // @tunable PARISH: `farms`, the occupied farms a village has before the question is put; `years`, the years its farms' days of work (a routine's
 // lots at the most a season, OUTER.lotMax) may take, which sets the largest size put to the vote; `piety`, the piety from which a holder
 // speaks for it (all Proposed).
@@ -60,9 +60,11 @@ const hoursOf = (steps: PlanStep[]) =>
   );
 const stagesOf = (st: State, kind: string, tile: number) =>
   Records.stepsOn(st, kind, null, { tile, stage: 0, done: 0 } as Facility).steps;
+// The hours its farms' days of work come to in PARISH.years
+const handsOf = (st: State, v: Village) => PARISH.years * SEASONS * OUTER.lotMax * OUTER.hours * farmsOf(st, v).length;
 // The largest church village v has the people for, a place for, and the hands to raise in PARISH.years, or null.
 function sizeFor(st: State, v: Village) {
-  const hours = PARISH.years * SEASONS * OUTER.lotMax * OUTER.hours * farmsOf(st, v).length;
+  const hours = handsOf(st, v);
   for (const kind of [...Works.CHURCHES].reverse())
     if (hoursOf(stagesOf(st, kind, v.center)) <= hours && Works.villageSite(st, v, kind) >= 0) return kind;
   return null;
@@ -72,9 +74,7 @@ function sizeFor(st: State, v: Village) {
 function stoneFor(st: State, v: Village) {
   const own = Works.churchOf(st, v.id);
   if (!own || own.from !== undefined || !Stone.due(st, own) || Stone.wallsWhy(st, own, v.id)) return null;
-  return hoursOf(Stone.steps(own)) <= PARISH.years * SEASONS * OUTER.lotMax * OUTER.hours * farmsOf(st, v).length
-    ? own
-    : null;
+  return hoursOf(Stone.steps(own)) <= handsOf(st, v) ? own : null;
 }
 // Village vi's part of its yearly meeting, after its year's reckoning (sim/reckoning): the question of a church, while it could raise one and has
 // agreed to none. A holder speaks for it who is pious enough and whose household has grain beyond its own need, since its people give
@@ -97,9 +97,34 @@ function meeting(st: State, v: Village) {
   log(st, text, { kind: 'churchVote', village: v.id, n: S[1] });
   if (yes) v.parish = { kind, year: cal(st.t).year };
 }
+// ---- the alderman's own call (Kim, 28 Dec 2026: "Alderman plans a church") ----
+// Why the alderman of village v may not have it raise a church of `kind` now, at tile t where he names one, or lay the walls of its own in stone
+// (Stone.WHAT), or null: a size its farms can raise as the meeting reckons it (the people, the place, the hands), no vote asked. What a farm
+// gave is walled by a farm.
+function callWhy(st: State, v: Village, kind: string, t?: number): string | null {
+  const farms = farmsOf(st, v).length,
+    own = Works.churchOf(st, v.id),
+    stone = kind === Stone.WHAT;
+  if (!stone && !Works.CHURCHES.includes(kind)) return `there is no church called ${kind}`;
+  if (farms < PARISH.farms) return `a village of ${PARISH.farms} farms or more raises a church together`;
+  if (Works.churchPlan(st, v)) return 'the village is at work on its church already';
+  if (stone && own && own.from !== undefined) return 'a farm gave the church, and a farm gives its walls';
+  const why = stone ? Stone.wallsWhy(st, own, v.id) : Works.villageWhy(st, v, kind, t);
+  if (why) return why;
+  const hours = hoursOf(stone && own ? Stone.steps(own) : stagesOf(st, kind, t ?? own?.tile ?? v.center));
+  return hours > handsOf(st, v) ? `it is more than ${farms} farms can do in ${PARISH.years} years` : null;
+}
 // ---- the work ----
-// The church agreed to, as its alderman would lay it out: none while one is under way or it has no place now
-function project(st: State, v: Village): ProjectSpec | null {
+// The church agreed to, as its alderman would lay it out, or the one he calls for himself (`kind`, at tile `at` or where the village would
+// have it): none while one is under way or it has no place now
+function project(st: State, v: Village, at = -1, kind?: string): ProjectSpec | null {
+  if (kind !== undefined) {
+    const t = at >= 0 || kind === Stone.WHAT ? at : Works.villageSite(st, v, kind);
+    if ((t < 0 && kind !== Stone.WHAT) || callWhy(st, v, kind, t < 0 ? undefined : t)) return null;
+    return kind === Stone.WHAT
+      ? { what: Stone.WHAT, started: st.t, steps: Stone.steps(Works.churchOf(st, v.id)!) }
+      : { what: 'facility', started: st.t, steps: stagesOf(st, kind, t) };
+  }
   if (!v.parish || Works.churchPlan(st, v)) return null;
   if (v.parish.kind === Stone.WHAT) {
     const own = stoneFor(st, v);
@@ -108,15 +133,21 @@ function project(st: State, v: Village): ProjectSpec | null {
   const tile = Works.villageSite(st, v, v.parish.kind);
   return tile < 0 ? null : { what: 'facility', started: st.t, steps: stagesOf(st, v.parish.kind, tile) };
 }
-// Its plan made
-function begun(st: State, v: Village, plan: ProjectPlan) {
-  if (!v.parish) throw new Error(`parish: ${v.name} has agreed to no church`);
-  if (v.parish.kind === Stone.WHAT) plan.facility = Records.at(st, Projects.workStep(plan.steps[0]).place)?.id;
-  else Works.raiseTogether(st, v, plan, v.parish.kind, Projects.workStep(plan.steps[0]).place);
+// Its plan made; what the meeting had agreed to is done with, whichever the alderman began
+function begun(st: State, v: Village, plan: ProjectPlan, called?: string) {
+  const kind = called ?? v.parish?.kind;
+  if (!kind) throw new Error(`parish: ${v.name} has agreed to no church`);
+  if (called && v.parish?.kind !== called) {
+    const what =
+      called === Stone.WHAT ? 'lay the walls of its church in stone' : `raise ${Works.NAMES[called]} together`;
+    log(st, `The alderman of ${v.name} has the village ${what}.`, { kind: 'churchCalled', village: v.id });
+  }
+  if (kind === Stone.WHAT) plan.facility = Records.at(st, Projects.workStep(plan.steps[0]).place)?.id;
+  else Works.raiseTogether(st, v, plan, kind, Projects.workStep(plan.steps[0]).place);
   v.parish = undefined;
 }
-// The village's routine: the days its farms owe are laid by it (sim/levies). The meeting has agreed to the church by a vote of its own, so the
-// alderman may begin it whatever else the village does this year; weighed over the others, so a church begun is finished.
+// The village's routine: the days its farms owe are laid by it (sim/levies). The meeting agrees to a church by a vote of its own, or its alderman
+// calls for it, so he may begin it whatever else the village does this year; weighed over the others, so a church begun is finished.
 declareRoutine('church', 50, {
   label: 'Raising a church',
   meeting: true,
@@ -127,8 +158,14 @@ declareRoutine('church', 50, {
     const plan = Works.churchPlan(st, v);
     return plan ? hoursOf(plan.steps.slice(plan.open)) : 0;
   },
-  ownCall: (st: State, v: Village) => !!v.parish,
-  layout: { name: 'church', project: (st: State, v: Village) => project(st, v), made: begun },
+  ownCall: () => true,
+  layout: {
+    name: 'church',
+    project,
+    why: (st: State, v: Village, at = -1, kind?: string) =>
+      kind === undefined ? null : callWhy(st, v, kind, at < 0 ? undefined : at),
+    made: begun,
+  },
   review: (st, chosen, plan, v, a) => {
     if (a === null || !v.parish) return;
     // what stood in the way since the vote (a church given by a farm, the people gone): the meeting asks again
@@ -146,4 +183,4 @@ function timberWork(st: State, v: Village, at: unknown, c: Cal, post: Post) {
   fetchTimber(v, { key: `timber:v${v.id}.p${plan.id}`, site: s, need: s.timber, dest: s.place, owner }, post);
 }
 sharedRule('sim/parish', 'village', 90, timberWork);
-export { PARISH, meeting, sizeFor };
+export { PARISH, meeting, sizeFor, callWhy, hoursOf };

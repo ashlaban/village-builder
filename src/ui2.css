@@ -3925,6 +3925,11 @@ p.u2-pinfo {
   width: 13px;
   height: 13px;
 }
+.u2 .u2-tby button {
+  min-height: 44px;
+  flex-direction: row;
+  gap: 6px;
+}
 .u2-traybox {
   z-index: 3; /* over the alerts, which a tall card reaches on a small screen */
   flex: none;
