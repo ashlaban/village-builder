@@ -107,6 +107,7 @@ const state: Record<Exclude<keyof State, 'stepAt'>, 0> = {
   fair: 0,
   handsToday: 0,
   herdsAway: 0,
+  holyToday: 0,
   fosters: 0,
   dynasties: 0,
   lastMeeting: 0,
@@ -284,6 +285,7 @@ const household: Record<keyof Household, 0> = {
   cloth: 0,
   cold: 0,
   coldLog: 0,
+  commission: 0,
   cookpot: 0,
   cookpots: 0,
   crockery: 0,
@@ -402,6 +404,7 @@ const village: Record<keyof Village, 0> = {
   workday: 0,
   seat: 0,
   teaching: 0,
+  holy: 0,
 };
 const farmstead: Record<Exclude<keyof Farmstead, Old['farmstead']>, 0> = {
   camp: 0,

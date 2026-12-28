@@ -66,7 +66,7 @@ import * as M_sim_sleepers from './sleepers.ts';
 import { playerStep } from './player.ts';
 import * as Faith from './faith.ts';
 import { occasionsDue, callMeetings, VILLAGE_STEPS } from './occasions.ts';
-import { riteDay, callRites, eveningDay, callEvenings, parishes } from './venues.ts';
+import { riteDay, callRites, eveningDay, callEvenings, parishes, planHolyDays } from './venues.ts';
 import { packStep } from './gathering.ts';
 import { fairHour } from './fair.ts';
 import { markWorth } from './wealth.ts';
@@ -160,6 +160,12 @@ const CALENDAR: Entry[] = [
     owner: 'sim/faith',
     note: 'beliefs drift, and each parish settles what it teaches',
     run: (st: State) => Faith.season(st, parishes(st)),
+  },
+  {
+    every: 'season',
+    owner: 'sim/venues',
+    note: "each parish's holy days of the season laid on its villages' plans, for the households to plan round",
+    run: (st: State) => planHolyDays(st),
   },
   {
     every: 'season',

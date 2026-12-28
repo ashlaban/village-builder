@@ -60,6 +60,24 @@ const busyWhy = (st: State, hh: Household) =>
     : Woodsale.asking(st, hh)
       ? 'the last order is not answered yet'
       : null;
+// What household hh could buy of a good of the door at household o's now, or null: none kept for those who need it is sold to one who saves
+function rowOf(st: State, hh: Household, o: Household, good: string, walk: number): ForSale | null {
+  if (!Woodsale.sells(st, o, good)) return null;
+  const n = Woodsale.lotFor(st, hh, o, good, Infinity);
+  return n > 0 ? { good, sellers: 1, from: o.id, n, price: Woodsale.unitPrice(st, good) * n, walk, pays: null } : null;
+}
+// A good of the door for household hh to buy (sim/goalpath): what it has on order of it (`due`, units not home yet), else the nearest farm's
+// row, with why it cannot order it now (`why`), or null; null with none on order and none for sale
+function buyable(st: State, hh: Household, good: string) {
+  const due = Woodsale.onOrder(st, hh, good);
+  if (due > 0) return { due, row: null, why: 'ordered, and not home yet' };
+  if (hh.holder === null || hh.farmstead === null) return null;
+  for (const { o, walk } of near(st, hh)) {
+    const row = rowOf(st, hh, o, good, walk);
+    if (row) return { due, row, why: busyWhy(st, hh) };
+  }
+  return null;
+}
 // The goods pawn id could buy for its household now
 function forSale(st: State, id: number): ForSale[] {
   const hh = tradesFor(st, id),
@@ -70,15 +88,11 @@ function forSale(st: State, id: number): ForSale[] {
   const mine = () => (rows ??= Foodbuy.payRows(st, hh));
   for (const { o, walk } of near(st, hh)) {
     for (const good of DOOR) {
-      if (!Woodsale.sells(st, o, good)) continue;
-      const n = Woodsale.lotFor(st, hh, o, good, Infinity);
-      if (!(n > 0)) continue; // kept for those who need it, not for one who saves
-      const had = by.get(good);
-      if (had) {
-        had.sellers++;
-        continue;
-      }
-      by.set(good, { good, sellers: 1, from: o.id, n, price: Woodsale.unitPrice(st, good) * n, walk, pays: null });
+      const row = rowOf(st, hh, o, good, walk),
+        had = by.get(good);
+      if (!row) continue;
+      if (had) had.sellers++;
+      else by.set(good, row);
     }
     if (!Foodbuy.canBuy(st, hh)) continue;
     const deal = Foodbuy.dealWith(st, hh, o, TRAVEL.load, mine);
@@ -190,4 +204,4 @@ register('sellWanted', {
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['forSale', 'wantedNear'] as const;
-export { forSale, wantedNear, X_PAGE as PAGE };
+export { forSale, wantedNear, buyable, X_PAGE as PAGE };

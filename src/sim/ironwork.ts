@@ -29,7 +29,7 @@ import { keptDone } from './progress.ts';
 import { landRate } from './crops.ts';
 import { DIG, waitedBy } from './dig.ts';
 import * as Projects from './projects.ts';
-import { WORKSHOP, declareWorkshop, smelting, keeps, goalLacks, bestAt, spareHours } from './workshops.ts';
+import { WORKSHOP, declareWorkshop, smelting, keeps, goalLacks, promised, bestAt, spareHours } from './workshops.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -405,7 +405,9 @@ Targets.made({
   held: (st: State, hh: Household) => ironOf(hh),
   // a household that smelts keeps IRON.reserve beyond its need for buyers (the need is still its own: the reserve is spare, sold at a door,
   // to a party, and smelted again)
-  level: (st: State, hh: Household) => ironNeed(st, hh) + reserveOf(st, hh) + Targets.heldFor(st, hh, 'metal/iron'),
+  // what a neighbour has ordered of it (sim/commission) is made whole, held already or not
+  level: (st: State, hh: Household) =>
+    ironNeed(st, hh) + reserveOf(st, hh) + Math.max(promised(hh, 'metal/iron'), Targets.heldFor(st, hh, 'metal/iron')),
 });
 // Iron's need term (the rule sim/foodneed declares): what a household lacks of its target (by default its mending need) is worth what
 // its head reckons a bloom saves it (bloomWorth: above custom's worth where its tools work many hours, so a village with no bog takes

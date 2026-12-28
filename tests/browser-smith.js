@@ -52,6 +52,7 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
       return T.farm().house;
     });
     await page.waitForTimeout(600);
+    await page.evaluate(() => document.querySelector('.u2-tpart[data-k="out"]').click());
     // a workshop's tile in the tray, and its card opened, with the words it then says
     const at = (what) => `.u2-ttile[data-k="${what}"]`,
       stands = (what) => page.evaluate((q) => document.querySelector(q).className.split(' ').pop(), at(what)),
@@ -95,13 +96,27 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     assert.match(await page.locator(entry).first().getAttribute('aria-label'), /Goal: smithy/);
     await press(`${entry}`);
     await page.waitForSelector('.u2-goal .u2-goalway li.short');
-    const way =
-      '.u2-goal .u2-goalway button[data-target^="pick:"], .u2-goal .u2-goalway button[data-target^="quarry:"]';
+    const way = '.u2-goal .u2-goalway button[data-of="stone"]';
     assert.ok(await page.locator(way).count(), 'the stone can be ordered at once');
     if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-goal.png` });
     await press(way);
     await page.waitForFunction((x) => !document.querySelector(x), way, { timeout: 10000 }).catch(() => {});
     assert.strictEqual(await page.locator(way).count(), 0, 'in the plan, no longer a button');
+    // a neighbour's iron on the way too, on a line of its own with its price: bought there, it is on order and no button more
+    await page.evaluate(() => {
+      const T = window.__smithTest,
+        { VB, st } = T,
+        near = VB['sim/farmways'].neighbours(st, T.farm(), 27);
+      for (const [o] of near) if (o.holder !== null) VB['sim/stores'].put(st, o, 'metal/iron', 14, 'plot');
+      VB['sim/board'].countAll(st);
+      T.stale();
+    });
+    const buy = '.u2-goal .u2-goalway li.deal button[data-hud="buygood"]';
+    await page.waitForSelector(buy);
+    assert.match(await page.locator('.u2-goal li.deal .u2-anum').first().textContent(), /[1-9]/, 'its price');
+    await press(buy);
+    await page.waitForFunction((x) => !document.querySelector(x), buy);
+    assert.match(await page.locator('.u2-goal .u2-goalway').textContent(), /ordered, and not home yet/);
     await press('.u2-goal .u2-goalflag');
     assert.strictEqual(await goal(), null, 'dropped');
     assert.strictEqual(await page.locator(entry).count(), 0, 'and its entry gone');

@@ -93,6 +93,7 @@
   "page/ui2torp.js",
   "page/ui2court.js",
   "page/ui2bmode.js",
+  "page/ui2suit.js",
   "page/ui2tray.js",
   "page/ui2wood.js",
   "page/ui2give.js",

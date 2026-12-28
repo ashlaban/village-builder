@@ -230,7 +230,11 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
     sleep = (planNow() || {}).sleep || null,
     at = (h) => VB['sim/ahead'].past(st.t, h, sleep),
     bar = laneBarOf(L, S, pins, iv),
-    laid = laneLaid(L.id, played());
+    laid = laneLaid(L.id, played()),
+    // the hours its faith claims today, its work laid round them (sim/holytime)
+    holy = VB['sim/holytime'].claimOf(st, L.id),
+    rite =
+      holy && holy.to > st.t ? bar(holy.kind, holy.from, holy.to, 'h', 'Work rests while the parish gathers.') : '';
   if (laid)
     return laid
       .filter((g) => (g.what === 'day' || g.what === 'task') && !mine.has(g.key))
@@ -239,7 +243,8 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
   if (row && row.list && row.list.entries.length)
     return row.list.entries
       .filter((e) => e.end.mid > e.start.mid && !mine.has(e.key)) // the plan's own tasks: drawn as its bars
-      .map((e) => bar(e.kind, at(e.start.mid), at(e.end.mid)))
+      .flatMap((e) => VB['sim/holytime'].around(st, L.id, at(e.start.mid), at(e.end.mid)).map((x) => bar(e.kind, ...x)))
+      .concat(rite)
       .join('');
   const A = Sim.agenda(st, L.id);
   return A
@@ -248,8 +253,9 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
           (e) => e.kind && Number.isFinite(e.starts) && Number.isFinite(e.ends) && e.ends > st.t && !mine.has(e.key),
         )
         .map((e) => bar(e.kind, e.starts, e.ends))
+        .concat(rite)
         .join('')
-    : '';
+    : rite;
 }
 // The other lanes' bars, kept: a lane is worked out again when what lays it has changed (its person's job, own plan or orders, its household's
 // plan or day, the played pawn's tasks), when the player acts or the strip's days turn, and at most LANE_KEEP_MS of the player's time after

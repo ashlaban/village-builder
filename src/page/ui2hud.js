@@ -28,11 +28,12 @@ const ui = {
   place: null,
   // ---- the build menu (page/ui2tray) ----
   bmode: false, // the build mode on
-  /** @type {'expand' | 'site'} the part of the tray shown */
-  tray: 'expand',
+  /** @type {string} the part of the tray shown */
+  tray: 'main',
   /** @type {string | null} what is chosen in it, its card open */
   tpick: null,
   site: -1, // the hex tapped for it
+  thex: -1, // the hex tapped with nothing chosen: the tray shows what can be built there
   /** @type {string | null} */ tinfo: null, // the card's open chip
   twho: false, // the card's list of who does it, unfolded
   /** @type {'back' | 'front'} where new work goes in the queue */
@@ -455,6 +456,7 @@ const OPEN_THINGS = [
     () => ((ui.lpop = ui.lhands = ui.lstep = ui.pc = null), (ui.aheadHTML = ''), redraw('plan', 'marks')),
   ],
   [() => !!ui.tpick, () => trayPick(null)],
+  [() => ui.bmode && ui.thex >= 0, () => trayHex(-1)],
   [() => !!ui.tab || ui.bmode, () => u2Open(null)],
 ];
 function closeTop() {
