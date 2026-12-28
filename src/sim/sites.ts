@@ -634,7 +634,6 @@ function emptyFarm(st: State, s: StakedSite, v: Village, plot: SitePlot) {
   if (broken && ftr.fresh) f.fields[0].nutrients = M_sim_crops.SOIL.fresh; // lint-allow: owner as sim/settle settleFarm: broken on ground never farmed
   newHouse(st, f);
   f.emptySince = st.t;
-  f.state = 'derelict';
   st.farmsteads.push(f);
   v.farmsteads.push(f.id);
   const rand = names.tileRand(f.house),

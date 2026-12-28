@@ -191,7 +191,7 @@ function farmIcon(f) {
       g.fillRect(13, 2, 4, 6);
     });
   const v = f.id % 3,
-    ruin = f.state === 'ruin',
+    ruin = !!f.ruin,
     tiled = f.roof === 'tile',
     stone = f.walls === 'stone',
     look = (draw) => (stone ? inStoneWalls(draw) : draw());

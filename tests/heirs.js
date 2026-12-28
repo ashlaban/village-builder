@@ -30,7 +30,7 @@ const show = (title) => {
   for (const f of st.farmsteads)
     if (f.household === null)
       console.log(
-        `  ${st.villages[f.village].name}/${f.name}: ${f.state}, condition ${(f.condition * 100).toFixed(0)}%, fields ${f.fields[0] ? f.fields[0].stage : 'gone back to the land'}`,
+        `  ${st.villages[f.village].name}/${f.name}: ${f.ruin ? 'ruin' : f.household === null ? 'empty' : 'occupied'}, condition ${(f.condition * 100).toFixed(0)}%, fields ${f.fields[0] ? f.fields[0].stage : 'gone back to the land'}`,
       );
   console.log('  wants out:', st.demand.map(nm).join(', ') || '(not counted yet)');
   for (const s of st.cenv.settlements)

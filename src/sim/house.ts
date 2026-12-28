@@ -1,5 +1,6 @@
 // @sys sim/house [kernel]: a well-kept house (VB-306; VB-419, from sim/rules): a house's condition and how it wears, tar and a stone house,
 import type { Household, State, Farmstead } from '../types.ts';
+import * as VB from '../vb.ts';
 import { YEAR, BOOTH } from './rules.ts';
 import { fireSeason, fireToday, fireUse } from './climate.ts';
 import { wearOf, lastsOf, upkeepArea, structureWorn, STRUCTURE } from './belongings.ts';
@@ -25,7 +26,7 @@ declare module '../types.ts' {
 // A farmstead's condition 0..1 (f.condition) is the value at f.condAt (game hours; 0 when never set) for an occupied house, and it wears
 // by closed form from then (rule 3: no daily pass), 0.1 a year, 0.067 while tarred (f.tarredUntil, game hours: a barrel lasts 6 years;
 // nothing tars a house before VB-301). An empty house, or one held in trust, wears at the same rate (Kim, 1 Dec; VB-2137): the clock only
-// turns a derelict farm whose house has fallen below a ruin's mark into a ruin.
+// marks an empty farm whose house has worn to nothing a ruin (f.ruin).
 // Upkeep is offered under `mendBelow` (a trustee's under `heldMendBelow`); `hours` of work raise it `raise`; the holder and the spouse have standing
 // by the house, `term` for any cottage and `gain` more for each thing that sets it apart, their sum times the condition. The gains (Kim, 26
 // Dec 2026: "calibrate how much standing buildings and parts give"; Proposed) go by the work each takes, at a finer good's price, 0.05 for
@@ -196,6 +197,14 @@ const burnBySeason = (st: State, hh: Household) => {
 };
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['houseTarred'] as const;
+// An older save's farm, which kept its state beside its household: only that it is a ruin is still told.
+VB.migration(149, (st: State) => {
+  for (const f of st.farmsteads as (Farmstead & { state?: string })[]) {
+    if (f.state === undefined) continue;
+    f.ruin = f.state === 'ruin';
+    f.state = undefined;
+  }
+});
 export {
   HOUSE,
   tiled,

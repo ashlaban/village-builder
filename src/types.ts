@@ -683,7 +683,7 @@ export interface Farmstead {
   fence: any;
   /** this year's hay places off its own land (sim/meadows wildHay; Kim, 2 Dec): unclaimed land and its village's outland, mown first come */
   line?: number | null;
-  state?: string;
+  ruin?: boolean; // an empty farm's house worn to nothing (sim/clock); who holds it is `household`
   condition?: number;
   structure?: number; // the house's long life at condAt (sim/house houseStructure, VB-2137)
   emptySince?: number | null;

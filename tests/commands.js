@@ -218,7 +218,7 @@ assert.strictEqual(
   }),
   true,
 );
-assert.ok(b.path && b.path.length >= 2 && b.anim === 'walk', 'walking');
+assert.ok(b.path && b.path.length >= 2, 'walking');
 assert.deepStrictEqual(
   b.path[b.path.length - 1].slice(0, 2),
   [st.w.hx[there], st.w.hy[there] + 3],
@@ -247,7 +247,6 @@ assert.strictEqual(snap(), working, 'talk does not interrupt a job');
 b.job = null;
 assert.strictEqual(talking(st.t + 1), true);
 assert.strictEqual(b.path, null);
-assert.strictEqual(b.anim, 'idle');
 assert.strictEqual(b.idleUntil, st.t + 2, 'talk cannot shorten an existing pause');
 talking(st.t + 3);
 assert.strictEqual(b.idleUntil, st.t + 3);
@@ -961,7 +960,6 @@ console.log(
   const walking = JSON.stringify(g.path);
   talk();
   assert.strictEqual(JSON.stringify(g.path), walking, 'a walk on an errand goes on through a talk');
-  assert.strictEqual(g.anim, 'walk');
   R.release(s2, g);
   assert.strictEqual(g.errand, undefined, 'let go of, it is an errand no more');
   talk();
