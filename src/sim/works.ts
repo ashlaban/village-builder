@@ -513,13 +513,14 @@ function churchWhy(st: State, from: From, kind: string) {
 // Why one of `kind` may not be given at tile t, or anywhere with no tile, or null: a larger church takes the place of the village's
 // smaller one, whoever keeps that
 // (Kim, 27 Dec 2026: churches start small and can grow), and the first has a site of its own.
-function placeWhy(st: State, farm: Farmstead, kind: string, t?: number) {
-  if (GIVEN[kind])
-    return farm.household === null
+const placeWhy = (st: State, farm: Farmstead, kind: string, t?: number) =>
+  GIVEN[kind]
+    ? farm.household === null
       ? 'nobody holds the farm'
-      : GIVEN[kind].why(st, st.households[farm.household], farm, t);
-  const f = fromFarm(farm),
-    why = churchWhy(st, f, kind);
+      : GIVEN[kind].why(st, st.households[farm.household], farm, t)
+    : placeFrom(st, fromFarm(farm), kind, t);
+function placeFrom(st: State, f: From, kind: string, t?: number) {
+  const why = churchWhy(st, f, kind);
   if (why || t === undefined) return why;
   const own = churchOf(st, f.village);
   if (!own) return siteWhy(st, f, t);
@@ -568,6 +569,10 @@ function walksTo(st: State, v: number, kind: string, sites: number[]) {
 }
 // Where village v would raise one of `kind` together, or -1
 const villageSite = (st: State, v: Village, kind: string) => churchSite(st, fromVillage(v), kind);
+// Why it may not raise one of `kind` at tile t, or anywhere with no tile, or null
+const villageWhy = (st: State, v: Village, kind: string, t?: number) =>
+  placeFrom(st, fromVillage(v), kind, t) ??
+  (unserved(st, v.id, kind) < WORKS.flock[kind] ? 'too few people live near enough to come to it' : null);
 // The project by which village v raises a church together, or lays its walls in stone, or null (sim/parish)
 const churchPlan = (st: State, v: Village) =>
   Projects.projectsOf(st, 'village', v.id).find(
@@ -840,6 +845,7 @@ export {
   bridgeKind,
   churchFor,
   villageSite,
+  villageWhy,
   walksTo,
   churchPlan,
   raiseTogether,

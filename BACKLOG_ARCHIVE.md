@@ -1217,6 +1217,7 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2414](backlog/VB-2414.md) | A smith forges what the player likes | ship | 1 | S | At its own smithy a player has any tool, iron pot or kettle made in a chosen number, wanted or not |
 | [VB-2415](backlog/VB-2415.md) | Workshops under way | ship | 1 | S | A begun workshop keeps its materials at its site and shows in Projects with the hours left |
 | [VB-2179](backlog/VB-2179.md) | Going to church: a practice the village meeting votes | ship | 3 | S | A voted practice, free or bound; bound adults come at 0.85 and an absent one loses a little standing with the leader. |
-| [VB-2419](backlog/VB-2419.md) | Firewood, timber and new work in the Projects panel | - | 1 | M | The store as rows on the projects' timeline, the amount of firewood, and a row that adds work |
+| [VB-2420](backlog/VB-2420.md) | An alderman plans a village church | ship | 1 | S | An alderman has his village raise a church of the size and place he chooses, no vote asked |
 | [VB-2417](backlog/VB-2417.md) | Ironware for what is built | ship | 2 | M | A smith's nails and hinges, a lot at a time, built into a house or an outbuilding: a fifth less work on the stages not begun and a quarter slower wear; optional |
 | [VB-2418](backlog/VB-2418.md) | Other farms order iron of a neighbour too | - | 1 | M | Heads not played order iron made for a smithy; a played head is asked first |
+| [VB-2419](backlog/VB-2419.md) | Firewood, timber and new work in the Projects panel | - | 1 | M | The store as rows on the projects' timeline, the amount of firewood, and a row that adds work |
