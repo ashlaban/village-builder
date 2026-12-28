@@ -6,7 +6,7 @@ const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { island } = require('./lib/probe.js'),
-  { setTools, setHours } = require('./lib/tools.js');
+  { fitHomes, setTools, setHours } = require('./lib/tools.js');
 const S = VB['sim/workshops'],
   I = VB['sim/ironwork'],
   Records = VB['sim/facilityrecords'],
@@ -23,6 +23,7 @@ assert.deepStrictEqual(
 );
 
 const st = Sim.seed(island(7), 7, 'populous');
+fitHomes(st); // no ironware ordered: the tools' work alone
 for (const fac of st.facilities) if (fac && SHOPS.has(fac.kind)) Records.raze(st, st.farmsteads[fac.farm], fac.kind);
 const hs = st.liveHouseholds
   .map((id) => st.households[id])

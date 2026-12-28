@@ -1,11 +1,12 @@
 // @sys sim/ironware [material]: ironware (VB-2417): the nails, hinges and bands a smith makes a lot at a time, which a household builds
 // into what it raises: the work goes quicker and the building wears slower.
 // Design: design.md, Goods, production and animals (Ironware). Kim, 28 Dec 2026: one good for building and for the household, and no
-// building needs it. Made as the iron pot is (sim/ironpot): at the smithy, of the household's own iron, for itself and to order. A lot has
-// no grade: it is a material a house is built of, as tiles are.
+// building needs it. A lot is also a set for the home (sim/homeset). Made as the iron pot is (sim/ironpot): at the smithy, of the
+// household's own iron, for itself and to order. A lot has no grade: it is a material a house is built of, as tiles are.
 import type { JobKind } from './kinds.ts';
 import type { Agent, Household, State, Job, Farmstead, ProjectPlan, PlanStep } from '../types.ts';
 import type { Cal } from './rules.ts';
+import { SEASON_DAYS } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_methods from './methods.ts';
@@ -20,6 +21,9 @@ import * as Projects from './projects.ts';
 import * as Records from './facilityrecords.ts';
 import { HOUSE, fitHouse } from './house.ts';
 import { SHOPS } from './workshops.ts';
+import * as Homeset from './homeset.ts';
+import * as House from './house.ts';
+import * as Wood from './wood.ts';
 import * as Lying from './lying.ts';
 import * as Hand from './hand.ts';
 import * as Sites from './sites.ts';
@@ -142,8 +146,36 @@ function wanted(st: State, hh: Household) {
     ? 1
     : 0;
 }
-// The lots free to build in: what it holds less what it holds for buyers
-const free = (st: State, hh: Household) => held(hh) - Targets.heldFor(st, hh, GOOD);
+// ---- a set at home (sim/homeset) ----
+// What a set saves a household over its life, in rations: the hours of felling and cutting the firewood it spares. The health is not
+// reckoned: a head sees the woodpile.
+const setWorth = (st: State, hh: Household) => {
+  const saves = Homeset.HOMESET.wood / Homeset.fire(st, hh), // of today's fire, which a set in use has made less
+    wood = House.burnBySeason(st, hh).reduce((a, x) => a + x, 0) * SEASON_DAYS;
+  return (
+    ((wood * saves) / st.ECON.woodPerTrip) *
+    (Wood.WOOD_HOURS.fell + Wood.WOOD_HOURS.cut) *
+    Homeset.HOMESET.years *
+    landRate()
+  );
+};
+// Whether household hh is to have a set: one is worth more to it than custom's price. In a house of its own, no camp or shelter.
+const wantsSet = (st: State, hh: Household) => {
+  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+  return (
+    !!f && Number.isFinite(House.roomOf(f)) && f.rung !== 'shelter' && setWorth(st, hh) > Norms.norm('worth', GOOD)
+  );
+};
+// The lots household hh is to hold for its home: the one in use, or the one it wants
+const setLots = (st: State, hh: Household) =>
+  hh.holder !== null && (Homeset.inUse(st, hh) || wantsSet(st, hh)) ? 1 : 0;
+// The lots free to build in: what it holds less the set in use and what it holds for buyers
+const free = (st: State, hh: Household) => held(hh) - (Homeset.inUse(st, hh) ? 1 : 0) - Targets.heldFor(st, hh, GOOD);
+// A free lot put to use at home where none is
+function fitHome(st: State, hh: Household) {
+  Homeset.settle(st, hh);
+  if (free(st, hh) >= 1 - 1e-9 && wantsSet(st, hh)) Homeset.putToUse(st, hh);
+}
 VB.counter('ironwareBuiltIn', 'Lots of ironware built into a building under way (sim/ironware)');
 // n lots built into `plan` of household hh: the stages not begun take less work, posted or not
 function fitIn(st: State, hh: Household, plan: ProjectPlan, n: number) {
@@ -175,11 +207,15 @@ VB.reviewStage({
   at: 157,
   owner: 'sim/ironware',
   on: ['day'],
-  note: 'ironware built into what is raised',
+  note: 'ironware put to use at home and built into what is raised',
   run: (st: State, d) => {
     if (d.plan.holder.type !== 'household') return;
-    relabel(st, st.households[d.plan.holder.id]);
-    buildIn(st, st.households[d.plan.holder.id]);
+    const hh = st.households[d.plan.holder.id];
+    relabel(st, hh);
+    // the home first, by what it saves; a head that has said it builds with ironware has its buildings first
+    if (hh.fitsIron) buildIn(st, hh);
+    fitHome(st, hh);
+    buildIn(st, hh);
   },
 });
 // The building stands: it wears slower from now. The farm of a house is the one on its tile (a new farm's is just founded).
@@ -252,7 +288,7 @@ Targets.made({
   good: GOOD,
   unit: 'lot',
   whole: true,
-  need: wanted,
+  need: (st: State, hh: Household) => wanted(st, hh) + setLots(st, hh),
   most: (st: State, hh: Household, f: Farmstead | null, spare: number) =>
     f && makes(st, hh) ? Math.floor(spare / IRONWARE.hours) : 0,
   held: (st: State, hh: Household) => held(hh),
@@ -270,8 +306,9 @@ Rules.contribute({
   rule: 'need',
   source: 'sim/ironware',
   key: GOOD,
-  label: 'Ironware, for what is being built',
-  tunables: ['IRONWARE.quicker'],
+  label: 'Ironware, for the home and what is being built',
+
+  tunables: ['IRONWARE.quicker', 'HOMESET.wood'],
   value: Targets.lackWorth(GOOD, held),
 });
 const lacks = (st: State, o: Household) => Math.max(0, Targets.target(st, o, GOOD) - held(o));
@@ -393,18 +430,35 @@ Object.assign(KINDS.ironload, {
   },
 });
 jobs('sim/ironware', KINDS, { ironware: [786, ['farmAfterPlans', 393]], ironload: [783, ['farmAfterPlans', 391]] });
-// What the page shows of it for household hhId: whether its head builds with it, the lots at home, those its buildings still want, and the
-// buildings under way that have it, by what is made
+// What the page shows of it for household hhId: whether its head builds with it, the lots at home beside the set in use, those its
+// buildings still want, the game hours that set still lasts (0 with none), and the buildings under way that have it, by what is made
 function ironwareView(st: State, hhId: number) {
   const hh = st.households[hhId];
   return {
     on: said(st, hh) ?? true,
-    held: held(hh),
+    held: held(hh) - (Homeset.inUse(st, hh) ? 1 : 0),
     wanted: wanted(st, hh),
+    left: Homeset.left(st, hh),
     built: Projects.projectsOf(st, 'household', hhId)
       .filter((p: ProjectPlan) => p.ironware)
       .map((p: ProjectPlan) => p.what),
   };
 }
 const PAGE = ['ironwareView'] as const;
-export { PAGE, IRONWARE, GOOD, KINDS, lotsOf, wanted, worthIn, buildIn, freeIron, wantsMade, made, ironwareView };
+export {
+  PAGE,
+  IRONWARE,
+  GOOD,
+  KINDS,
+  lotsOf,
+  wanted,
+  wantsSet,
+  setWorth,
+  fitHome,
+  worthIn,
+  buildIn,
+  freeIron,
+  wantsMade,
+  made,
+  ironwareView,
+};
