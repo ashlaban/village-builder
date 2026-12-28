@@ -1189,3 +1189,5 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2381](backlog/VB-2381.md) | A great house is begun in the build menu, on a hex marked for it | - | 2 | S | The great house leaves the farmhouse's upgrades: a construction of the build mode, its hexes marked, a field in crop among them |
 | [VB-2393](backlog/VB-2393.md) | A new game starts paused and planned by hand | - | 1 | S | Every new game opens paused, and the pawn chosen starts with automatic planning off |
 | [VB-2341](backlog/VB-2341.md) | A rich farm gives its village a mill, or walls of stone for it | - | 2 | M | A rich farm, or the player, gives the village a brook mill or a windmill, or walls of stone for its mill, and has the name of it |
+| [VB-2383](backlog/VB-2383.md) | An old field taken in again needs only its clearing | - | 2 | S | Ground broken once is never broken again: no breaking step |
+| [VB-2392](backlog/VB-2392.md) | A great house is begun with a quarter of its wages saved | - | 3 | S | BUILD.greatHouse.begin 1 to 0.25: about three times as many great houses, no more hunger |
