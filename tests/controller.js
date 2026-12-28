@@ -233,7 +233,21 @@ const unctl = (st) => {
       hers = L.find((x) => x.key === e.key),
       from = hers ? hers.start.mid : L.length ? L[L.length - 1].end.mid : 0,
       at = VB['sim/ahead'].past(c.t, from, VB['sim/steps'].taskPlan(c, head).sleep);
-    assert.ok(Math.abs(e.starts - at) < 1e-6, `the wife's task begins where her day leaves her (${e.starts} vs ${at})`);
+    // she is at another field now, which her day has put off for this one: she ends her day there, and this one waits for the next morning
+    // (Kim, 28 Dec: no pawn at two tasks at once; the case below has them take it so)
+    const [open, close] = VB['sim/rules'].WORK,
+      other = c.agents[wife].job && c.agents[wife].job.key !== e.key,
+      day = (Math.floor(c.t / 24) + 1) * 24;
+    if (other)
+      assert.ok(
+        e.starts >= day + open && e.starts < day + close,
+        `her task waits for the morning: ${e.starts} on ${c.t}`,
+      );
+    else
+      assert.ok(
+        Math.abs(e.starts - at) < 1e-6,
+        `the wife's task begins where her day leaves her (${e.starts} vs ${at})`,
+      );
   }
   {
     // the ploughing given to the wife and another grown member: both take it, nobody else does

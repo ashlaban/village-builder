@@ -491,8 +491,13 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
   VB['sim/jobs'].waitEdits(false);
   Sim.plan(st, id, 'start', { i: 0, start: null });
   VB['sim/jobs'].waitEdits(true);
+  const twice = (P) => {
+    const on = P.flatMap((e) => (e.laid || []).filter((x) => x.who === b)).sort((x, y) => x.from - y.from);
+    return on.some((x, i) => i && x.from < on[i - 1].to - 1e-9);
+  };
   const laid = (auto) => {
     Sim.setAuto(st, id, auto);
+    assert(!twice(Sim.agenda(st, id).plan), 'a member is never at two tasks at once');
     return Sim.agenda(st, id)
       .plan.slice(0, 2)
       .map((e) => [e.starts, e.ends]);
@@ -500,7 +505,43 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
   const [byHand, byRule] = [laid(false), laid(true)];
   assert(byHand.flat().every(Number.isFinite), `laid: ${byHand}`);
   assert.deepStrictEqual(byRule, byHand, 'the same times either way');
-  assert(byRule[1][0] >= byRule[0][1] - 1e-9, `the second member named is busy too: ${JSON.stringify(byRule)}`);
+  assert(byRule[1][1] > byRule[1][0], `the second task has hours of its own: ${JSON.stringify(byRule)}`);
+}
+// An automatic household's plan is one timetable, a played head's and a computer-run head's alike (Kim, 28 Dec 2026): every task whose work
+// stands and that a member may do has a hand and hours ahead, and no member is at two tasks at once.
+{
+  const st = make(0),
+    { eligible } = VB['sim/eligibility'],
+    { allotted } = VB['sim/fit'];
+  Sim.inhabit(st, FARMER);
+  Sim.setAuto(st, FARMER, true);
+  let tasks = 0,
+    heads = 0;
+  for (let k = 0; k < 12; k++) {
+    Sim.advance(st, k % 3 === 0 ? 7 : k % 3 === 1 ? 5 : 12);
+    for (const id of st.liveHouseholds) {
+      const hh = st.households[id],
+        A = hh.holder === null ? null : VB['sim/ahead'].agenda(st, hh.holder, hh.holder, false);
+      if (!A) continue;
+      heads++;
+      for (const e of A.plan) {
+        const j = e.key ? st.jobs.get(e.key) : null;
+        if (!j || !hh.members.some((m) => allotted(st, st.pawns[m]) && eligible(st, j, st.pawns[m]))) continue;
+        tasks++;
+        assert(e.who.length > 0, `${e.key} has a hand at ${st.t}`);
+        assert(
+          e.starts >= st.t - 1e-6 && e.ends >= e.starts,
+          `${e.key} lies ahead of ${st.t}: ${e.starts} to ${e.ends}`,
+        );
+      }
+      for (const [m, row] of Object.entries(A.lanes)) {
+        const on = [...row].sort((x, y) => x.from - y.from);
+        for (let i = 1; i < on.length; i++)
+          assert(on[i].from >= on[i - 1].to - 1e-6, `pawn ${m} at one task at a time: ${JSON.stringify(on)}`);
+      }
+    }
+  }
+  assert(heads > 12 && tasks > 30, `setup: plans looked at (${heads}, ${tasks} tasks)`);
 }
 {
   const st = alone({ herds: true }),

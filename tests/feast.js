@@ -193,6 +193,14 @@ for (const surplus of [10000, null]) {
   assert.ok(Math.abs(sound.gain - 0.025) < 1e-3, `a sound one: half a barrel's (${sound.gain})`);
   assert.ok(Math.abs(sound.told - sound.gain) < 1e-9 && sound.told === sound.seen, 'and told on the event');
   assert.ok(fine.gain > 2 * sound.gain, 'a masterwork more');
+  // a holder who lives in another household, among the guests there, remembers nothing of itself
+  const st = state(),
+    [host, guest] = live(st);
+  S.put(st, host, 'hanging', 1, { kind: 'plot', grade: 1 });
+  host.holder = guest.members[0];
+  VB['sim/feast'].showTreasures(st, host, guest.members);
+  assert.ok(!st.pawns[host.holder].rel.has(host.holder), 'the holder has no opinion of itself');
+  assert.ok(st.pawns[guest.members[1]].rel.get(host.holder).mem.treasures, 'its housemates saw them');
 }
 
 console.log('feast: ok');

@@ -189,6 +189,16 @@ for (const [soil, tillIt, after] of [
     `fallow from ${soil}, tilled ${tillIt}: ${g.nutrients}, not ${after}`,
   );
 }
+// in two courses a fallow whose tilling is not done by the autumn goes on to barley: the tilling ends there, and sows no barley in autumn
+{
+  Object.assign(g, { rotation: 'two', step: 1, crop: 'fallow', stage: 'stubble', sown: null, rest: 0.5 });
+  const key = 'plow:late';
+  st2.jobs.set(key, { ...j, key, kind: 'plow', field: g, farm: f2, site: g.tile, claims: [], done: 12, hours: 20 });
+  setClock(st2, (2 * YEAR_DAYS + 2 * SEASON_DAYS) * DAY);
+  fieldsDay(st2, cal(st2.t));
+  assert(g.crop === 'barley' && !st2.jobs.has(key), `a fallow's tilling is left on the ${g.crop} after it`);
+  delete g.rest;
+}
 // a fallow field holds back the seed of the crop its rotation sows on it next (VB-350): in three courses rye, and no barley; fallow is no grain
 Object.assign(g, { rotation: 'three', step: 0, crop: 'fallow', stage: 'stubble', sown: null });
 const others = f2.fields.filter((q) => q !== g && q.stage === 'stubble').length;
