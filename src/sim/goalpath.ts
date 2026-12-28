@@ -1,0 +1,209 @@
+// @sys sim/goalpath [agency]: the way to a goal (VB-2399; Proposed): from a making a head would begin, back through what it needs and the
+// acts that would give each, to the acts that may be done now. A read, made when it is asked; it chooses and changes nothing.
+import type { Farmstead, Household, State } from '../types.ts';
+import { decisionsOf, type Prereq } from './decisions.ts';
+import { makingOf } from './makings.ts';
+import { woodTiles } from './forest.ts';
+import { waysTo } from './ways.ts';
+import { stoneSource } from './building.ts';
+import * as Dig from './dig.ts';
+import * as Iron from './ironwork.ts';
+import * as Records from './facilityrecords.ts';
+import * as Stores from './stores.ts';
+
+// The search is backward chaining: a goal's needs (sim/makings needs), the acts that would meet one that is not met (WAYS_TO), and each such
+// act's own needs, until an act is met that needs nothing more. Every need is read from the world now by the rule of the act itself, so what
+// the search says and what the act's check says are one.
+
+// An act: work of a job kind for n of a good at a tile, a making begun (the verb project), or a Decision taken (the verb choose)
+export type Act =
+  | { do: 'work'; kind: string; good: string; n: number; tile: number }
+  | { do: 'project'; what: string }
+  | { do: 'decide'; key: string; args: object };
+// An act on the way, and how it stands: `now`, it may be done; `later`, once its needs are met, and something would meet each; `held`, by
+// `why`, or by a need no act meets (a trading party not long home, a building under way); `never`, as the land lies
+// (what a neighbour or a fair might sell is not looked for).
+export type Step = { act: Act; state: 'now' | 'later' | 'held' | 'never'; why: string | null; needs: Need[] };
+// What an act needs, with the acts that would meet it while it is not met, each a way of its own
+export type Need = Prereq & { ways: Step[] };
+type At = { st: State; hh: Household; f: Farmstead };
+// What the acts looked at so far would take of each good, so that no load is counted for two of them; and the things being looked for, so
+// that nothing is sought by way of itself
+type Path = { taken: Map<string, number>; seeking: readonly string[] };
+
+const material = (k: string, have: number, need: number, unit = 'loads'): Prereq => ({
+  k,
+  sort: 'material',
+  have,
+  need,
+  unit,
+  met: need - have <= 1e-9,
+});
+const holds = ({ hh }: At, good: string, need: number, unit?: string) =>
+  material(good, Stores.heldOf(hh, good), need, unit);
+const never = (act: Act, why: string): Step => ({ act, state: 'never', why, needs: [] });
+
+// The needs of an act, each with its ways. Those short whatever else is taken are looked at first: what they take on the way (a bloomery's
+// stone) comes before the rest, which then count what is left.
+function needsMet(at: At, asked: Prereq[], path: Path, takes: (k: string) => number): Need[] {
+  const out = new Map<string, Need>();
+  for (const short of [true, false])
+    for (const p of asked) {
+      if (p.met === short) continue;
+      const need = p.need + (path.taken.get(p.k) ?? 0),
+        met = need - p.have <= 1e-9;
+      out.set(p.k, { ...p, need, met, ways: met ? [] : waysOf(at, p.k, need - p.have, path) });
+      if (p.sort === 'material') path.taken.set(p.k, (path.taken.get(p.k) ?? 0) + takes(p.k));
+    }
+  return asked.map((p) => out.get(p.k)!);
+}
+// An act with needs, as it stands: `why`, what its own check says against it, or null
+function stepOf(at: At, act: Act, asked: Prereq[], path: Path, why: string | null, takes?: (k: string) => number) {
+  const needs = needsMet(at, asked, path, takes ?? ((k) => asked.find((p) => p.k === k)!.need)),
+    short = needs.filter((p) => !p.met);
+  const state: Step['state'] = !short.length
+    ? why === null
+      ? 'now'
+      : 'held'
+    : short.every((p) => p.ways.some((s) => s.state === 'now' || s.state === 'later'))
+      ? 'later'
+      : short.some((p) => p.ways.length && p.ways.every((s) => s.state === 'never'))
+        ? 'never'
+        : 'held';
+  return { act, state, why, needs };
+}
+
+// A making begun (sim/makings): held by what its check says where all it needs is there (a building under way), or where it gives no needs
+function begun(at: At, what: string, path: Path): Step {
+  const { st, hh, f } = at,
+    M = makingOf(what)!,
+    loads = Records.FACILITY[what]?.stages.map((s) => s.loads ?? {}) ?? [];
+  return stepOf(at, { do: 'project', what }, M.needs?.(st, hh, f) ?? [], path, M.why(st, hh, f, {}), (k) =>
+    loads.reduce((n, l) => n + (l[k] ?? 0), 0),
+  );
+}
+// Digging n loads of a good at the nearest tile: clay from as far as a workshop's is fetched (sim/dig distantClay); a rock ore's fire takes
+// firewood
+function dug(at: At, good: Dig.Good, n: number, path: Path): Step {
+  const { st, hh, f } = at,
+    near =
+      Dig.nearestDig(st, hh, f, good) ?? (good === 'clay' ? Dig.nearestDig(st, hh, f, good, Dig.DIG.distant) : null),
+    act: Act = { do: 'work', kind: 'dig', good, n, tile: near ? near.tile : -1 };
+  if (!near) return never(act, `there is no ${good === 'clay' ? 'clay' : 'ore'} in reach`);
+  const { wood } = Dig.cost(st, near.tile);
+  return stepOf(at, act, wood > 0 ? [holds(at, 'wood', wood * n, 'units')] : [], path, null);
+}
+// Stone picked or broken where the household's own comes from
+function stone({ st, f }: At, n: number): Step {
+  const { tile, kind } = stoneSource(st, f, null),
+    act: Act = { do: 'work', kind: kind ?? 'pick', good: 'stone', n, tile };
+  return kind ? { act, state: 'now', why: null, needs: [] } : never(act, 'there is no stone in reach');
+}
+// Charcoal burnt, or a tree felled, in the village's wood
+function inWood({ st, f }: At, kind: string, good: string, n: number): Step {
+  const tiles = woodTiles(st, st.villages[f.village]),
+    act: Act = { do: 'work', kind, good, n, tile: tiles.length ? tiles[0] : -1 };
+  return tiles.length
+    ? { act, state: 'now', why: null, needs: [] }
+    : never(act, 'the village has no tree left in its wood');
+}
+// Firewood cut at home of timber, by the amounts of the kind's own record (sim/ways)
+function cut(at: At, n: number, path: Path): Step {
+  const way = waysTo(at.st, 'firewood').find((w) => w.kind === 'firewood')!,
+    times = Math.ceil(n / way.n - 1e-9);
+  const asked = way.uses.map((u) => holds(at, u.good, u.n * times));
+  return stepOf(at, { do: 'work', kind: 'firewood', good: 'wood', n, tile: at.f.house }, asked, path, null);
+}
+// The iron ore for n blooms: of a kind the household holds enough of, else of the one that lies nearest; null with none
+function oreFor({ st, hh, f }: At, n: number) {
+  const rows = Iron.IRON_ORES.map((kind) => {
+    const good = `ore/${kind}` as const,
+      loads = n * Iron.oreLoads(kind),
+      home = Stores.heldOf(hh, good) >= loads;
+    return { good, loads, steps: home ? -1 : (Dig.nearestDig(st, hh, f, good)?.steps ?? Infinity) };
+  }).filter((r) => r.steps < Infinity);
+  return rows.sort((a, b) => a.steps - b.steps)[0] ?? null;
+}
+// Iron smelted at home: a bloomery, the ore and the charcoal
+function smelted(at: At, short: number, path: Path): Step {
+  const n = Math.ceil(short - 1e-9),
+    { st, f } = at,
+    act: Act = { do: 'work', kind: 'smelt', good: 'metal/iron', n, tile: f.house },
+    ore = oreFor(at, n),
+    stands = Records.standing(st, f, BLOOMERY) ? 1 : 0;
+  if (!ore) return never(act, 'there is no iron ore in reach');
+  const asked: Prereq[] = [
+    { k: BLOOMERY, sort: 'place', have: stands, need: 1, unit: 'building', met: stands === 1 },
+    holds(at, ore.good, ore.loads),
+    holds(at, 'charcoal', n * Iron.IRON.charcoal, 'sacks'),
+  ];
+  return stepOf(at, act, asked, path, null);
+}
+const BLOOMERY = 'furnace/bloomery';
+// A metal sent for: the Decisions open to the head for a trading party for it, with what holds each back
+const sentFor = ({ st, hh }: At, good: string): Step[] =>
+  hh.holder === null
+    ? []
+    : decisionsOf(st, hh.holder)
+        .filter((d) => d.key === 'tradeparty' && 'good' in d.args && d.args.good === good)
+        .map((d) => ({
+          act: { do: 'decide', key: d.key, args: d.args },
+          state: d.band === 'ready' ? 'now' : 'held',
+          why: null,
+          needs: d.prereqs.map((p) => ({ ...p, ways: [] })),
+        }));
+
+// What gives each thing, in the order the ways are shown: a good, or a building by its making's key. A thing with no line has no way.
+const WAYS_TO: Record<string, ((at: At, n: number, path: Path) => Step[])[]> = {
+  clay: [(at, n, path) => [dug(at, 'clay', n, path)]],
+  'ore/bog': [(at, n, path) => [dug(at, 'ore/bog', n, path)]],
+  'ore/iron': [(at, n, path) => [dug(at, 'ore/iron', n, path)]],
+  stone: [(at, n) => [stone(at, n)]],
+  charcoal: [(at, n) => [inWood(at, 'burncharcoal', 'charcoal', n)]],
+  timber: [(at, n) => [inWood(at, 'wood', 'timber', n)]],
+  wood: [(at, n, path) => [cut(at, n, path)]],
+  'metal/iron': [(at, n, path) => [smelted(at, n, path)], (at) => sentFor(at, 'metal/iron')],
+  [BLOOMERY]: [(at, _n, path) => [begun(at, BLOOMERY, path)]],
+};
+// The ways to n more of thing k. Each is looked at by itself; what the first that is open takes stays taken for what comes after.
+function waysOf(at: At, k: string, n: number, path: Path): Step[] {
+  if (!WAYS_TO[k] || path.seeking.includes(k)) return [];
+  const steps: Step[] = [];
+  let first: Path['taken'] | null = null;
+  for (const way of WAYS_TO[k]) {
+    const own: Path = { taken: new Map(path.taken), seeking: [...path.seeking, k] },
+      found = way(at, n, own);
+    if (first === null && found.some((s) => s.state !== 'never')) first = own.taken;
+    steps.push(...found);
+  }
+  if (first) path.taken = first;
+  return steps;
+}
+
+// The way to making `what` for household hid: the making as a step, its needs with their ways, and theirs; null with no farm or no such making
+function goalPath(st: State, hid: number, what: string): Step | null {
+  const hh = st.households[hid],
+    f = !hh || hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+  if (!f || f.household !== hid || !makingOf(what)) return null;
+  return begun({ st, hh, f }, what, { taken: new Map(), seeking: [what] });
+}
+const same = (a: Act, b: Act) => {
+  const key = (x: Act) => JSON.stringify(x.do === 'work' ? [x.kind, x.good, x.tile] : x);
+  return key(a) === key(b);
+};
+// The acts on the way that may be done now, the first the one to begin with: what the longest wait hangs on comes first, as the needs are
+// listed. One act asked twice is listed once, for the most that is asked of it.
+function nextActs(step: Step): Act[] {
+  if (step.state === 'now') return [step.act];
+  if (step.state === 'never' || step.act.do === 'decide') return []; // no work is worth doing for what cannot be had
+  const out: Act[] = [],
+    short = step.needs.filter((p) => !p.met);
+  for (const act of short.flatMap((p) => p.ways.flatMap(nextActs))) {
+    const i = out.findIndex((x) => same(x, act));
+    if (i < 0) out.push(act);
+    else if (act.do === 'work') out[i] = { ...act, n: Math.max(act.n, (out[i] as typeof act).n) };
+  }
+  return out;
+}
+
+export { goalPath, nextActs, WAYS_TO };
