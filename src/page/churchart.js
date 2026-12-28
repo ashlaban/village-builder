@@ -1,5 +1,6 @@
-// @sys page/churchart: art of the wooden churches given to a village and of their churchyard (sim/works; Kim, 27 Dec 2026)
-// Three sizes to one scale: a chapel of one room, a small stave church, and the big log church, later enlarged. The big one's measures are those of
+// @sys page/churchart: art of the churches given to a village and of their churchyard (sim/works; Kim, 27 Dec 2026)
+// Three sizes to one scale, each in timber or, its walls laid anew, in stone: a chapel of one room, a small stave church, and the big log
+// church, later enlarged. The big one's measures are those of
 // a small Swedish church of the 1200s (Kalvsvik's: a nave of 10.3 by 6.7 m, a choir of 4.75 by 4.75), drawn to the
 // scale of the farm's houses: 9.75 art units a metre. On the tile it covers about 7 of the 49 small hexes, across the north half; its door is
 // in the south wall, toward the churchyard and its gate. Drawn with the brushes of page/farmart, its shingles white under roofSnow.
@@ -68,6 +69,22 @@ function staveWall(K, a, b, foot, h) {
   for (const y of [foot - 3, foot - h + 3]) pole(a - 1, y, b + 1, y, CH.tarHi, 2.2);
   for (const x of [a, b]) pole(x, foot, x, foot - h, CH.tarHi, 3);
 }
+// The dressed stones round the door of a church of stone
+function doorArch({ g, jit, ink }, x, foot) {
+  const stone = (cx, cy, turn, w, h) => {
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(turn);
+    rr(g, -w / 2, -h / 2, w, h, 0.7);
+    g.restore();
+    ink(jit(MP.quoin, 0.02), 0.45);
+  };
+  for (const side of [-1, 1]) for (let y = foot - 2.6; y > foot - 14; y -= 5) stone(x + side * 10.4, y, 0, 5, 4.7);
+  for (let k = 0; k <= 6; k++) {
+    const u = Math.PI * (k / 6);
+    stone(x - Math.cos(u) * 10.2, foot - 15 - Math.sin(u) * 9, u, 5, 5.2);
+  }
+}
 // The church of `kind` from the south, its choir, if it has one, to the east (right): of tarred logs, or a small one of staves; or the big one
 // as an heir enlarges it, with shingled walls and a porch.
 function churchCanvas(kind, large = false) {
@@ -86,6 +103,7 @@ function churchCanvas(kind, large = false) {
   K.shadow((x0 + x2) / 2, foot + 1, (x2 - x0) / 2 + 9, 6);
   footStones(K, x0, x2, foot - 0.5);
   const walls = (a, b, h, c3) => {
+    if (stoneWalls) return stoneWall(K, a - 2, b + 2, foot - h, foot);
     if (S.staves) return staveWall(K, a, b, foot, h);
     if (!large) {
       const rows = Math.max(3, Math.round(h / 7));
@@ -127,6 +145,7 @@ function churchCanvas(kind, large = false) {
     gable(K, door, 21, foot - 26, foot - 52, churchRoof(), 0.9);
     gable(K, door, 13, foot - 27, foot - 45, MP.board, 0.6);
   }
+  if (stoneWalls) doorArch(K, door, foot);
   g.beginPath();
   g.moveTo(door - 8, foot);
   g.lineTo(door - 8, foot - 15);
@@ -189,7 +208,8 @@ function churchStakes(x, y, fac, K) {
     old = (st.facilities || []).some((o) => o.tile === fac.tile && o !== fac && o.built !== null);
   return stakes(x, y + CHURCH.line - (old ? 4 : 7), fac, K, half, S.nave[1] * CHURCH.metre * ART_S);
 }
-// The church fac on its tile: the church, its bell frame if it has one, the fence with its roofed gate, the way to the door and the graves,
+// The church fac on its tile: the church, in timber or in stone, the stone that waits for its walls, its bell frame if it has one, the
+// fence with its roofed gate, the way to the door and the graves,
 // one more a year to CHURCH.graves (drawn only: nobody is buried there yet).
 function drawChurchyard(wd, fac) {
   const [x, y] = [wd.hx[fac.tile], wd.hy[fac.tile]],
@@ -208,6 +228,21 @@ function drawChurchyard(wd, fac) {
     L.objects.addChild(g);
     fenceHex(wd, fac.tile, village.fence || [], 9000 + fac.id, false, 7);
     drawPart('lychgate', fac, gate[0], gate[1] + 1);
+  }
+  if (fac.stones) {
+    // the stone brought for its walls, a heap by the door
+    const heap = new PIXI.Graphics(),
+      n = Math.min(12, 2 + Math.floor(fac.stones / 8)),
+      R = Noise.mulberry32(fac.id + 5);
+    for (let k = 0; k < n; k++) {
+      const row = k < 6 ? 0 : k < 10 ? 1 : 2;
+      heap
+        .ellipse(x - 15 + (k - [0, 6, 10][row]) * 1.7 + row * 0.9, y + 7 - row * 1.3 + R() * 0.4, 1.1, 0.85)
+        .fill({ color: [0x9a938c, 0xaaa198, 0x857e78][k % 3] })
+        .stroke({ width: 0.25, color: INK, alpha: 0.6 });
+    }
+    heap.zIndex = y + 7;
+    L.objects.addChild(heap);
   }
   drawPart(fac.enlarged ? 'church/enlarged' : fac.kind, fac, x, door[1]);
   if (fac.enlarged) drawPart('bellframe', fac, x + CHURCH.bell[0], y + CHURCH.bell[1]);

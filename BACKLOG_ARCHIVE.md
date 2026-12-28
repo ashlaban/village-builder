@@ -1187,3 +1187,5 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2380](backlog/VB-2380.md) | A farmhouse keeps its stone walls beside a great house | - | 3 | S | The farmhouse left standing beside a great house keeps the walls of stone it had |
 | [VB-2381](backlog/VB-2381.md) | A great house is begun in the build menu, on a hex marked for it | - | 2 | S | The great house leaves the farmhouse's upgrades: a construction of the build mode, its hexes marked, a field in crop among them |
 | [VB-2383](backlog/VB-2383.md) | An old field taken in again needs only its clearing | - | 2 | S | Ground broken once is never broken again: no breaking step |
+| [VB-2341](backlog/VB-2341.md) | A rich farm gives its village a mill, or walls of stone for it | - | 2 | M | A rich farm, or the player, gives the village a brook mill or a windmill, or walls of stone for its mill, and has the name of it |
+| [VB-2382](backlog/VB-2382.md) | A church in stone | - | 2 | M | Every size of church can have its timber walls laid anew in stone, given by a farm or voted by its village, for more standing, less wear and a longer life. |
