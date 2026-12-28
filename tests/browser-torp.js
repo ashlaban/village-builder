@@ -85,6 +85,15 @@ assert(html.includes('window.__work'), 'page hook exists');
     await at(`openFace(${kid})`);
     assert.strictEqual(await at('ui.face'), kid, "the child's panel");
     await page.locator('.u2-kid [data-hud="torpshow"]').first().waitFor(); // it says that a farm is being built, and shows where
+    // the child as the goal (page/ui2goal): the flag on its panel, and the way there in the alert column, whose first act is its match
+    await tap('.u2-kid .u2-goalflag');
+    assert.strictEqual(await at('Sim.goalOf(st, playedHouse().hh)'), `child/${kid}`);
+    await at(`u2Fold(null); redraw('all'); 0`);
+    await page.locator('#u2 [data-k="alert-goal"]').click();
+    await page.locator('.u2-goal .u2-goalway li').first().waitFor();
+    assert.match(await page.locator('.u2-goal .u2-goalway').textContent(), /A farm.*It is being built.*Age.*A match/);
+    await tap('.u2-goal .u2-goalflag');
+    assert.strictEqual(await at('Sim.goalOf(st, playedHouse().hh)'), null, 'dropped');
     assert.deepStrictEqual(errors, []);
     console.log('browser-torp ok');
   } finally {
