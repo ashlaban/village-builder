@@ -13,7 +13,7 @@ function buildMode() {
   ui.tpick = null;
   ui.thex = -1;
   if (buildCalls(playedHouse().f)) {
-    ui.tray = 'site'; // the first thing to do
+    ui.tray = 'main'; // the first thing to do
     trayPick('farmstead');
   }
   redraw('sheet', 'marks', 'modes', 'tray');

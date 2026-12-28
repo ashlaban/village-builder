@@ -28,8 +28,8 @@ const ui = {
   place: null,
   // ---- the build menu (page/ui2tray) ----
   bmode: false, // the build mode on
-  /** @type {'expand' | 'site'} the part of the tray shown */
-  tray: 'expand',
+  /** @type {string} the part of the tray shown */
+  tray: 'main',
   /** @type {string | null} what is chosen in it, its card open */
   tpick: null,
   site: -1, // the hex tapped for it

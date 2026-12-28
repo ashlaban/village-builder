@@ -942,7 +942,7 @@ function landMarks(id, hh, f) {
       ),
   );
   marks.unshift(
-    ...[...yieldMarks(f), ...hsSiteMarks(f)].map((m) =>
+    ...[...yieldMarks(f), ...hsSiteMarks(f), ...suitMarks()].map((m) =>
       m.cls === 'u2-ylab' && pinned.has(m.tile) ? { ...m, off: [0, 18] } : m,
     ),
   );

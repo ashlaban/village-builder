@@ -1,12 +1,14 @@
 // @sys page/ui2tray: the build menu (Kim, 28 Dec 2026): a tray over the map with all that can be built, and the card of the one chosen
 // ======== the build menu ========
-// What a household's spare time and goods can become, in two parts that never mix (Kim, 28 Dec 2026): Expand, what goes on a hex already
-// built on, and New site, what takes a hex of its own. The part is chosen by a wide button on the lower edge; its buildings lie in a low
-// tray above it, side by side, the map in view over them: each its icon in a ring, its name and its days of work. One that stands is
-// ticked, one being built has a dashed ring, and one that cannot be built yet is dimmed, with the icon of what it waits for. A tap opens
-// its card, one for every building: what it takes and gives, who does it and where in the queue it goes, and Build. A building of New site
-// needs its hex first: those that take it are marked on the map, and a tap on one says on the card what it would be like there.
-// With nothing chosen, a tap on any hex narrows the tray to what can be built there, of both parts; the same hex, or a part, widens it.
+// What a household's spare time and goods can become, in three parts (Kim, 28 Dec 2026): Main building, what a hex is for, chosen with the
+// size it starts with or is built up to (a farmstead, a church) or without one (a green); Small buildings, a mill and a bridge, on hexes
+// of their own; and Outbuildings, all that goes on a hex already built on. The part is chosen by a wide button on the lower edge; its
+// buildings lie in a low tray above it, side by side, the map in view over them: each its icon in a ring, its name and its days of work.
+// One that stands is ticked, one being built has a dashed ring, and one that cannot be built yet is dimmed, with the icon of what it waits
+// for. A tap opens its card, one for every building: its sizes where it has them, what it takes and gives, who does it and where in the
+// queue it goes, and Build. One that needs a hex has those that take it marked on the map, shaded by how well they suit it (page/ui2suit),
+// and beside them the hex of the one that stands and can be built up; a tap on one says on the card what it would be like there.
+// With nothing chosen, a tap on any hex narrows the tray to what can be built there, of every part; the same hex, or a part, widens it.
 // Page state only, never saved: ui.tray, ui.tpick, ui.site, ui.thex, ui.tinfo, ui.twho, with ui.bq and ui.bwho (page/ui2bmode) and ui.torpFor.
 /**
  * A hex read as a site: whether the building can stand there or why not, and what it is like there as facts (page/ui2kit); `go`: the
@@ -22,11 +24,15 @@
  * `more`: the walls of stone a standing building may have, as a building; `on`, the hex one that stands is on, where that is not the farm's.
  * @typedef {{k: string, name: string, icon: () => string, line: string, s: string, why?: string, needs?: any, left?: number,
  *   gives: any[], kind?: string, what?: string, place?: string, at?: number, site?: (i: number) => TraySite,
- *   begin?: (i: number) => any, hire?: boolean, free?: boolean, cut?: boolean, on?: number, more?: TrayItem}} TrayItem
+ *   begin?: (i: number) => any, hire?: boolean, free?: boolean, cut?: boolean, on?: number, more?: TrayItem, size?: string,
+ *   stands?: boolean, sizes?: TrayItem[]}} TrayItem
+ * A kind of main building holds its `sizes`, smallest first, each a building with its `size`, a word for the row; its own `s` sums theirs
+ * up. `stands`: one of this size stands, though what the item builds is another.
  */
 const TRAY_PARTS = [
-  { k: 'expand', name: 'Expand', icon: () => actIcon('home') },
-  { k: 'site', name: 'New site', icon: () => goodIcon('tile') },
+  { k: 'main', name: 'Main building' },
+  { k: 'small', name: 'Small buildings' },
+  { k: 'out', name: 'Out\u00adbuildings' } /* a soft hyphen: two lines on a phone */,
 ];
 // What the player reads first: what can be built, then what is under way, what cannot yet, and what stands
 const TRAY_ORDER = ['can', 'build', 'plan', 'no', 'has'];
@@ -68,31 +74,80 @@ const trayWalls = (x) => ({
   name: `${ladderOf(x.what).name} in stone`,
   what: x.what,
 });
-// The house: what it can be next and its parts, with the house that stands; the yard: its outbuildings
-function trayExpand(f) {
-  const V = Sim.farmView(st, f.id, st.player.pawn),
-    X = yardEntries(V).filter((x) => x.what !== 'hall' && x.kind),
-    L = ladderOf(V.rung);
-  return [
+// ---- the main buildings: a hex's own, by kind and size ----
+/** A kind with its sizes, summed up: under way, else planned, else what can be built, else what stands @returns {TrayItem} */
+const trayKind = (k, name, icon, sizes) => ({
+  k,
+  name,
+  icon,
+  line: '',
+  s: ['build', 'plan', 'can', 'has', 'no'].find((s) => sizes.some((x) => x.s === s)) || 'no',
+  why: (sizes.find((x) => x.s === 'no') || {}).why,
+  gives: [],
+  sizes,
+});
+// The farmstead's sizes: a cottage, on new land or, over the shelter, at home; the farmhouse the cottage is built up to, where it stands;
+// the great house, on its own hex beside the yard
+const HOUSE_SIZES = ['shelter', 'cottage', 'timber']; // the rungs that are built up in place
+function trayFarm(f, V, X) {
+  const at = (k) => YARD_SIZES.indexOf(k),
+    house = (k, before) => {
+      const x = X.find((e) => e.what === k),
+        L = ladderOf(k);
+      return x
+        ? { ...trayYard(x), place: 'house', at: f.house, site: (i) => houseSite(f, i, L.name) }
+        : at(V.rung) >= at(k)
+          ? { k, name: L.name, icon: L.icon, line: L.line, s: 'has', on: f.house, gives: trayGive(yardGives(k)) }
+          : {
+              ...trayYard({
+                what: k,
+                kind: 'upgrade',
+                e: { why: `it takes a ${before} first`, needs: VB['sim/ladder'].RUNGS[k].needs },
+              }),
+            };
+    };
+  return trayKind('farm', 'Farmstead', () => goodIcon('torp'), [
     {
-      name: 'House',
-      items: [
-        ...X.filter((x) => x.part).map(trayYard),
-        { k: V.rung, name: L.name, icon: L.icon, line: L.line, s: 'has', gives: trayGive(yardGives(V.rung)) },
-      ],
+      ...(at(V.rung) < at('cottage') ? house('cottage', 'shelter') : { ...trayTorp(), stands: V.rung === 'cottage' }),
+      size: 'Cottage',
     },
+    { ...house('timber', 'cottage'), size: 'Farmhouse' },
+    { ...trayHall(f), size: 'Great house' },
+  ]);
+}
+/** Hex i for a larger house: the farm's own, built up where it stands @returns {TraySite} */
+const houseSite = (f, i, name) =>
+  i === f.house
+    ? {
+        ok: true,
+        facts: [],
+        go: { label: 'Build up', icon: actIcon('build'), say: `Build the house up to a ${name.toLowerCase()}` },
+      }
+    : { ok: false, why: 'A new farm starts as a cottage, and is built up once it stands', facts: [] };
+// Part `k` of the menu for farm f, as sections of buildings; a camp has but its farmstead to place
+function trayPart(f, k) {
+  const camp = campOf(f),
+    one = (items) => [{ name: '', items }];
+  if (camp) return k === 'main' ? one([trayCamp()].filter(Boolean)) : [];
+  const N = trayVillage(f);
+  if (k === 'small') return one(N.small);
+  const V = Sim.farmView(st, f.id, st.player.pawn),
+    X = yardEntries(V).filter((x) => x.what !== 'hall' && x.kind);
+  if (k === 'main') {
+    const shelter = X.find((x) => x.what === 'shelter'),
+      torp = YARD_SIZES.indexOf(V.rung) > 0 ? null : trayTorp(); // at a shelter the cottage is its own next house
+    return one([
+      ...(shelter ? [trayYard(shelter)] : []),
+      trayFarm(f, V, X),
+      ...(torp && torp.s === 'can' ? [{ ...torp, name: 'New farm' }] : []),
+      ...N.main,
+    ]);
+  }
+  return [
+    { name: 'House', items: X.filter((x) => x.part && !HOUSE_SIZES.includes(x.what)).map(trayYard) },
     { name: 'Yard', items: X.filter((x) => !x.part).map(trayYard) },
     { name: 'Workshops', items: trayShops(f) },
-    { name: 'Village', items: trayVillage(f).stands },
-  ];
-}
-// The household's own new sites: a farmstead (the first of a camp, else one more to grant or let: page/ui2torp) and the great house
-function traySites(f) {
-  const camp = campOf(f),
-    items = [camp ? trayCamp() : trayTorp(), ...(camp ? [] : [trayHall(f)])];
-  return [
-    { name: 'Ours', items: items.filter(Boolean) },
-    { name: 'Village', items: camp ? [] : trayVillage(f).sites },
+    { name: 'Village', items: N.out },
   ];
 }
 /** @returns {TrayItem | null} */
@@ -176,15 +231,16 @@ function trayHall(f) {
     hire: true,
   };
 }
-// The village's own: what its head has done on its green, and the gifts a head of a household may give it (page/ui2work): `sites`, what
-// takes a hex of its own, and `stands`, what goes on one built on
+// The village's own: what its head has done on its green, and the gifts a head of a household may give it (page/ui2work), by the menu's
+// parts: `main`, its church and its green; `small`, a mill and a bridge; `out`, what goes on those that stand
 function trayVillage(f) {
   const v = f.village === undefined || f.village === null ? null : st.villages[f.village];
-  if (!v) return { sites: [], stands: [] };
+  if (!v) return { main: [], small: [], out: [] };
   const gifts = trayGifts(f, v);
   return {
-    sites: [...(v.green ? [] : [trayGreen(v)]), ...gifts.sites],
-    stands: [...(v.green ? [trayWell(v)] : []), ...gifts.stands],
+    main: [trayKind('churches', 'Church', GIFTS.church.icon, gifts.churches), ...(v.green ? [] : [trayGreen(v)])],
+    small: gifts.small,
+    out: [...(v.green ? [trayWell(v)] : []), ...gifts.parts],
   };
 }
 // A work of the village's own, ordered by its head: `order` puts it in hand; its people do it
@@ -218,7 +274,7 @@ function trayGreen(v) {
     place: 'green',
     site: (i) =>
       Sim.greenWhy(st, pawn, i) === null
-        ? { ok: true, facts: [] }
+        ? { ok: true, facts: [suitFact('green', i)] }
         : { ok: false, why: 'A green lies on open ground by the farms', facts: [] },
     begin: (i) => {
       const r = Sim.command(st, {
@@ -259,41 +315,68 @@ function trayWell(v) {
     },
   });
 }
-// What can be built on hex i: on the farm's own hex its buildings; on another what goes on the building there, or the new sites it takes
+// What can be built on hex i, of every part: on the farm's own hexes its house's sizes and its outbuildings; on another what goes on the
+// building there, or what can be begun on it
 function trayHere(f, i) {
-  if (campOf(f)) return hereSites(f, i);
-  const own = i === f.house || i === f.court;
-  return [
-    ...trayExpand(f).map((s) =>
-      s.name === 'Village'
-        ? { ...s, items: s.items.filter((x) => (x.at ?? x.on) === i) }
-        : { ...s, items: own ? s.items : [] },
-    ),
-    ...(own ? [] : hereSites(f, i)),
-  ];
-}
-function hereSites(f, i) {
   const built = VB['sim/facilityrecords'].at(st, i), // a building there: only itself, half built, is gone on with
-    fits = (x) => x.s === 'can' && x.site && (!built || x.at === i) && x.site(i).ok;
-  return traySites(f).map((s) => ({ ...s, items: s.items.filter(fits) }));
+    own = !campOf(f) && (i === f.house || i === f.court),
+    there = (x) => (x.at ?? x.on) === i,
+    fits = (x) => x.s === 'can' && x.site && (!built || x.at === i) && x.site(i).ok,
+    here = (x) => traySizes(x).some((y) => there(y) || fits(y));
+  return ['main', 'small', 'out'].flatMap((k) =>
+    trayPart(f, k).map((s) => ({
+      ...s,
+      items: s.items.filter(k !== 'out' ? here : s.name === 'Village' ? there : () => own),
+    })),
+  );
 }
+const traySizes = (x) => x.sizes || [x];
 // The sections of the part shown, each with its buildings in reading order
 function traySections() {
   const { f } = playedHouse(),
-    S = ui.thex >= 0 ? trayHere(f, ui.thex) : ui.tray === 'site' ? traySites(f) : trayExpand(f),
+    S = ui.thex >= 0 ? trayHere(f, ui.thex) : trayPart(f, ui.tray),
     at = (x) => TRAY_ORDER.indexOf(x.s);
   return S.map((s) => ({ ...s, items: [...s.items].sort((a, b) => at(a) - at(b)) })).filter((s) => s.items.length);
 }
-// The building chosen, and what its card is about: itself, or, of one that stands, the walls of stone it may have
-const trayNow = (S = traySections()) => S.flatMap((s) => s.items).find((x) => x.k === ui.tpick) || null;
+// The part that holds building k, or the one shown
+const trayPartOf = (k) =>
+  (
+    TRAY_PARTS.find((p) =>
+      trayPart(playedHouse().f, p.k).some((s) => s.items.some((x) => traySizes(x).some((y) => y.k === k))),
+    ) || { k: ui.tray }
+  ).k;
+// The tile of the building chosen, a kind's or its own; the building; and what its card is about: itself, or, of one that stands, the
+// walls of stone it may have
+const trayKindNow = (S = traySections()) =>
+  S.flatMap((s) => s.items).find((x) => traySizes(x).some((y) => y.k === ui.tpick)) || null;
+const trayNow = (S = traySections()) => {
+  const kind = trayKindNow(S);
+  return kind && traySizes(kind).find((y) => y.k === ui.tpick);
+};
+// The hexes of the other sizes of the kind chosen that can be built up where one stands: marked beside those of the size chosen
+const trayStands = () => {
+  const kind = trayKindNow();
+  return kind && kind.sizes
+    ? [...new Set(kind.sizes.filter((x) => x.s === 'can' && x.at !== undefined && x.k !== ui.tpick).map((x) => x.at))]
+    : [];
+};
+// The size a kind opens with: the first that can be built (on the hex tapped, if one is), else what is under way, stands, or waits
+function traySizeOf(kind) {
+  const can = kind.sizes.filter((x) => x.s === 'can');
+  return (
+    can.find((x) => ui.thex < 0 || x.site(ui.thex).ok) ||
+    can[0] ||
+    ['build', 'plan', 'has', 'no'].map((s) => kind.sizes.find((x) => x.s === s)).find(Boolean)
+  );
+}
 const trayOf = (x) => (x && x.s === 'has' && x.more ? x.more : x);
 const traySite = (x) => (ui.site < 0 || !x.site ? null : x.site(ui.site));
 // ---- how it looks ----
 function trayTile(x) {
-  const on = ui.tpick === x.k,
+  const on = traySizes(x).some((y) => y.k === ui.tpick),
     walls = x.s === 'has' && x.more && ['build', 'plan'].includes(x.more.s) ? x.more : x, // its stone walls under way
     s = walls.s,
-    hours = s === 'build' ? walls.left : s === 'has' ? 0 : walls.needs && walls.needs.hours,
+    hours = x.sizes || s === 'has' ? 0 : s === 'build' ? walls.left : walls.needs && walls.needs.hours,
     mark = { has: actIcon('vok'), plan: actIcon('queue'), build: actIcon('build'), no: yardWhyIcon(x.why) }[s];
   return (
     `<button type="button" class="u2-ttile ${s}" data-hud="traypick" data-k="${esc(x.k)}" aria-pressed="${on}" ` +
@@ -363,18 +446,40 @@ function trayWhoList() {
     '</ul></div>'
   );
 }
+// A kind's sizes, side by side: each its icon, name and days of work; the one chosen filled, the one that stands ticked
+function traySizeRow(kind) {
+  if (!kind.sizes) return '';
+  return (
+    '<div class="u2-tsizes" role="group" aria-label="Size">' +
+    kind.sizes
+      .map((x) => {
+        const has = x.s === 'has' || x.stands,
+          hours = x.s === 'build' ? x.left : x.s === 'has' ? 0 : x.needs && x.needs.hours,
+          say = `${x.size}: ${(has ? YARD_SAY.has : YARD_SAY[x.s]).toLowerCase()}`;
+        return (
+          `<button type="button" class="${x.s}${has ? ' stands' : ''}" data-hud="traysize" data-k="${esc(x.k)}" ` +
+          `aria-pressed="${x.k === ui.tpick}" aria-label="${esc(say)}">${x.icon()}<b>${esc(x.size)}</b>` +
+          `<em>${hours ? fmtWork(hours, 'short') : ''}</em>${has ? `<s>${actIcon('vok')}</s>` : ''}</button>`
+        );
+      })
+      .join('') +
+    '</div>'
+  );
+}
 // The card's button: Build, or in its place what is missing
 function trayGo(x, site) {
   const off = (say) => `<button type="button" class="u2-tgo" disabled>${say}</button>`;
   if (x.s === 'no') return off('Not yet');
   if (x.place && !site)
-    return off(ui.placeNone ? 'No place in view' : x.place === 'torp' ? 'Tap an outlined hex' : 'Tap a gold hex');
+    return off(
+      ui.placeNone ? 'No place in view' : FARM_PLACE.includes(x.place) ? 'Tap an outlined hex' : 'Tap a gold hex',
+    );
   if (site && !site.ok) return off('Not here');
   const go = (site && site.go) || { label: 'Build', icon: actIcon('plus'), say: `Build: ${x.name}` };
   return `<button type="button" class="u2-tgo" data-hud="traybuild" aria-label="${esc(go.say)}">${go.icon}${esc(go.label)}</button>`;
 }
 const traySay = (icon, text, cls = '') => `<p class="u2-tsay ${cls}">${icon}<span>${esc(text)}</span></p>`;
-function trayCard(item) {
+function trayCard(item, kind = item) {
   const { hh } = playedHouse();
   const x = trayOf(item),
     site = x.s === 'can' ? traySite(x) : null,
@@ -393,7 +498,7 @@ function trayCard(item) {
     aim = x.s === 'no' && WORKSHOPS[x.k] && holdsRole('household');
   return (
     `<div class="u2-tcard" role="group" aria-label="${esc(x.name)}"><header>${x.icon()}<b>${esc(x.name)}</b>${factI('tinfo')}` +
-    `${hours ? `<span>${actIcon('clock')}${fmtWork(hours, 'short')}${x.s === 'build' ? ' left' : ''}</span>` : ''}</header>` +
+    `${hours ? `<span>${actIcon('clock')}${fmtWork(hours, 'short')}${x.s === 'build' ? ' left' : ''}</span>` : ''}</header>${traySizeRow(kind)}` +
     `<div class="u2-facts">${factChips(takes, 'tinfo')}` +
     `${takes.length && x.gives.length ? `<i class="u2-tarrow">${actIcon('next')}</i>` : ''}${factChips(x.gives, 'tinfo')}</div>` +
     (site && site.facts.length ? `<div class="u2-facts u2-tsite">${factChips(site.facts, 'tinfo')}</div>` : '') +
@@ -422,14 +527,25 @@ function renderTray() {
     TRAY_PARTS.map(
       (p) =>
         `<button type="button" class="u2-tpart" data-hud="traypart" data-k="${p.k}" aria-pressed="${ui.thex < 0 && p.k === ui.tray}">` +
-        `${p.icon()}<span>${p.name}</span></button>`,
+        `<span>${p.name}</span></button>`,
     ).join(''),
   );
   patchHTML(
     u2.tray,
-    `<div class="u2-tcardbox">${x ? trayCard(x) : ''}</div><div class="u2-tray"><div class="u2-tsecs">` +
-      (S.length ? '' : traySay(actIcon('no'), 'Nothing can be built on this hex.')) +
-      S.map((s) => `<section><h6>${s.name}</h6><div>${s.items.map(trayTile).join('')}</div></section>`).join('') +
+    `<div class="u2-tcardbox">${x ? trayCard(x, trayKindNow(S)) : ''}</div><div class="u2-tray"><div class="u2-tsecs">` +
+      (S.length
+        ? ''
+        : traySay(
+            actIcon('no'),
+            ui.thex >= 0
+              ? 'Nothing can be built on this hex.'
+              : campOf(playedHouse().f)
+                ? 'The farmstead comes first.'
+                : 'It takes a village first.',
+          )) +
+      S.map(
+        (s) => `<section>${s.name ? `<h6>${s.name}</h6>` : ''}<div>${s.items.map(trayTile).join('')}</div></section>`,
+      ).join('') +
       '</div></div>',
   );
   trayPoint();
@@ -446,10 +562,16 @@ function trayPoint() {
 }
 u2.tray.addEventListener('scroll', trayPoint, true);
 // ---- what a tap does ----
-// Building k chosen, or let go (null, or the one chosen): its hexes are marked, for a farmstead on the House sites overlay
+// Building k chosen, or let go (null, or the one chosen; a kind: whichever size of it is): its hexes are marked, for a farm on the House
+// sites overlay
+const FARM_PLACE = ['torp', 'farmstead'];
 function trayPick(k) {
-  const was = ui.place;
-  ui.tpick = k === ui.tpick ? null : k;
+  const was = ui.place,
+    kind = traySections()
+      .flatMap((s) => s.items)
+      .find((x) => x.k === k && x.sizes),
+    shut = k === ui.tpick || (kind && kind.sizes.some((x) => x.k === ui.tpick));
+  ui.tpick = shut ? null : kind ? traySizeOf(kind).k : k;
   ui.site = -1;
   ui.torpFor = null;
   ui.tinfo = null;
@@ -460,15 +582,34 @@ function trayPick(k) {
   if (o && o.s === 'can' && o.at !== undefined)
     [ui.place, ui.site] = [o.place, o.at]; // its hex is known: nothing to choose
   else if (ui.place && ui.thex >= 0) ui.site = ui.thex; // tapped before it
-  if (was !== ui.place && (was === 'torp' || ui.place === 'torp')) torpLens(ui.place === 'torp');
+  const farm = FARM_PLACE.includes(ui.place);
+  if (farm !== FARM_PLACE.includes(was)) torpLens(farm);
   redraw('marks', 'tray', 'placing');
+}
+// Another size of the kind whose card is open: the hex chosen is kept, unless it was only the one its size had to have
+function traySize(k) {
+  if (k === ui.tpick) return;
+  const x = trayOf(trayNow()),
+    site = x && x.at === ui.site ? -1 : ui.site;
+  trayPick(k);
+  if (ui.place && site >= 0) ui.site = site;
+}
+// Building k's card opened, in the part that holds it
+function trayOpen(k) {
+  ui.thex = -1;
+  ui.tray = trayPartOf(k);
+  if (ui.tpick !== k) trayPick(k);
 }
 // A tap on the map while a card is open: the hex for what is placed, or the card shut
 function trayTap(i) {
   if (!ui.place) trayPick(null);
   else {
-    if (ui.thex >= 0) [ui.thex, ui.tray] = [-1, trayNow()?.at === undefined ? 'site' : 'expand']; // another hex: the whole part again
-    ui.site = i === ui.site || i < 0 ? -1 : i;
+    if (ui.thex >= 0) [ui.tray, ui.thex] = [trayPartOf(ui.tpick), -1]; // another hex: the whole part again
+    // the hex of the building that stands: the size it can be built up to
+    const kind = trayKindNow(),
+      up = kind && kind.sizes && kind.sizes.find((x) => x.s === 'can' && x.at === i);
+    if (up && trayNow().at !== i) trayPick(up.k);
+    else ui.site = i === ui.site || i < 0 ? -1 : i;
     ui.msg = ui.tinfo = null;
     redraw('tray');
   }
@@ -496,7 +637,7 @@ function trayBuild() {
     : plan(
         x.kind === 'gift'
           ? { [VB['sim/publicwork'].NAME]: tile, what: x.what }
-          : x.place
+          : x.place && x.place !== 'house'
             ? { [x.place]: tile }
             : buildArgs(x.kind, x.what, f.house),
       );
@@ -513,6 +654,7 @@ Object.assign(UI_CLICKS, {
     redraw('placing');
   },
   traypick: (d) => trayPick(d.k),
+  traysize: (d) => traySize(d.k),
   traywho: () => (ui.twho = !ui.twho),
   traydoer: (d) => {
     const id = +d.pawn,

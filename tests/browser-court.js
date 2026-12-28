@@ -77,18 +77,13 @@ const shots = process.env.VB_SHOTS || null; // a directory to leave pictures of 
       const choices = await at('JSON.stringify([...courtChoices()].map(([t, c]) => [t, c.from, !!c.lot]))');
       const list = JSON.parse(choices);
       assert(list.length > 0 && list.every((c) => c[2] === buy), `the hexes offered: ${choices}`);
-      // no part of the farmhouse's upgrades: neither in the yard's list nor in the tray for the farm's own hex
+      // no part of the farmhouse's upgrades in the yard's list; in the menu a size of the farmstead's, on a hex of its own
       const V = `Sim.farmView(st, playedHouse().f.id, st.player.pawn)`;
       assert.strictEqual(await at(`yardEntries(${V}).some((e) => e.what === 'hall')`), false);
-      assert.strictEqual(
-        await at(
-          `{ const { f } = playedHouse(); trayHere(f, f.house).some((s) => s.items.some((x) => x.k === 'hall')); }`,
-        ),
-        false,
-      );
-      await page.locator('[data-hud="traypart"][data-k="site"]').click();
+      await page.locator('[data-hud="traypart"][data-k="main"]').click();
       await shot('0-button');
-      await page.locator('.u2-ttile[data-k="hall"]').click();
+      await page.locator('.u2-ttile[data-k="farm"]').click();
+      await page.locator('[data-hud="traysize"][data-k="hall"]').click();
       await shot('1-marked');
       assert.strictEqual(await at('ui.place'), 'court');
       const marked = await at(`JSON.stringify([...placeTiles(playedHouse().f)].sort())`);

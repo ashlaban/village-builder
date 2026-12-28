@@ -355,8 +355,7 @@ const ALERT_GO = [
     tap: (d) => {
       ui.yinfo = null;
       buildMode();
-      ui.tray = 'expand';
-      if (ui.tpick !== d.k) trayPick(d.k);
+      trayOpen(d.k);
       redraw('all');
     },
   },

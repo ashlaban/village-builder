@@ -53,7 +53,7 @@ function torpPick(kid) {
     can = kidsHome(id).filter((k) => kidSiteWhy(hh, k) === null);
   for (const k of can) ui.torpSeen.add(`kid${k}`); // the chooser opened: their coming of 14 has been answered (page/ui2conds)
   ui.bmode = true;
-  ui.tray = 'site';
+  ui.tray = 'main';
   ui.thex = -1;
   if (ui.tpick !== 'torp') trayPick('torp');
   ui.torpFor = kid !== undefined && can.includes(kid) ? kid : null;
@@ -82,10 +82,9 @@ function torpForRow() {
     '</div>'
   );
 }
-// The edge of the land where a farm may be cleared, drawn round it so that the overlay's shades stay clear (page/ui2build placeG)
-function torpOutline() {
-  const { places } = torpPlaces(playedHouse().hh);
-  for (const i of places.keys()) for (let d = 0; d < 6; d++) if (!places.has(w.nb[i * 6 + d])) edge(placeG, i, d, 0.94);
+// The edge of `land`, the hexes where a farm may be, drawn round them so that the overlay's shades stay clear (page/ui2build placeG)
+function farmOutline(land) {
+  for (const i of land) for (let d = 0; d < 6; d++) if (!land.has(w.nb[i * 6 + d])) edge(placeG, i, d, 0.94);
   placeG.stroke({ width: Math.max(1.5, 2 / cam.z), color: 0xfff7ec, alpha: 0.95 });
 }
 // The work of clearing and building a torp at tile i
