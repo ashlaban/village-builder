@@ -26,6 +26,7 @@ import { YEAR, DAY, SPEED } from './rules.ts';
 import { hoursApart, neighbours, stepsApart } from './farmways.ts';
 import { kind, jobs } from './tasks.ts';
 import { keptDone } from './progress.ts';
+import { goalGot } from './steps.ts';
 import { landRate } from './crops.ts';
 import { DIG, waitedBy } from './dig.ts';
 import * as Projects from './projects.ts';
@@ -730,6 +731,12 @@ function forged(st: State, hh: Household, by: number, t: Tool) {
   putToUse(st, hh);
   return 1;
 }
+// The job of a piece of `what` the player has put in the plan (sim/forging: a tool, the iron pot or the kettle) for household hid; and such
+// a piece made by its job j, counted on its task
+const forgingKey = (hid: number, what: string) => `forging:h${hid}:${what}`;
+function pieceMade(st: State, hh: Household, j: Job, what: string) {
+  if (j.key === forgingKey(hh.id, what)) goalGot(st, hh.id, 'forging', j.site, 1, what);
+}
 // Each new tool household hh holds, held for no one, and wants (wantsNew) goes into use, in place of one worn to a wooden one's condition
 // or of one less well made; the old one's ironwork, where any is left above the wooden ceiling, back in the store as scrap.
 function putToUse(st: State, hh: Household) {
@@ -967,7 +974,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
-        if (j.tool) forged(st, hh, by, j.tool);
+        if (j.tool && forged(st, hh, by, j.tool)) pieceMade(st, hh, j, j.tool);
       },
     },
   }),
@@ -1057,6 +1064,8 @@ export {
   mendHoursOf,
   forgeHoursOf,
   forged,
+  forgingKey,
+  pieceMade,
   putToUse,
   wantsNew,
   wornTools,

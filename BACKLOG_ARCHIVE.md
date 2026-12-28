@@ -1213,3 +1213,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2409](backlog/VB-2409.md) | Stone ordered in batches | - | 1 | S | Kim, 28 Dec 2026: stone is ordered by the load, as timber is: Pick or Quarry on a tile, 1 to 20 loads, one task of the plan that goes on at the next place once its tile is bare |
 | [VB-2411](backlog/VB-2411.md) | Iron bought, or ordered of a neighbour, on the way to a goal | - | 1 | M | The way to a goal shows what a neighbour sells, and a neighbour with ore and clay takes an order for iron and builds the bloomery it needs |
 | [VB-2412](backlog/VB-2412.md) | A new farm can start as a farmhouse | ship | 1 | S | A head may clear a new farm that starts as a farmhouse, with its timber and hours, instead of a cottage |
+| [VB-2414](backlog/VB-2414.md) | A smith forges what the player likes | ship | 1 | S | At its own smithy a player has any tool, iron pot or kettle made in a chosen number, wanted or not |
