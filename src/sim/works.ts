@@ -378,6 +378,16 @@ const churchOf = (st: State, v: number) =>
     (best, x) => (parishOf(st, x) === v && (!best || rank(x.kind) > rank(best.kind)) ? x : best),
     null,
   );
+// The church each village has standing, its largest: what sim/venues gathers its people at
+function churchesStanding(st: State) {
+  const at = new Map<number, Facility>();
+  for (const fac of churches(st)) {
+    const v = parishOf(st, fac),
+      was = at.get(v);
+    if (fac.built !== null && (!was || rank(fac.kind) > rank(was.kind))) at.set(v, fac);
+  }
+  return at;
+}
 // The people of village u's farms
 const peopleOf = (st: State, u: Village) =>
   u.farmsteads.reduce((n, id) => {
@@ -712,6 +722,7 @@ export {
   parishOf,
   CHURCHES,
   churchOf,
+  churchesStanding,
   placeWhy,
   savingOf,
   workAt,
