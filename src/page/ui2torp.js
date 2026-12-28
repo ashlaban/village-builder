@@ -1,12 +1,12 @@
-// @sys page/ui2torp: a new farm site for a child (a torp; Kim, 27 Dec 2026): placed in the build mode, its own tile, and the head's acts on the child
-// ======== a new farm site (sim/torp) ========
-// The build mode's button New farm site turns on the House sites overlay (page/sitescore) and marks where a farm may be cleared; a tap on a
-// tile says what it would be, whose, and how far off, with the one act, Clear a farm. The overlay's gold line parts the land where a new
-// farm joins a village from the land where it founds one. The child it is for is chosen by its portrait in the line of help. A torp's
-// tile has its own panel, with the child's portrait; and the child's own panel gives its parent, the head of its household, the acts that
-// set it up: a match, the grant (a farm site is a construction, begun in the build mode alone; Kim, 27 Dec 2026). Page state, never saved:
-// ui.torpFor (the child a site is chosen for), ui.torpLens (the
-// overlay on before), ui.kidAct (the act unfolded on a child's panel).
+// @sys page/ui2torp: a farmstead on a new site (a torp; Kim, 27 and 28 Dec 2026): placed from the build menu, its own tile, and the head's acts on a child
+// ======== a farmstead on a new site (sim/torp) ========
+// The build menu's Farmstead (page/ui2tray) turns on the House sites overlay (page/sitescore) and outlines the land where a farm may be
+// cleared; a tap on a tile there says on the card which village it would join, how far off it is and how it feeds a household. The overlay's
+// gold line parts the land where a new farm joins a village from the land where it founds one. It is for anyone, to grant or let once it
+// stands, unless a child's portrait is chosen on the card (Kim, 28 Dec 2026). A torp's tile has its own panel, with its holder's portrait
+// once granted; and a child's own panel gives its parent, the head of its household, the acts that set it up: a match, the grant (a farm
+// site is a construction, begun in the build menu alone; Kim, 27 Dec 2026). Page state, never saved: ui.torpFor (the child chosen, or
+// null), ui.torpLens (the overlay on before), ui.kidAct (the act unfolded on a child's panel).
 const AGES_OF = () => VB['sim/ages'].AGES;
 // The children of played head `id` who live at home, the eldest first
 const kidsHome = (id) =>
@@ -46,44 +46,41 @@ function torpPlaces(hh) {
   }
   return Object.assign(torpMemo, { key, places, read });
 }
+// The build menu's Farmstead (page/ui2tray): for child `kid` (its alert's button), else for nobody named yet (Kim, 28 Dec 2026: it may be
+// let as well)
 function torpPick(kid) {
   const { id, hh } = playedHouse(),
     can = kidsHome(id).filter((k) => kidSiteWhy(hh, k) === null);
-  ui.torpFor = kid !== undefined ? kid : can.includes(ui.torpFor) ? ui.torpFor : (can[0] ?? null);
   for (const k of can) ui.torpSeen.add(`kid${k}`); // the chooser opened: their coming of 14 has been answered (page/ui2conds)
-  ui.torpLens = overlayOn ? overlayOn.id : null;
-  ui.bfold = null;
   ui.bmode = true;
-  buildPick('torp');
-  if (!overlayOn || overlayOn.id !== 'sitescore') chooseOverlay('sitescore');
+  ui.tray = 'site';
+  if (ui.tpick !== 'torp') trayPick('torp');
+  ui.torpFor = kid !== undefined && can.includes(kid) ? kid : null;
   redraw('all');
 }
-// The line of help: the children a site may be chosen for as portraits, the chosen one pressed; with none, who may have one and when
-function torpHelp() {
+// The House sites overlay, on while its place is chosen, and the overlay on before it put back
+function torpLens(on) {
+  const now = overlayOn ? overlayOn.id : null;
+  if (on) {
+    ui.torpLens = now;
+    if (now !== 'sitescore') chooseOverlay('sitescore');
+  } else if (now === 'sitescore' && ui.torpLens !== 'sitescore') chooseOverlay(ui.torpLens || null);
+}
+// Whom it is for: anyone, chosen first, or a child at home with no farm yet; '' with no such child
+function torpForRow() {
   const { id, hh } = playedHouse(),
-    kids = kidsHome(id),
-    can = kids.filter((k) => kidSiteWhy(hh, k) === null);
-  // the chosen one first; more than fit are reached by a sideways drag
-  const who = [...can]
-    .sort((a, b) => Number(b === ui.torpFor) - Number(a === ui.torpFor))
-    .map(
-      (k) =>
-        `<button type="button" class="u2-torpfor" data-hud="torpfor" data-pawn="${k}" aria-pressed="${k === ui.torpFor}" ` +
-        `aria-label="A farm for ${esc(st.pawns[k].given)}" title="${esc(st.pawns[k].given)}">${faceImg(k, 'face') || actIcon('me')}</button>`,
-    )
-    .join('');
+    can = kidsHome(id).filter((k) => kidSiteWhy(hh, k) === null);
+  if (!can.length) return '';
+  const pick = (k, label, inner) =>
+    `<button type="button" class="u2-torpfor${k === '' ? ' any' : ''}" data-hud="torpfor" data-pawn="${k}" ` +
+    `aria-pressed="${k === (ui.torpFor ?? '')}" aria-label="${esc(label)}" title="${esc(label)}">${inner}</button>`;
   return (
-    `${goodIcon('torp')}${who ? `<div class="u2-torpfors">${who}</div>` : ''}<span class="u2-torptap">` +
-    (can.length ? 'Tap a site' : 'No child to settle') +
-    '</span><button type="button" class="u2-chip" data-hud="torpoff">Cancel</button>'
+    '<div class="u2-torpfors"><span>For</span>' +
+    pick('', 'For anyone: grant it or let it later', 'Anyone') +
+    can.map((k) => pick(k, `For ${st.pawns[k].given}`, faceImg(k, 'face') || actIcon('me'))).join('') +
+    '</div>'
   );
 }
-const torpHelpKey = () => {
-  const { id, hh } = playedHouse();
-  return `torp|${ui.torpFor}|${kidsHome(id)
-    .map((k) => `${k}${kidSiteWhy(hh, k)}`)
-    .join()}`;
-};
 // The edge of the land where a farm may be cleared, drawn round it so that the overlay's shades stay clear (page/ui2build placeG)
 function torpOutline() {
   const { places } = torpPlaces(playedHouse().hh);
@@ -141,46 +138,12 @@ function torpFacts(i, at) {
       : null,
   ].filter(Boolean);
 }
-// A tile while a farm site is chosen (page/ui2place PlaceView)
-function torpView(i) {
+/** Tile i as a farmstead's site, as the card says it (page/ui2tray TraySite) @returns {TraySite} */
+function torpSite(i) {
   const { hh } = playedHouse(),
-    at = torpPlaces(hh).places.get(i),
-    why = at ? null : w.water[i] ? 'the site is water' : torpPlaces(hh).read(i),
-    kid = ui.torpFor;
-  if (!at)
-    return {
-      name: VB['world/biomes'].BIOMES[w.biome[i]].name,
-      body: '',
-      facts: [
-        {
-          k: 'can',
-          icon: actIcon('no'),
-          n: '',
-          cls: 'v2',
-          label: 'No farm can be cleared here',
-          why: `Not here: ${plainWords(String(why))}.`,
-        },
-      ],
-      acts: [],
-    };
-  const needs = torpNeeds(i),
-    name = kid === null ? '' : st.pawns[kid].given;
-  return {
-    name: 'New farm site',
-    body: '',
-    facts: [...torpFacts(i, at), ...buildNeedFacts(needs, 't-')],
-    acts:
-      kid === null
-        ? []
-        : [
-            act({ hud: 'torpput', tile: i, heir: kid }, goodIcon('torp'), 'Clear a farm', {
-              say: `Clear a farm here for ${name}: a cottage, theirs once you grant it`,
-              go: true,
-              days: fmtWork(needs.hours, 'short'),
-              recipe: { ...buildRecipe(needs, goodIcon('torp')), ...tripLegs(i) },
-            }),
-          ],
-  };
+    at = torpPlaces(hh).places.get(i);
+  if (at) return { ok: true, facts: torpFacts(i, at) };
+  return { ok: false, why: plainWords(String(w.water[i] ? 'the site is water' : torpPlaces(hh).read(i))), facts: [] };
 }
 // ---- the torp's own tile ----
 const TORP_STAGE = { foundation: 'the foundation', walls: 'the walls', hearth: 'the hearth', roof: 'the roof' };
@@ -189,6 +152,7 @@ function torpWaits(p) {
   const k = torpChild(p),
     q = k === null || k === undefined ? null : st.pawns[k];
   if (p.granted !== undefined) return `${q.given} moves in soon`;
+  if (k === null || k === undefined) return 'Ready for you to grant or let';
   if (!q || q.died !== null || VB['sim/holding'].landed(st, k))
     return 'Its child has no need of it: grant it to another';
   if (!VB['sim/ages'].ofAge(st, q)) return `Waits until ${q.given} is ${AGES_OF().adult}`;
@@ -331,29 +295,23 @@ function kidActs(id, me) {
     ? `<div class="u2-kid">${chips ? `<div class="u2-row2">${chips}</div>` : ''}${more}${says}</div>`
     : '';
 }
-function torpStop() {
-  buildPick(null);
-  if (overlayOn && overlayOn.id === 'sitescore' && ui.torpLens !== 'sitescore') chooseOverlay(ui.torpLens || null);
-  redraw('all');
+// A farmstead begun on tile `site`, for whom the card names, if any
+function torpBegin(site) {
+  const id = played(),
+    r = Sim.command(st, {
+      actor: id,
+      verb: 'project',
+      target: st.pawns[id].household,
+      args: { what: 'heirFarm', site, ...(ui.torpFor === null ? {} : { heir: ui.torpFor }) },
+      source: 'player',
+    });
+  sayResult(r, 'The farmstead is begun.');
+  return r;
 }
 const decNow = (key) => Sim.decisions(st, played()).find((d) => decId(d) === key);
 Object.assign(UI_CLICKS, {
   torpfor: (d) => {
-    ui.torpFor = +d.pawn;
-    redraw('all');
-  },
-  torpoff: () => torpStop(),
-  torpput: (d, b, id) => {
-    const r = Sim.command(st, {
-      actor: id,
-      verb: 'project',
-      target: st.pawns[id].household,
-      args: { what: 'heirFarm', heir: +d.heir, site: +d.tile },
-      source: 'player',
-    });
-    if (r !== true) return sayResult(r, '');
-    torpStop();
-    ui.at = +d.tile; // its own panel now: whose it is, and that the land is being cleared
+    ui.torpFor = d.pawn === '' ? null : +d.pawn;
   },
   torpshow: (d) => {
     u2Fold(null);

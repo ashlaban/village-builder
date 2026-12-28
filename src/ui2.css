@@ -4105,42 +4105,355 @@ p.u2-pinfo {
   font: 800 9px/1 var(--body);
   color: var(--ink2);
 }
-/* the build mode's settings: square buttons on the lower edge between the corners (Kim, 1 Dec; page/ui2bmode) */
+/* the build menu (Kim, 28 Dec 2026; page/ui2tray): its two parts on the lower edge between the corners, the tray above them, and the card of
+   the building chosen, with a point to its tile */
 .u2-msets {
   display: flex;
-  gap: 8px;
-  margin-left: auto;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  max-width: 260px;
   align-items: flex-end;
 }
-.u2-msets .u2-cornerwrap {
+.u2 .u2-tpart {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  padding: 0 4px;
   display: flex;
-}
-.u2 .u2-mset {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
-}
-/* a new farm site for a child (page/ui2torp): the child in the line of help, its face on the site and the torp, the head's acts on it */
-.u2 .u2-torpfors {
-  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
-  max-width: 62px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.u2-torptap {
+  border: var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink2);
+  font: 700 13px/1 var(--body);
   white-space: nowrap;
 }
-.u2-torpfor {
+.u2-tpart svg {
+  width: 21px;
+  height: 21px;
+  flex: none;
+}
+.u2-traybox {
+  z-index: 3; /* over the alerts, which a tall card reaches on a small screen */
+  flex: none;
+  align-self: flex-start;
+  position: relative;
+  max-width: 100%;
+}
+.u2-tray {
+  pointer-events: auto;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.u2-tray::-webkit-scrollbar {
+  display: none;
+}
+.u2-tsecs {
+  display: flex;
+  width: max-content;
+}
+.u2-tsecs section {
+  border-left: 1.3px solid rgba(31, 42, 38, 0.19);
+  padding: 6px 6px 7px;
+}
+.u2-tsecs section:first-child {
+  border-left: 0;
+}
+.u2-tsecs h6 {
+  margin: 0 0 4px 7px;
+  font: 700 14px/1 var(--head);
+}
+.u2-tsecs section > div {
+  display: flex;
+  gap: 4px;
+}
+.u2 .u2-ttile {
+  width: 74px;
+  padding: 5px 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink2);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+}
+.u2-tring {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fffaf0;
+  color: var(--ink2);
+  --ico-bg: #fffaf0;
+}
+.u2-tring > svg {
+  width: 24px;
+  height: 24px;
+}
+.u2-ttile b {
+  height: 25px;
+  display: grid;
+  place-items: center;
+  font: 700 11px/1.15 var(--body);
+}
+.u2-ttile em {
+  height: 13px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font: normal 700 11px/1 var(--body);
+  color: var(--soft);
+}
+.u2-ttile em svg {
+  width: 12px;
+  height: 12px;
+}
+.u2-ttile.has .u2-tring {
+  background: #dcebd9;
+  --ico-bg: #dcebd9;
+}
+.u2-ttile.build .u2-tring {
+  border: 2.5px dashed #b9851c;
+}
+.u2-ttile.no .u2-tring {
+  border-color: rgba(31, 42, 38, 0.4);
+}
+.u2-ttile.no .u2-tring > svg,
+.u2-ttile.no b {
+  opacity: 0.45;
+}
+.u2-tring s {
+  position: absolute;
+  right: -9px;
+  top: -6px;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  text-decoration: none;
+  --ico-bg: var(--paper);
+}
+.u2-tring s svg {
+  width: 12px;
+  height: 12px;
+}
+.u2-ttile.no s {
+  border-color: var(--red);
+  color: var(--red);
+}
+.u2-ttile[aria-pressed='true'] em {
+  color: #e9dfc8;
+}
+.u2-ttile[aria-pressed='true'] b {
+  opacity: 1;
+}
+/* the card lies over the map, above the tray, and takes no room of it */
+.u2-tcardbox {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 0;
+  width: min(374px, calc(100vw - 16px));
+}
+.u2-tcard {
+  pointer-events: auto;
+  position: relative;
+  padding: 9px 11px 10px;
+  display: grid;
+  gap: 9px;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.u2-tcard header,
+.u2-tcard footer,
+.u2-tcard header span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.u2-tcard header > svg {
+  width: 22px;
+  height: 22px;
+}
+.u2-tcard header b {
+  font: 700 19px/1.1 var(--head);
+}
+.u2-tcard header span {
+  margin-left: auto;
+  gap: 5px;
+  font: 800 13px/1 var(--body);
+  white-space: nowrap;
+}
+.u2-tcard header span svg {
+  width: 17px;
+  height: 17px;
+}
+.u2-tcard .u2-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.u2-tcard .u2-facts:empty {
+  display: none;
+}
+.u2-tarrow svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.u2-tcard .u2-pinfo {
+  margin: 0;
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+.u2-tsay {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 13px/1.25 var(--body);
+}
+.u2-tsay svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.u2-tsay.bad svg {
+  color: var(--red);
+}
+.u2 .u2-twho,
+.u2 .u2-tq {
+  height: 36px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  font: 700 12px/1 var(--body);
+}
+.u2 .u2-twho {
+  padding-right: 7px;
+}
+.u2-twho img,
+.u2-twho > svg {
+  width: 30px;
+  height: 30px;
+  margin-right: -11px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 50%;
+  background: #fffaf0;
+}
+.u2-twho small {
+  margin-left: 12px;
+}
+.u2-tq svg {
+  width: 18px;
+  height: 18px;
+}
+.u2 .u2-tq[aria-pressed] {
+  height: 30px;
+  padding: 0 8px;
+  border: 1.3px solid rgba(31, 42, 38, 0.33);
+  border-radius: 99px;
+}
+.u2 .u2-tq[aria-pressed='true'] {
+  background: #dcebd9;
+}
+.u2 .u2-tgo {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: var(--line);
+  border-radius: 10px;
+  background: var(--pine);
+  color: #fff;
+  font: 800 14px/1 var(--body);
+  white-space: nowrap;
+}
+.u2-tgo svg {
+  width: 17px;
+  height: 17px;
+}
+.u2 .u2-tgo:disabled {
+  background: #d9d2c0;
+  border-color: #8a897a;
+  color: #6b6a5c;
+}
+.u2-tpoint {
+  position: absolute;
+  bottom: -8px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  background: var(--paper);
+  border: solid var(--ink2);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.u2-tcard .u2-i {
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+}
+.u2-tcard .u2-bwho::after {
+  left: 14px;
+}
+/* a farmstead's card (page/ui2torp): whom it is for, anyone or a child */
+.u2-torpfors {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 2px;
+  margin: -2px;
+  scrollbar-width: none;
+  font: 700 12px/1 var(--body);
+}
+.u2 .u2-torpfor.any {
+  width: auto;
+  padding: 0 10px;
+  border-radius: 99px;
+  font: 700 12px/1 var(--body);
+}
+.u2 .u2-torpfor {
   width: 34px;
   height: 34px;
   flex: none;
   padding: 2px;
   border-radius: 50%;
-  border: 2px solid transparent;
+  border: 1.5px solid var(--ink2);
+  background: #fffaf0;
 }
 .u2 .u2-torpfor[aria-pressed='true'] {
-  border-color: var(--gold2);
+  border-color: var(--pine);
+  box-shadow: 0 0 0 2px var(--pine);
+}
+.u2 .u2-torpfor.any[aria-pressed='true'] {
+  background: var(--pine);
 }
 .u2-torpfor img,
 .u2-torpfor svg {
@@ -4184,62 +4497,25 @@ p.u2-pinfo {
 .u2-kidask .u2-dgo {
   margin-left: auto;
 }
-.u2 .u2-mset[aria-pressed='true'],
-.u2 .u2-mset[aria-expanded='true'] {
-  background: var(--ink2);
-  color: var(--paper);
-}
-/* on a phone the plan's Projects steps aside for them, so that the lens corner stays on the screen; they narrow on the smallest */
+/* on a phone the plan's Projects steps aside for its two parts, so that the lens corner stays on the screen */
 @media (max-width: 440px) {
   .u2-bottom:has(#u2Msets:not([hidden])) > .u2-cornerwrap:has(#u2ProjBtn) {
     display: none;
   }
-  /* four settings of 44 px beside the three corners, down to a screen of 360 px: the gaps take the squeeze first */
-  .u2 .u2-mset {
-    width: clamp(34px, calc((100vw - 184px) / 4), 44px);
-  }
-  .u2-bottom:has(#u2Msets:not([hidden])),
-  .u2-msets {
-    gap: clamp(2px, calc((100vw - 344px) / 6), 8px);
+  /* the overlay's key would lie over the tray: the card says what the overlay reads at the hex tapped */
+  .u2-traybox:not([hidden]) ~ .u2-bottom .u2-keystrip {
+    display: none;
   }
 }
-.u2-mset .u2-badge.n {
-  background: var(--ink2);
-  width: 18px;
-  height: 18px;
-  font-size: 11px;
-  line-height: 15px;
-}
-.u2-mset[aria-expanded='true'] .u2-badge.n {
-  background: var(--paper);
-  color: var(--ink2);
-}
-.u2-bfold.up {
-  bottom: 56px;
-  right: auto;
-  left: 0;
-  align-items: flex-start;
-}
-.u2 .u2-bfold.up button {
-  flex-direction: row-reverse;
-}
-/* the last button's list unfolds with its names on the left, inside the screen */
-.u2-bfold.up.end {
-  right: 0;
-  left: auto;
-  align-items: flex-end;
-}
-.u2 .u2-bfold.up.end button {
-  flex-direction: row;
-}
-.u2-bfold span {
-  white-space: nowrap;
+@media (max-width: 380px) {
+  .u2-tpart svg {
+    display: none;
+  }
 }
 .u2-bwho {
   position: absolute;
-  bottom: 56px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 54px;
+  left: 8px;
   min-width: 170px;
   z-index: 3;
 }

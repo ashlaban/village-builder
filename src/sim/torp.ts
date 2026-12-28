@@ -190,11 +190,12 @@ on('heirFarm', 'sim/torp', (st: State, d) => {
     site = named === null || typeof named === 'string' ? torpSite(st, v, f.house, d.found) : named,
     a = agentOf(st, v.id);
   if (!site || a === null) return;
-  const where = d.found ? 'on new land' : `in ${v.name}`;
+  const where = d.found ? 'on new land' : `in ${v.name}`,
+    whom = d.heir === undefined ? '' : ` for ${fullName(st.pawns[d.heir])}`;
   log(
     st,
-    `${fullName(st.pawns[a])} gives ${f.name} leave to clear a torp ${where} for ${fullName(st.pawns[d.heir])}, ${site.hours.toFixed(1)} hours out.`,
-    { kind: 'plotStarted', pawn: d.heir, village: v.id },
+    `${fullName(st.pawns[a])} gives ${f.name} leave to clear a torp ${where}${whom}, ${site.hours.toFixed(1)} hours out.`,
+    { kind: 'plotStarted', pawn: d.heir ?? hh.holder, village: v.id },
   );
   if (!startPlot(st, v, d.heir, d.by, site) || !d.found) return;
   const p = Projects.projectsOf(st, 'household', hh.id).find(

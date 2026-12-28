@@ -290,6 +290,31 @@ function newLandTorp() {
     'open to the household, not a suggestion',
   );
 }
+// a farm cleared with no one named (Kim, 28 Dec 2026: it may be let as well): cleared and built as any, still its household's once roofed
+{
+  const wooded = Array(16).fill('.'.repeat(30) + 'F'.repeat(6) + '.'.repeat(24)); // timber for its walls
+  const s6 = tinyState(tinyWorld(wooded, { seed: 7 }), [{ at: [8, 8], farms: 3, sizes: [6, 5, 5] }], { seed: 7 }),
+    h0 = s6.households[0],
+    a = s6.villages[0];
+  a.alderman = s6.households[1].holder;
+  VB['sim/graph'].single(s6, 'alderman', a.id, a.alderman);
+  VB.sim.inhabit(s6, h0.holder);
+  const begun = issue(s6, {
+    actor: h0.holder,
+    verb: 'project',
+    target: h0.id,
+    args: { what: 'heirFarm' },
+    source: 'player',
+  });
+  check(begun === true, `begun for no one named (${begun})`);
+  const p = Projects.ownOf(s6, h0.id),
+    X = VB['sim/expansion'];
+  check(p && !('intended' in p) && p.to === null, 'no one on its plan');
+  for (let d = 0; d < 40 && !X.finished(p); d++) VB.sim.advance(s6, VB['sim/rules'].DAY);
+  check(X.finished(p), `built within 40 days (stage ${p.open})`);
+  check(Projects.projectsOf(s6, 'household', h0.id).includes(p) && p.to === null, "roofed, still its household's");
+  check(!checkState(s6).length, 'invariants: ' + checkState(s6).slice(0, 3).join('; '));
+}
 // the head names the torp's place (Kim, 27 Dec 2026): the village's outland, or new land that founds a village though the home village has
 // room; refused with a reason elsewhere
 for (const far of [false, true]) {
