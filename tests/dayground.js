@@ -7,6 +7,7 @@ const VB = require('../src/load.js'),
   Jobs = VB['sim/jobs'],
   Dig = VB['sim/dig'],
   { cal } = VB['sim/rules'],
+  { finish } = VB['sim/rests'],
   { MORNING } = VB['sim/plandays'],
   { DEPOSIT } = VB['world/geology'],
   { KINDS } = VB['sim/kinds'],
@@ -19,7 +20,7 @@ const f = st.farmsteads[st.villages[0].farmsteads[0]],
   owner = { type: 'household', id: hh.id },
   COLS = rows[0].length;
 const night = () => {
-  for (let n = 0; n <= MORNING.last; n++) Jobs.morningReview(st, cal(st.t), n);
+  for (let n = 0; n <= MORNING.last; n++) finish(Jobs.morningReview(st, cal(st.t), n)); // the night's work rests part way
 };
 
 // 1. the felling stands overnight
