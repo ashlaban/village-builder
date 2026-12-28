@@ -1212,3 +1212,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2409](backlog/VB-2409.md) | Stone ordered in batches | - | 1 | S | Kim, 28 Dec 2026: stone is ordered by the load, as timber is: Pick or Quarry on a tile, 1 to 20 loads, one task of the plan that goes on at the next place once its tile is bare |
 | [VB-2408](backlog/VB-2408.md) | The faith claims its holy hours through the plans | ship | 2 | M | The hours of a holy day are claimed from the households of the faith, from the parish down |
 | [VB-2410](backlog/VB-2410.md) | The build menu, third part: main buildings with sizes, a tapped hex, and how well land suits | ship | 1 | S | In build mode a tapped hex narrows the tray to what can be built there; the construction ring is gone |
+| [VB-2412](backlog/VB-2412.md) | A new farm can start as a farmhouse | ship | 1 | S | A head may clear a new farm that starts as a farmhouse, with its timber and hours, instead of a cottage |

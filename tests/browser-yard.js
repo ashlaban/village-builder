@@ -84,7 +84,11 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
     assert.deepStrictEqual(sizes[1], ['timber', 'can'], 'the farmhouse can be built up to');
     assert.deepStrictEqual(sizes[2], ['hall', 'no'], 'the great house waits');
     await page.click('[data-hud="traysize"][data-k="timber"]');
-    assert.match(await page.innerText('.u2-tgo'), /Build up/);
+    await page.evaluate(() => {
+      const T = window.__yardTest;
+      T.tap(T.st.farmsteads[T.st.households[T.st.pawns[T.st.player.pawn].household].farmstead].house);
+    });
+    await page.locator('.u2-tgo', { hasText: 'Build up' }).waitFor(); // on the home's own hex it is built up; a new hex, a new farm
     await page.click(tile('farm'));
     await page.click('#u2Msets [data-k="out"]');
     await page.waitForSelector(tile('barn'));

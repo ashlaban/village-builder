@@ -50,7 +50,7 @@ import { AGES, ageOf, atLeast } from './ages.ts';
 declare module './events.ts' {
   interface EventData {
     headTookProject: { hh: Household };
-    heirFarm: { village: number; found: boolean; heir?: number; by: number; site?: number };
+    heirFarm: { village: number; found: boolean; heir?: number; by: number; site?: number; rung?: 'timber' };
     plotToVillage: { household: any; plan: any; why: any };
   }
 }
@@ -680,9 +680,13 @@ declareMaking('barn', {
 });
 // The farm for the heir (VB-255), a making begun through the verb project with args.heir (VB-678): clearing a plot and building its
 // cottage for pawn `heir`, one of the household with no farm, as the household's project (sim/expansion's plot, held by the
-// household, which sim/torp begins on the event heirFarm), under heirWhy; a large project, offered by the menu.
+// household, which sim/torp begins on the event heirFarm), under heirWhy; a large project, offered by the menu. args.rung 'timber': it
+// starts as a farmhouse (Kim, 28 Dec 2026), a player's choice: the heads' own menu offers a cottage.
 declareMaking('heirFarm', {
-  why: (st: State, hh: Household, f: Farmstead, args) => heirWhy(st, hh, args && args.heir, args && args.site),
+  why: (st: State, hh: Household, f: Farmstead, args) =>
+    args && args.rung !== undefined && args.rung !== 'timber'
+      ? 'a new farm starts as a cottage or a farmhouse'
+      : heirWhy(st, hh, args && args.heir, args && args.site),
   begin: (st: State, hh: Household, f: Farmstead, args) => {
     // the place its head names; else its own village, one some way off whose wood has room, or new land (Kim, 13 Dec 2026)
     const named = args.site === undefined ? null : torpAt(st, hh, args.site),
@@ -693,6 +697,7 @@ declareMaking('heirFarm', {
       ...(args.heir === undefined ? {} : { heir: args.heir }),
       by: hh.id,
       ...(args.site === undefined ? {} : { site: args.site }),
+      ...(args.rung === undefined ? {} : { rung: args.rung }),
     });
     return null;
   },

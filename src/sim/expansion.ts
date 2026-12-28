@@ -129,7 +129,7 @@ const plotTimber = (st: State, v: Village) =>
     .map((plot: ProjectPlan) => ({
       key: `timber:v${v.id}.${plot.plot}`,
       site: wallsOf(plot),
-      need: timberNeed(plot.open - 1),
+      need: timberNeed(plot.open - 1, wallsOf(plot)),
       dest: wallsOf(plot).place,
       owner: plot.holder,
     }));
@@ -294,13 +294,15 @@ function splitSite(st: State, v: Village, fields: number[]) {
   return best;
 }
 // A plot begun in village v for pawn `intended`: the village's, or (by, a household id) that household's project for its heir (VB-255).
-// A site with `fields` (splitSite) is a house only, for the fields split off to `intended` (VB-034): the plot's `split`.
+// A site with `fields` (splitSite) is a house only, for the fields split off to `intended` (VB-034): the plot's `split`. `rung`: the farm
+// starts as a farmhouse, not a cottage (a head's own project alone).
 function startPlot(
   st: State,
   v: Village,
   intended: number | undefined,
   by: number | null = null,
   site: { house: number; land?: number; fields?: number[] } | null = findSite(st, v),
+  rung?: 'timber',
 ) {
   if (!site) return false;
   const w = st.w,
@@ -318,7 +320,7 @@ function startPlot(
     }
   }
   // its project plan, made by sim/plans: the clearing of its tiles, then the cottage's stages
-  const cottage = cottageSteps(site.house);
+  const cottage = cottageSteps(site.house, rung);
   emit(st, 'projectBegun', {
     type: by === null ? 'village' : 'household',
     id: by === null ? v.id : by,
@@ -332,6 +334,7 @@ function startPlot(
       hours: {},
       started: st.t,
       ...(site.fields ? { split: [...site.fields] } : {}),
+      ...(rung ? { rung } : {}),
       steps: [{ kind: 'clear', places: tiles }, ...cottage],
     },
   });

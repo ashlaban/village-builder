@@ -21,7 +21,7 @@ const check = (ok, m) => {
   }
 };
 // a village with an alderman, and household 0's torp for its grown child begun, cleared and its cottage built up to the roof's last hour
-function world(playHead) {
+function world(playHead, rung) {
   const st = tinyState(
     tinyWorld(Array(16).fill('.'.repeat(40)), { seed: 7 }),
     [{ at: [8, 8], farms: 3, sizes: [6, 5, 5] }],
@@ -45,7 +45,7 @@ function world(playHead) {
     actor: hh.holder,
     verb: 'project',
     target: hh.id,
-    args: { what: 'heirFarm', heir },
+    args: { what: 'heirFarm', heir, ...(rung ? { rung } : {}) },
     source: 'pawn',
   });
   check(r === true, `the torp begun (${r})`);
@@ -125,6 +125,29 @@ function world(playHead) {
     Sim.decisions(st, hh.holder).every((d) => d.key !== 'grant'),
     'nothing left to grant',
   );
+  const bad = checkState(st);
+  check(!bad.length, `invariants hold: ${bad.slice(0, 3).join('; ')}`);
+}
+{
+  // a torp that starts as a farmhouse (Kim, 28 Dec 2026): its frame takes the farmhouse's timber, and its farm is raised as one
+  const { st, hh, heir, p } = world(true, 'timber'),
+    { BUILD } = VB['sim/rules'],
+    walls = p.steps.find((s) => s.kind === 'walls'),
+    P = VB['sim/cottageplan'],
+    i = P.COTTAGE.indexOf('walls');
+  walls.wood = BUILD.timber;
+  check(P.waitsForTimber(walls, i), 'a cottage’s timber is too little for it');
+  walls.wood = BUILD.timberHouse.timber + 1;
+  check(!P.waitsForTimber(walls, i), 'its own is enough');
+  P.stageBuilt(st, walls);
+  check(walls.wood === 1, `the walls take it (${walls.wood} left)`);
+  finishCottageStage(st, p);
+  const g = Sim.decisions(st, hh.holder).find((d) => d.key === 'grant');
+  issue(st, { actor: hh.holder, verb: 'choose', args: { key: 'grant', args: g.args }, source: 'player' });
+  hh.grain = { barley: 2000 };
+  VB['sim/moving'].movingDay(st);
+  const f = st.farmsteads[st.households[st.pawns[heir].household].farmstead];
+  check(f.household !== hh.id && f.rung === 'timber', `the farm moved into is a farmhouse (${f.rung})`);
   const bad = checkState(st);
   check(!bad.length, `invariants hold: ${bad.slice(0, 3).join('; ')}`);
 }
