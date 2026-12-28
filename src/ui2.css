@@ -8512,6 +8512,9 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   gap: 8px;
   text-align: left;
 }
+.u2 .u2-jpick button:disabled {
+  opacity: 0.5;
+}
 .u2-jpick b,
 .u2-jpick small {
   display: block;
@@ -8520,6 +8523,91 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-jpick small {
   font-size: 13px;
+}
+/* the head's roles: a heading each over the rows of what it looks after */
+.u2-jrole {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  box-sizing: border-box;
+  padding: 10px 12px 6px;
+  border-top: var(--line);
+  background: var(--paper2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.u2-jrole svg {
+  width: 20px;
+  height: 20px;
+}
+.u2-jrole .u2-jchip {
+  margin-left: auto;
+}
+.u2-jrow.role {
+  height: 48px;
+}
+/* the days a thing can be done, not yet planned: a dashed place for a bar */
+.u2-jcan {
+  top: 9px;
+  height: 30px;
+  box-sizing: border-box;
+  border: 2px dashed var(--pine);
+  border-radius: 8px;
+  background: #8fcf9a44;
+  color: var(--pine);
+  display: flex;
+  align-items: center;
+}
+.u2-jcan b {
+  position: sticky;
+  left: calc(var(--jname) + 6px);
+  padding: 0 6px;
+  font: 700 13px/1 var(--body);
+}
+/* a role's numbers: what, how much, of what */
+.u2-jfacts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 14px;
+  margin: 0;
+  font-size: 15px;
+}
+.u2-jfacts dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.u2-jfacts dd b {
+  font-size: 16px;
+}
+.u2-jfacts svg {
+  width: 17px;
+  height: 17px;
+}
+.u2-jrow.role .u2-jchip svg {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 3px;
+  vertical-align: -2px;
+}
+/* what can be built now, by icon and name */
+.u2-jcans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-weight: 700;
+}
+.u2-jcans span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.u2-jcans :is(svg, img) {
+  width: 20px;
+  height: 20px;
 }
 /* the panel folded while a project's tiles are ringed on the map */
 .u2 .u2-jback {
@@ -9472,6 +9560,10 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.u2-abody.u2-goal header h2 img {
+  width: 28px;
+  height: 28px;
 }
 .u2 .u2-goalflag {
   gap: 5px;

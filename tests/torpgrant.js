@@ -461,6 +461,62 @@ const crofterWorld = {
     check(!checkState(st).length, 'invariants: ' + checkState(st).slice(0, 3).join('; '));
   }
 }
+{
+  // the child settled as the household's goal (sim/childgoal, sim/goalpath): the way leads from its match to the grant, and on to the move
+  const { st, hh, heir, p } = world(true),
+    G = VB['sim/goalpath'],
+    key = `child/${heir}`,
+    path = () => G.goalPath(st, hh.id, key),
+    next = () => G.nextActs(path()).map((a) => a.act),
+    way = (k) => path().needs.find((n) => n.k === `child/${k}`),
+    set = (what) => Sim.command(st, { actor: hh.holder, verb: 'setGoal', args: { what }, source: 'player' }),
+    is = (got, want, m) => check(JSON.stringify(got) === JSON.stringify(want), `${m} (${JSON.stringify(got)})`);
+  const betrothed = st.betrothals,
+    plans = st.plans.projects.household.get(hh.id);
+  is([set(key), Sim.goalOf(st, hh)], [true, key], 'a child is the goal');
+  is(
+    [`child/${hh.holder}`, 'child/99999', 'child/*'].map((k) => typeof set(k)),
+    ['string', 'string', 'string'],
+    'none but a child of the head',
+  );
+  is([way('farm').ways[0].why, way('match').met, next()], ['it is being built', true, []], 'its farm is waited for');
+  p.paused = st.t;
+  check(/food to spare/.test(way('farm').ways[0].why), 'and why its work has stopped');
+  delete p.paused;
+  // no match yet: one may be asked for while the farm is built, by the Decision's own conditions
+  st.betrothals = [];
+  const asks = Sim.decisions(st, hh.holder).some((d) => d.key === 'ask' && d.args.for === heir && d.band === 'ready');
+  is([way('match').ways[0].state === 'now', next()], [asks, asks ? ['match'] : []], 'its match');
+  // a child too young: the farm may be begun, all else waits for its age
+  const born = st.pawns[heir].born;
+  st.pawns[heir].born = st.t - 10 * Sim.YEAR;
+  st.plans.projects.household.set(hh.id, []);
+  const plots = st.plans.projects.heirPlots;
+  st.plans.projects.heirPlots = [];
+  is(
+    [way('age').have, way('age').met, next()],
+    [10, false, ['farm']],
+    `at ten: a farm only, ${way('farm').ways[0].why}`,
+  );
+  check(/^from the age of/.test(way('match').ways[0].why), 'a match from its age on');
+  st.pawns[heir].born = born;
+  st.plans.projects.household.set(hh.id, plans);
+  st.plans.projects.heirPlots = plots;
+  st.betrothals = betrothed;
+  finishCottageStage(st, p);
+  is([path().state, next()], ['now', ['grant']], 'its roof on: the grant');
+  const { args } = Sim.decisions(st, hh.holder).find((d) => d.key === 'grant' && d.args.to === heir);
+  check(
+    issue(st, { actor: hh.holder, verb: 'choose', args: { key: 'grant', args }, source: 'player' }) === true,
+    'granted',
+  );
+  is([path().state, path().needs], ['held', []], 'granted: nothing more for the head to do');
+  check(/provisions/.test(path().why), `what the move waits for (${path().why})`);
+  hh.grain = { barley: 2000 };
+  check(/moves in soon/.test(path().why), `with food to bring (${path().why})`);
+  VB['sim/moving'].movingDay(st);
+  is([Sim.goalOf(st, hh), path()], [null, null], 'settled: the goal is reached');
+}
 if (failed) {
   console.error(`torpgrant: ${failed} failed`);
   process.exit(1);

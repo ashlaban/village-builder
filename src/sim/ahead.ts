@@ -368,9 +368,21 @@ const stepOfPart = (x: Part) => ({
 });
 // Whom pawn id's plan pp gives task i to (its step's who, empty for none), and whether to others only: a task given to members is
 // reckoned with their hands; one given to others only is theirs, laid beside the pawn's own days, not in them (Kim, 2 Dec: a lane each):
-// refused to the pawn (sim/controller ownCmd), yet not barred from the layout as a task its verb refuses is (VB-1651).
-function givenTo(pp: ReturnType<typeof planOf>, id: number) {
-  const named = (i: number) => (pp && pp.steps[i] ? pp.steps[i].who : []);
+// refused to the pawn (sim/controller ownCmd), yet not barred from the layout as a task its verb refuses is (VB-1651). One given to nobody
+// is theirs whose hands of the household fill it now: taken up by another, it stays in the plan's days, in that hand's.
+function givenTo(st: State, pp: ReturnType<typeof planOf>, id: number) {
+  const hid = st.pawns[id].household,
+    held = (pp ? pp.tasks : []).map((tk, i) => {
+      if (pp!.steps[i].who.length) return [];
+      const j = goalOf(tk)
+        ? goalSteps(st, hid, tk.kind, tk.site, tk)?.steps[0]?.job
+        : tk.key === undefined
+          ? null
+          : st.jobs.get(tk.key);
+      if (!j || j.claims.includes(id) || j.claims.length < KINDS[j.kind].hands) return [];
+      return j.claims.filter((m) => st.pawns[m].household === hid);
+    }),
+    named = (i: number) => (held[i]?.length ? held[i] : pp && pp.steps[i] ? pp.steps[i].who : []);
   return { named, away: (i: number) => named(i).length > 0 && !named(i).includes(id) };
 }
 // ---- the household's timetable: a row a member, no hour given twice ----
@@ -780,7 +792,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     end = (d0 + NDAYS) * DAY,
     far = end + BEYOND * DAY,
     sl = followed ? pp.sleep : null,
-    { named, away } = givenTo(pp, id),
+    { named, away } = givenTo(st, pp, id),
     barred = followed ? waitsOf(st, id).tasks.map((w, i) => !!w && w.why === 'refused' && !away(i)) : [], // VB-1651; others' laid apart
     c = cal(st.t),
     hourOf = (t: number) => t - Math.floor(t / DAY) * DAY;

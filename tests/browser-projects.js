@@ -1,9 +1,9 @@
 // @suite extended
 // The Projects panel on a phone (page/ui2proj; Kim, 28 Dec 2026), in real Chromium by touch: the most urgent project first, a row unfolds in
 // place and says why, the timeline scrolls sideways under names that stand still, the next deadline waits at the edge, Show folds the
-// panel and rings the tiles, one of the Plan and Projects buttons is lit,
-// and a begun workshop can be put in the plan. The view shown is the test's own (sim/projectview is tested in
-// tests/projectview.js). `node tests/browser-projects.js OUTDIR` also leaves screenshots in OUTDIR.
+// panel and rings the tiles, one of the Plan and Projects buttons is lit, a begun workshop can be put in the plan, and the head's roles
+// say what the farm lacks. The view shown is the test's own (sim/projectview is tested in tests/projectview.js).
+// `node tests/browser-projects.js OUTDIR` also leaves screenshots in OUTDIR.
 const { builtPage, routeAssets, dismissLife } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -27,7 +27,7 @@ const VIEW = `{
       tiles: [f.house], steps: [s], spare }),
     load = Object.fromEntries(hh.members.map((m) => [m, Array.from({ length: 48 }, (_, d) => (crew.includes(m) && d === 3 ? 17 : 0))]));
   const v = { y0, yEnd: at(48), days: 48, free: 12, hands: hh.members, load, today: st.t, season: 2, byHand: true,
-    goods: Sim.projectsView(st, id).goods, projects: [
+    goods: Sim.projectsView(st, id).goods, roles: Sim.projectsView(st, id).roles, projects: [
     project('work:dig', 'work', 'dig', 'dig', step('dig', 'dig', 6, 7, null, '', []), null),
     project('crop:barley', 'crop', 'barley', 'barley', step('harvest', 'reap', 3, 9, 30, 'frost', met('hay', 'hay')), 21),
     project('hay', 'hay', 'haymaking', 'hay', step('hay', 'mow', 3, 5, 4, 'end of haymaking', met('crop:barley', 'harvest')), -1),
@@ -127,11 +127,25 @@ async function added(page, { at, tap, box, frames, shot }) {
   assert.strictEqual(await page.locator('.u2-jrow[data-good="fuel"] .u2-jout').count(), 1, 'the empty days red');
   await shot('store.png');
   const empty = await plan();
+  // the roles (page/ui2projrole): what the farm lacks is said before anything is planned, and a row leads to the choice of a place alone
+  assert.deepStrictEqual(await page.locator('.u2-jrole b').allTextContents(), ['Bonde', 'Timmerman']);
+  assert.match(await text('.u2-jrow[data-role="fields"] .u2-jchip'), /^\d+ of \d+$/);
+  await tap('.u2-jrow[data-role="build"] .u2-jname');
+  assert.ok((await page.locator('.u2-jcans span').count()) > 0, 'what can be built, by name');
+  await tap('.u2-jrow[data-good="fuel"] .u2-jname');
+  assert.match(await text('.u2-jfacts'), /Burnt.*a year.*At home.*One tree.*Empty/);
+  await shot('roles.png');
+  await tap('.u2-jmore [data-hud="projadd"]');
+  await page.waitForSelector('.u2-jback');
+  assert.match(await text('.u2-jback'), /Firewood: tap a gold hex/);
+  await tap('.u2-jback');
+  await frames();
+  assert.strictEqual(await plan(), empty, 'nothing planned for the player');
   await tap('.u2-jplus');
   await frames();
   await shot('add.png');
   // every kind of work offered knows its places
-  for (const k of ['timber', 'field', 'fish', 'hunt', 'dig'])
+  for (const k of ['timber', 'field', 'hay', 'fish', 'hunt', 'dig'])
     assert.ok((await at(`projPlaces('${k}') instanceof Set ? 1 : 0`)) === 1, `${k}: its places`);
   await tap('[data-hud="projadd"][data-k="fire"]');
   await page.waitForSelector('.u2-jback');
@@ -226,7 +240,7 @@ async function added(page, { at, tap, box, frames, shot }) {
     await page.waitForSelector('.u2-jrow [data-k="hay"]');
     await frames();
     assert.strictEqual(await lit(), 'false,true', 'the Projects button alone is lit');
-    const names = await page.locator('.u2-jrow:not(.good) .u2-jname[data-k] b').allTextContents();
+    const names = await page.locator('.u2-jrow:not(.good, .role) .u2-jname[data-k] b').allTextContents();
     assert.deepStrictEqual(names, ['Haymaking', 'Barley', 'Digging'], 'the most urgent first');
     assert.strictEqual(await page.locator('.u2-jhead .u2-jchip').textContent(), '2 to solve', 'one late, one clash');
     assert.strictEqual(await page.locator('.u2-jrow.hand').count(), 2, 'only the hands wanted for too much');

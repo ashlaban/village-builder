@@ -1,4 +1,4 @@
-// @sys page/ui2goal: the household's goal (VB-2403): a building flagged where it cannot be begun yet, the act to do next in the alert
+// @sys page/ui2goal: the household's goal (VB-2403): a building flagged where it cannot be begun yet, or a child on its panel, the act to do next in the alert
 // column, and the way to it on a tap.
 // The way is the game's (Sim.goalPath, sim/goalpath), drawn here and nowhere reckoned: goalFlag and goalWay may stand on any card.
 // The work of the acts on the way: its name, by its job kind.
@@ -13,16 +13,39 @@ const GOAL_WORK = {
 };
 // A thing of the way: a workshop, a building of the house or yard ('home/' and what the ladder calls it), the land for one, or a good
 const goalHome = (k) => (k.startsWith('home/') ? k.slice(5) : null);
+// What a child settled needs (sim/childgoal), each with its icon and name; `child/<pawn>` is the goal itself, shown by the child's face
+const goalKid = (k) => (/^child\/\d/.test(k) ? +k.slice(6) : null);
+const GOAL_KID = {
+  'child/farm': { icon: () => goodIcon('torp'), name: 'a farm' },
+  'child/age': { icon: () => actIcon('clock'), name: 'age' },
+  'child/match': { icon: () => goodIcon('courting'), name: 'a match' },
+};
 const goalThing = (k) => {
-  const what = goalHome(k);
+  const what = goalHome(k),
+    kid = goalKid(k);
+  if (kid !== null) return faceImg(kid, 'face') || actIcon('me');
+  if (GOAL_KID[k]) return GOAL_KID[k].icon();
   if (what) return what === 'land' ? goodIcon('tile') : ladderOf(what).icon();
   return WORKSHOPS[k] ? WORKSHOPS[k].icon() : goodIcon(k);
 };
 const goalName = (k) => {
-  const what = goalHome(k);
+  const what = goalHome(k),
+    kid = goalKid(k);
+  if (kid !== null) return `a farm for ${st.pawns[kid].given}`;
+  if (GOAL_KID[k]) return GOAL_KID[k].name;
   if (what) return what === 'land' ? 'land beside the yard' : ladderOf(what).name.toLowerCase();
   return (WORKSHOPS[k] ? WORKSHOPS[k].label : sellName(k)).toLowerCase();
 };
+// The head's acts for a child: a farm's place chosen in the build menu, its match and its grant on the child's own panel (page/ui2torp)
+const goalKidAct = ({ act, id }) =>
+  act === 'farm'
+    ? { icon: goodIcon('torp'), label: 'Choose a place for the farm', to: `data-hud="torpsite" data-pawn="${id}"` }
+    : {
+        ...(act === 'match'
+          ? { icon: goodIcon('courting'), label: 'Arrange a marriage' }
+          : { icon: goodIcon('torp'), label: 'Grant the farm' }),
+        to: `data-hud="goalkid" data-k="${act}" data-pawn="${id}"`,
+      };
 /**
  * An act of the way as the player may do it: its icon and words, and `to`, the attributes of the button that does it; `say`, more words
  * for it, where the label leaves something out; `planned`, it is in the plan already; neither, its work is not given out yet (a burning
@@ -30,6 +53,7 @@ const goalName = (k) => {
  * @returns {{icon: string, label: string, to?: string, say?: string, planned?: boolean}}
  */
 function goalAct(a, hh, f) {
+  if (a.do === 'child') return goalKidAct(a);
   if (a.do === 'project')
     return {
       icon: actIcon('build'),
@@ -131,7 +155,8 @@ function goalRows(s, hh, f, acts, deep = 0) {
   const row = (cls, html) => `<li class="${cls}" style="--deep:${deep}">${html}</li>`;
   return s.needs
     .map((p) => {
-      const n = p.sort === 'place' ? '' : `${sellNeed(Math.min(p.have, p.need))}/${sellNeed(p.need)}`,
+      const n =
+          p.sort === 'place' || p.sort === 'social' ? '' : `${sellNeed(Math.min(p.have, p.need))}/${sellNeed(p.need)}`,
         name = `<span class="u2-aico">${goalThing(p.k)}</span><span class="u2-goalname">${esc(cap(goalName(p.k)))}</span>`;
       if (p.met) return row('met', `${name}<span class="u2-anum">${n}</span><i class="u2-goaldo off">✓</i>`);
       const whole = (a) =>
@@ -155,7 +180,7 @@ function goalRows(s, hh, f, acts, deep = 0) {
 // A way not open yet: what it needs, or why it is shut
 function goalShut(way, hh, f, acts, deep) {
   const say = (icon, words) =>
-    `<li class="shut" style="--deep:${deep}"><span>${icon}</span><span>${esc(cap(words))}</span></li>`;
+    `<li class="shut" style="--deep:${deep}"><span>${icon}</span><span>${esc(cap(plainWords(words)))}</span></li>`;
   if (way.act.do === 'decide') {
     const why = way.needs.filter((p) => !p.met).map((p) => p.k);
     return say(ICON.signpost, `Send for it: ${why.join(', ') || 'not yet'}`);
@@ -179,17 +204,19 @@ const goalKey = (x) => {
   return x.s === 'no' && x.place !== 'torp' && key && holdsRole('household') && !GOALS.get(key)(st, hh, f) ? key : null;
 };
 // The flag that makes building `what` the goal, or takes it back: on the card of one that cannot be begun yet (page/ui2tray)
-const goalFlag = (hh, what) => {
+const goalFlag = (hh, what, label = 'Make it the goal') => {
   const on = Sim.goalOf(st, hh) === what;
   return (
     `<button type="button" class="u2-chip u2-goalflag" data-hud="setgoal" data-target="${on ? '' : esc(what)}">` +
-    `${actIcon('flag')}<span>${on ? 'Drop the goal' : 'Make it the goal'}</span></button>`
+    `${actIcon('flag')}<span>${on ? 'Drop the goal' : esc(label)}</span></button>`
   );
 };
 // The goal's entry: the act to do next as its icon, the first open to the player, else the goal's own with why there is none; and what it
 // unfolds, `goal`: its name, the same act, and the way. It is made with the entry, so that the column is drawn again when any of it changes.
 const goalNext = (s, hh, f) => {
   const acts = Sim.nextActs(s).map((a) => goalAct(a, hh, f));
+  // what a child waits for is time or another's yes, and the first of its waits says which
+  const wait = s.act.do === 'child' && s.needs.flatMap((p) => p.ways).find((x) => x.why !== null);
   return {
     next: acts.find((x) => x.to),
     why: acts.length
@@ -198,7 +225,9 @@ const goalNext = (s, hh, f) => {
         ? 'It cannot be made by your own work here'
         : s.why && s.needs.every((p) => p.met)
           ? cap(plainWords(s.why))
-          : 'It has to wait',
+          : wait
+            ? cap(plainWords(wait.why))
+            : 'It has to wait',
   };
 };
 conditionAlert('goal', {
@@ -248,6 +277,13 @@ conditionAlert('promise', {
   },
 });
 Object.assign(UI_CLICKS, {
+  // a child's panel with its match or its grant unfolded
+  goalkid: (d) => {
+    ui.yinfo = null;
+    openFace(+d.pawn);
+    ui.kidAct = d.k;
+    redraw('facep');
+  },
   // a building of the way: its card in the build menu, for the farm's own house where it may be a new farm's too
   goalbuild: (d) => {
     ui.yinfo = null;

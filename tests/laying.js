@@ -119,4 +119,19 @@ assert.match(Sim.plan(st, id, 'lay', { tasks: [{ task: { wood }, hand: [99999] }
 assert.notStrictEqual(Sim.plan(st, id, 'lay', { tasks: [{ task: { harvest: wood } }] }), true);
 assert.strictEqual(plan(), last, 'a refusal changes nothing');
 assert.strictEqual(Sim.layStep(st, id, 'no such step', {}), null);
+// a felling given to nobody, taken up by another of the household until it has no room left, is still in the plan's days and in the view
+{
+  for (let i = order().length; i--;) Sim.plan(st, id, 'remove', { i });
+  const tile = [...Array(st.w.N).keys()].find((i) => Sim.plan(st, id, 'add', { wood: i, n: 3 }) === true);
+  const { job } = VB['sim/kinds'].goalSteps(st, hh.id, 'wood', tile, { kind: 'wood', site: tile, n: 3 }).steps[0],
+    mate = hh.members.find((m) => m !== id && st.pawns[m].died === null && st.pawns[m].age >= 16);
+  assert.ok(job && mate !== undefined, 'the felling is posted, and there is another to do it');
+  if (!job.claims.includes(mate))
+    VB['sim/commands'].issue(st, { actor: mate, verb: 'work', target: job.key, source: 'player' });
+  assert.deepStrictEqual([...job.claims], [mate], 'the other has it in hand');
+  assert.ok(
+    [...steps(view()).values()].some((s) => s.label === 'wood'),
+    'the felling another took up is still shown',
+  );
+}
 console.log('laying: ok');

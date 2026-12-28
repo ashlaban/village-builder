@@ -89,6 +89,7 @@
   "page/ui2proj.js",
   "page/ui2projdrag.js",
   "page/ui2projgoods.js",
+  "page/ui2projrole.js",
   "page/ui2build.js",
   "page/ui2work.js",
   "page/ui2torp.js",

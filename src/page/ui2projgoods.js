@@ -83,7 +83,7 @@ function projGoodChip(v, k) {
   if (k === 'fuel')
     return fuel.out === null
       ? '<span class="u2-jchip">all year</span>'
-      : `<span class="u2-jchip${fuel.short ? ' red' : ''}">to ${esc(laneDate(fuel.out).replace(' day', ''))}</span>`;
+      : `<span class="u2-jchip${fuel.short ? ' red' : ' tight'}">to ${esc(laneDate(fuel.out).replace(' day', ''))}</span>`;
   const lack = v.projects.reduce((n, P) => n + projLacks(P), 0);
   return lack > 0.5
     ? `<span class="u2-jchip tight">${projN(lack)} to fell</span>`
@@ -101,24 +101,27 @@ function projPins(v) {
 function projGoods(v) {
   const pins = projPins(v),
     keys = Object.keys(PROJ_GOODS);
-  return keys
-    .map((k) => {
-      const at = pins.indexOf(k),
-        pin = at < 0 ? '' : ` style="bottom:${(pins.length - 1 - at) * (PROJ_LEVEL + 1)}px"`,
-        bad = k === 'fuel' && v.goods.fuel.short;
-      return (
-        `<div class="u2-jrow good${at < 0 ? '' : ' pin'}${bad ? ' bad' : ''}" data-good="${k}"${pin}>` +
-        `<button type="button" class="u2-jname" data-hud="projgood" data-k="${k}"><i>${PROJ_GOODS[k].icon()}</i>` +
-        `<span><b>${PROJ_GOODS[k].name}</b>${projGoodChip(v, k)}</span></button>` +
-        `<div class="u2-jtrk" data-hud="projgood" data-k="${k}">${projLevel(v, k)}${projNow(v)}</div></div>`
-      );
-    })
-    .join('');
+  const rows = keys.map((k) => {
+    const at = pins.indexOf(k),
+      pin = at < 0 ? '' : ` style="bottom:${(pins.length - 1 - at) * (PROJ_LEVEL + 1)}px"`,
+      bad = k === 'fuel' && v.goods.fuel.short;
+    return (
+      `<div class="u2-jrow good${at < 0 ? '' : ' pin'}${bad ? ' bad' : ''}" data-good="${k}"${pin}>` +
+      `<button type="button" class="u2-jname" data-hud="projgood" data-k="${k}"><i>${PROJ_GOODS[k].icon()}</i>` +
+      `<span><b>${PROJ_GOODS[k].name}</b>${projGoodChip(v, k)}</span></button>` +
+      `<div class="u2-jtrk" data-hud="projgood" data-k="${k}">${projLevel(v, k)}${projNow(v)}</div></div>`
+    );
+  });
+  return projRoles(v, rows[0], rows[1]);
 }
-// A goods row tapped: the work that brings it, or what can be added while there is none
+// A goods row tapped: the work that brings it, or what the store lasts to and what can be added while there is none
 UI_CLICKS.projgood = (d) => {
   const v = Sim.projectsView(st, played()),
     P = v && v.projects.find((x) => x.kind === 'wood' && (d.k === 'timber' || projCuts(x)));
+  if (d.k === 'fuel' && !P && v && v.byHand) {
+    Object.assign(ui.proj, { sel: ui.proj.sel === 'role:fuel' ? null : 'role:fuel', adding: false, to: 'row' });
+    return;
+  }
   Object.assign(ui.proj, { sel: P ? P.key : null, adding: !P, to: 'row' });
 };
 
