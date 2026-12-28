@@ -254,7 +254,8 @@ const yardStageIcon = (k) =>
 // The icon of what is missing, read from why it cannot be built now (Sim.farmView's why, in the checks' own words).
 function yardWhyIcon(why) {
   const y = String(why || '');
-  if (/cottage yet|still a camp|no roof|is built from/.test(y)) return actIcon('home');
+  if (/cottage yet|still a camp|no roof|is built from|farmhouse first/.test(y)) return actIcon('home');
+  if (/stand on stone/.test(y)) return goodIcon('stone');
   if (/no wood/.test(y)) return goodIcon('timber');
   if (/under way/.test(y)) return actIcon('build');
   if (/planned already/.test(y)) return actIcon('queue');
@@ -669,13 +670,13 @@ function buildPick(what) {
 // (Sim.placeWhy, cheap for any tile), again when the view or the hour changes; none when the land is too far out to tap a tile.
 const PLACE_MAX = 900; // tiles in view asked at most
 function placeTiles(f, what = ui.place) {
+  if (what === 'court') return new Set(courtChoices().keys()); // a few hexes, which change as the player builds
   const [x0, y0, x1, y1] = viewRect(w.R),
     q = (v) => Math.round(v / (w.R * 4)),
-    key = `${what}|${Math.floor(st.t)}|${f.house}|${f.court}|${q(x0)},${q(y0)},${q(x1)},${q(y1)}`;
+    key = `${what}|${Math.floor(st.t)}|${f.house}|${q(x0)},${q(y0)},${q(x1)},${q(y1)}`;
   if (ui.placeTiles && ui.placeTiles.key === key) return ui.placeTiles.set;
-  const set = new Set(what === 'court' ? courtChoices().keys() : []),
+  const set = new Set(),
     seen = [];
-  if (what === 'court') return (ui.placeTiles = { key, set }).set;
   for (let j = 0; j < w.N && seen.length <= PLACE_MAX; j++)
     if (w.hx[j] >= x0 && w.hx[j] <= x1 && w.hy[j] >= y0 && w.hy[j] <= y1 && !w.water[j]) seen.push(j);
   if (seen.length <= PLACE_MAX)
@@ -703,7 +704,8 @@ function moveWords(i) {
     (M.spoils >= 0.05 ? ' Some of it spoils before it is all fetched.' : '')
   );
 }
-// Each frame in play (renderHud): the line of help while placing, and the tiles that take it marked on the map.
+// Each frame in play (renderHud): the line of help while a gift to the village is placed (what the build menu places has its card,
+// page/ui2tray), and the tiles that take what is placed marked on the map.
 function renderBuild(f) {
   if (
     ui.place &&
@@ -713,138 +715,72 @@ function renderBuild(f) {
     !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === ui.place && e.ok)
   )
     ui.place = null; // it can no longer be placed
-  const torp = ui.place === 'torp',
-    B = ui.place && !torp ? (ui.place === 'court' ? COURT_PICK : BUILD_WHAT[ui.place] || GIFTS[ui.place]) : null,
-    // the build mode marks the tiles the farmstead can stand on while there is a camp (page/ui2bmode)
-    mark =
-      ui.place ||
-      (ui.bmode && Sim.buildMenu(st, st.player.pawn).some((e) => e.what === 'farmstead' && e.ok) ? 'farmstead' : null);
-  u2.help.hidden = !B && !torp;
-  const key = mark
-    ? `${mark}|${Math.floor(st.t)}|${f.court}|${cam.z.toFixed(3)}|${Math.round(cam.x / w.R)},${Math.round(cam.y / w.R)}|${ui.at}`
-    : '';
-  if (torp) {
-    const k = torpHelpKey();
-    if (u2.help.dataset.what !== k) {
-      u2.help.dataset.what = k;
-      u2.help.innerHTML = torpHelp();
-    }
-  } else if (ui.place === 'court') {
-    const k = courtHelpKey();
-    if (u2.help.dataset.what !== k) {
-      u2.help.dataset.what = k;
-      u2.help.innerHTML = courtHelp();
-    }
-  } else if (B && u2.help.dataset.what !== ui.place) {
-    u2.help.dataset.what = ui.place;
+  const G = GIFTS[ui.place];
+  u2.help.hidden = !G;
+  if (G && u2.help.dataset.what !== ui.place)
     u2.help.innerHTML =
-      `${B.icon()}<span>Tap a marked tile</span>` +
+      `${G.icon()}<span>Tap a marked tile</span>` +
       '<button type="button" class="u2-chip" data-hud="placeoff">Cancel</button>';
-  } else if (!B) delete u2.help.dataset.what;
+  if (G) u2.help.dataset.what = ui.place;
+  else delete u2.help.dataset.what;
   ui.buildCall = buildCalls(f) && !ui.place && !ui.bmode && ui.tab !== 'build'; // the mode button's mark (page/ui2modes)
+  markPlaces(f);
+}
+// The tiles that take what is placed: a farm's land outlined, so that its overlay's shades stay clear; else each hex marked, in gold what
+// the build menu places; the hex chosen for it (ui.site) with a heavier edge.
+function markPlaces(f) {
+  const mark = ui.place,
+    key = mark
+      ? `${mark}|${Math.floor(st.t)}|${f.court}|${cam.z.toFixed(3)}|${Math.round(cam.x / w.R)},${Math.round(cam.y / w.R)}|${ui.at}|${ui.site}`
+      : '';
   if (!needsDraw('placing', key)) return;
   placeG.clear();
   if (!mark) return;
-  if (torp) return torpOutline();
-  const lay = () => {
-    for (const j of placeTiles(f, mark)) if (j !== ui.at) placeG.poly(hexPoly(j, 0.86));
-    return placeG;
-  };
-  // a great house's few hexes in gold, seen on snow and stubble alike
-  if (mark === 'court') {
-    lay()
-      .fill({ color: 0xf2c14e, alpha: 0.38 })
-      .stroke({ width: 7 / cam.z, color: 0x2c201c, alpha: 0.75 });
-    return void lay().stroke({ width: 4 / cam.z, color: 0xf2c14e });
+  if (mark === 'torp') torpOutline();
+  else {
+    const lay = () => {
+        for (const j of placeTiles(f, mark)) if (j !== ui.at) placeG.poly(hexPoly(j, 0.86));
+        return placeG;
+      },
+      few = mark === 'court', // on few hexes the gold is strong, seen on snow and stubble alike
+      color = GIFTS[mark] ? 0xfff7ec : 0xf2c14e;
+    lay().fill({ color, alpha: few ? 0.38 : 0.28 });
+    if (few) lay().stroke({ width: 7 / cam.z, color: 0x2c201c, alpha: 0.75 });
+    lay().stroke({ width: (few ? 4 : 2.5) / cam.z, color, alpha: few ? 1 : 0.9 });
   }
-  lay()
-    .fill({ color: 0xfff7ec, alpha: 0.28 })
-    .stroke({ width: 2.5 / cam.z, color: 0xfff7ec, alpha: 0.9 });
+  if (ui.site < 0) return;
+  const chosen = () => placeG.poly(hexPoly(ui.site, 0.9));
+  chosen().stroke({ width: 9 / cam.z, color: 0x2c201c });
+  chosen().stroke({ width: 5 / cam.z, color: 0xf2c14e });
 }
-// A tile while placing, as its place panel and ring show it (page/ui2place PlaceView): the site's reading, as the landing screen words
-// it, and the one act, Build here, or why the tile will not take it.
-function placingView(i) {
-  const B = BUILD_WHAT[ui.place],
-    r = Sim.landing.read(w, i, false),
+/** Tile i for the first farmstead, as the card says it (page/ui2tray TraySite): the site's reading, as the landing screen words it @returns {TraySite} */
+function campSite(i) {
+  const why = Sim.placeWhy(st, st.player.pawn, 'farmstead', i);
+  if (why) return { ok: false, why: plainWords(why), facts: [] };
+  const r = Sim.landing.read(w, i, false),
     wd = siteWords(r),
-    why = Sim.placeWhy(st, st.player.pawn, ui.place, i),
-    E = Sim.buildMenu(st, st.player.pawn).find((e) => e.what === ui.place),
-    facts = [
-      why
-        ? {
-            k: 'can',
-            icon: actIcon('no'),
-            n: '',
-            cls: 'v2',
-            label: 'Cannot stand here',
-            why: `The ${B.name.toLowerCase()} cannot stand here: ${cap(plainWords(why))}.`,
-          }
-        : {
-            k: 'can',
-            icon: actIcon('vok'),
-            n: '',
-            cls: 'v0',
-            label: 'Can stand here',
-            why: `The ${B.name.toLowerCase()} can stand here.`,
-          },
-    ];
-  if (!w.water[i]) facts.push({ k: 'site', chip: false, icon: goodIcon('tile'), why: `${wd.water[1]} ${wd.soil[1]}` });
-  const move = why ? '' : moveWords(i);
-  if (move) {
-    const M = Sim.moveCost(st, st.player.pawn, i);
-    facts.push({
-      k: 'move',
-      icon: goodIcon('cart'),
-      n: String(M.steps),
-      cls: M.spoils >= 0.1 ? 'v2' : '',
-      label: `${plural(M.steps, 'tile')} from the landing`,
-      why: move,
-    });
-  }
-  const cost =
-    !why && E
-      ? buildNeedFacts({ hours: Math.max(E.work || 0, E.hours || 0), timber: E.timber }, 'c-', `${buildCost(E)}.`)
-      : [];
-  if (!why)
-    facts.push({
-      k: 'who',
-      chip: false,
-      icon: actIcon('plus'),
-      why: `Added to the plan, done by ${st.pawns[played()].given}.`,
-    });
-  let body = '';
-  if (!w.water[i]) {
-    body += '<div class="u2-rows">';
-    for (const k of ['water', 'soil', 'wood'])
-      body += `<div class="u2-row">${SITE_ICON[k]}<b>${esc(wd[k][0])}</b>${sitePips(r[k].band)}</div>`;
-    body += '</div>';
-  }
+    move = moveWords(i),
+    M = move && Sim.moveCost(st, st.player.pawn, i);
   return {
-    name: VB['world/biomes'].BIOMES[w.biome[i]].name,
-    body,
-    facts: [...facts, ...cost],
-    acts: why
-      ? []
-      : [
-          act({ hud: 'buildhere' }, B.icon(), 'Build here', {
-            say: B.here,
-            go: true,
-            plan: true,
-            recipe: E
-              ? {
-                  ...buildRecipe({ hours: Math.max(E.work || 0, E.hours || 0), timber: E.timber }, B.icon()),
-                  ...tripLegs(i),
-                }
-              : null,
-          }),
-        ],
+    ok: true,
+    facts: [
+      ...['water', 'soil', 'wood'].map((k) => ({
+        k: `s${k}`,
+        icon: SITE_ICON[k] + sitePips(r[k].band),
+        n: '',
+        label: wd[k][0],
+        why: `${wd[k][0]}. ${wd[k][1]}`,
+      })),
+      M && {
+        k: 'move',
+        icon: goodIcon('cart'),
+        n: String(M.steps),
+        cls: M.spoils >= 0.1 ? 'v2' : '',
+        label: `${plural(M.steps, 'tile')} from the landing`,
+        why: move,
+      },
+    ].filter(Boolean),
   };
-}
-function buildHere() {
-  const what = ui.place,
-    r = Sim.plan(st, st.player.pawn, 'add', { [what]: ui.at });
-  sayResult(r, `Added to the plan: the ${BUILD_WHAT[what].name.toLowerCase()}.`);
-  if (r === true) ui.place = null;
 }
 // Esc leaves placing (before the page's own keys).
 window.addEventListener(
@@ -852,7 +788,7 @@ window.addEventListener(
   (e) => {
     if (e.key !== 'Escape' || !ui.place || !$('landing').hidden) return;
     e.stopImmediatePropagation();
-    if (ui.place === 'torp') torpStop();
+    if (ui.tpick) trayPick(null);
     else buildPick(null);
   },
   true,

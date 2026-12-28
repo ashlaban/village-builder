@@ -1,9 +1,8 @@
 // @sys page/ui2court: the hex a great house is to stand on, beside its yard (sim/court): chosen on the map, or bought of a neighbour
 // ======== a great house, from the build mode ========
-// A great house is a building of its own on a new hex, begun in the build mode alone (Kim, 27 Dec 2026): its button there (page/ui2bmode)
-// marks the hexes that would take it, a tap on one says whose land it is and what it costs, and the one act there builds, or offers its
-// owner the price. With none, the line of help says what it waits for. The build mode's ring on such a hex offers the same act at once.
-const COURT_PICK = { name: 'Great house', icon: () => ladderOf('hall').icon() };
+// A great house is a building of its own on a new hex, begun in the build menu alone (Kim, 27 Dec 2026): chosen there (page/ui2tray), the
+// hexes that would take it are marked; a tap on one says on the card whose land it is and what it costs, and the card's button builds, or
+// offers its owner the price. With none, the card says what it waits for.
 // Whether the played farm could have a great house next: a farmhouse stands, and none is planned or under way
 function courtNext() {
   const { hh, f } = playedHouse();
@@ -31,10 +30,6 @@ function courtWhy() {
     why = VB['sim/greathouse'].readyWhy(st, hh);
   return why ? `Not yet: ${plainWords(why)}` : `No free land beside ${f.name}, and nobody can sell any`;
 }
-const courtHelpKey = () => `court|${courtWhy()}`;
-const courtHelp = () =>
-  `${COURT_PICK.icon()}<span>${esc(courtWhy() || 'Tap a marked tile')}</span>` +
-  '<button type="button" class="u2-chip" data-hud="placeoff">Cancel</button>';
 const COURT_LAND = {
   bought: ['Your land', 'The land you bought for the great house.'],
   free: ['Free land', 'Free land: it costs nothing.'],
@@ -42,27 +37,15 @@ const COURT_LAND = {
   field: ['You lose its grain', 'Your own field: you lose its grain for good.'],
 };
 const LAND_ICON = { meadow: 'hay', field: 'grain' }; // what is lost with it
-const courtRow = (icon, line) => `<div class="u2-rows"><div class="u2-row">${icon}<b>${esc(line)}</b></div></div>`;
-/** @returns {PlaceView} */
-function courtView(i) {
+/** Hex i for a great house, as the card says it (page/ui2tray TraySite) @returns {TraySite} */
+function courtSite(i) {
   const c = courtChoices().get(i),
-    { hh } = playedHouse(),
-    name = VB['world/biomes'].BIOMES[w.biome[i]].name;
+    { hh } = playedHouse();
   if (!c)
     return {
-      name,
-      body: '',
-      facts: [
-        {
-          k: 'can',
-          icon: actIcon('no'),
-          n: '',
-          cls: 'v2',
-          label: 'Cannot stand here',
-          why: 'It stands on a hex beside your yard that is nobody’s or your own, with no other building. Not before a gate, nor where it would close a way.',
-        },
-      ],
-      acts: [],
+      ok: false,
+      why: 'It stands on a hex beside your yard that is nobody’s or your own, with no other building',
+      facts: [],
     };
   const l = c.lot,
     who = l && st.pawns[l.holder].given,
@@ -72,8 +55,8 @@ function courtView(i) {
       ? [
           {
             k: 'land',
-            chip: false,
             icon: goodIcon(c.from),
+            n: `${cap(c.from)} of ${st.farmsteads[l.farm].name}`,
             why: `A ${c.from} of ${st.farmsteads[l.farm].name}: ${who} gives it up for good if you agree.`,
           },
           {
@@ -82,14 +65,14 @@ function courtView(i) {
             n: String(l.price),
             cls: have >= l.price ? 'v0' : 'v2',
             label: `${fmtRations(l.price)} asked`,
-            why: `${fmtRations(l.price)}, twenty years of its rent. You can pay ${fmtRations(have)} now.`,
+            why: `${who} asks ${fmtRations(l.price)}, twenty years of its rent. You can pay ${fmtRations(have)} now.`,
           },
         ]
       : [
           {
             k: 'land',
-            chip: false,
-            icon: goodIcon(LAND_ICON[c.from] ? c.from : 'tile'),
+            icon: goodIcon(LAND_ICON[c.from] || 'tile'),
+            n: COURT_LAND[c.from][0],
             why: COURT_LAND[c.from][1],
           },
         ];
@@ -97,61 +80,26 @@ function courtView(i) {
     facts.push({
       k: 'wait',
       icon: actIcon('wait'),
-      n: '',
+      n: c.from === 'field' ? 'After the harvest' : 'After the hay',
       cls: 'v1',
-      label: c.from === 'field' ? 'After the harvest' : 'After the hay',
       why: `It is begun once the ${c.from === 'field' ? 'crop' : 'hay'} here is in and no work is left on it.`,
     });
   if (c.last)
-    facts.push({
-      k: 'last',
-      icon: goodIcon('grain'),
-      n: '',
-      cls: 'v2',
-      label: 'Your only field',
-      why: 'It is your only field.',
-    });
-  const { needs } = VB['sim/ladder'].RUNGS.hall;
-  facts.push(...buildNeedFacts(needs, 'c-'), ...hireFact({ what: 'hall' }, 'c-'));
-  return {
-    name: l
-      ? `${cap(c.from)} of ${st.farmsteads[l.farm].name}`
-      : c.from === 'bought'
-        ? 'Your land'
-        : c.from === 'free'
-          ? name
-          : `Your ${c.from}`,
-    body: l
-      ? courtRow(goodIcon('grain'), `${who} asks ${fmtRations(l.price)}`)
-      : courtRow(goodIcon(LAND_ICON[c.from] || 'tile'), COURT_LAND[c.from][0]),
-    facts,
-    acts: !l
-      ? [
-          act({ hud: 'courtbuild', site: i }, COURT_PICK.icon(), ui.place ? 'Build here' : COURT_PICK.name, {
-            say: 'Build the great house here',
-            go: true,
-            plan: true,
-            days: fmtWork(needs.hours, 'short'),
-            recipe: buildRecipe(needs, COURT_PICK.icon()),
-          }),
-        ]
-      : have >= l.price
-        ? [
-            act({ hud: 'courtask', site: i }, actIcon('offer'), 'Offer', {
-              say: `Offer ${who} ${fmtRations(l.price)} for it`,
-              go: true,
-            }),
-          ]
-        : [],
-  };
+    facts.push({ k: 'last', icon: goodIcon('grain'), n: 'Your only field', cls: 'v2', why: 'It is your only field.' });
+  if (!l) return { ok: true, facts };
+  return have >= l.price
+    ? {
+        ok: true,
+        facts,
+        go: { label: 'Offer', icon: actIcon('offer'), say: `Offer ${who} ${fmtRations(l.price)} for it` },
+      }
+    : { ok: false, why: 'You cannot pay what is asked', facts };
 }
 function courtBuild(site) {
   const args = { upgrade: playedHouse().f.house, what: 'hall', site, ...bAt() },
     r = Sim.plan(st, st.player.pawn, 'add', args);
   sayResult(r, 'Added to the plan: the great house, on its own hex.');
-  if (r !== true) return;
-  ui.place = null;
-  ui.at = -1;
+  return r;
 }
 function courtAsk(site) {
   const { hh, f } = playedHouse(),
@@ -169,5 +117,5 @@ function courtAsk(site) {
     r,
     f.court === site ? `${who} sells. The land is yours: the great house can be built.` : `${who} will not sell.`,
   );
-  if (r === true) ui.place = f.court === site ? 'court' : null; // the land is there: next, Build here
+  return f.court === site ? null : r; // the land is there: its card stays, to build on it
 }

@@ -67,8 +67,8 @@ conditionAlert('torp', {
     go: { tile: E[0].house, chain: null },
   }),
 });
-// warning: a torp whose one has moved elsewhere is the head's again, an unused house to let or to give away (Kim, 27 Dec 2026); its tap goes
-// to the torp, whose panel has the act
+// warning: a torp cleared for no one named (Kim, 28 Dec 2026), or whose one has moved elsewhere, is the head's: an unused house to let or
+// to give away (Kim, 27 Dec 2026); its tap goes to the torp, whose panel has the act
 conditionAlert('torpback', {
   level: 'warning',
   icon: actIcon('home'),
@@ -86,7 +86,9 @@ conditionAlert('torpback', {
       what =
         U.length > 1
           ? `${U.length} houses you built stand unused`
-          : `The house built for ${st.pawns[U[0].was].given} stands unused`;
+          : U[0].was === null
+            ? 'The farmstead you built stands unused'
+            : `The house built for ${st.pawns[U[0].was].given} stands unused`;
     return {
       n: alertCount(U),
       line: what + (take ? ': let it or give it away' : '. No couple without a farm is here to take it yet'),
