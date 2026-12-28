@@ -605,16 +605,17 @@ function stoneSource(st: State, f: Farmstead, hew: ((rock: string) => boolean) |
 // the step is the head's own rule, as a project begun by it is, and one open when the hold began is closed; but for the foundation
 // alone while the player's plan holds its task (VB-1663, sim/upgrade's chain foundation: the plan's task asks the head's rule for it).
 // And while it means to lay the walls of a building in stone and its heap lacks the loads (sim/stonewalls, VB-370), the player's task as
-// the foundation's.
+// the foundation's. The stone the household's goal lacks (sim/workshops goalLacks) is the player's asking too.
 function buildStep(st: State, plan: HouseholdPlan, hh: Household) {
   const f = hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null,
     held = Projects.heldOff(st, hh.id);
-  if (held && !foundationAsked(st, hh, f) && !(f && Stonewalls.askedOf(st, hh, f))) return null;
+  const goal = held && !!f && Workshops.goalLacks(st, hh, 'stone') > 1e-9;
+  if (held && !goal && !foundationAsked(st, hh, f) && !(f && Stonewalls.askedOf(st, hh, f))) return null;
   const old = plan.build || null,
     quern = !held && !!f && wantsStone(st, hh),
     well = !held && !!f && (f.rung !== 'shelter' || !!f.wellMeant) && stoneLacking(st, hh, f) > 0,
     walls = !!f && Stonewalls.stoneShort(st, hh, f) > 0,
-    other = quern || well || walls;
+    other = quern || well || walls || goal;
   if (
     !f ||
     f.household !== hh.id ||

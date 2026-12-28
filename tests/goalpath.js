@@ -127,4 +127,45 @@ assert.strictEqual(JSON.stringify(VB.sim.save(st)), before, 'a read');
 // every workshop answers, and every good it names has a way
 for (const what of VB['sim/workshops'].SHOPS.keys())
   for (const p of G.goalPath(st, hh.id, what).needs) assert.ok(p.met || G.WAYS_TO[p.k], `a way to ${p.k}`);
+
+// --- the household's goal (sim/workshops goal): set by its head alone; its stone and charcoal are given out at once, projects held off or not
+{
+  const Sim = VB.sim,
+    head = hh.holder,
+    set = (what, actor = head) => Sim.command(st, { actor, verb: 'setGoal', args: { what }, source: 'player' }),
+    has = (re) => [...st.jobs.keys()].some((k) => re.test(k)),
+    other = hh.members.find((id) => id !== head);
+  ground({ CLAY: 8, BOG_IRON: 10 });
+  store({});
+  Sim.inhabit(st, head);
+  Sim.setAuto(st, head, false);
+  Sim.advance(st, 12);
+  store({});
+  assert.ok(!has(/^(pick|quarry|burncharcoal):/), 'nothing asked for without a goal');
+  assert.match(String(set('smithy', other)), /only the head/);
+  assert.match(String(set('nosuch')), /no workshop/);
+  assert.strictEqual(set('smithy'), true);
+  assert.strictEqual(Sim.goalOf(st, hh), 'smithy');
+  assert.ok(has(/^(pick|quarry):/) && has(/^burncharcoal:/), [...st.jobs.keys()].join());
+  assert.strictEqual(VB['sim/workshops'].goalLacks(st, hh, 'stone'), 4);
+  // the bloomery on the way begun: it is waited for, and nothing is dug for a second
+  store({ stone: 40, clay: 2 });
+  assert.strictEqual(
+    Sim.command(st, { actor: head, verb: 'project', target: hh.id, args: { what: BLOOMERY }, source: 'player' }),
+    true,
+  );
+  {
+    const way = need(need(smithy(), IRON).ways[0], BLOOMERY).ways[0];
+    assert.deepStrictEqual([way.state, way.needs], ['held', []]);
+    assert.ok(!names(smithy()).some((n) => n.startsWith('dig clay')), names(smithy()).join());
+  }
+  store({});
+  assert.strictEqual(set(null), true);
+  assert.strictEqual(Sim.goalOf(st, hh), null, 'taken back');
+  assert.strictEqual(VB['sim/workshops'].goalLacks(st, hh, 'stone'), 0);
+  set('smithy');
+  Records.seedOn(st, f, 'smithy');
+  assert.strictEqual(Sim.goalOf(st, hh), null, 'reached');
+  assert.match(String(set('smithy')), /has a smithy/);
+}
 console.log('goalpath ok');

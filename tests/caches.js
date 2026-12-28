@@ -1024,6 +1024,15 @@ const inheritance = (st, yes) => {
     'a bargain is carried',
   );
 }
+// a head sets a workshop as its household's goal (sim/workshops)
+assert(
+  first(
+    runs[0],
+    'setGoal',
+    held(runs[0]).map((h) => ({ actor: h.holder, args: { what: 'pottery' }, source: 'player' })),
+  ),
+  'a goal is set',
+);
 assert.deepStrictEqual(failures, [], 'a cache differs from its derivation after a verb');
 // Every verb is carried (VB-2051 struck the last eight). The list only shrinks: a new verb is carried here, or added to it with the reason.
 const NOT_YET = [];
