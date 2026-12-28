@@ -176,6 +176,11 @@ const clearHours = (st: Pick<State, 'w'>, tile: number) =>
   (wooded(st.w, tile) ? 0 : scrubHours(st, tile));
 // Hours of felling and grubbing a tile before its clearing, as a plot's are (sim/expansion's stepHours): a wood's, none elsewhere.
 const woodHours = (w: World, tile: number) => (wooded(w, tile) ? FELL_HOURS + GRUB_HOURS : 0);
+// Hours of breaking a tile: none on ground broken before (sim/fieldrec, w.broken), which is a field once it is cleared (Kim, 28 Dec 2026).
+const breakHours = (w: World, tile: number) => (wasBroken(w, tile) ? 0 : BREAK_HOURS);
+// The steps after a new field's clearing: the breaking, or none where its clearing is the last (sim/newground finishClear, sim/commons).
+const breakSteps = (w: World, tile: number) =>
+  wasBroken(w, tile) ? [] : [{ kind: 'break', place: tile, hours: BREAK_HOURS, stake: 'field' }];
 // The wood a tile yields when it is felled, in the woodpile's units: its whole trees, ECON.woodPerTrip each (sim/forest's fellAll).
 const woodOn = (w: World, tile: number) => (wooded(w, tile) ? Math.floor(w.trees[tile]) * ECON.woodPerTrip : 0);
 // Houses and greens, standing or planned (a plot's house): no field is made next to one (VB-113).
@@ -227,7 +232,7 @@ function siteTerms() {
 // (clearHours, groundClear) and the breaking, less the worth of a wood's timber in hours (SITE.wood, VB-1525), at least nothing.
 // Allocates nothing.
 const makingHours = (st: Pick<State, 'w'>, t: number) =>
-  Math.max(0, woodHours(st.w, t) + clearHours(st, t) + BREAK_HOURS - SITE.wood * woodOn(st.w, t));
+  Math.max(0, woodHours(st.w, t) + clearHours(st, t) + breakHours(st.w, t) - SITE.wood * woodOn(st.w, t));
 // `crops`: the sown courses of the farm's rotation, whose answer to the land (sim/crops landFactor, Kim 11 Dec) the head weighs, by their
 // mean: a farm in wheat seeks the rich land, one in oats takes the poor or wet. The generator places before the crops are drawn, by the
 // reference crop (barley), as does a farm with none.
@@ -314,7 +319,7 @@ function pickField(st: State, f: Farmstead, hh: Household, built = builtTiles(st
   return tile >= 0 ? tile : chooseTile(st, f, (t) => contestable(st, t, f.village, hh.id) !== null, built);
 }
 // The project plan of a new field on `tile`, as sim/plans makes it (makeProject; VB-123): on a wood, felling and grubbing first (VB-1525,
-// as a plot's tile is felled and grubbed: sim/expansion), then clearing, then breaking, all under the household's stake; it holds back the
+// as a plot's tile is felled and grubbed: sim/expansion), then clearing, then breaking (breakSteps), all under the household's stake; it holds back the
 // seed the field will want (released when the field is made, when the standing plan's seed counts it).
 const fellSteps = (st: State, tile: number, stake?: string) =>
   wooded(st.w, tile)
@@ -329,7 +334,7 @@ const fieldProject = (st: State, hh: Household, tile: number) => ({
   steps: [
     ...fellSteps(st, tile, 'field'),
     { kind: 'clear', place: tile, hours: clearHours(st, tile), stake: 'field' },
-    { kind: 'break', place: tile, hours: BREAK_HOURS, stake: 'field' },
+    ...breakSteps(st.w, tile),
   ],
   hold: newFieldSeed(st, hh),
 });
@@ -386,6 +391,7 @@ export {
   makingHours,
   SITE,
   BREAK_HOURS,
+  breakSteps,
   builtTiles,
   fieldWhy,
   pickField,
