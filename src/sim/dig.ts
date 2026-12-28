@@ -446,10 +446,13 @@ const KIND = {
   make: (st: State, a: Agent, j: Job, frac: number, hh: Household) => {
     if (!dugGood(j.good)) throw new Error('sim/dig: a digging job names no dug good');
     const planned = !!taskAt(st, hh.id, 'digging', j.site), // a task of the plan digs whatever the stock (Kim: the want is the head's)
-      want = planned || (wanted(j.good) && (wants(st, hh, j.good) || (j.good === 'clay' && distantWanted(st, hh))));
+      // a cart takes no more than is still wanted, which may be less than when the trip was posted
+      short = !planned && wanted(j.good) && wants(st, hh, j.good) ? Math.ceil(lacks(st, hh, j.good)) : 0,
+      want = planned || short > 0 || (j.good === 'clay' && distantWanted(st, hh)),
+      most = Math.min(Carts.loadsOf(j), short || Infinity);
     // a rock ore's fire-setting burns its firewood from the pile (MINE): without the wood the rock does not crack and nothing is got
     let loads = 0;
-    for (; want && loads < Carts.loadsOf(j); loads++) {
+    for (; want && loads < most; loads++) {
       const { wood } = cost(st, j.site);
       if (wood > 0 && !(left(st, j.site) > 0 && fireHome(st, hh, j.site))) break;
       if (wood > 0) Stores.take(st, hh, 'wood', wood, 'dig');

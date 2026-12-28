@@ -273,6 +273,11 @@ if (hc && bog >= 0) {
     const first = D.digSite(s, hh, f);
     if (!first || first.good !== 'clay') continue;
     seen = true;
+    // a cart's trip posted for two loads, one of them brought in meanwhile by another: it digs the one still wanted
+    hh.goods.clay = DIG.stock - 1;
+    const cartful = { kind: 'dig', good: 'clay', site: first.tile, loads: 2, owner: { type: 'household', id: hh.id } };
+    check(VB['sim/kinds'].KINDS.dig.make(s, {}, cartful, 1, hh) === 1, 'a cart is not filled past the stock');
+    hh.goods.clay = 1;
     // a test's write: rock iron ore on a tile it may dig, wanted, of which none is held
     const t = Array.from({ length: s.w.N }, (_, i) => i).find((i) => !s.w.deposit[i] && D.mayDig(s, hh, f, i));
     [s.w.deposit[t], s.w.depositLeft[t]] = [DEPOSIT.IRON, 100];

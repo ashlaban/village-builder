@@ -128,14 +128,15 @@ const ownDay = (st: State, p: Pawn) => {
     !hh || hh.holder === null || hh.holder === p.id || !st.pawns[hh.holder].alive || !own || own.lastTask === undefined
   );
 };
+// Whether pawn p is kept from work today: away, or ill (VB-1758: an illness keeps its pawn from work).
+const laidUp = (st: State, p: Pawn) => st.agents[p.id].away !== undefined || p.ill !== undefined;
 const allotted = (st: State, p: Pawn) =>
   atLeast(st, p, 'child') &&
-  st.agents[p.id].away === undefined &&
+  !laidUp(st, p) &&
   !ownDay(st, p) &&
   Days.on(st, p.id) === null &&
   Hands.on(st, p.id) === null &&
-  !Grants.on(st, p.id) && // on leave (VB-1555; its head's dated grant, VB-1763)
-  p.ill === undefined; // ill (VB-1758: an illness keeps its pawn from work)
+  !Grants.on(st, p.id); // on leave (VB-1555; its head's dated grant, VB-1763)
 // The stand mask of pawn p (VB-1545): the roles its household lacks today when p is the holder at work, else 0. A pass over the
 // household's members, for a reader outside an allotment (fit); allot makes it once from its own list.
 function standOf(st: State, p: Pawn) {
@@ -156,7 +157,12 @@ const tooYoung = (st: State, p: Pawn, j: Job) => {
   return (p.role === 'child' && !atLeast(st, p, 'child')) || (minAge && age(st, p) < minAge);
 };
 // Whether job j is work pawn p does at all, wherever it is: of an age for it, and of its rank
-const does = (st: State, p: Pawn, j: Job) => !tooYoung(st, p, j) && prioOf(st, p, j) > 0;
+const does = (st: State, p: Pawn, j: Job) => rank(st, p, j) !== null;
+// Pawn p's rank for job j, nothing of the job's urgency or the walk in it, or null where it is not its work
+const rank = (st: State, p: Pawn, j: Job, stand = 0) => {
+  const pr = tooYoung(st, p, j) ? 0 : prioOf(st, p, j, stand);
+  return pr > 0 ? pr : null;
+};
 function score(st: State, p: Pawn, j: Job, c: Cal, memo?: Map<Job, number>, stand = 0) {
   if (tooYoung(st, p, j)) return null;
   const pr = prioOf(st, p, j, stand);
@@ -282,6 +288,7 @@ function idleLine(st: State, id: number) {
 const X_PAGE = ['explainIdle', 'idleLine'] as const;
 export {
   score,
+  rank,
   urgency,
   bid,
   does,
@@ -289,6 +296,7 @@ export {
   matchBar,
   joined,
   allotted,
+  laidUp,
   standOf,
   explainIdle,
   idleLine,

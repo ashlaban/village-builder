@@ -1191,3 +1191,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2178](backlog/VB-2178.md) | The season's rite moves into the parish church | ship | 3 | M | Once a church stands, villages within 2 travel hours hold the rite there, three times a year. |
 | [VB-2392](backlog/VB-2392.md) | A great house is begun with a quarter of its wages saved | - | 3 | S | BUILD.greatHouse.begin 1 to 0.25: about three times as many great houses, no more hunger |
 | [VB-2341](backlog/VB-2341.md) | A rich farm gives its village a mill, or walls of stone for it | - | 2 | M | A rich farm, or the player, gives the village a brook mill or a windmill, or walls of stone for its mill, and has the name of it |
+| [VB-2383](backlog/VB-2383.md) | An old field taken in again needs only its clearing | - | 2 | S | Ground broken once is never broken again: no breaking step |

@@ -27,6 +27,7 @@ import { courseFor } from './rotations.ts';
 import { fieldsWorkable, fieldsSown, fieldProject } from './fieldplans.ts';
 import { manureWanted, manureDone } from './soil.ts';
 import { finishClear, finishBreak } from './newground.ts';
+import { wasBroken } from './fieldrec.ts';
 import {
   patchesSown,
   tilled,
@@ -279,7 +280,7 @@ function groundWorth(st: State, j: Job) {
     hh = st.households[j.owner.id],
     hours =
       (j.hours ?? (j.kind === 'clear' ? KINDS.clear.hours : KINDS.break.hours)) +
-      (j.kind === 'clear' ? KINDS.break.hours : 0) +
+      (j.kind === 'clear' && !wasBroken(st.w, j.site) ? KINDS.break.hours : 0) +
       C.hours.plow +
       C.hours.sow;
   return Value.worth(Value.foodDays(st, hh, FIELDS.expect * C.yield - C.seed, C.ripe / SEASON_DAYS), hours);
