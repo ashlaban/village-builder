@@ -1201,3 +1201,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2397](backlog/VB-2397.md) | Gatherings tuned: no village left out, and standing can move a catchment | - | 2 | S | A village whose alderman is away still goes to a gathering, a host counts the guests who really come, and a village's standing can outweigh last year's host |
 | [VB-2398](backlog/VB-2398.md) | A new game starts paused and planned by hand | - | 1 | S | Every new game opens paused, and the pawn chosen starts with automatic planning off |
 | [VB-2400](backlog/VB-2400.md) | A shared faith, and alms as its first belief | ship | 2 | M | Faiths kept in a list; each person's beliefs, taught by whoever leads and settled by each parish; alms moves what a household gives |
+| [VB-2404](backlog/VB-2404.md) | The build menu, second part: workshops and the village | ship | 1 | M | Workshops, gifts to the village, green and well are chosen and begun from the tray |

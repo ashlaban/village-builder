@@ -54,7 +54,7 @@ conditionAlert('crockery', {
     ...houseGo(V),
   }),
 });
-// ======== the pottery: a hint once the orders neighbours made would repay a workshop; its fix is its act on the house's ring ========
+// ======== the pottery: a hint once the orders neighbours made would repay a workshop; its tap opens it in the build menu ========
 conditionAlert('pottery', {
   level: 'info',
   icon: goodIcon('crockery'),
@@ -68,13 +68,12 @@ conditionAlert('pottery', {
     return {
       ...V,
       ...Sim.wareOrders(st, playedHouse().hh.id),
-      fix: { tile: V.house, hud: 'workshop', target: 'pottery' },
     };
   },
   look: (V) => ({
     line:
       `Neighbours ordered ${plural(V.pots, 'pot')} and ${plural(V.sets, 'set')} of crockery: a pottery would repay itself` +
       (V.lacks ? `; ${V.lacks}` : ''),
-    ...houseGo(V),
+    go: { build: 'pottery' },
   }),
 });

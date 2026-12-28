@@ -138,6 +138,8 @@ const ui = {
   sites: null,
   /** @type {{key: string, set: Set<number>} | null} the tiles that can take what is being placed (page/ui2build) */
   placeTiles: null,
+  /** no hex in view takes what is placed (page/ui2build markPlaces) */
+  placeNone: false,
   /** @type {{key: string, tile: number, d: number} | null} the wood nearest the farm, kept by its key (page/ui2wood) */
   woodNear: null,
   /** @type {Map<number, number> | null} tile -> the most its stooks held this year (harvestNews) */
@@ -516,7 +518,6 @@ const UI_CLICKS = {
     ui.sell.fit = performance.now();
   },
   buildpick: (d) => buildPick(d.what),
-  placeoff: () => buildPick(null),
   upgrade: (d) => ladderAdd(d.kind, d.what),
   hirehands: (d) =>
     sayResult(
@@ -638,21 +639,8 @@ const UI_CLICKS = {
           : `You wish to marry ${st.pawns[want].given}: the offer is made as soon as it can be.`,
     );
   },
-  // a workshop (page/ui2smith workshopActs): the head's project of the making `target`
-  workshop: (d, b, id) => {
-    const V = Sim.workshopsView(st, st.pawns[id].household).find((x) => x.what === d.target);
-    if (V && V.lacks) return sayResult(`${V.lacks}: ${workshopWorth(V)}`);
-    sayResult(
-      Sim.command(st, {
-        actor: id,
-        verb: 'project',
-        target: st.pawns[id].household,
-        args: { what: d.target },
-        source: 'player',
-      }),
-      `A ${WORKSHOPS[d.target].label.toLowerCase()} is begun.`,
-    );
-  },
+  // a workshop (page/ui2smith): the head's project of the making `target`
+  workshop: (d) => shopBegin(d.target),
   // the acts on a household's debts to the played one, on one or on all (page/ui2pawn debtActs): one command a debt
   press: (d, b, id) =>
     sayEach(d.k, (k) => owedCommand(id, 'press', k), 'Pressed: heard at the next meeting of its village.'),

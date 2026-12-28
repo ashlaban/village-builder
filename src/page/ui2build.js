@@ -257,9 +257,14 @@ function yardWhyIcon(why) {
   if (/cottage yet|still a camp|no roof|is built from|farmhouse first/.test(y)) return actIcon('home');
   if (/stand on stone/.test(y)) return goodIcon('stone');
   if (/no wood/.test(y)) return goodIcon('timber');
+  if (/more loads? of stone|no rock/.test(y)) return goodIcon('stone');
+  if (/more loads? of clay/.test(y)) return goodIcon('clay');
+  if (/more blooms? of iron/.test(y)) return goodIcon('metal/iron');
+  if (/brook|no water/.test(y)) return actIcon('water');
+  if (/farms or more/.test(y)) return goodIcon('people');
   if (/under way/.test(y)) return actIcon('build');
   if (/planned already/.test(y)) return actIcon('queue');
-  if (/head of the household/.test(y)) return actIcon('me');
+  if (/head of the household|alderman/.test(y)) return actIcon('me');
   return actIcon('lock');
 }
 // The rows of the farm's buildings that stand, in stone or not (Sim.farmView's walls), whose building `test` takes
@@ -686,7 +691,9 @@ function placeTiles(f, what = ui.place) {
           ? torpPlaces(playedHouse().hh).places.has(j)
           : GIFTS[what]
             ? giftTakes(what, j)
-            : Sim.placeWhy(st, st.player.pawn, what, j) === null
+            : what === 'green'
+              ? Sim.greenWhy(st, st.player.pawn, j) === null
+              : Sim.placeWhy(st, st.player.pawn, what, j) === null
       )
         set.add(j);
   ui.placeTiles = { key, set };
@@ -704,25 +711,17 @@ function moveWords(i) {
     (M.spoils >= 0.05 ? ' Some of it spoils before it is all fetched.' : '')
   );
 }
-// Each frame in play (renderHud): the line of help while a gift to the village is placed (what the build menu places has its card,
-// page/ui2tray), and the tiles that take what is placed marked on the map.
+// Each frame in play (renderHud): the tiles that take what is placed (page/ui2tray) marked on the map.
 function renderBuild(f) {
   if (
     ui.place &&
     ui.place !== 'torp' &&
     !(ui.place === 'court' && courtNext()) &&
+    ui.place !== 'green' &&
     !GIFTS[ui.place] &&
     !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === ui.place && e.ok)
   )
     ui.place = null; // it can no longer be placed
-  const G = GIFTS[ui.place];
-  u2.help.hidden = !G;
-  if (G && u2.help.dataset.what !== ui.place)
-    u2.help.innerHTML =
-      `${G.icon()}<span>Tap a marked tile</span>` +
-      '<button type="button" class="u2-chip" data-hud="placeoff">Cancel</button>';
-  if (G) u2.help.dataset.what = ui.place;
-  else delete u2.help.dataset.what;
   ui.buildCall = buildCalls(f) && !ui.place && !ui.bmode && ui.tab !== 'build'; // the mode button's mark (page/ui2modes)
   markPlaces(f);
 }
@@ -736,14 +735,17 @@ function markPlaces(f) {
   if (!needsDraw('placing', key)) return;
   placeG.clear();
   if (!mark) return;
+  const none = !placeTiles(f, mark).size;
+  if (ui.placeNone !== none) redraw('tray'); // its card says so
+  ui.placeNone = none;
   if (mark === 'torp') torpOutline();
   else {
     const lay = () => {
         for (const j of placeTiles(f, mark)) if (j !== ui.at) placeG.poly(hexPoly(j, 0.86));
         return placeG;
       },
-      few = mark === 'court', // on few hexes the gold is strong, seen on snow and stubble alike
-      color = GIFTS[mark] ? 0xfff7ec : 0xf2c14e;
+      few = mark !== 'farmstead', // on few hexes the gold is strong, seen on snow and stubble alike
+      color = 0xf2c14e;
     lay().fill({ color, alpha: few ? 0.38 : 0.28 });
     if (few) lay().stroke({ width: 7 / cam.z, color: 0x2c201c, alpha: 0.75 });
     lay().stroke({ width: (few ? 4 : 2.5) / cam.z, color, alpha: few ? 1 : 0.9 });

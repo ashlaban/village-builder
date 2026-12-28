@@ -2271,23 +2271,6 @@ body:not(.ui2) .u2 {
   color: var(--red);
   font-size: 14px;
 }
-.u2-help {
-  flex: none;
-  align-self: center;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  max-width: 100%;
-  padding: 4px 6px 4px 12px;
-  font-size: 14px;
-  font-weight: 700;
-  border-radius: 999px;
-}
-.u2-help > svg {
-  width: 20px;
-  height: 20px;
-  flex: none;
-}
 .u2-welcome svg {
   display: inline-block;
   width: 18px;
