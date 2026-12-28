@@ -334,13 +334,15 @@ function renderProjects() {
   u2.projbtn.title = 'Projects';
   u2.proj.hidden = !on;
   if (needsDraw('projtall', `${on}${!!S.shown}`)) redraw('year'); // the alerts' column ends above the panel
+  if (on) projDraw(S);
   projMark();
-  if (!on) return;
+}
+function projDraw(S) {
   const key = [Math.floor(st.t), S.sel, S.shown && S.shown.key, S.to, played(), u2Epoch].join('|');
   if (!needsDraw('proj', key)) return;
   const v = Sim.projectsView(st, played()),
     P = (v && S.shown && v.projects.find((x) => x.key === S.shown.key)) || null;
-  if (!P) S.shown = null; // done meanwhile: the list again
+  S.shown = P && { key: P.key, tiles: P.tiles }; // done meanwhile: the list again; another farm played: its own tiles
   u2.proj.hidden = !v;
   u2.proj.classList.toggle('back', !!P);
   patchHTML(u2.proj, P ? projBack(P) : v ? projHTML(v) : '');
@@ -353,7 +355,7 @@ function projOpen(on) {
 }
 // The plan strip in sight, whatever stood in its place
 function planOver() {
-  ui.planOff = false;
+  ui.planOff = ui.planAside = false;
   projOpen(false);
 }
 UI_CLICKS.projects = () => projOpen(!ui.proj.on);

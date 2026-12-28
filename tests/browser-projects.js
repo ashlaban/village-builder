@@ -93,7 +93,7 @@ const VIEW = `{
     await shot('unfolded.png');
     // the year scrolls sideways; the names, and what is unfolded, stand still; the game's redraw keeps the place
     await page.evaluate(() => (document.querySelector('.u2-jscroll').scrollLeft = 500));
-    await at(`redraw('proj')`);
+    await at(`redraw('plan', 'proj')`);
     await frames();
     assert.strictEqual(await page.evaluate(() => document.querySelector('.u2-jscroll').scrollLeft), 500);
     assert.ok(Math.abs((await box('.u2-jname[data-k="hay"]')).x - panel.x) < 3, 'the name stands still');
@@ -105,11 +105,20 @@ const VIEW = `{
     assert.ok((await box('#u2Proj')).height < 60, 'the map is free');
     assert.ok((await at('projG.context.instructions.length')) > 0, 'its tiles are ringed');
     await shot('map.png');
+    // another farm's work under the same name (another pawn played): its own tiles are ringed
+    const was = await at('JSON.stringify(ui.proj.shown.tiles)');
+    await at(
+      `Sim.projectsView().projects.find((P) => P.key === 'hay').tiles = [playedHouse().f.house + 1]; redraw('plan', 'proj')`,
+    );
+    await frames();
+    assert.notStrictEqual(await at('JSON.stringify(ui.proj.shown.tiles)'), was, 'the tiles follow the work');
+    assert.ok(await at(`U2_DRAWN.get('projmark').includes('|' + ui.proj.shown.tiles + '|')`), 'and so do the rings');
     await tap('[data-hud="projback"]');
     await page.waitForSelector('.u2-jmore');
     await frames();
     assert.strictEqual(await at('projG.context.instructions.length'), 0, 'the rings are gone');
     // the Plan button puts the plan strip in its place, the Projects button brings the panel back, and closes it to the strip
+    await at('planAside(true)'); // the strip stood aside for a tall panel: asked for, it comes all the same
     await tap('#u2PlanBtn');
     await page.waitForFunction(() => document.getElementById('u2Proj').hidden);
     assert.strictEqual(await lit(), 'true,false');
