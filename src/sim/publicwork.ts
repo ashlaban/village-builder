@@ -1,4 +1,4 @@
-// @sys sim/publicwork [agency]: a bridge or a church given to the village as a task of the plan (Kim, 27 Dec 2026: a player may give them too)
+// @sys sim/publicwork [agency]: a bridge, a church or a mill given to the village as a task of the plan (Kim, 27 Dec 2026: a player may give them too)
 import type { State, Household, Farmstead, ProjectPlan, PawnTask } from '../types.ts';
 import type { GoalStep } from './kinds.ts';
 import { VERBS } from './commands.ts';
@@ -20,18 +20,9 @@ import { goals } from './tasks.ts';
 type Where = { f: Farmstead; hh: Household; tile: number; what: string; project: ProjectPlan | null };
 const NAME = 'publicwork';
 const argsOf = (what: string, tile: number) =>
-  what === 'enlarge' ? { what } : what === STONE ? { what, tile } : { what: 'work', kind: what, tile };
-// The making of `what` as its plan names it
-const makingOf = (what: string) => (what === 'enlarge' || what === STONE ? what : 'work');
+  what === STONE ? { what, tile } : Works.onStanding(what) ? { what } : { what: 'work', kind: what, tile };
 // Whether the work of task `what` at the tile is done
-function done(st: State, { tile, what }: Where) {
-  const fac = Records.at(st, tile);
-  return (
-    !!fac &&
-    fac.built !== null &&
-    (what === 'enlarge' ? !!fac.enlarged : what === STONE ? fac.walls === 'stone' : fac.kind === what)
-  );
-}
+const done = (st: State, { tile, what }: Where) => Works.isDone(st, what, tile);
 const publicwork = {
   noun: 'gift to the village',
   // its act on the tile ring and in the plan (page/ui2work, page/ui2plan; sim/kinds TileAct)
@@ -39,11 +30,11 @@ const publicwork = {
     name: 'Give to the village',
     icon: 'act:church',
     offer: 'Give',
-    done: 'the bridge or the church built until it stands',
+    done: 'the gift built until it stands',
     recipe: { at: ['site'], needs: ['timber'], gives: ['facility'] },
   },
   mark: null,
-  kinds: ['timber', 'raisestage', 'enlargechurch', 'churchstone', 'wallchurch'],
+  kinds: ['timber', 'raisestage', 'enlargechurch', 'churchstone', 'wallchurch', 'givewalls'],
   which: ['built', 'gone'],
   args: (g: { [NAME]?: number; what?: string }, st: State, id: number) => {
     const hid = st.pawns[id].household,
@@ -57,17 +48,21 @@ const publicwork = {
     const t = task && task.kind === NAME ? task : taskAt(st, hid, NAME, tile),
       what = t?.what ?? Works.workAt(st, hh, tile),
       there = Records.at(st, tile);
-    if (!what || (makingOf(what) !== 'work' && !there)) return null;
-    // another's work, but for a smaller church a larger one is to replace
+    if (!what || (Works.onStanding(what) && !there)) return null;
+    // another's work, but for a smaller church a larger one is to replace, and the village's mill, given or to be walled
+    const own = there?.owner?.type === 'household' && there.owner.id === hid;
     if (
       there &&
+      !own &&
       what !== STONE &&
-      there.owner?.id !== hid &&
+      !Works.isMillGift(what) &&
       !(there.built !== null && there.kind !== what && Works.isChurch(what))
     )
       return null;
     const project =
-      projectsOf(st, 'household', hid).find((p) => p.what === makingOf(what) && p.facility === there?.id) ?? null;
+      projectsOf(st, 'household', hid).find(
+        (p) => p.what === (Works.onStanding(what) ? what : 'work') && p.facility === there?.id,
+      ) ?? null;
     return { f: st.farmsteads[hh.farmstead], hh, tile, what, project };
   },
   none: () => 'nothing can be given there',

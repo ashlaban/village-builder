@@ -185,6 +185,9 @@ function stepEnds(
   emit(st, 'stepDone', { type: 'household', id: hh.id, plan });
   return true;
 }
+// Whether household id is raising the facility fac now
+const raises = (st: State, id: number, fac: number) =>
+  projectsOf(st, 'household', id).some((plan) => plan.facility === fac);
 // Whether household id has a plan of the making `what` under way (one of a making at a time, VB-1414). Allocates nothing.
 function underWay(st: State, id: number, what: string) {
   for (const plan of projectsOf(st, 'household', id)) if (plan.what === what) return true;
@@ -260,6 +263,7 @@ export {
   heldOff,
   mayBegin,
   underWay,
+  raises,
   stepEnds,
   emptyProjects,
 };
