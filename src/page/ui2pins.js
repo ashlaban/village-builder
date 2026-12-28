@@ -15,7 +15,9 @@ const lanePinId = (t) =>
 function lanePinsFor(P) {
   const { hh } = playedHouse(),
     plan = hh ? st.plans.households.get(hh.id) : null,
-    epoch = `${st.player.pawn}|${plan ? plan.last : ''}`,
+    // an automatic household's day is given out anew each morning, and its plan with it, though its head looks at the whole once a week
+    auto = Sim.controlOf(st, st.player.pawn).auto,
+    epoch = `${st.player.pawn}|${plan ? plan.last : ''}|${auto && plan && plan.day ? plan.day.made : ''}`,
     ids = P.tasks.map(lanePinId),
     old = ui.lanePins;
   if (!old || old.epoch !== epoch) return (ui.lanePins = { epoch, ids, map: new Map(), prev: old ? old.map : null });
@@ -59,6 +61,105 @@ function lanePin(pins, id, t0, t1, left, key = null, start = undefined) {
   if (end > p.t1) p.t1 = end;
   if (Number.isFinite(left) && p.total > 0) p.frac = Math.min(1, Math.max(p.frac, 1 - left / p.total));
   return p;
+}
+// ---- an automatic household's bars (Kim, 28 Dec: no task without a hand, no pawn at two at once) ----
+// Its plan is one timetable (sim/ahead layHousehold: A.lanes, a member's stretches of work, none at the same hours). Its bars, by lane:
+// Map member -> [{id (its pin's), i (its task in the plan, null for other work of its day), first (the task's own bar, whose pin the map
+// reads), key, kind, from, to}], in order, stretches of one piece of work that only a night parts joined. Null for a plan followed by hand.
+function laneTable(A, P) {
+  if (!A || !A.lanes) return null;
+  const between = VB['sim/ahead'].workBetween,
+    seen = new Set(),
+    out = new Map();
+  for (const m of Object.keys(A.lanes).map(Number)) {
+    const row = [],
+      n = {};
+    for (const x of [...A.lanes[m]].sort((a, b) => a.from - b.from || a.to - b.to)) {
+      const was = row.at(-1),
+        same = was && was.i === x.i && (x.i !== null || was.key === x.key);
+      if (same && between(was.to, x.from) < 0.02) was.to = Math.max(was.to, x.to);
+      else row.push({ i: x.i, key: x.key, kind: x.kind, from: x.from, to: x.to });
+    }
+    for (const b of row) {
+      const t = b.i === null ? null : P.tasks[b.i],
+        id = t ? lanePinId(t) : b.key;
+      b.first = !!t && A.plan[b.i].who[0] === m && !seen.has(id);
+      if (b.first) seen.add(id);
+      b.id = b.first ? id : `o:${m}:${id}:${(n[id] = (n[id] || 0) + 1)}`;
+    }
+    out.set(m, row);
+  }
+  return out;
+}
+// The table's pins: each bar's start holds as the head set it (Kim, 2 Dec: a steady plan) while its member keeps to it. The work in hand
+// runs from when it was begun to its end as now reckoned; a bar whose hour has passed unbegun, or a lane on which the work in hand has
+// run into the next bar, is laid again as the timetable has it now, the later work after it. `next`: where the lane's next bar starts.
+function laneSettle(pins, table) {
+  for (const [m, row] of table) {
+    const job = st.agents[m].job,
+      hand = job ? row.find((b) => b.key === job.key && b.from <= st.t + 0.02) : null,
+      lay = (b) => Object.assign(b.pin, { t0: Math.max(st.t, b.from), t1: b.to });
+    for (const b of row) {
+      const p = pins.map.get(b.id);
+      b.pin = p || lanePin(pins, b.id, Math.max(st.t, b.from), b.to, NaN, b.first ? b.key : null);
+      pins.drawn.add(b.id);
+      if (b.first) b.pin.key = b.key;
+      if (b !== hand) {
+        b.pin.begun = false;
+        if (b.pin.t0 < st.t) lay(b);
+      } else {
+        if (!b.pin.begun) ((b.pin.begun = true), (b.pin.t0 = st.t));
+        b.pin.t1 = Math.max(st.t, b.to);
+      }
+    }
+    const inOrder = () => [...row].sort((a, b) => a.pin.t0 - b.pin.t0 || a.pin.t1 - b.pin.t1),
+      clash = (xs) => xs.some((b, k) => k > 0 && b.pin.t0 < xs[k - 1].pin.t1 - 0.02);
+    if (clash(inOrder())) for (const b of row) if (b !== hand) lay(b);
+    inOrder().forEach((b, k, xs) => (b.pin.next = xs[k + 1] ? xs[k + 1].pin.t0 : Infinity));
+  }
+}
+// The table's finished tasks: one after another on their lanes, and clear of the work in hand, as their member did them.
+function laneTrimDone(pins, table) {
+  const till = new Map(),
+    done = [...pins.map.values()].filter((p) => p.gone !== null && p.lanes);
+  for (const p of done.sort((a, b) => a.t1 - b.t1)) {
+    const m = p.lanes[0],
+      hand = (table.get(m) || []).find((b) => b.pin.begun);
+    if (hand && hand.pin.t0 > p.t0) p.t1 = Math.min(p.t1, hand.pin.t0);
+    p.t0 = Math.min(p.t1, Math.max(p.t0, till.get(m) ?? -Infinity));
+    till.set(m, p.t1);
+  }
+}
+// The share done of the pin of a task's bar, from the hours of it left against its whole.
+function lanePinDone(p, left) {
+  if (!Number.isFinite(left)) return;
+  if (!(p.total > 0)) p.total = left / Math.max(0.05, 1 - p.frac);
+  p.frac = Math.min(1, Math.max(p.frac, 1 - left / p.total));
+}
+// The style that keeps a bar's least width clear of the bar after it on its lane (its icon clipped where the hours are few).
+const laneRoom = (S, p) =>
+  p.next !== undefined && Number.isFinite(p.next)
+    ? `;min-width:min(22px, ${lanePct(Math.max(0.6, S.x(p.next) - S.x(p.t0)))})`
+    : '';
+// Other work of member m's day than the plan's tasks (its village's), as the table has it: bars that unfold what they are.
+function laneTableOthers(S, m, row, iv) {
+  return row
+    .filter((b) => b.i === null && b.pin.t0 < S.end)
+    .map((b) => {
+      const { t0, t1 } = b.pin,
+        a = S.x(t0),
+        key = `o:${m}:${b.key}`,
+        on = ui.lpop === key;
+      iv.push({ a: t0, b: t1, name: kindName(b.kind) });
+      LANE_POPS[key] = { icon: actIcon(KIND_ICON[b.kind] || 'hoe'), name: kindName(b.kind), t0, t1, say: '' };
+      return (
+        `<button type="button" class="u2-lbar other${on ? ' sel' : ''}" data-lp="${esc(key)}" ` +
+        `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(Math.max(0.5, S.x(t1) - a))}${laneRoom(S, b.pin)}" ` +
+        `aria-expanded="${on}" aria-label="${esc(`${st.pawns[m].given}: ${kindName(b.kind)}`)}" title="${esc(kindName(b.kind))}">` +
+        `${actIcon(KIND_ICON[b.kind] || 'hoe')}</button>`
+      );
+    })
+    .join('');
 }
 // Where the bars of one lane overlap, a later task pinned to start before an earlier one ends (Kim, 2 Dec: "show the overlap coloured
 // red; don't move the second task, extend the first"): a red band over the hours both hold. [{a, b, names: [the earlier's, the
