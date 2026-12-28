@@ -128,7 +128,7 @@ function u2Place() {
         : a.el.classList.contains('u2-round') || a.el.classList.contains('u2-ylab')
           ? pin // a pin (or a yield label, page/yields), scaled with the map about its centre
           : '';
-    // a mark set off its tile's centre (the gauges under the house, the build-up pin beside it) is set off by a distance on the
+    // a mark set off its tile's centre (the gauges under the house) is set off by a distance on the
     // landscape, so that it stays at its tile as the map is zoomed out (Kim: marks drawn on the wrong tile)
     if (a.off) {
       x += a.off[0] * (cam.z / U2_PANEL_Z);
@@ -202,7 +202,6 @@ function u2Init() {
     <div class="u2-key" id="u2Key" hidden></div>
     <div class="u2-mid" id="u2Mid"><div class="u2-welcome u2-card" id="u2Welcome" hidden></div></div>
     <div class="u2-sitebar" id="u2SiteCard" aria-live="polite" hidden></div>
-    <section class="u2-sheet u2-card" id="u2Sheet" aria-live="polite" hidden></section>
     <div class="u2-dock" id="u2Dock" hidden>
       <div class="u2-wantgoods" id="u2Wantgoods" role="group" aria-label="The good shown" hidden></div>
       <div class="u2-wantgoods u2-isleviews" id="u2Isleviews" role="group" aria-label="What ties the villages" hidden></div>
@@ -288,7 +287,7 @@ function u2Frame() {
   u2.bottom.hidden = editing ? false : !playing || !u2.welcome.hidden;
   u2.mode.parentElement.hidden = u2.planbtn.parentElement.hidden = u2.projbtn.parentElement.hidden = played() < 0;
   if (u2.dock.hidden) {
-    u2.sheet.hidden = u2.acol.hidden = u2.season.hidden = u2.decwrap.hidden = true;
+    u2.acol.hidden = u2.season.hidden = u2.decwrap.hidden = true;
     if (!u2.decp.hidden) u2Fold(null);
     if (!site) u2Marks(editing ? edInfoMarks() : []); // the editor's open tile (page/editor)
     if (!u2.bottom.hidden) renderModes();

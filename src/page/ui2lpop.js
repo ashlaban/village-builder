@@ -389,7 +389,7 @@ addEventListener('pointerup', () => {
     ui.lpop = null;
     ui.aheadHTML = '';
     if (r !== true) sayResult(r, '');
-    redraw('sheet', 'marks', 'plan');
+    redraw('marks', 'plan');
     return;
   }
   const from = +b.dataset.i,
@@ -429,5 +429,5 @@ addEventListener('pointerup', () => {
     if (ui.pmove) ui.pc = `t:${from}`; // the knock-on waits for the player's word on the task's card
   }
   ui.aheadHTML = '';
-  redraw('sheet', 'marks', 'plan');
+  redraw('marks', 'plan');
 });
