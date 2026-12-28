@@ -20,4 +20,12 @@ function layTools(st, hh, forge, tools, iron = 0) {
   }
   Object.assign(hh.mending, { lies: st.t, iron });
 }
-module.exports = { layTools, setTools, setHours, workedYear, toolsAt, SPREAD };
+// Every home with its set of ironware in use (sim/homeset), so that nobody has one ordered of a smith or takes iron for it
+function fitHomes(st) {
+  for (const hh of st.households) {
+    if (!hh || hh.dissolved || hh.ironset) continue;
+    globalThis.VB['sim/stores'].put(st, hh, 'ironware', 1, 'plot');
+    globalThis.VB['sim/homeset'].putToUse(st, hh);
+  }
+}
+module.exports = { fitHomes, layTools, setTools, setHours, workedYear, toolsAt, SPREAD };
