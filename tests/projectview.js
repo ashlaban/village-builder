@@ -13,7 +13,8 @@ const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : 
 const st = Sim.seed(tinyWorld(rows), 7, 'founders');
 st.naturalDeaths = false;
 let crops = 0,
-  hay = 0;
+  hay = 0,
+  met = 0;
 for (let d = 0; d < 60; d += 4) {
   Sim.advance(st, 4 * DAY);
   for (const hh of st.households) {
@@ -28,6 +29,13 @@ for (let d = 0; d < 60; d += 4) {
     for (const P of v.projects) {
       assert.ok(!keys.has(P.key), `one project per key: ${P.key}`);
       keys.add(P.key);
+      for (const i of P.tiles) assert.ok(i >= 0 && i < st.w.N, `${P.key}: its tile ${i} is on the map`);
+      if (P.fields.length)
+        assert.deepEqual(
+          P.tiles,
+          P.fields.map((x) => x.tile),
+          `${P.key}: its fields' tiles`,
+        );
       if (P.kind === 'crop') crops++;
       if (P.kind === 'hay') hay++;
       assert.ok(!['fodder', 'herd', 'spin'].includes(P.name), `a chore is no project: ${P.name}`);
@@ -39,6 +47,17 @@ for (let d = 0; d < 60; d += 4) {
           `${P.key} ${s.label}: a step has a span and a crew`,
         );
         if (s.win) assert.equal(s.late, s.end > s.win.close + 1e-6, `${P.key} ${s.label}: late is past its window`);
+        // each step it meets is on the same hands in hours both have, and meets it in turn; a clash is a step met
+        assert.equal(s.clash, s.meets.length > 0, `${P.key} ${s.label}: a clash is a step met`);
+        for (const m of s.meets) {
+          const o = v.projects.find((x) => x.key === m.key).steps.filter((x) => x.label === m.label);
+          assert.ok(m.to > m.from && m.from >= s.start && m.to <= s.end && m.who.every((h) => s.crew.includes(h)));
+          assert.ok(
+            o.some((x) => x.meets.some((y) => y.key === P.key && y.label === s.label && y.from === m.from)),
+            `${P.key} ${s.label} and ${m.key} ${m.label} meet each other`,
+          );
+          met++;
+        }
         // a clash is a day a hand of the step runs over its free hours
         if (s.clash) {
           const d0 = Math.max(0, Math.floor((s.start - v.y0) / DAY)),
@@ -53,6 +72,7 @@ for (let d = 0; d < 60; d += 4) {
 }
 assert.ok(crops > 0, 'a crop project seen');
 assert.ok(hay > 0, 'the haymaking seen');
+assert.ok(met > 0, 'two steps on the same hands seen');
 // the work already done on a posted job is off the project's hours: its hours come off in proportion, whatever
 // the pace (a field ploughed with oxen takes a fifth of the hours one hoed by hand does)
 {

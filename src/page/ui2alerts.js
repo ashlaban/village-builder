@@ -280,7 +280,7 @@ const ALERT_GO = [
     label: (g) => g.label,
     say: (g) => g.say,
     tap: (d) => {
-      ui.planOff = false;
+      planOver();
       ui.pc = d.pc;
       ui.yinfo = ui.msg = ui.pmove = ui.pinfo = null;
       redraw('plan');

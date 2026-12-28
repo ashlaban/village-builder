@@ -539,9 +539,10 @@ const RITE = {
 // each village gathers after work, from `hour` for `hours`: on its green until a church of its own stands, and at the church from then on
 // (sim/venues commonPlace). It is where the people of different households meet, now that no pastime is a stroll (sim/pastimes), and the
 // root of their common worship. An adult of the village, and of a lone farm within `reach` walking hours of such a place,
-// comes at chance `come` × (0.5 + sociability), so most come; work is not stopped for it. It is led as the rite is, and each who came
-// gains SOCIAL.ties.rite to the leader. `mix`: the floor for strangers there (sim/encounters).
-const EVENING = { hour: 18, hours: 3, reach: 2, come: 0.9, mix: 0.2 };
+// comes at chance `come` × (0.5 + sociability), so most come; as a rule work is not stopped for it. It is led as the rite is, and each who came
+// gains SOCIAL.ties.rite to the leader. `mix`: the floor for strangers there (sim/encounters). `holy`: the hours earlier it begins, and stops
+// work, in a parish that holds holy days strictly (sim/faith; Proposed): a quarter of a working day, twelve times a year.
+const EVENING = { hour: 18, hours: 3, holy: 3, reach: 2, come: 0.9, mix: 0.2 };
 // The gathering (VB-294; design.md, The gathering; Kim, 10 Nov): a village's effective hours to a host are the walk between the greens,
 // less `kin` hours for each household of kin in the villages that went there last winter (at most `kinMax`), less or plus up to
 // `disposition` hours by the pull between the two villages' holders, less `held` if it was held last winter, less `ale` an hour for each

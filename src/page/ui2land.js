@@ -408,8 +408,8 @@ function placeView(i, id, hh, f) {
         o.kind !== 'firewood' && // the house offers its cutting as a task of its own (page/ui2wood)
         !(MOVE_STEPS[o.kind] && P0move) && // the move's loads are the farmstead task's to fetch
         !(o.kind === 'raiseStone' && stones.length) && // the house's own act (page/ui2stone)
-        !seen.has(o.kind) &&
-        seen.add(o.kind),
+        !seen.has(jobName(o.kind, o.target)) && // one of a kind; of the mendings, one of each building
+        seen.add(jobName(o.kind, o.target)),
     );
   let title,
     aside = '', // beside the title: whose land the tile is (ownerFact)
@@ -527,8 +527,8 @@ function placeView(i, id, hh, f) {
   jobs.sort((a, b) => +fixing.has(b.target) - +fixing.has(a.target));
   jobs.slice(0, 3).forEach((o, n) => {
     const inPlan = P && P.tasks.some((t) => t.key === o.target),
-      name = Sim.KINDS[o.kind].name,
-      group = GROUP_OF_TYPE[Sim.KINDS[o.kind].type] || 'more', // its group on the ring (page/ui2place)
+      name = jobName(o.kind, o.target),
+      group = o.kind === 'mendfacility' ? 'work' : GROUP_OF_TYPE[Sim.KINDS[o.kind].type] || 'more', // its group on the ring (page/ui2place)
       icon = actIcon(KIND_ICON[o.kind] || 'hoe'),
       now = `Do it now: ${name.toLowerCase()}`;
     if (P && !inPlan)
@@ -553,6 +553,7 @@ function placeView(i, id, hh, f) {
   });
   const keep = wellAct(i); // the well's Maintain or Rebuild, on the well's own tile (page/ui2well)
   if (keep) acts.push(keep);
+  acts.push(...mendActs(hh, i));
   if (i === f.house) {
     const brew = tripActs('brew', i, facts);
     if (brew) acts.push(brew);

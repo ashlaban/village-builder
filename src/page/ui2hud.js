@@ -96,6 +96,10 @@ const ui = {
   pmove: null,
   /** @type {{from: number, until: number} | null} the sleeping hours last set, to switch them back on */
   sleepWas: null,
+  /** the Projects panel (page/ui2proj): open or not, the row unfolded, the project shown on the map with the panel folded, the rows' order
+   *  since it was opened, and what the next draw scrolls to: 'now' as it opens, 'row' the row just unfolded
+   * @type {{on: boolean, sel: string | null, shown: {key: string, tiles: number[]} | null, order: string[] | null, to: 'now' | 'row' | null}} */
+  proj: { on: false, sel: null, shown: null, order: null, to: null },
   days3: false, // the day strip shows three days, not one
   // ---- the open chip of each surface ----
   /** @type {string | null} */ cinfo: null, // a tile's panel
@@ -110,6 +114,9 @@ const ui = {
   letAll: false, // every landless adult listed under an empty farm there, not the first few
   oweActs: 0, // the acts done on that list, so that it is drawn anew while the game is paused
   ftab: 'sum', // the tab open on the portrait's panel (page/ui2pawn): Summary, where it opens
+  /** @type {'faith' | 'culture'} the one shown on the panel beside it (page/ui2ways) */
+  ways: 'faith',
+  wtab: { faith: 'beliefs', culture: 'customs' }, // and the open tab of each
   /** @type {string | null} */ pinfo: null, // the plan bar
   /** @type {string | null} */ binfo: null, // the Build sheet
   /** @type {string | null} */ yinfo: null, // the season's line, or an alert of the column ('alert-' and its key)
@@ -366,6 +373,7 @@ function drawHud() {
   renderDec(); // the Decisions button and its list (page/ui2dec)
   perfPiece('decisions');
   faceRender(id);
+  waysRender(id); // the faith's and the culture's panel (page/ui2ways)
   perfPiece('portrait');
   renderMarket(); // the catchment of the gathering whose market is open (page/ui2market)
   renderWant(); // the goods of the Wanted lens (page/ui2want)
