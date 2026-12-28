@@ -266,13 +266,16 @@ const wallsOf = (V, test) => (V.walls || []).filter((e) => test(e.what));
 // Every building of the yard: the next rungs of the house and its foundation (its parts), then the outbuildings.
 function yardEntries(V) {
   return [
-    ...V.next.map((e) => ({
-      what: e.what,
-      e: { ...e, building: V.building && V.building.what === e.what ? V.building : null },
-      built: false,
-      kind: 'upgrade',
-      part: true,
-    })),
+    // a great house is no part of the farmhouse: begun in the build mode (page/ui2court), here once it is planned or under way
+    ...V.next
+      .filter((e) => e.what !== 'hall' || e.planned || (V.building && V.building.what === 'hall'))
+      .map((e) => ({
+        what: e.what,
+        e: { ...e, building: V.building && V.building.what === e.what ? V.building : null },
+        built: false,
+        kind: 'upgrade',
+        part: true,
+      })),
     ...(V.foundation
       ? [{ what: 'foundation', e: V.foundation, built: V.foundation.grade === 'stone', kind: 'stonebase', part: true }]
       : []),
@@ -391,6 +394,17 @@ function wallsRow(x, slot, pre, withAct) {
     '</div>'
   );
 }
+// The bar of a building's stages, each as wide as its work, the one under way marked; '' for a building of no stages.
+function yardBar(x) {
+  const stages = yardStages(x.what),
+    b = yardState(x) === 'build' ? x.e.building : null,
+    at = b ? stages.findIndex((t) => t.kind === b.step) : x.built ? stages.length : -1;
+  if (!stages.length) return '';
+  const part = (t, i) =>
+    `<span class="${i < at ? 'done' : i === at ? 'now' : ''}" style="flex:${t.hours}">` +
+    `${yardStageIcon(t.kind)}<b>${esc(fmtWork(t.hours, 'short'))}</b></span>`;
+  return `<div class="u2-stages">${stages.map(part).join('')}</div>`;
+}
 // A building's card: its name and "i", what it gives, what it takes, its stages, how it stands and Build; the words behind the "i".
 // Tapping its tile again folds it. Without `withAct`, no Build here: on a tile's panel it is the ring's (yardAct).
 function yardCard(x, slot, withAct = true) {
@@ -442,24 +456,12 @@ function yardCard(x, slot, withAct = true) {
       ...hires,
       ...wallsFacts(x, pre),
     ].filter(Boolean);
-  const at = b ? stages.findIndex((t) => t.kind === b.step) : x.built ? stages.length : -1,
-    bar = stages.length
-      ? `<div class="u2-stages">${stages
-          .map(
-            (t, i) =>
-              `<span class="${i < at ? 'done' : i === at ? 'now' : ''}" style="flex:${t.hours}">` +
-              `${yardStageIcon(t.kind)}<b>${esc(fmtWork(t.hours, 'short'))}</b></span>`,
-          )
-          .join('')}</div>`
+  const bar = yardBar(x);
+  const build =
+    withAct && s === 'can'
+      ? `<button type="button" class="u2-chip go" data-hud="upgrade" data-kind="${x.kind}" data-what="${esc(x.what)}" ` +
+        `aria-label="${esc(`Build the ${L.name.toLowerCase()}`)}">${actIcon('plus')} Build</button>`
       : '';
-  const call = withAct ? courtCall(x.what) : null,
-    build = call
-      ? `<button type="button" class="u2-chip go" data-hud="buildpick" data-what="court" aria-label="${esc(`${L.name}: ${call}`)}">` +
-        `${goodIcon('tile')} ${esc(call)}</button>`
-      : withAct && s === 'can'
-        ? `<button type="button" class="u2-chip go" data-hud="upgrade" data-kind="${x.kind}" data-what="${esc(x.what)}" ` +
-          `aria-label="${esc(`Build the ${L.name.toLowerCase()}`)}">${actIcon('plus')} Build</button>`
-        : '';
   return (
     `<div class="u2-ycard"><div class="u2-yhead">${L.icon()}<b>${esc(L.name)}</b>` +
     `${factI(slot, pre, `${L.name}: what it means`)}</div>` +
@@ -534,12 +536,6 @@ const buildRecipe = (n, icon) => ({
 // The ring's Build for the yard's open card, when that building can be built now (page/ui2place Act), or null.
 function yardAct(V) {
   const x = yardEntries(V).find((e) => e.what === ui.yard);
-  const call = x && courtCall(x.what);
-  if (call)
-    return act({ hud: 'buildpick', what: 'court' }, goodIcon('tile'), call, {
-      say: 'The great house: choose its place',
-      go: true,
-    });
   if (x && x.built && x.walls && x.walls.ok)
     return act({ hud: 'upgrade', kind: 'stonewalls', what: x.what }, actIcon('wall'), 'In stone', {
       say: `Lay the ${ladderOf(x.what).name.toLowerCase()}’s walls in stone`,
@@ -675,7 +671,7 @@ const PLACE_MAX = 900; // tiles in view asked at most
 function placeTiles(f, what = ui.place) {
   const [x0, y0, x1, y1] = viewRect(w.R),
     q = (v) => Math.round(v / (w.R * 4)),
-    key = `${what}|${Math.floor(st.t)}|${f.house}|${q(x0)},${q(y0)},${q(x1)},${q(y1)}`;
+    key = `${what}|${Math.floor(st.t)}|${f.house}|${f.court}|${q(x0)},${q(y0)},${q(x1)},${q(y1)}`;
   if (ui.placeTiles && ui.placeTiles.key === key) return ui.placeTiles.set;
   const set = new Set(what === 'court' ? courtChoices().keys() : []),
     seen = [];
@@ -712,7 +708,7 @@ function renderBuild(f) {
   if (
     ui.place &&
     ui.place !== 'torp' &&
-    !(ui.place === 'court' && courtChoices().size) &&
+    !(ui.place === 'court' && courtNext()) &&
     !GIFTS[ui.place] &&
     !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === ui.place && e.ok)
   )
@@ -725,13 +721,19 @@ function renderBuild(f) {
       (ui.bmode && Sim.buildMenu(st, st.player.pawn).some((e) => e.what === 'farmstead' && e.ok) ? 'farmstead' : null);
   u2.help.hidden = !B && !torp;
   const key = mark
-    ? `${mark}|${Math.floor(st.t)}|${cam.z.toFixed(3)}|${Math.round(cam.x / w.R)},${Math.round(cam.y / w.R)}|${ui.at}`
+    ? `${mark}|${Math.floor(st.t)}|${f.court}|${cam.z.toFixed(3)}|${Math.round(cam.x / w.R)},${Math.round(cam.y / w.R)}|${ui.at}`
     : '';
   if (torp) {
     const k = torpHelpKey();
     if (u2.help.dataset.what !== k) {
       u2.help.dataset.what = k;
       u2.help.innerHTML = torpHelp();
+    }
+  } else if (ui.place === 'court') {
+    const k = courtHelpKey();
+    if (u2.help.dataset.what !== k) {
+      u2.help.dataset.what = k;
+      u2.help.innerHTML = courtHelp();
     }
   } else if (B && u2.help.dataset.what !== ui.place) {
     u2.help.dataset.what = ui.place;
@@ -744,8 +746,20 @@ function renderBuild(f) {
   placeG.clear();
   if (!mark) return;
   if (torp) return torpOutline();
-  for (const j of placeTiles(f, mark)) if (j !== ui.at) placeG.poly(hexPoly(j, 0.86));
-  placeG.fill({ color: 0xfff7ec, alpha: 0.28 }).stroke({ width: 2.5 / cam.z, color: 0xfff7ec, alpha: 0.9 });
+  const lay = () => {
+    for (const j of placeTiles(f, mark)) if (j !== ui.at) placeG.poly(hexPoly(j, 0.86));
+    return placeG;
+  };
+  // a great house's few hexes in gold, seen on snow and stubble alike
+  if (mark === 'court') {
+    lay()
+      .fill({ color: 0xf2c14e, alpha: 0.38 })
+      .stroke({ width: 7 / cam.z, color: 0x2c201c, alpha: 0.75 });
+    return void lay().stroke({ width: 4 / cam.z, color: 0xf2c14e });
+  }
+  lay()
+    .fill({ color: 0xfff7ec, alpha: 0.28 })
+    .stroke({ width: 2.5 / cam.z, color: 0xfff7ec, alpha: 0.9 });
 }
 // A tile while placing, as its place panel and ring show it (page/ui2place PlaceView): the site's reading, as the landing screen words
 // it, and the one act, Build here, or why the tile will not take it.

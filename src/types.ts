@@ -476,6 +476,8 @@ export interface World {
   freshWalk: Float32Array;
   /** @state src/sim/spread.ts */
   tended: Int32Array;
+  /** @state src/sim/fieldrec.ts */
+  broken?: Uint8Array;
   /** @state src/sim/dig.ts */
   dugDay?: Int32Array;
   /** @state src/sim/dig.ts */

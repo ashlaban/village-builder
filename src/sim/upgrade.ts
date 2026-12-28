@@ -186,6 +186,9 @@ const stands = (f: Farmstead, what: string | undefined) =>
         ? f.rung === 'timber' || f.rung === 'hall'
         : f.rung !== 'shelter';
 const trips = (lack: number) => Math.max(1, Math.ceil(lack / ECON.woodPerTrip - 1e-9));
+// Whether the great house of a plan waits for its land: the hex its head chose (any, where none is) can be planned on but not taken yet
+const landWaits = (st: State, { hh, what, on, project }: UpgradeWhere) =>
+  what === 'hall' && !project && hallWhy(st, hh, on) !== null && hallWhy(st, hh, on, true) === null;
 const upgrade = {
   noun: 'upgrade',
   // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
@@ -220,7 +223,7 @@ const upgrade = {
     if (why !== null) return why;
     if (g.what !== 'hall' || g.site === undefined) return { what: g.what };
     // the hex its great house is to stand on, where the head names one (sim/court)
-    return hallWhy(st, st.households[st.pawns[id].household!], g.site) ?? { what: g.what, on: g.site };
+    return hallWhy(st, st.households[st.pawns[id].household!], g.site, true) ?? { what: g.what, on: g.site };
   },
   at: (st: State, hid: number, tile: number, task?: PawnTask): UpgradeWhere | null => {
     const f = farmOf(st, hid);
@@ -274,11 +277,13 @@ const upgrade = {
     }
     return out;
   },
+  // a great house whose land still bears its crop or its hay waits for it
+  hold: (st: State, hid: number, where: UpgradeWhere) => (landWaits(st, where) ? ['court'] : null),
   gone: (st: State, { f, what }: UpgradeWhere) => (stands(f, what) ? 'roof' : null),
   deadline: () => null,
   act: (st: State, id: number, where: UpgradeWhere, tile: number) =>
     makingFor(where.what)
-      ? !where.project && where.f.rung !== 'shelter' && !stands(where.f, where.what)
+      ? !where.project && where.f.rung !== 'shelter' && !stands(where.f, where.what) && !landWaits(st, where)
         ? headCmd(id, where.hh.id, {
             what: makingFor(where.what)!,
             // the hex chosen, while it can still be taken; else the head's own pick

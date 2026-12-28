@@ -6,7 +6,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, DAY, SEASON_DAYS, YEAR_DAYS, WORK, BUILD, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { emit, on } from './events.ts';
-import { targetOf } from './steps.ts';
+import { plansIn, targetOf } from './steps.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import { log, personEvent, fullName, atHousehold, isHolder } from './records.ts';
@@ -260,8 +260,9 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
     if (w > 0) out.push({ what: 'barn', weight: w });
   }
   if (!heirWaits) out.push(...gifts(st, hh, f, ambition, generosity));
-  // a great house (sim/greathouse), from grain to spare, while no heir waits for a farm
-  if (!heirWaits && hallPaid(st, hh)) {
+  // a great house (sim/greathouse), from grain to spare, while no heir waits for a farm; one its player has planned is begun by the plan,
+  // on the hex chosen there (sim/upgrade ownPlanned)
+  if (!heirWaits && hallPaid(st, hh) && !hallPlanned(st, hh)) {
     if (hallWhy(st, hh) === null) out.push({ what: 'hall', weight: MENU.base * ambition });
     // or the land for it bought of a neighbour (sim/courtsale), with the house's wages still to spare
     else if (courtDeal(st, hh, hallWages)) out.push({ what: 'court', weight: MENU.base * ambition });
@@ -647,6 +648,9 @@ function openTo(st: State, hh: Household, S: { all: boolean; met: boolean; food:
 const hallWages =
   BUILD.greatHouse.begin * Hands.CUSTOM * BUILD.greatHouse.hours.reduce((a: number, h: number) => a + h, 0);
 const hallPaid = (st: State, hh: Household) => spare(st, hh, 'show') >= hallWages;
+// Whether a plan of household hh's has a great house in it
+const hallPlanned = (st: State, hh: Household) =>
+  plansIn(st, hh.id).some((pp) => pp.tasks.some((t) => t.kind === 'upgrade' && t.what === 'hall'));
 // The children of the household's head who will need a farm of their own: alive, at home, 12 or older, past the first of the custom's
 // ranking (who has the home farm), holding no farm nor plot
 function waitingChildren(st: State, hh: Household) {

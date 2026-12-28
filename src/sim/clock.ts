@@ -22,6 +22,7 @@ import { outdoors } from './encounters.ts';
 import * as M_sim_projects from './projects.ts';
 import { talkHour, fadeRelations } from './relations.ts';
 import { reckonRenown } from './society.ts';
+import { reckonVillages } from './villagename.ts';
 import * as Works from './works.ts';
 import { reckonLegacy } from './dynasty.ts';
 import { lapseClaims } from './claims.ts';
@@ -152,6 +153,13 @@ const CALENDAR: Entry[] = [
     owner: 'sim/works',
     note: 'the bridges and churches given are looked at: one too rotten is closed, one past its life falls in',
     run: (st: State) => Works.season(st),
+  },
+  {
+    every: 'season',
+    when: cenv,
+    owner: 'sim/villagename',
+    note: "each village's standing is reckoned, and a little of it turns into its renown",
+    run: (st: State) => reckonVillages(st),
   },
   {
     every: 'year',
