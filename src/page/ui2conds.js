@@ -49,6 +49,55 @@ conditionAlert('dec', {
     go: { dec: decId(ds[0]) },
   }),
 });
+// The buildings of household hh worn below their mending that its plan does not see to, the worst first (sim/facilities wornOf)
+const wornNow = (hh) => (hh ? VB['sim/facilities'].wornOf(st, VB['sim/jobs'].suggestedTo(st, hh.id)) : []);
+// Their mending on the ring of tile i, for the head who plans: a suggestion is open to nobody, so it is no work of the tile until a tap
+// puts it into the plan.
+const mendActs = (hh, i) => {
+  const W = planNow() ? wornNow(hh).filter((x) => x.tile === i) : [];
+  // several stand under Upkeep, each by its building's icon and name; one alone says what it does
+  return W.map((x) =>
+    act(
+      { hud: 'planadd', target: x.key },
+      W.length > 1 ? ladderOf(x.kind).icon() : actIcon('build'),
+      W.length > 1 ? cap(x.name) : `Mend ${x.name}`,
+      {
+        group: 'work',
+        say: `Mend the ${x.name}, ${Math.round(x.condition * 100)}% sound: add to the plan`,
+        plan: true,
+      },
+    ),
+  );
+};
+// warning: an outbuilding or a workshop of the farm worn below its mending, which nothing in the plan sees to (Kim, 28 Dec 2026: planning
+// by hand, nothing said so). Its fixes put the mending of each into the plan.
+conditionAlert('worn', {
+  level: 'warning',
+  icon: actIcon('build'),
+  check: (hh) => {
+    const W = wornNow(hh);
+    return W.length ? W : null;
+  },
+  look: (W) => ({
+    n: alertCount(W),
+    line: `The ${W[0].name} is worn, ${Math.round(W[0].condition * 100)}% sound${alertMore(W)}: mend it`,
+    fix: W.map((x) => ({ tile: x.tile, hud: 'planadd', target: x.key })),
+  }),
+});
+// info: an outbuilding or a workshop of the farm at the end of its life (its structure, which no mending gives back): it falls in soon.
+conditionAlert('aged', {
+  level: 'info',
+  icon: actIcon('build') + actIcon('wait'),
+  check: (hh, f) => {
+    const O = f ? VB['sim/facilities'].oldOf(st, f) : [];
+    return O.length ? O : null;
+  },
+  look: (O) => ({
+    n: alertCount(O),
+    line: `The ${O[0].name} is worn out by age${alertMore(O)}: it falls in within a year or so, and must then be built anew`,
+    go: { tile: O[0].tile, chain: null },
+  }),
+});
 // warning: a torp of the household roofed and empty, with no child of the head nor any landless couple of its villages to grant it to
 // (Kim, 21 Dec 2026: an alert when one stands empty); its tap goes to the torp's house
 conditionAlert('torp', {
