@@ -128,7 +128,8 @@ assert.strictEqual(JSON.stringify(VB.sim.save(st)), before, 'a read');
 for (const what of VB['sim/workshops'].SHOPS.keys())
   for (const p of G.goalPath(st, hh.id, what).needs) assert.ok(p.met || G.WAYS_TO[p.k], `a way to ${p.k}`);
 
-// --- the household's goal (sim/workshops goal): set by its head alone; its stone and charcoal are given out at once, projects held off or not
+// --- the household's goal (sim/workshops goal): set by its head alone; its charcoal is given out at once, projects held off or not; its stone the player
+// orders by the load (tests/stones-task.js)
 {
   const Sim = VB.sim,
     head = hh.holder,
@@ -146,7 +147,7 @@ for (const what of VB['sim/workshops'].SHOPS.keys())
   assert.match(String(set('nosuch')), /no workshop/);
   assert.strictEqual(set('smithy'), true);
   assert.strictEqual(Sim.goalOf(st, hh), 'smithy');
-  assert.ok(has(/^(pick|quarry):/) && has(/^burncharcoal:/), [...st.jobs.keys()].join());
+  assert.ok(has(/^burncharcoal:/) && !has(/^(pick|quarry):/), [...st.jobs.keys()].join());
   assert.strictEqual(VB['sim/workshops'].goalLacks(st, hh, 'stone'), 4);
   // the bloomery on the way begun: it is waited for, and nothing is dug for a second
   store({ stone: 40, clay: 2 });

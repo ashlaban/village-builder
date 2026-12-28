@@ -254,7 +254,7 @@ function keeps(hh: Household, good: string) {
 // It gathers the stone it lacks (sim/building wantsStone), and with no clay in its digging ground fetches it from up to a day's walk
 const wantsStone = (st: State, hh: Household) => lacking(st, hh, 'stone') > 1e-9;
 // What of a good its goal still lacks: its work (a stone trip, a burning, a smelting) is given out for that alone, whatever the year's targets
-// say, and the stone's also where the head holds off projects, since the player asked for it
+// say (its stone the player orders by the load, sim/building stonesGoal)
 const goalLacks = (st: State, hh: Household, good: string) => {
   const what = goalOf(st, hh);
   return what !== null && SHOPS.get(what)!.takes[good] ? Math.max(0, short(st, hh, SHOPS.get(what)!, good)) : 0;
