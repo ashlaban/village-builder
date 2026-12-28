@@ -100,10 +100,22 @@ const ui = {
   sleepWas: null,
   /** the Projects panel (page/ui2proj): open or not, the row unfolded, the project shown on the map with the panel folded, the rows' order
    *  since it was opened, and what the next draw scrolls to: 'now' as it opens, 'row' the row just unfolded;
-   *  the bar held, what a move did (page/ui2projdrag), and whether the last touch let a bar go
+   *  the bar held, what a move did (page/ui2projdrag), and whether the last touch let a bar go;
+   *  what can be added shown, and the work whose place is being chosen, with the tiles that take it (page/ui2projadd)
    * @type {{on: boolean, sel: string | null, shown: {key: string, tiles: number[]} | null, order: string[] | null, to: 'now' | 'row' | null,
-   *   held: ProjHeld | null, said: ProjSaid | null, let: boolean}} */
-  proj: { on: false, sel: null, shown: null, order: null, to: null, held: null, said: null, let: false },
+   *   held: ProjHeld | null, said: ProjSaid | null, let: boolean, adding: boolean, pick: {k: string, tiles: Set<number>} | null}} */
+  proj: {
+    on: false,
+    sel: null,
+    shown: null,
+    order: null,
+    to: null,
+    held: null,
+    said: null,
+    let: false,
+    adding: false,
+    pick: null,
+  },
   days3: false, // the day strip shows three days, not one
   // ---- the open chip of each surface ----
   /** @type {string | null} */ cinfo: null, // a tile's panel

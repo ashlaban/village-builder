@@ -73,7 +73,9 @@ function projBubble(v) {
       ? `${projDays((s.end - s.win.close) / Sim.DAY)}d late`
       : H.start < s.start - 0.5 && s.start > st.t + 0.5
         ? `not before ${esc(laneDate(s.start))}`
-        : `✓ ${s.win ? `${projDays((s.win.close - s.end) / Sim.DAY)}d spare` : 'fits'}`;
+        : s.takes && s.takes.need - s.takes.home > 0.5
+          ? `${goodIcon('timber')} ${projN(s.takes.need - s.takes.home)} to fell`
+          : `✓ ${s.win ? `${projDays((s.win.close - s.end) / Sim.DAY)}d spare` : 'fits'}`;
   const r = bar.getBoundingClientRect(),
     half = u2.projbub.offsetWidth / 2,
     mid = r.left + r.width / 2;
@@ -91,6 +93,21 @@ function projMove(id, to) {
   const before = projTroubles(v),
     r = playerPlan('lay', L.lay);
   if (r !== true) return projSay({ text: cap(plainWords(String(r))), tone: 'new', undo: null, rows: [] });
+  const P = v.projects.find((x) => x.steps.some((s) => s.id === id)),
+    was = P.steps.find((s) => s.id === id),
+    did = was.open
+      ? 'is in the plan'
+      : to.crew
+        ? 'has other hands'
+        : to.n
+          ? to.n > was.count.n
+            ? 'grows'
+            : 'shrinks'
+          : 'is moved';
+  projDid(before, `✓ ${cap(projOf(P, was.label))} ${did}`, L.undo);
+}
+// What a change of the plan did, said in the head: the first trouble it solved of those `before`, and the first it caused; else `text`
+function projDid(before, text, undo) {
   const now = projTroubles(Sim.projectsView(st, played())),
     won = [...before].filter(([k]) => !now.has(k)).map((x) => x[1]),
     later = (k, x) => before.has(k) && x.late > before.get(k).late + 1,
@@ -98,20 +115,15 @@ function projMove(id, to) {
       .filter(([k, x]) => !before.has(k) || later(k, x))
       .map(([k, x]) => (later(k, x) ? { ...x, bad: x.bad.replace('is too late', 'is later still') } : x)),
     low = (t) => t[0].toLowerCase() + t.slice(1),
-    left = new Set([...now.values()].flatMap((x) => x.rows)), // still in another trouble: its row stays red
-    P = v.projects.find((x) => x.steps.some((s) => s.id === id)),
-    was = P.steps.find((s) => s.id === id),
-    name = cap(projOf(P, was.label));
+    left = new Set([...now.values()].flatMap((x) => x.rows)); // still in another trouble: its row stays red
   projSay({
     text: won.length
       ? `✓ ${won[0].good}${lost.length ? `, but ${low(lost[0].bad)}` : ''}`
       : lost.length
         ? lost[0].bad
-        : was.open
-          ? `✓ ${name} is in the plan`
-          : `✓ ${name} ${to.crew ? 'has other hands' : 'is moved'}`,
+        : text,
     tone: lost.length ? 'new' : 'won',
-    undo: L.undo,
+    undo,
     rows: won.flatMap((x) => x.rows).filter((k) => !left.has(k)),
   });
 }
