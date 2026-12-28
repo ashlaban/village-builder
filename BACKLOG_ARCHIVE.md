@@ -1182,5 +1182,5 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2289](backlog/VB-2289.md) | The notice board: a settler takes paid work | - | 2 | M | A pawn sees on its village's green the paid work it could take today and takes a job |
 | [VB-2331](backlog/VB-2331.md) | The notice board as the hub for paid work and trade | - | 2 | L | One board for every household's paid work, goods for sale and goods wanted |
 | [VB-2340](backlog/VB-2340.md) | The village's mills in stone | - | 2 | S | A village's meeting votes for stone walls on its mill, the village lays them and its holders share the standing (Kim, 27 Dec) |
-| [VB-2372](backlog/VB-2372.md) | A church in stone | - | 2 | M | Every size of church can have its timber walls laid anew in stone, given by a farm or voted by its village, for more standing, less wear and a longer life. |
+| [VB-2382](backlog/VB-2382.md) | A church in stone | - | 2 | M | Every size of church can have its timber walls laid anew in stone, given by a farm or voted by its village, for more standing, less wear and a longer life. |
 | [VB-2380](backlog/VB-2380.md) | A farmhouse keeps its stone walls beside a great house | - | 3 | S | The farmhouse left standing beside a great house keeps the walls of stone it had |
