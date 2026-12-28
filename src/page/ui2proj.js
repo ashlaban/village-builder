@@ -5,7 +5,8 @@
 // hand-hours or more (sim/projectview, Sim.projectsView).
 // Kim, 28 Dec 2026 (thread "Make the plan panel intuitive on mobile"): a list to read on a phone. The most urgent work first, each row
 // with its name and how it stands; a tap unfolds it in place and says why; the days are wide enough to see and scroll sideways; every
-// deadline carries its name. Nothing here solves a trouble for the player: it shows what stands in the way of what.
+// deadline carries its name. Nothing here solves a trouble for the player: it shows what stands in the way of what, and the player moves
+// the bars (page/ui2projdrag).
 
 const PROJ_DAY = 26, // px a game day takes on the timeline (src/ui2.css --jday)
   PROJ_BAR = 24; // the least width of a bar, so that its icon shows
@@ -32,8 +33,13 @@ const projName = (P) =>
       : PROJ_NAME[P.kind] || PROJ_NAME[P.icon] || kindName(P.icon);
 const PROJ_STEP = { sow: 'sowing', harvest: 'harvest', clear: 'clearing' };
 const projStepName = (label) => PROJ_STEP[label] || (LANE_SHORT[label] || kindName(label)).toLowerCase();
-// A step in a sentence: "the barley harvest", "haymaking", "wood"
-const projOf = (P, label) => (P.kind === 'crop' ? `the ${P.name} ${projStepName(label)}` : projName(P).toLowerCase());
+// A step in a sentence: "the barley harvest", "haymaking", "felling"
+const projOf = (P, label) =>
+  P.kind === 'crop'
+    ? `the ${P.name} ${projStepName(label)}`
+    : P.kind === 'wood' || P.kind === 'build'
+      ? projStepName(label)
+      : projName(P).toLowerCase();
 // A window's close: its name on the timeline, and what it does in a sentence ("before the frost comes")
 const PROJ_END = {
   sowing: ['Sowing ends', 'the sowing ends'],
@@ -60,21 +66,42 @@ const projFaces = (crew) => crew.map((m) => faceImg(m, 'face')).join('');
 // ---- how a project stands ----
 const projLate = (P) => P.steps.some((s) => s.late);
 const projClash = (P) => P.steps.some((s) => s.clash);
-// The troubles to solve: a step past its deadline, and each two steps that want the same hands on the same days
+const projOpenWork = (P) => P.steps.some((s) => s.open && s.tasks.length > 0); // work to be planned that is not in the plan
+// The troubles to solve, by a name of each: a step past its deadline, and each two steps that want the same hands on the same days; with the
+// rows it is in (`rows`), how late (`late`), and the words for it and for its solving. What a move solves and what it causes is
+// what differs between two of these
 function projTroubles(v) {
-  const T = new Set();
+  const T = new Map();
   for (const P of v.projects)
     for (const s of P.steps) {
-      const me = `${P.key}/${s.label}`;
-      if (s.late) T.add(me);
-      for (const m of s.meets) T.add([me, `${m.key}/${m.label}`].sort().join(' '));
+      const me = `${P.key}/${s.label}`,
+        name = projOf(P, s.label);
+      if (s.late)
+        T.set(me, {
+          rows: [P.key],
+          late: s.end - s.win.close,
+          bad: `${cap(name)} is too late`,
+          good: `${cap(name)} is in time`,
+        });
+      for (const m of s.meets) {
+        const o = projOf(
+          v.projects.find((x) => x.key === m.key),
+          m.label,
+        );
+        T.set([me, `${m.key}/${m.label}`].sort().join(' '), {
+          rows: [P.key, m.key],
+          bad: `${cap(name)} and ${o} clash`,
+          good: `${cap(name)} and ${o} no longer clash`,
+        });
+      }
     }
-  return T.size;
+  return T;
 }
 // Its chip: late first, then the clash, then the days to spare before its tightest deadline
 function projChip(P) {
   if (projLate(P)) return `<span class="u2-jchip red">${projDays(P.spare)}d late</span>`;
   if (projClash(P)) return '<span class="u2-jchip red">clash</span>';
+  if (projOpenWork(P)) return '<span class="u2-jchip tight">unplanned</span>';
   if (P.spare === null) return '<span class="u2-jchip no">any time</span>';
   return `<span class="u2-jchip${P.spare < 1.5 ? ' tight' : ''}">${projDays(P.spare)}d spare</span>`;
 }
@@ -143,7 +170,7 @@ function projBars(v, P) {
     });
 }
 // A bar: its step's icon, the hours it shares with other work of the same hands red on it
-function projBar(v, b) {
+function projBar(v, P, b) {
   const { s, x, wide } = b,
     hits = s.meets
       .map((m) => {
@@ -152,7 +179,11 @@ function projBar(v, b) {
       })
       .join('');
   return (
-    `<i class="u2-jbar${s.clash ? ' clash' : ''}${s.late ? ' late' : ''}" ` +
+    `<i class="u2-jbar${s.clash ? ' clash' : ''}${s.late ? ' late' : ''}${s.open ? ' open' : ''}${projHeld(s)}" ` +
+    (s.tasks.length
+      ? `data-b="${esc(s.id)}" tabindex="0" role="slider" aria-label="${esc(`${projOf(P, s.label)}, the day it begins`)}" ` +
+        `aria-valuenow="${Math.floor((s.start - v.y0) / Sim.DAY) + 1}" aria-valuetext="${esc(laneDate(s.start))}" `
+      : '') +
     `style="top:${projTop(b)}px;left:${projPx(x)};width:${projPx(wide)}">${hits}${projStepIcon(s)}</i>`
   );
 }
@@ -195,12 +226,14 @@ function projTrack(v, P, open) {
       .join('');
   return {
     high: 56 + 32 * Math.max(0, ...bars.map((b) => b.line)),
+    // the bars first: what comes and goes stands after them, so that the bar under the finger keeps its element as it is drawn again
     html:
+      bars.map((b) => projBar(v, P, b)).join('') +
       projWindows(v, P) +
-      (open ? projBusy(v, P) : '') +
+      (open || projHolds(P) ? projBusy(v, P) : '') +
       projGrow(bars) +
-      bars.map((b) => projBar(v, b)).join('') +
       faces +
+      projMoved(v, P, bars) +
       projNow(v),
   };
 }
@@ -212,7 +245,7 @@ function projRow(v, P) {
     n = P.fields.length > 1 ? `<s>×${P.fields.length}</s>` : '',
     at = `data-hud="projsel" data-k="${esc(P.key)}"`;
   return (
-    `<div class="u2-jrow${open ? ' open' : ''}${projLate(P) || projClash(P) ? ' bad' : ''}" style="height:${T.high}px">` +
+    `<div class="u2-jrow${open ? ' open' : ''}${projLate(P) || projClash(P) ? ' bad' : ''}${projSolved(P) ? ' done' : ''}" style="height:${T.high}px">` +
     `<button type="button" class="u2-jname" ${at} aria-expanded="${open}"><i>${projIcon(P)}${n}</i>` +
     `<span><b>${esc(projName(P))}</b>${projChip(P)}</span></button><div class="u2-jtrk" ${at}>${T.html}</div></div>` +
     (open ? projMore(v, P) : '')
@@ -235,8 +268,15 @@ function projWhy(v, P) {
           `${esc(projEnd(s.win)[1])} before ${P.kind === 'crop' ? esc(projOf(P, s.label)) : 'it'} is done.`,
       );
   }
-  if (P.todo) out.push('Nobody works at it yet: it is not in the plan.');
+  if (P.todo)
+    out.push(
+      'Nobody works at it yet: it is not in the plan. Drag its bar to the day it should begin, or put it there now.',
+    );
   else if (P.kind === 'torp' || P.kind === 'shop') out.push(`Ready about ${esc(laneDate(P.steps.at(-1).end))}.`);
+  if (projOpenWork(P) && !P.todo)
+    out.push('<b>Not in the plan yet:</b> nobody does it until you drag its bar to the day it should begin.');
+  if (projClash(P)) out.push('Drag a bar to days that aren’t shaded.');
+  else if (projLate(P)) out.push('Drag it earlier, or add people.');
   if (out.length) return out;
   const tight = P.steps.filter((s) => s.win).sort((a, b) => a.win.close - a.end - (b.win.close - b.end))[0];
   return [
@@ -245,14 +285,14 @@ function projWhy(v, P) {
       : 'No deadline.',
   ];
 }
-// A step's line: what it is, when, how much work, and who does it
-function projStep(s) {
+// A step's line: what it is, when, how much work, and who does it, a tap on a face taking them on or off it
+function projStep(v, s) {
   const from = laneDate(s.start),
     to = laneDate(s.end) === from ? '' : ` to ${laneDayOf(s.start, s.end)}`;
   return (
     `<li${s.late || s.clash ? ' class="bad"' : ''}>${projStepIcon(s)}<span><b>${esc(cap(projStepName(s.label)))}</b>` +
     `${esc(from + to)}</span>` +
-    `<em>${actIcon('clock')}${Math.round(s.hours)}h</em><span class="u2-jcrew">${projFaces(s.crew)}</span></li>`
+    `<em>${actIcon('clock')}${Math.round(s.hours)}h</em>${projCrew(v, s)}</li>`
   );
 }
 function projMore(v, P) {
@@ -267,7 +307,7 @@ function projMore(v, P) {
     `<div class="u2-jmore"><p>${projWhy(v, P).join('<br>')}</p>` +
     `<ul>${[...P.steps]
       .sort((a, b) => a.start - b.start)
-      .map(projStep)
+      .map((s) => projStep(v, s))
       .join('')}</ul>${plan}${show}</div>`
   );
 }
@@ -286,13 +326,23 @@ function projHands(v) {
     )
     .join('');
 }
-function projHTML(v) {
-  const n = projTroubles(v),
-    rows = projRows(v);
+// The head: how many troubles there are to solve; for a while after a move, what it did (page/ui2projdrag)
+function projHead(v, rows) {
+  const said = projSaid();
+  if (said) return said;
+  const n = projTroubles(v).size,
+    open = rows.filter(projOpenWork).length,
+    chip = n ? [' red', `${n} to solve`] : open ? [' tight', `${open} unplanned`] : ['', 'all in time'];
   return (
     `<div class="u2-jhead">${actIcon('projects')}<b>Projects</b>` +
-    (rows.length ? `<span class="u2-jchip${n ? ' red' : ''}">${n ? `${n} to solve` : 'all in time'}</span>` : '') +
-    `<button type="button" class="u2-jclose" data-hud="projects" aria-label="Close the projects"><i>${actIcon('no')}</i></button></div>` +
+    (rows.length ? `<span class="u2-jchip${chip[0]}">${chip[1]}</span>` : '') +
+    `<button type="button" class="u2-jclose" data-hud="projects" aria-label="Close the projects"><i>${actIcon('no')}</i></button></div>`
+  );
+}
+function projHTML(v) {
+  const rows = projRows(v);
+  return (
+    projHead(v, rows) +
     `<div class="u2-jscroll"><div class="u2-jyear" style="--jdays:${v.days}">` +
     `<div class="u2-jrow axis"><div class="u2-jname"></div><div class="u2-jtrk">${projAxis(v)}</div></div>` +
     (rows.map((P) => projRow(v, P)).join('') || '<p class="u2-jnone">No long work ahead.</p>') +
@@ -350,18 +400,20 @@ function renderProjects() {
   projMark();
 }
 function projDraw(S) {
-  const key = [Math.floor(st.t), S.sel, S.shown && S.shown.key, S.to, played(), u2Epoch].join('|');
+  const held = S.held && S.held.on ? { id: S.held.id, start: S.held.start } : null, // a bar held: the view as if it stood there
+    key = [Math.floor(st.t), S.sel, S.shown && S.shown.key, S.to, played(), u2Epoch, held && held.start].join('|');
   if (!needsDraw('proj', key)) return;
-  const v = Sim.projectsView(st, played()),
+  const v = Sim.projectsView(st, played(), held),
     P = (v && S.shown && v.projects.find((x) => x.key === S.shown.key)) || null;
   S.shown = P && { key: P.key, tiles: P.tiles }; // done meanwhile: the list again; another farm played: its own tiles
   u2.proj.hidden = !v;
   u2.proj.classList.toggle('back', !!P);
   patchHTML(u2.proj, P ? projBack(P) : v ? projHTML(v) : '');
   if (v && !P) projScroll(v);
+  projBubble(v);
 }
 function projOpen(on) {
-  Object.assign(ui.proj, { on, sel: null, shown: null, order: null, to: on ? 'now' : null });
+  Object.assign(ui.proj, { on, sel: null, shown: null, order: null, to: on ? 'now' : null, held: null, said: null });
   ui.aheadHTML = null;
   redraw('plan', 'proj');
 }
@@ -372,6 +424,7 @@ function planOver() {
 }
 UI_CLICKS.projects = () => projOpen(!ui.proj.on);
 UI_CLICKS.projsel = (d) => {
+  if (ui.proj.let) return; // the tap a browser may make of a bar let go
   ui.proj.sel = ui.proj.sel === d.k ? null : d.k;
   ui.proj.to = ui.proj.sel ? 'row' : null;
 };

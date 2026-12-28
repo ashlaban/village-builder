@@ -3410,6 +3410,12 @@ p.u2-pinfo {
 .u2-wnote {
   margin: 0;
 }
+.u2 .u2-wask {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
 .u2-wtab th svg {
   width: 18px;
   height: 18px;
@@ -8431,7 +8437,6 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-jbar {
   height: 28px;
   box-sizing: border-box;
-  overflow: hidden;
   border: var(--line);
   border-radius: 8px;
   background: #b9d3a8;
@@ -8447,6 +8452,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   position: absolute;
   top: 0;
   bottom: 0;
+  border-radius: 6px;
   background: repeating-linear-gradient(135deg, #c9503f 0 5px, #e08d80 5px 9px);
 }
 .u2-jbar.clash {
@@ -8455,6 +8461,150 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-jbar.late {
   border-color: var(--red);
   background: repeating-linear-gradient(135deg, #e7a79c 0 6px, #d98c80 6px 11px);
+}
+/* a bar the player may drag: its reach wider than itself, for a finger; two strokes at its end to hold it by */
+.u2-jbar[data-b] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.u2-jbar[data-b]::before {
+  content: '';
+  position: absolute;
+  inset: -13px -8px;
+}
+.u2-jbar[data-b]::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  top: 8px;
+  width: 4px;
+  height: 9px;
+  box-sizing: border-box;
+  border: solid #1f2a2699;
+  border-width: 0 1.5px;
+}
+.u2-jbar > * {
+  pointer-events: none;
+}
+/* work not in the plan */
+.u2-jbar.open {
+  border-style: dashed;
+  background-color: var(--paper);
+}
+.u2-jbar.drag {
+  cursor: grabbing;
+  z-index: 5;
+  box-shadow:
+    0 0 0 3px var(--gold2),
+    0 6px 12px #0006;
+}
+.u2-jbar.drag.ok {
+  background: #8fcf9a;
+  box-shadow:
+    0 0 0 3px var(--pine),
+    0 6px 12px #0006;
+}
+.u2-jwas {
+  height: 28px;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--ink);
+  border-radius: 8px;
+  opacity: 0.45;
+}
+.u2-jbub {
+  position: fixed;
+  z-index: 9;
+  transform: translate(-50%, -100%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 12px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: var(--lift);
+  pointer-events: none;
+}
+.u2-jbub.ok {
+  background: var(--pine);
+}
+.u2-jbub[hidden] {
+  display: none;
+}
+.u2-jbub img {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+}
+/* what a move did */
+.u2-jhead.won {
+  background: var(--pine);
+  color: #fff;
+}
+.u2-jhead.new {
+  background: #f1d79a;
+}
+.u2-jhead b[role] {
+  font-size: 16px;
+  line-height: 1.15;
+}
+.u2 .u2-jundo {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+}
+.u2-jrow.done .u2-jtrk {
+  animation: u2-jdone 1.8s ease-out;
+}
+@keyframes u2-jdone {
+  0%,
+  45% {
+    background-color: #8fcf9a;
+  }
+}
+.u2-jtick {
+  top: 8px;
+  z-index: 4;
+  width: 22px;
+  border-radius: 50%;
+  background: var(--pine);
+  color: #fff;
+  font: 800 14px/22px var(--body);
+  text-align: center;
+}
+.u2-jcrew {
+  display: flex;
+}
+.u2 .u2-jcrew button {
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+}
+.u2-proj .u2-jcrew button img {
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--pine);
+}
+.u2-proj .u2-jcrew button[aria-pressed='false'] img {
+  border: 2px dashed var(--soft);
+  opacity: 0.4;
+  filter: grayscale(1);
 }
 .u2-jbusy {
   top: 3px;
@@ -8480,7 +8630,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-jfaces {
   display: flex;
 }
-.u2-proj :is(.u2-jfaces, .u2-jcrew) img + img {
+.u2-proj :is(.u2-jfaces, .u2-jcrew) > img + img {
   margin-left: -5px;
 }
 .u2-jhr {

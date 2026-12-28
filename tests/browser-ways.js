@@ -52,6 +52,12 @@ assert(html.includes('window.__ways'), 'page hook exists');
     assert.match(await text('.u2-arecp'), /Your parish\s*70%[\s\S]*You\s*\d+%[\s\S]*All parishes/);
     await page.click('#u2Waysp [data-hud="wtab"][data-k="meet"]');
     assert.match(await text('.u2-fbody'), /The village evening[\s\S]*work rests/);
+    // the played head puts a duty to go to the yearly meeting, once
+    await at("(st.plans.villages.get(Sim.settlementIdOf(st, st.pawns[played()])).churchRule = 'free', redraw('all'))");
+    assert.match(await text('.u2-fbody'), /Going is free/);
+    await page.click('#u2Waysp [data-hud="waysask"]');
+    await page.waitForFunction(() => /proposed/.test(document.querySelector('#u2Waysp .u2-fbody').textContent));
+    assert.strictEqual(await page.locator('#u2Waysp [data-hud="waysask"]').count(), 0);
     await page.click('#u2Waysp [data-hud="wtab"][data-k="parishes"]');
     assert.ok((await text('td')).includes(want.village), 'your own parish is the first');
     await page.click('#u2Waysp [data-hud="waysof"][data-k="culture"]');
