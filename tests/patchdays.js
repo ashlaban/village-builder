@@ -1,3 +1,4 @@
+// @suite fast
 // Field work planned by the patch (Kim, 28 Dec 2026; sim/ahead patchDays): the patches of a field its hands are to do on each day the task
 // stands in the timetable, by the hours laid that day.
 const assert = require('assert');
