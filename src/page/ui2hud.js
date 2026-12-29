@@ -90,8 +90,13 @@ const ui = {
   // ---- the plan bar (page/ui2plan, ui2day) ----
   /** @type {string | null} the open card of the plan bar */
   pc: null,
-  /** @type {{from: number, to: number, worse: object[]} | null} a move of a task that made others late, shown before it is kept */
+  /** @type {{from: number, to: number, worse: object[], lay?: object[]} | null} a move of a task that made others late, shown before it is
+   *  kept (lay: a crop's fields moved together, page/ui2crop) */
   pmove: null,
+  /** @type {string | null} the field picked in the card of a crop's bar in the strip, by its pin's id (page/ui2crop) */
+  lfield: null,
+  /** @type {{id: string, field: boolean} | null} the task whose bar the strip's card goes on to at the next draw (page/ui2crop laneFound) */
+  lseek: null,
   /** @type {{from: number, until: number} | null} the sleeping hours last set, to switch them back on */
   sleepWas: null,
   /** the Projects panel (page/ui2proj): open or not, the row unfolded, the project shown on the map with the panel folded, the rows' order
@@ -444,7 +449,7 @@ const OPEN_THINGS = [
   [() => ui.at >= 0 || !!ui.panel || !!ui.badge, () => closePlace()],
   [
     () => !!ui.lpop || !!ui.pc,
-    () => ((ui.lpop = ui.lhands = ui.lstep = ui.pc = null), (ui.aheadHTML = ''), redraw('plan', 'marks')),
+    () => ((ui.lpop = ui.lhands = ui.lstep = ui.lfield = ui.pc = null), (ui.aheadHTML = ''), redraw('plan', 'marks')),
   ],
   [() => !!ui.tpick, () => trayPick(null)],
   [() => ui.bmode && ui.thex >= 0, () => trayHex(-1)],
@@ -726,11 +731,12 @@ const UI_CLICKS = {
   },
   pmove: (d) => {
     // the knock-on first (page/ui2ahead): a move that makes another task tight or late waits for the player's word
-    const worse = d.sure ? [] : laneKnock(+d.from, +d.to);
+    const worse = d.sure ? [] : laneKnock('move', { from: +d.from, to: +d.to }),
+      lay = d.sure && ui.pmove ? ui.pmove.lay : null; // a crop's fields moved together (page/ui2crop laneCropDrop)
     ui.pmove = worse.length ? { from: +d.from, to: +d.to, worse } : null;
     ui.msg = ui.pinfo = null;
     if (!worse.length) {
-      const r = playerPlan('move', { from: +d.from, to: +d.to });
+      const r = lay ? playerPlan('lay', { tasks: lay }) : playerPlan('move', { from: +d.from, to: +d.to });
       sayResult(r, 'The order is changed.');
       if (r === true) ui.pc = `t:${d.to}`;
     }
@@ -818,7 +824,8 @@ u2.u2.addEventListener('click', (e) => {
     pc = e.target.closest('[data-pc]');
   if (pc && st && played() >= 0) {
     ui.pc = ui.pc === pc.dataset.pc ? null : pc.dataset.pc;
-    ui.lpop = ui.lhands = ui.lstep = null; // the strip's small panel gives way to the card: never two over the map (playtest round 5; Kim, 28 Dec 2026)
+    // the strip's small panel gives way to the card: never two over the map (playtest round 5; Kim, 28 Dec 2026)
+    ui.lpop = ui.lhands = ui.lstep = ui.lfield = null;
     ui.msg = ui.pmove = ui.pinfo = null;
     redraw('plan');
     return renderHud(); // the map stays where it is: a task's card has "Show" for its place

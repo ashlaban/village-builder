@@ -2,7 +2,8 @@
 // The small panel a tap on a bar unfolds (Kim, 2 Dec): an overlay like the map's panels, its arrow at the bar; the task's icon and name,
 // its hours and when (icons first); on a task of the played pawn's own plan, its tools: who does it (the head names a member), remove,
 // and "i" for the task's card. LANE_POPS: what each bar's panel shows, by its key ('t:i' a task of the plan, 'o:id:n' another's bar),
-// filled as the lane is drawn. Page state: ui.lpop (the key unfolded), ui.lhands (the member list unfolded).
+// filled as the lane is drawn ('c:i' the fields of a crop, page/ui2crop). Page state: ui.lpop (the key unfolded), ui.lhands (the member
+// list unfolded), ui.lfield (the field picked in a crop's).
 const LANE_POPS = {};
 function laneWhen(t0, t1) {
   const D = Sim.DAY,
@@ -186,6 +187,32 @@ function laneStepsHTML(X) {
     (on ? `<p class="u2-lsay">${esc(laneStepWords(on))}</p>` : '')
   );
 }
+// The tools of a task's panel, or of the fields of a crop's (page/ui2crop): who does it (the head names a member), remove; `at` the attributes
+// that name it to them, `off` the act that removes it; `before`, `after`: others beside them.
+function laneToolsHTML(X, at, off, { before = '', after = '' } = {}) {
+  const head = typeof bRoles === 'function' && bRoles().some((r) => r.k === 'household'),
+    face = (m) => `<i class="u2-lface">${faceImg(m, 'face')}</i>`;
+  let h = `<div class="u2-ltools">${before}`;
+  if (head)
+    h +=
+      `<button type="button" class="u2-fact" data-hud="lhands" aria-expanded="${!!ui.lhands}" aria-label="Who does it" title="Who does it">` +
+      `${X.hands.length === 1 ? face(X.hands[0]) : X.hands.length ? `${face(X.hands[0])}<small>+${X.hands.length - 1}</small>` : ICON.people}</button>`;
+  h += `<button type="button" class="u2-fact" data-hud="${off}" ${at} aria-label="Remove" title="Remove">${actIcon('no')}</button>${after}</div>`;
+  if (head && ui.lhands)
+    h +=
+      '<div class="u2-lhands" role="group" aria-label="Who does it">' +
+      `<button type="button" data-hud="lhand" ${at} aria-pressed="${!X.hands.length}" title="Whoever is free">${ICON.people}</button>` +
+      bPawns()
+        .filter((p) => p.ok || p.id === played())
+        .map(
+          (p) =>
+            `<button type="button" data-hud="lhand" ${at} data-hand="${p.id}" aria-pressed="${X.hands.includes(p.id)}" ` +
+            `title="${esc(st.pawns[p.id].given)}">${face(p.id)}</button>`,
+        )
+        .join('') +
+      '</div>';
+  return h;
+}
 function lanePopHTML(key) {
   const X = LANE_POPS[key];
   if (!X) return '';
@@ -208,33 +235,13 @@ function lanePopHTML(key) {
   let h =
     `<header><span class="u2-lpicon">${X.icon}${progRing(X.frac || 0)}</span><b>${esc(X.name)}</b></header>` +
     (f ? `<div class="u2-facts">${f}</div>` : '') +
-    laneStepsHTML(X);
+    (X.fields ? laneFieldsHTML(X) : laneStepsHTML(X));
   if (X.say) h += `<p class="u2-lsay">${esc(X.say)}</p>`; // a problem explained (Kim, 4 Dec): an overlap, a household task running late
-  if (X.i !== undefined) {
-    const head = typeof bRoles === 'function' && bRoles().some((r) => r.k === 'household'),
-      face = (m) => `<i class="u2-lface">${faceImg(m, 'face')}</i>`;
-    h += '<div class="u2-ltools">';
-    if (head)
-      h +=
-        `<button type="button" class="u2-fact" data-hud="lhands" aria-expanded="${!!ui.lhands}" aria-label="Who does it" title="Who does it">` +
-        `${X.hands.length === 1 ? face(X.hands[0]) : X.hands.length ? `${face(X.hands[0])}<small>+${X.hands.length - 1}</small>` : ICON.people}</button>`;
-    h +=
-      `<button type="button" class="u2-fact" data-hud="premove" data-i="${X.i}" aria-label="Remove" title="Remove">${actIcon('no')}</button>` +
-      `<button type="button" class="u2-fact" data-pc="t:${X.i}" aria-label="More" title="More"><b>i</b></button></div>`;
-    if (head && ui.lhands)
-      h +=
-        '<div class="u2-lhands" role="group" aria-label="Who does it">' +
-        `<button type="button" data-hud="lhand" data-i="${X.i}" aria-pressed="${!X.hands.length}" title="Whoever is free">${ICON.people}</button>` +
-        bPawns()
-          .filter((p) => p.ok || p.id === played())
-          .map(
-            (p) =>
-              `<button type="button" data-hud="lhand" data-i="${X.i}" data-hand="${p.id}" aria-pressed="${X.hands.includes(p.id)}" ` +
-              `title="${esc(st.pawns[p.id].given)}">${face(p.id)}</button>`,
-          )
-          .join('') +
-        '</div>';
-  }
+  if (X.fields) h += laneFieldHTML(X, key) || laneToolsHTML(X, `data-k="${esc(key)}"`, 'lcropoff');
+  else if (X.i !== undefined)
+    h += laneToolsHTML(X, `data-i="${X.i}"`, 'premove', {
+      after: `<button type="button" class="u2-fact" data-pc="t:${X.i}" aria-label="More" title="More"><b>i</b></button>`,
+    });
   return h;
 }
 // The overlay placed over its bar, after the lane is drawn: above it, its arrow at the bar's middle; shut when the bar is gone.
@@ -242,7 +249,7 @@ function placeLanePop() {
   const el = u2.lpop,
     bar = ui.lpop && !u2.ahead.hidden ? u2.ahead.querySelector(`[data-lp="${ui.lpop}"]`) : null;
   if (!bar) {
-    ui.lpop = ui.lhands = ui.lstep = null;
+    ui.lpop = ui.lhands = ui.lstep = ui.lfield = null;
     el.hidden = true;
     el.dataset.key = '';
     return;
@@ -250,7 +257,7 @@ function placeLanePop() {
   const html = lanePopHTML(ui.lpop);
   if (el.dataset.key !== html) el.innerHTML = el.dataset.key = html;
   el.hidden = false;
-  const r = bar.getBoundingClientRect(),
+  const r = (bar.querySelector('.u2-lfsel') || bar).getBoundingClientRect(), // the field picked in a crop's bar, else the bar
     w = el.offsetWidth,
     mid = Math.min(r.left + 11 + Math.max(0, r.width - 22) / 2, r.left + r.width / 2),
     left = Math.max(12, Math.min(innerWidth - w - 12, mid - w / 2));
@@ -268,6 +275,7 @@ Object.assign(UI_CLICKS, {
   },
   lhand: (d) => {
     // a face ticks that member in or out (several work it together, Kim 2 Dec); the people icon gives it to none (whoever is free)
+    if (d.k) return laneCropHand(LANE_POPS[d.k], d.hand === undefined ? null : +d.hand); // a crop's fields (page/ui2crop)
     const X = Object.values(LANE_POPS).find((x) => x.i === +d.i),
       now = X ? X.hands : [],
       id = d.hand !== undefined ? +d.hand : null,
@@ -281,12 +289,12 @@ Object.assign(UI_CLICKS, {
 // or is dragged onto another lane, to be given to that member (Kim, 15 Dec: "I can't drag an unassigned task to a pawn").
 // A finger picks a task up as it moves, like a mouse (Kim, 18 Dec: "Tasks should be draggable without long press"); the strip still
 // scrolls from anywhere but a task's bar. A long press selects none of the panel's text (the browser's menu is stopped game-wide, page/input).
-const laneDrag = { el: null, x0: 0, y0: 0, y: 0, on: false, at: 0, to: null };
+const laneDrag = { el: null, lane: null, x0: 0, y0: 0, y: 0, on: false, at: 0, to: null };
 u2.ahead.addEventListener('click', (e) => {
   const b = e.target.closest('[data-lp]');
   if (!b || performance.now() - laneDrag.at < 300) return;
   ui.lpop = ui.lpop === b.dataset.lp ? null : b.dataset.lp;
-  ui.lhands = ui.lstep = null;
+  ui.lhands = ui.lstep = ui.lfield = null;
   ui.pc = ui.msg = null;
   ui.aheadHTML = '';
   redraw('plan', 'marks'); // the task's pin on the map is ringed with its bar
@@ -307,6 +315,7 @@ u2.ahead.addEventListener(
 addEventListener('pointercancel', () => {
   const D = laneDrag;
   if (D.el) ((D.el.style.transform = ''), D.el.classList.remove('drag'));
+  if (D.el && D.el.dataset.f) D.el.remove();
   if (D.to) D.to.classList.remove('drop');
   laneLandOff();
   D.el = D.to = null;
@@ -370,8 +379,12 @@ addEventListener('pointermove', (e) => {
   const dx = e.clientX - D.x0,
     dy = e.clientY - D.y0;
   if (!D.on && Math.hypot(dx, dy) < 8) return;
+  // a field picked in the crop's card comes off the bar alone (page/ui2crop)
+  if (!D.on) D.el = laneFieldPiece(D.el, D.x0) || D.el;
+  else if (!D.el.isConnected && D.lane) D.lane.appendChild(D.el); // the strip was drawn anew meanwhile
   D.on = true;
   D.y = e.clientY;
+  D.lane = D.el.closest('.u2-lane');
   D.el.classList.add('drag');
   D.el.style.transform = `translate(${dx}px, ${dy}px)`;
   const to = laneDropAt(D.el.closest('.u2-lane'), e.clientY);
@@ -390,11 +403,21 @@ addEventListener('pointerup', () => {
   D.el = null;
   if (!b || !D.on) return;
   D.at = performance.now();
+  if (!b.isConnected && D.lane) D.lane.appendChild(b);
   laneLandOff();
   if (D.to) D.to.classList.remove('drop');
   const lane = b.closest('.u2-lane'),
     onto = laneDropAt(lane, D.y);
   D.to = null;
+  if (LANE_POPS[b.dataset.lp] && LANE_POPS[b.dataset.lp].fields) {
+    laneCropDrop(b, lane, onto);
+    b.style.transform = '';
+    b.classList.remove('drag');
+    if (b.dataset.f) b.remove();
+    ui.aheadHTML = '';
+    redraw('marks', 'plan');
+    return;
+  }
   if (onto) {
     // dropped on another lane: given to that member in place of the lane it came from (the others working it with it stay), or to no
     // one on the unassigned row

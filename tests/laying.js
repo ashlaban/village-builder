@@ -81,6 +81,31 @@ if (whole.crew.length > 1) {
   assert.ok(alone.end - alone.start > (whole.end - whole.start) * 1.5, 'one hand takes longer');
 }
 assert.ok(steps(view({ id: crop, start: 0 })).get(crop).start >= st.t, 'never before now');
+// the fields of a crop follow one another in the plan's order: the first alone has an hour, and a move keeps the order the player gave them
+// (Kim, 29 Dec 2026: one line per crop; page/ui2crop)
+{
+  const kept2 = plan(),
+    fields = () =>
+      (Steps.householdTasks(st, hh.id)?.steps ?? []).flatMap((s) =>
+        s.what.goal.kind === 'harvest' ? [[s.what.goal.site, s.start ?? null]] : [],
+      ),
+    was = fields(),
+    [i, j] = ['indexOf', 'lastIndexOf'].map((f) => order()[f]('harvest'));
+  assert.ok(was.length > 1 && was.slice(1).every((x) => x[1] === null), 'the first alone has an hour');
+  assert.strictEqual(Sim.plan(st, id, 'move', { from: j, to: i }), true);
+  const last = [was.at(-1)[0], ...was.slice(0, -1).map((x) => x[0])],
+    at = o0.end + DAY,
+    undo = move(crop, { start: at });
+  assert.deepStrictEqual(
+    fields(),
+    last.map((tile, k) => [tile, k ? null : at]),
+    'in the order the player gave them, from the new hour',
+  );
+  assert.ok(Math.abs(steps(view()).get(crop).start - at) < 1e-6, 'shown from the hour of the first');
+  assert.strictEqual(Sim.plan(st, id, 'lay', undo), true);
+  assert.strictEqual(Sim.plan(st, id, 'move', { from: i, to: j }), true);
+  assert.strictEqual(plan(), kept2, 'and back');
+}
 // undone step by step from the clash
 {
   const L = Sim.layStep(st, id, crop, { start: o0.start });

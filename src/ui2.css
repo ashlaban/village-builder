@@ -4611,6 +4611,53 @@ p.u2-pinfo {
 .u2 .u2-lbar.mine {
   touch-action: none;
 }
+/* the fields of a crop, one bar (page/ui2crop): how many, a notch at its top and foot where each but the last ends, and the field picked in
+   its card framed */
+.u2 .u2-lcount {
+  flex: none;
+  margin-left: 1px;
+  font: 800 11px/1 var(--body);
+}
+.u2-lfend,
+.u2-lfsel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.u2-lfend::before,
+.u2-lfend::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  border: solid transparent;
+  border-width: 0 4px;
+}
+.u2-lfend::before {
+  top: 0;
+  border-top: 6px solid var(--ink2);
+}
+.u2-lfend::after {
+  bottom: 0;
+  border-bottom: 6px solid var(--ink2);
+}
+.u2-lfsel {
+  box-sizing: border-box;
+  border: 2px solid var(--ink2);
+  border-radius: 4px;
+  background: rgba(255, 252, 240, 0.35);
+}
+.u2 .u2-lflow button.u2-rpart:has(.u2-lfno) {
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--ink2);
+}
+.u2-lfno {
+  font: normal 800 13px/1 var(--body);
+}
+.u2-ltools .u2-fact:disabled {
+  opacity: 0.35;
+}
 /* a task worked by several: an ordinary bar on the first's lane, a ghost on the others' (Kim, 15 Dec) */
 .u2 .u2-lbar.mine.ghost {
   border-style: dashed;

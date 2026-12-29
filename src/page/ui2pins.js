@@ -40,6 +40,20 @@ function lanePinsFor(P) {
   old.ids = ids;
   return old;
 }
+// The hours awake between game hours a and b, for sleeping hours s (sim/ahead past, the other way round).
+function laneAwake(a, b, s) {
+  if (!s) return b - a;
+  const day = 24 - ((s.until - s.from + 24) % 24),
+    upTo = (t) => {
+      const d = Math.floor(t / 24),
+        h = t - d * 24,
+        up = Math.max(0, h - s.until);
+      return d * day + (s.from > s.until ? Math.min(up, day) : Math.min(h, s.from) + up);
+    };
+  return Math.max(0, upTo(b) - upTo(a));
+}
+// The end of the work laid from t0 to t1 when it is begun at hour `at` instead: as many hours awake, the nights where they then fall.
+const laneShift = (t0, t1, at, s) => VB['sim/ahead'].past(at, laneAwake(t0, t1, s), s);
 // The pin of bar `id`, laid now from the estimate (start t0, end t1, `left` hours of work left) if it has none, its end extended if it
 // takes longer, its share done read from the work left against its whole. A task not begun yet (laid to start later than now) takes
 // longer only by its own hours, from its pinned start: the work before it running late shows as an overlap, and does not stretch every
@@ -49,7 +63,8 @@ function lanePin(pins, id, t0, t1, left, key = null, start = undefined) {
   let p = pins.map.get(id),
     moved = null;
   if (start !== undefined && p && Math.abs(p.t0 - start) > 1e-6) ((moved = p), pins.map.delete(id), (p = undefined));
-  if (start !== undefined && !p) ((t1 = start + Math.max(0, t1 - t0)), (t0 = start));
+  const { sleep } = planNow() || {};
+  if (start !== undefined && !p) ((t1 = laneShift(t0, t1, start, sleep)), (t0 = start));
   if (!p) {
     const was = moved || (pins.prev && pins.prev.get(id)),
       frac = was && was.gone === null ? was.frac : 0;
@@ -57,10 +72,18 @@ function lanePin(pins, id, t0, t1, left, key = null, start = undefined) {
     pins.map.set(id, p);
   }
   if (pins.drawn) pins.drawn.add(id);
-  const end = t0 > st.t + 1e-6 ? p.t0 + (t1 - t0) : t1;
+  const end = t0 > st.t + 1e-6 ? laneShift(t0, t1, p.t0, sleep) : t1;
   if (end > p.t1) p.t1 = end;
   if (Number.isFinite(left) && p.total > 0) p.frac = Math.min(1, Math.max(p.frac, 1 - left / p.total));
   return p;
+}
+// Whether the task of pin `id` has been given to others (`by`) than when it was laid: it then takes the hours they need, not those the hands
+// it had did, and its share done stays what it was (`left`: the hours of it left, by the hands it has now).
+function laneGiven(pins, id, by, left) {
+  const p = pins.map.get(id);
+  if (!p || p.by === undefined || p.by === by) return false;
+  if (Number.isFinite(left)) p.total = left / Math.max(0.05, 1 - p.frac);
+  return true;
 }
 // ---- an automatic household's bars (Kim, 28 Dec: no task without a hand, no pawn at two at once) ----
 // Its plan is one timetable (sim/ahead layHousehold: A.lanes, a member's stretches of work, none at the same hours). Its bars, by lane:

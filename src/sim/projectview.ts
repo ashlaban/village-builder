@@ -19,6 +19,7 @@ import { stepEstimate } from './estimate.ts';
 import { isHand } from './ages.ts';
 import { taskPlan, headOf, byHand } from './steps.ts';
 import { agenda } from './strip.ts';
+import { after } from './ahead.ts';
 import { projectsOf, lacks } from './projects.ts';
 import { SHOPS } from './workshops.ts';
 import { FACILITY } from './facilityrecords.ts';
@@ -199,7 +200,11 @@ function context(st: State, id: number, move: Move | null): Ctx | null {
 // never before that; its hand-hours over its crew's free hours from there. pls: the plan's tasks for it, all: every task it stands for
 function lay(c: Ctx, id: string, from: number, hours: number, pls: Planned[], tasks: StepTask[]) {
   const mv = c.move && c.move.id === id ? c.move : null,
-    starts = pls.flatMap((x) => (x.set !== null ? [x.set] : x.e && x.e.starts !== null ? [x.e.starts] : [])),
+    // a task with no hour of its own after one with one follows it (layMine): where the agenda, which knows no hours, has it says nothing
+    led = pls.findIndex((x) => x.set !== null),
+    starts = pls.flatMap((x, k) =>
+      x.set !== null ? [x.set] : (led < 0 || k < led) && x.e && x.e.starts !== null ? [x.e.starts] : [],
+    ),
     crew = mv && mv.crew ? mv.crew : (pls.find((x) => x.who.length)?.who ?? c.crew0),
     first = starts.length ? Math.min(...starts) : from,
     start = Math.max(from, c.st.t, mv && mv.start !== undefined ? mv.start : first);
@@ -309,16 +314,15 @@ function reckonCrop(c: Ctx, crop: string, fds: Field[]): Reckon {
   }
   return R;
 }
-// The tasks of goal kind `name` at tiles, each with its hand-hours, and those of them in the plan
+// The tasks of goal kind `name` at tiles, each with its hand-hours, and those of them in the plan: in the plan's order, which is the order
+// the fields are worked in, those not in it last
 function tasksAt(c: Ctx, name: string, at: Map<number, number>): [Planned[], StepTask[]] {
-  const pls = c.planned.filter((x) => x.kind === name && at.has(x.site));
-  return [
-    pls,
-    [...at].map(([tile, hours]) => {
+  const pls = c.planned.filter((x) => x.kind === name && at.has(x.site)),
+    tasks = [...at].map(([tile, hours]) => {
       const pl = pls.find((x) => x.site === tile);
       return { task: pl ? pl.task : { [name]: tile }, i: pl ? pl.i : null, hours, set: !!pl && pl.set !== null };
-    }),
-  ];
+    });
+  return [pls, tasks.sort((a, b) => (a.i ?? Infinity) - (b.i ?? Infinity) || 0)];
 }
 // The hours the first and the last field of a crop are ripe with its sowing laid at `sow` (ripeIn: the hours to ripen from a sowing): the
 // first a field's share of the sowing in, the last at its end; the fields sown before it by their own days, where they ripen after it is
@@ -757,7 +761,8 @@ function projectsView(st: State, id: number, move: Move | null = null) {
 // `crew`, of `n` trees, trips or loads still to do (any left out: as it is), or taken off the plan (out: every one of
 // a list of steps), as the args of the op lay
 // (sim/laying): {lay, undo (that lays the plan back)}; null for a step that cannot be
-// planned. Its tasks follow one another from there, before the tasks that begin after it, so that the plan's order is the bars'; and the
+// planned. Its tasks follow one another from there (in a household planned by hand the first alone has an hour, and the others follow it:
+// page/ui2crop), before the tasks that begin after it, so that the plan's order is the bars'; and the
 // other steps keep the hours they are shown at, written down as theirs: no bar moves but the one the player moves (Kim, 2 Dec 2026:
 // a plan's starts are fixed, and work that meets other work shows it). The cutting with no hour of its own goes with its felling. Reads only.
 type To = { start?: number; crew?: number[]; n?: number; out?: boolean };
@@ -773,12 +778,13 @@ function layStep(st: State, id: number, step: string | string[], to: To) {
     : layMine(v, mine[0], to);
   for (const o of all)
     if (!mine.includes(o) && o.cuts === null && o.tasks.some((x) => x.i !== null && !x.set))
-      for (const x of follow(o, v.free)) if (x.i !== null) lay.push({ task: x.task, start: x.start });
+      for (const x of follow(v, o))
+        if (x.i !== null && !(v.byHand && (x.set || x.start === null))) lay.push({ task: x.task, start: x.start });
   return { lay: { tasks: lay }, undo: { tasks: lay.map((x) => asItIs(pp ? pp.steps : [], x, all)) } };
 }
 // The tasks of step s itself laid as `to` asks
-function layMine(v: { free: number; starts: (number | null)[] }, s: Step, to: To): Laid[] {
-  const mine = follow(s, v.free),
+function layMine(v: { byHand: boolean; starts: (number | null)[] }, s: Step, to: To): Laid[] {
+  const mine = follow(v, s),
     own = new Set(mine.map((x) => x.i)),
     others = v.starts.filter((_, i) => !own.has(i)),
     before = others.findIndex((x) => x !== null && x > s.start + 1e-6),
@@ -788,12 +794,13 @@ function layMine(v: { free: number; starts: (number | null)[] }, s: Step, to: To
     count = to.n === undefined ? {} : { n: to.n };
   return mine.map((x, k) => ({ task: x.task, start: x.start, at: at + k, ...crew, ...count }));
 }
-// A step's tasks, each from the hour the one before it is done
-function follow(s: Step, free: number) {
+// A step's tasks, each from the hour the one before it is done: by hand none of its own, as it follows; an automatic household's timetable
+// lays a task with no hour of its own in the first free ones, so there each is given its hour
+function follow(v: { byHand: boolean }, s: Step) {
   let t = s.start;
-  return s.tasks.map((x) => {
-    const start = t;
-    t += (x.hours / (Math.max(1, s.crew.length) * free)) * DAY;
+  return s.tasks.map((x, k) => {
+    const start = k > 0 && v.byHand ? null : t;
+    t = after(t, x.hours / Math.max(1, s.crew.length));
     return { ...x, start };
   });
 }
