@@ -6697,36 +6697,55 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   padding: 0;
 }
 /* The overlay's key (page/ui2key, Kim 9 Dec 2026): a strip of its colours over the lens corner, unfolding the whole key above it. */
-.u2 .u2-keystrip {
+/* The strip and the key over it stand in one column over the lens corner, no higher than the foot of the controls under the top bar (the
+   portrait, the ways, the debug corner), so that the key is never under them: what does not fit scrolls (Kim, 30 Dec 2026). */
+.u2-keybox {
   position: absolute;
   right: 0;
   bottom: 60px;
+  width: max-content;
+  max-width: calc(100vw - 16px); /* a long key on a phone: the colours narrow rather than run off the screen's edge */
+  max-height: calc(
+    100dvh - 196px - max(0px, env(safe-area-inset-top, 0px) - 8px) - max(0px, env(safe-area-inset-bottom, 0px) - 8px)
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 2;
+}
+.u2-keybox > * {
+  pointer-events: auto;
+}
+.u2 .u2-keystrip {
+  flex: none;
+  box-sizing: border-box;
+  max-width: 100%;
+  border-radius: 14px;
+  border: var(--line);
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.u2 .u2-keystrip > button {
   display: flex;
   align-items: flex-end; /* the marks above the colours, the icon at the strip's foot (Kim, 16-17 Dec 2026) */
   gap: 2px;
   min-height: 46px;
   box-sizing: border-box;
+  width: 100%;
   padding: 5px 8px 8px;
-  border-radius: 14px;
-  border: var(--line);
-  background: var(--paper);
-  box-shadow: var(--lift);
-  color: var(--ink2);
-  cursor: pointer;
-  z-index: 2;
-  max-width: calc(100vw - 12px); /* a long key on a phone: the colours narrow rather than run off the screen's edge */
+  border: 0;
+  background: none;
 }
-.u2-keystrip[hidden] {
-  display: none;
-}
-.u2-keystrip > b {
+.u2-keystrip > button > b {
   flex: none;
   display: flex;
   width: 22px;
   height: 22px;
   margin: 2px 4px 0 0;
 }
-.u2-keystrip > b svg,
+.u2-keystrip > button > b svg,
 .u2-keyp header b svg {
   width: 22px;
   height: 22px;
@@ -6828,15 +6847,13 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   padding: 0;
 }
 .u2 .u2-keyp {
-  position: absolute;
-  right: 0;
-  bottom: 120px;
+  flex: 0 1 auto;
+  min-height: 0;
+  box-sizing: border-box;
   width: min(300px, calc(100vw - 24px));
   max-width: none;
-  max-height: calc(100dvh - 220px);
   overflow-y: auto;
   transform-origin: calc(100% - 26px) calc(100% + 10px);
-  z-index: 3;
 }
 .u2-keyp[hidden] {
   display: none;
@@ -6848,19 +6865,19 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-keyp header b {
   display: flex;
 }
-/* the views of a lens of several (Paths: wear, walks), under its name in the key's head */
-.u2-keyp header {
-  flex-wrap: wrap;
-}
+/* the views of a lens of several (Paths: wear, walks), on the strip over its colours */
 .u2-kviews {
-  flex-basis: 100%;
   display: flex;
   gap: 6px;
+  padding: 6px 6px 0;
 }
 .u2 .u2-kviews button {
-  font: 700 13px/1 var(--body);
-  padding: 5px 10px;
-  border-radius: 12px;
+  flex: 1;
+  font: 700 14px/1 var(--body);
+  min-height: 40px; /* a thumb's */
+  padding: 0 12px;
+  white-space: nowrap;
+  border-radius: 10px;
   border: var(--line);
   background: var(--glass);
   color: var(--ink2);
