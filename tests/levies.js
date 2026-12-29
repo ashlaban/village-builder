@@ -949,6 +949,20 @@ let fitSeen = '';
   assert.strictEqual(nm(B.holder, { day: D, pawn: hand }), true, 'a day is named');
   assert.ok(/named already/.test(nm(B.holder, { day: D + 1 })), 'no more days than asked');
   assert.deepStrictEqual(o.named, [{ day: D, pawn: hand }]);
+  // (VB-2436) the hands of a game week on the page: a day owed today counts for the working hours still to come, as the day itself does
+  {
+    const t0 = st.t,
+      owed = (day, h) => {
+        st.t = day * DAY + h; // lint-allow: owner the hour of the day
+        return Levies.owedByWeek(st, B).reduce((a, b) => a + b, 0);
+      };
+    assert.deepStrictEqual(
+      [owed(D - 1, 22), owed(D, 6), owed(D, 12), owed(D, 22)],
+      [1, 1, 0.5, 0],
+      'a day owed: whole before its morning, half at noon, nothing once its working hours are gone',
+    );
+    st.t = t0; // lint-allow: owner back to its hour
+  }
   assert.deepStrictEqual(
     checkState(st).filter((b) => /obligation|days/.test(b)),
     [],

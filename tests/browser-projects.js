@@ -34,6 +34,7 @@ const VIEW = `{
     project('hay', 'hay', 'haymaking', 'hay', step('hay', 'mow', 3, 5, 4, 'end of haymaking', met('crop:barley', 'harvest')), -1),
   ] };
   window.__real = Sim.projectsView;
+  window.__view = v;
   Sim.projectsView = () => v;
   crew.length; }`;
 // The bars dragged by touch, on the game's own view and plan: two fellings of the head's, one after the other
@@ -296,6 +297,24 @@ async function added(page, { at, tap, box, frames, shot }) {
     await tap('.u2-jrow.axis .u2-jname');
     await frames();
     assert.strictEqual(await page.locator('.u2-jmore').count(), 0, 'and folds again');
+    // a week of a later season overfull: its own number is red and the row is marked, the chip of the season it is stays as its weeks are
+    const later = (a, b) => at(`{ const w = window.__view.weeks; w[1].taken = ${a}; w[5].taken = ${b}; 0; }`);
+    await later(3, 9);
+    await tap('.u2-jrow.axis .u2-jname');
+    await page.waitForSelector('.u2-jmore');
+    assert.deepStrictEqual(
+      [
+        await page.locator('.u2-jrow.axis .u2-jwk.red').allTextContents(),
+        await page.locator('.u2-jrow.axis.bad').count(),
+        await page.locator('.u2-jrow.axis .u2-jchip').textContent(),
+        await page.locator('.u2-jrow.axis .u2-jchip.red').count(),
+      ],
+      [['9 of 8'], 1, '6 of 16', 0],
+      'a later season overfull does not redden the chip of this one',
+    );
+    await later(9, 0);
+    await tap('.u2-jrow.axis .u2-jname');
+    await frames();
     await shot('list.png');
     // the panel stands inside the screen, clear of the corner buttons; every bar can be seen and its row tapped
     const panel = await box('#u2Proj'),

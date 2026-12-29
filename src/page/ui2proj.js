@@ -344,13 +344,14 @@ function projHands(v) {
 // unfolds what the numbers are. {name, cells, more: the row's name, its numbers on the days' track, what it unfolds; open, bad}
 const projOver = (w) => w.taken > w.free + 0.05;
 // The game weeks of the season it is, the first of the year shown, and their sum of k
-const projSeason = (v, k) =>
-  v.weeks.slice(0, Math.round((Sim.SEASON_DAYS * v.weeks.length) / v.days)).reduce((n, w) => n + w[k], 0);
+const projHere = (v) => v.weeks.slice(0, Math.round((Sim.SEASON_DAYS * v.weeks.length) / v.days));
+const projSeason = (v, k) => projHere(v).reduce((n, w) => n + w[k], 0);
 function projWeeks(v) {
   const open = ui.proj.sel === 'hands',
     wide = (v.days / v.weeks.length) * PROJ_DAY,
     tone = (w) => (projOver(w) ? ' red' : w.taken > 0.85 * w.free ? ' tight' : ''),
-    bad = v.weeks.some(projOver),
+    bad = v.weeks.some(projOver), // the row's mark: any week of the year shown
+    red = projHere(v).some(projOver), // the chip is the season it is, so red for its own weeks only
     of = (a, b) => `${projDays(a)} of ${projDays(b)}`,
     season = { taken: projSeason(v, 'taken'), free: projSeason(v, 'free') };
   return {
@@ -359,7 +360,7 @@ function projWeeks(v) {
     name:
       `<button type="button" class="u2-jname" data-hud="projsel" data-k="hands" aria-expanded="${open}" ` +
       `aria-label="Hands: ${of(season.taken, season.free)} days of work planned in the rest of this season"><i>${ICON.people}</i>` +
-      `<span><b>Hands</b><span class="u2-jchip${bad ? ' red' : tone(season)}">${of(season.taken, season.free)}</span></span></button>`,
+      `<span><b>Hands</b><span class="u2-jchip${red ? ' red' : tone(season)}">${of(season.taken, season.free)}</span></span></button>`,
     cells: v.weeks
       .map((w, i) =>
         w.free < 0.05 && w.taken < 0.05 // a week gone by

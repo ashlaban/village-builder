@@ -156,7 +156,10 @@ assert.ok(met > 0, 'two steps on the same hands seen');
       .filter((x) => !inStep.has(x.i) && x.e && x.e.hours && x.e.ends !== null && x.e.ends <= v.yEnd),
     steps = v.hands.reduce((n, m) => n + v.load[m].reduce((a, b) => a + b, 0), 0),
     small = other.reduce((n, x) => n + x.e.hours.mid, 0),
-    all = v.weeks.reduce((n, w) => n + w.taken, 0) * v.free;
+    all = v.weeks.reduce((n, w) => n + w.taken, 0) * v.free,
+    worked = (w) =>
+      w.weeks.reduce((n, x) => n + x.taken, 0) * w.free -
+      w.hands.reduce((n, m) => n + w.load[m].reduce((a, b) => a + b, 0), 0);
   assert.ok(
     other.some((x) => tasks[x.i].kind === 'hunting'),
     'the hunt is no step of a project',
@@ -165,6 +168,59 @@ assert.ok(met > 0, 'two steps on the same hands seen');
     small > 1 && Math.abs(all - steps - small) < 1e-6,
     `the weeks hold ${all} h: the steps' ${steps} and ${small} of small work`,
   );
+  // given to two hands it is the work of both: each works the task's hours (the agenda lays them on each one's row)
+  {
+    const fell = other.find((x) => tasks[x.i].kind === 'wood'),
+      two = v.hands.slice(0, 2);
+    assert.ok(fell && two.length === 2 && 2 * fell.e.hours.mid < 9, 'a small felling, and two hands');
+    assert.equal(Sim.plan(s, id, 'hand', { i: fell.i, hand: two }), true, 'the felling given to two hands');
+    const w = PV.projectsView(s, id),
+      stood = new Set(w.projects.flatMap((P) => P.steps.flatMap((x) => x.tasks.map((t) => t.i)))),
+      plan = VB['sim/strip'].agenda(s, id).plan,
+      hours = tasks
+        .map((t, i) => ({
+          i,
+          e: plan.find((e) => (t.key != null ? e.key === t.key : e.kind === t.kind && e.site === t.site)),
+        }))
+        .filter((x) => !stood.has(x.i) && x.e && x.e.hours && x.e.ends !== null && x.e.ends <= w.yEnd)
+        .reduce((n, x) => n + x.e.hours.mid * (x.i === fell.i ? 2 : 1), 0);
+    assert.ok(!stood.has(fell.i), 'still no step of a project');
+    assert.ok(
+      Math.abs(worked(w) - hours) < 1e-6,
+      `two hands' hours of the felling are in the weeks: ${worked(w)} h of small work, of ${hours}`,
+    );
+  }
+  // a holy day takes the hours still to come of it: all of them in the morning, none once they are gone by, so the days left of the
+  // week are those of a day with no rite
+  {
+    const H = VB['sim/holytime'],
+      hh = s.households[s.farmsteads[0].household],
+      vid = s.farmsteads[0].village,
+      day = Math.floor(s.t / DAY),
+      k = Math.floor((s.t - v.y0) / DAY / WEEK_DAYS),
+      at = (h) => ((s.t = day * DAY + h), PV.projectsView(s, id).weeks[k]), // lint-allow: owner the hour of the day
+      plain = [8, 13, 22].map((h) => at(h).free);
+    // a rite at noon two hours' walk away: from 10 to 16
+    H.plan(s, vid, VB['sim/grants'].seasonKey(Sim.cal(s.t)), [{ day, kind: 'rite', seat: vid, hours: 6 }]);
+    const [morning, mid, night] = [8, 13, 22].map(at),
+      all =
+        H.claims(s, hh, VB['sim/grants'].seasonKey(Sim.cal(s.t)), day, (p) => VB['sim/grants'].handsOf(s, p))[0][1] /
+        v.free;
+    assert.ok(
+      all > 0.1 && Math.abs(morning.holy - all) < 1e-9 && Math.abs(plain[0] - morning.free - all) < 1e-9,
+      'in the morning all its hours',
+    );
+    assert.ok(
+      Math.abs(mid.holy - all / 2) < 1e-9 && Math.abs(plain[1] - mid.free - all / 2) < 1e-9,
+      'half of them at its middle',
+    );
+    assert.ok(
+      night.holy === 0 && Math.abs(plain[2] - night.free) < 1e-9,
+      `none once they are gone by: ${night.free} of ${plain[2]} days left`,
+    );
+    delete s.villages[vid].holy;
+    s.t = day * DAY + 8; // lint-allow: owner back to the morning
+  }
   // a day of today's work gone is a day less of its week: at noon half of today is left
   const day = Math.floor(s.t / DAY),
     k = Math.floor((s.t - v.y0) / DAY / WEEK_DAYS),

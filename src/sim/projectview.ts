@@ -635,27 +635,33 @@ function loads(c: Ctx, projects: Project[]) {
 }
 // ---- the hands of each game week (Kim, 29 Dec 2026: the work is planned by the season and tuned by the week, in days of hands) ----
 // A hand-day is one hand's working day (c.free hours), the unit a step's days are reckoned in. A game week of the year shown:
-// taken, the hand-days its work takes: the steps' (each hand's load) and those of the plan's tasks no step stands for (work under
-// PROJECT.min, the daily round), as the agenda lays them; free, the hand-days the household's hands have in it from now on, less owed
-// and holy; owed, the days its people owe outside (sim/levies); holy, the hand-days its faith is reckoned to claim (sim/holytime).
-// Owed and holy are known for the season it is: the levier names its days and the parish lays its holy days a season at a time.
+// taken, the hand-days its work takes: the steps' (each hand's load, and a step nobody is named for where its bar stands) and those of
+// the plan's tasks no step stands for (work under PROJECT.min, the daily round), as the agenda lays them; free, the hand-days the
+// household's hands have in it from now on, less owed and holy; owed, the days its people owe outside (sim/levies); holy, the hand-days
+// its faith is reckoned to claim (sim/holytime); of today, each only for the hours still to come. Owed and holy are known for the
+// season it is: the levier names its days and the parish lays its holy days a season at a time.
 type Week = { taken: number; free: number; owed: number; holy: number };
-// The hours a day of the plan's tasks no step stands for, spread over the days its agenda lays each on
+// The hours a day of the work on no hand's load: the plan's tasks no step stands for, over the days its agenda lays each on, and the steps
+// nobody is named for, over their bars
 function otherHours(c: Ctx, projects: Project[]) {
   const inStep = new Set(projects.flatMap((P) => P.steps.flatMap((s) => s.tasks.map((x) => x.i)))),
-    out: number[] = new Array(PROJECT.days).fill(0);
-  for (const x of c.planned) {
-    if (inStep.has(x.i) || !x.e || !x.e.hours || x.e.ends === null) continue;
-    const start = Math.max(c.st.t, x.set ?? x.e.starts ?? c.st.t),
-      end = Math.max(start, x.e.ends),
-      days = daysOf(c, start, Math.max(end, start + 1e-6));
-    for (const d of days) {
-      const a = c.y0 + d * DAY,
-        share =
-          end > start ? Math.max(0, Math.min(a + DAY, end) - Math.max(a, start)) / (end - start) : 1 / days.length;
-      out[d] += x.e.hours.mid * share;
-    }
-  }
+    out: number[] = new Array(PROJECT.days).fill(0),
+    put = (start: number, to: number, hours: number) => {
+      const end = Math.max(start, to),
+        days = daysOf(c, start, Math.max(end, start + 1e-6));
+      for (const d of days) {
+        const a = c.y0 + d * DAY;
+        out[d] +=
+          hours *
+          (end > start ? Math.max(0, Math.min(a + DAY, end) - Math.max(a, start)) / (end - start) : 1 / days.length);
+      }
+    };
+  // a task's hours are one hand's: each it is given to works them (sim/ahead lays them on each one's row, as otherStep reckons them)
+  for (const x of c.planned)
+    if (!inStep.has(x.i) && x.e && x.e.hours && x.e.ends !== null)
+      put(Math.max(c.st.t, x.set ?? x.e.starts ?? c.st.t), x.e.ends, x.e.hours.mid * Math.max(1, x.who.length));
+  // a step nobody is named for (a new farm cleared, a workshop's stages to come) is its own people's work all the same, where its bar stands
+  for (const s of projects.flatMap((P) => P.steps)) if (!s.crew.length) put(s.start, s.end, s.hours);
   return out;
 }
 function weeksOf(c: Ctx, projects: Project[], load: Record<number, number[]>): Week[] {
@@ -664,7 +670,8 @@ function weeksOf(c: Ctx, projects: Project[], load: Record<number, number[]>): W
     other = otherHours(c, projects),
     k = cal(st.t),
     owed = owedByWeek(st, hh, k),
-    holy = Holy.byWeek(st, hh, seasonKey(k), k.day - k.sday, k.day, (p) => handsOf(st, p)),
+    // of today's holy day and day owed, only the hours still to come: those gone by are out of the day already (left)
+    holy = Holy.byWeek(st, hh, seasonKey(k), k.day - k.sday, k.day, (p) => handsOf(st, p), st.t),
     // the share of day d's working hours still to come
     left = (d: number) =>
       Math.min(1, Math.max(0, (y0 + d * DAY + WORK[1] - Math.max(st.t, y0 + d * DAY + WORK[0])) / free));
