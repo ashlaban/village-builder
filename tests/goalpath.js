@@ -235,11 +235,24 @@ for (const what of VB['sim/workshops'].SHOPS.keys())
   assert.match(land().why, /more than you can pay/);
   Stores.put(st, hh, 'grain', 9000, { kind: 'plot' }, { barley: 9000 });
   assert.deepStrictEqual(G.nextActs(path('hall')), [{ do: 'land', from: land().act.from, price: land().act.price }]);
+  // sheaves or hay on it: it can be bought later, and what else the goal waits for may be begun meanwhile
+  for (const s of VB['sim/court'].courtSites(st, f, 'bought')) s.holding.held = 1;
+  assert.match(land().why, /once its crop or hay is in/);
+  at('cottage', 'ground');
+  assert.deepStrictEqual(next('hall'), ['build foundation'], 'meanwhile, the farmhouse in the plan');
+  at('timber', 'stone');
   st.farmsteads.forEach((g) => ([g.fields, g.meadows] = [[], []]));
   assert.deepStrictEqual([path('hall').state, next('hall')], ['never', []]);
   assert.match(land().why, /none for sale/);
   at('hall', 'stone');
   assert.strictEqual(Sim.goalOf(st, hh), null, 'reached');
+  // how it ended is told until the player puts it away, past the review that lets it go
+  assert.match(Sim.goalOver(st, hh).why, /has it already/);
+  hh.goalOver = hh.goal;
+  hh.goal = undefined;
+  assert.strictEqual(Sim.goalOver(st, hh).what, 'home/hall');
+  Sim.command(st, { actor: hh.holder, verb: 'setGoal', args: { what: null }, source: 'player' });
+  assert.strictEqual(Sim.goalOver(st, hh), null, 'put away');
 }
 // --- a mill for the village (sim/millgoal): its farms and its meeting's yes, or a gift; then the loads, whoever holds them
 let begun = 0;
@@ -286,6 +299,9 @@ for (const wet of [true, false]) {
   }
   v.farmsteads.push(last);
   assert.deepStrictEqual(acts(), [`gift ${kind}`], 'it may be given at once');
+  // the village about to agree to it: its giving may be spared
+  const [no, yea] = Mill.wants(st, v).voices ?? [0, 0];
+  assert.strictEqual(G.nextActs(path())[0].spare, yea > no);
   if (!wet) {
     assert.match(meets(), /no brook/);
     continue;

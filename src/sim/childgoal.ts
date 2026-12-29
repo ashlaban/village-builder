@@ -25,7 +25,11 @@ const childOf = (what: string) => {
 declareGoal('child/*', (st, hh, _f, id) => {
   const p = st.pawns[id];
   if (!p || hh.holder === null || !childrenOf(st, hh.holder).includes(id)) return 'it is no child of the head';
-  return !p.alive || p.household !== hh.id || landed(st, id) ? `${p.given} is not at home without a farm` : null;
+  if (!p.alive) return `${p.given} has died`;
+  const at = p.household === null ? null : st.households[p.household].farmstead;
+  if (p.household !== hh.id)
+    return at === null ? `${p.given} has left home` : `${p.given} lives at ${st.farmsteads[at].name}`;
+  return landed(st, id) ? `${p.given} has a farm` : null;
 });
 
 /** The head's act for a child: a farm begun for it, a match asked for, or farm `plan` granted */

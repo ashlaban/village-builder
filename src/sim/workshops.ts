@@ -104,9 +104,13 @@ const farmOf = (st: State, hh: Household) => {
   return f && f.household === hh.id ? f : null;
 };
 // How much of a good household hh is to hold for workshop W: its loads, and before them what the household holds back, what is a buyer's
-// and what it keeps for itself first
+// and what it keeps for itself first: nothing for the workshop its head has made the goal (29 Dec 2026: a farm's old tools took of the bloom
+// ordered for its smithy, and a second had to be ordered; the smithy is what mends them)
 const needed = (st: State, hh: Household, W: Workshop, good: string) =>
-  W.takes[good] + (W.kept ? W.kept(st, hh, good) : 0) + Stores.reserved(st, hh, good) + Targets.heldFor(st, hh, good);
+  W.takes[good] +
+  (W.kept && aimOf(hh) !== W.what ? W.kept(st, hh, good) : 0) +
+  Stores.reserved(st, hh, good) +
+  Targets.heldFor(st, hh, good);
 const short = (st: State, hh: Household, W: Workshop, good: string) =>
   needed(st, hh, W, good) - Stores.heldOf(hh, good);
 // What workshop W needs of household hh's stores, as data (sim/makings needs), one a good it takes, `k` the good. What it lacks is said

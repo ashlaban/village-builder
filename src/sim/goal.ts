@@ -4,6 +4,7 @@ import * as VB from '../vb.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
 import { register } from './commands.ts';
+import { played } from './records.ts';
 // Kim, 28 Dec 2026: the player picks the goal, and the game shows the way to it (sim/goalpath). Each thing that may be a goal is declared at
 // load by the module that has it built: a workshop by sim/workshops, a building of the house and yard by sim/homegoals,
 // a child of the head by sim/childgoal.
@@ -12,6 +13,7 @@ import { register } from './commands.ts';
 declare module '../types.ts' {
   interface Household {
     goal?: string;
+    goalOver?: string;
   }
 }
 // Why a thing (`id`, which one, of a goal that is one of many) is no goal for household hh, holding farm f: it stands, or is under way; or null
@@ -40,6 +42,9 @@ const farmOf = (st: State, hh: Household) => {
 // @state household.goal: what its head has set as the household's goal (GOALS), absent for none; a workshop's loads are gathered as
 //   those of one the head means to build, and it is begun by the head's own act. Written only here: the verb setGoal, and ended at a
 //   season's review once it stands or is under way.
+// @state household.goalOver: a played head's goal once it was let go, kept until the player has seen how it ended; absent for none. Written
+//   only here: at a season's review, and cleared by the verb setGoal.
+// @notstock household.goalOver: what was aimed at, no quantity held
 // @notstock household.goal: what is aimed at, no quantity held
 // What household hh's head has set, reached or not
 const aimOf = (hh: Household) => hh.goal ?? null;
@@ -49,6 +54,13 @@ function goalOf(st: State, hh: Household) {
     f = what === null ? null : farmOf(st, hh);
   return f && goalWhy(st, hh, f, what!) === null ? what : null;
 }
+/** The goal of household hh that has come to its end, and how, for its player to see; null while it is still aimed at, or none was set */
+function goalOver(st: State, hh: Household) {
+  const what = aimOf(hh) ?? hh.goalOver ?? null,
+    f = what === null ? null : farmOf(st, hh),
+    why = f && goalWhy(st, hh, f, what!);
+  return why ? { what: what!, why } : null;
+}
 VB.reviewStage({
   at: 42,
   owner: 'sim/goal',
@@ -57,7 +69,9 @@ VB.reviewStage({
   run: (st: State, d) => {
     if (d.plan.holder.type !== 'household') return;
     const hh = st.households[d.plan.holder.id];
-    if (hh.goal !== undefined && goalOf(st, hh) === null) hh.goal = undefined;
+    if (hh.goal === undefined || goalOf(st, hh) !== null) return;
+    if (hh.holder !== null && played(st, hh.holder)) hh.goalOver = hh.goal;
+    hh.goal = undefined;
   },
 });
 declare module './events.ts' {
@@ -84,9 +98,11 @@ register('setGoal', {
     return goalWhy(st, hh, f, what);
   },
   run: (st, c) => {
-    st.households[st.pawns[c.actor].household!].goal = c.args.what ?? undefined;
+    const hh = st.households[st.pawns[c.actor].household!];
+    hh.goal = c.args.what ?? undefined;
+    hh.goalOver = undefined;
     emit(st, 'goalSet', { actor: c.actor }); // its work is posted at once (sim/plans)
   },
 });
-const X_PAGE = ['goalOf'] as const;
-export { X_PAGE as PAGE, GOALS, declareGoal, aimOf, goalOf, goalWhy };
+const X_PAGE = ['goalOf', 'goalOver'] as const;
+export { X_PAGE as PAGE, GOALS, declareGoal, aimOf, goalOf, goalOver, goalWhy };
