@@ -49,7 +49,8 @@ const U2_LENSES = [
   { k: 'wear', name: 'Paths', icon: 'wear', views: ['wear', 'walks'] },
   // the rest of the overlays (the old map bar's; Kim, 6 Dec: every one in the lens corner)
   { k: 'ground', name: 'Ground', icon: 'ground' },
-  { k: 'reach', name: 'Reach', icon: 'reach' },
+  { k: 'reach', name: 'Reach', icon: 'reach', views: ['reach', 'nearest'] },
+  { k: 'nearest', name: 'Nearest village', icon: 'reach', under: 'reach' },
   { k: 'wildfood', name: 'Wild food', icon: 'wildfood' },
   { k: 'walks', name: 'Walks', icon: 'walks', under: 'wear' },
   { k: 'freshwater', name: 'Water', icon: 'freshwater' },
@@ -94,7 +95,7 @@ const U2_LENS_GROUPS = [
   },
 ];
 // the lenses the archipelago editor leaves out: each reads a run (House sites reads the editor's run, or the bare world: Kim, 20 Dec 2026)
-const ED_LENS_OFF = new Set(['land', 'grazing', 'yields', 'wear', 'walks', 'wanted', 'isles']);
+const ED_LENS_OFF = new Set(['land', 'grazing', 'yields', 'wear', 'walks', 'wanted', 'isles', 'nearest']);
 // whether lens l is offered in the editor (editing) or in the game
 const u2LensFor = (l, editing) => !editing || !ED_LENS_OFF.has(l.k);
 // The lenses offered where the map is now: the editor's, or the game's.

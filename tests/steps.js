@@ -81,6 +81,25 @@ function sameReach(what) {
       timed += asked.size + trail.size;
     }
 }
+// From several places at once (the Nearest village overlay): each tile's time is the best of the searches from each, and `by` its place.
+{
+  const all = Array.from({ length: w.N }, (_, i) => i).filter((i) => through(w, i)),
+    greens = st.villages.map((v) => v.center),
+    by = new Int32Array(w.N).fill(-1),
+    each = greens.map((g) => reachCosts(w, g, Infinity, all)),
+    both = reachCosts(w, greens, Infinity, all, [], by);
+  assert(greens.length > 1, 'two villages to be near');
+  all.forEach((t, k) => {
+    const own = greens.indexOf(by[t]);
+    assert(own >= 0, `tile ${t} has its nearest village`);
+    assert(Math.abs(both[k] - each[own][k]) < 1e-9, `tile ${t}: the time is the walk from the village named`);
+  });
+  greens.forEach((g) => assert.strictEqual(by[g], g, 'a village is nearest to itself'));
+  assert(
+    greens.every((g) => all.some((t) => by[t] === g && t !== g)),
+    'each village has land nearest to it',
+  );
+}
 same('as seeded');
 sameReach('as seeded');
 assert(compared > 500, `only ${compared} routes compared`);
