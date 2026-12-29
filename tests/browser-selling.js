@@ -96,6 +96,7 @@ assert(html.includes('window.__sellTest'), 'page hook exists');
       await page.waitForTimeout(150);
     };
     const jobMark = () => page.evaluate(() => document.getElementById('u2Job').getAttribute('aria-label'));
+    await page.locator('#u2PlanBtn').click(); // a new game starts with the plan put away
     await page.waitForFunction(() => !document.getElementById('u2Job').hidden);
     assert.match(await jobMark(), /4 of 4 ready/, 'the status icon: ready to sell');
     await shot('status');

@@ -8,8 +8,8 @@
 const SLEEP_HOURS = { from: 21, until: 6 };
 const planNow = () => (Sim.planView ? askOnce('plan', () => Sim.planView(st, st.player.pawn)) : null);
 const agendaNow = () => askOnce('agenda', () => Sim.agenda(st, st.player.pawn));
-// The first morning: automatic planning off, the night for sleep, and nothing planned: what the household's ways suggest waits in the
-// strip's row of suggestions for the player's tap (Kim, 28 Dec 2026: start with an empty plan).
+// The first morning: automatic planning off, the night for sleep, and nothing planned (Kim, 28 Dec 2026: start with an empty plan):
+// what the household's ways suggest waits on the rings of its tiles for the player's tap (page/ui2conds ideaActs).
 function planBegin() {
   if (!Sim.plan || !st || played() < 0) return;
   Sim.setAuto(st, st.player.pawn, false);

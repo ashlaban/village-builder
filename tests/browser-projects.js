@@ -266,6 +266,8 @@ async function added(page, { at, tap, box, frames, shot }) {
       lit = () => at(`[u2.planbtn, u2.projbtn].map((b) => b.getAttribute('aria-pressed')).join()`);
     assert.strictEqual(await at(`setSpeed(0); stopIntro(); ${VIEW}`), 2, 'two hands at work');
     await dismissLife(page);
+    assert.strictEqual(await lit(), 'false,false', 'a new game starts with both put away');
+    await tap('#u2PlanBtn');
     assert.strictEqual(await lit(), 'true,false', 'the plan strip is shown');
     await tap('#u2ProjBtn');
     await page.waitForSelector('.u2-jrow [data-k="hay"]');

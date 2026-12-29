@@ -204,15 +204,6 @@ function lanePopHTML(key) {
     (f ? `<div class="u2-facts">${f}</div>` : '') +
     laneStepsHTML(X);
   if (X.say) h += `<p class="u2-lsay">${esc(X.say)}</p>`; // a problem explained (Kim, 4 Dec): an overlap, a household task running late
-  // a suggestion's acts: into the plan, and its place on the map
-  if (X.add !== undefined)
-    h +=
-      (ui.msg && ui.msg.bad ? `<p class="u2-msg">${esc(ui.msg.text)}</p>` : '') +
-      `<div class="u2-ltools"><button type="button" class="u2-chip go" data-hud="lplan" data-target="${esc(X.add)}">${actIcon('plus')}Plan</button>` +
-      (X.site >= 0
-        ? `<button type="button" class="u2-chip" data-hud="fly" data-tile="${X.site}">${actIcon('target')}Show</button>`
-        : '') +
-      '</div>';
   if (X.i !== undefined) {
     const head = typeof bRoles === 'function' && bRoles().some((r) => r.k === 'household'),
       face = (m) => `<i class="u2-lface">${faceImg(m, 'face')}</i>`;
@@ -262,12 +253,6 @@ function placeLanePop() {
   el.style.setProperty('--ax', `${mid - left}px`);
 }
 Object.assign(UI_CLICKS, {
-  // a suggestion planned from its panel, which then shuts: the task's bar stands on the strip in its place
-  lplan: (d) => {
-    UI_CLICKS.planadd(d);
-    if (!ui.msg || !ui.msg.bad) ui.lpop = null; // refused: the panel says why
-    ui.aheadHTML = '';
-  },
   // a step's chip shows its line of words; a second tap shuts it
   lstep: (d) => {
     ui.lstep = ui.lstep === +d.n ? null : +d.n;

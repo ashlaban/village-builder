@@ -255,7 +255,7 @@ const errors = [],
     if (!(await page.locator('#chooseCard h3', { hasText: part }).count()))
       fail(`the person's details have no ${part}`);
   await page.click('#choosePlay');
-  await page.waitForSelector('#u2Dock:visible');
+  await page.waitForSelector('#u2PlanBtn:visible'); // the plan itself is put away in a new game
   const left = await page.evaluate(() => ({
     pawn: window.__play.st.player && window.__play.st.player.pawn,
     speed: window.__play.speed,

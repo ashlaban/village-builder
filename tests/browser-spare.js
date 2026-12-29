@@ -38,6 +38,7 @@ assert(html.includes('window.__spare'), 'page hook exists');
       for (let k = 0; k < 60 && !spare(); k++) Sim.advance(st, 4);
       ui.laneSpan = 'day'; redraw('all'); spare() }`);
     assert(found, 'setup: a plan with clay or stone for when there is time');
+    await page.locator('#u2PlanBtn').tap(); // a new game starts with the plan put away
     const row = page.locator('.u2-ahead .u2-lane.spare'),
       chip = row.locator('.u2-lbar.spare').first();
     await chip.waitFor();
