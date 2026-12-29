@@ -153,6 +153,8 @@ const ui = {
   badge: null,
   /** @type {{t: number, k: 'tile' | 'grp' | 'unf'} | null} what last opened on a tile's ring, and when: it animates in (page/ui2place) */
   pop: null,
+  /** @type {{st: object, key: string, tile: number} | null} the nearest site for a field or a meadow (page/ui2land nearestSite) */
+  near: null,
   /** @type {object | null} the household's sites, reckoned once an hour (farmSites) */
   sites: null,
   /** @type {{key: string, set: Set<number>} | null} the tiles that can take what is being placed (page/ui2build) */
@@ -282,8 +284,8 @@ function yearGo(chain, hh, f) {
   const V = Sim.headView(st, hh.id),
     marked = chain === 'plant' ? V.tiles.field : V.tiles.meadow;
   if (Number.isInteger(marked) && marked >= 0) return { chain, tile: marked };
-  const first = [...farmSites(hh)[chain === 'plant' ? 'field' : 'meadow']][0];
-  return first === undefined ? null : { chain, tile: first };
+  const near = nearestSite(chain === 'plant' ? 'field' : 'meadow', hh);
+  return near < 0 ? null : { chain, tile: near };
 }
 const YEAR_GO = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
 // The alert column's height: from under the portrait to above the plan strip (or the bottom corners), in steps of 10 px

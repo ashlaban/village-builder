@@ -220,19 +220,43 @@ function recipeFact(kind, k = 'recipe') {
     '.';
   return { k, icon, n: '', cls: 'recipe', label: why.slice(0, -1), why };
 }
+const PLAN_REACH = { field: 4, meadow: 12 };
+// The tiles within reach of the house, nearest first, and the head's own check of one (null: it will do)
+function siteCheck(what, hh) {
+  const f = st.farmsteads[hh.farmstead],
+    { builtTiles, fieldWhy } = VB['sim/fieldplans'],
+    built = builtTiles(st);
+  return {
+    f,
+    tiles: VB['sim/hex'].bfs(st.w, f.house, PLAN_REACH[what], VB['sim/walking'].walkable(st.w)).dist.keys(), // nearest first
+    why: what === 'field' ? (t) => fieldWhy(st, f, hh, t, built) : VB['sim/meadows'].meadowWhys(st, f, hh, built),
+  };
+}
+// The nearest tile the next field or meadow may be laid on, or -1, read once an hour: the search ends at it
+function nearestSite(what, hh) {
+  const key = `${what}|${hh.id}|${Math.floor(st.t)}`;
+  if (!ui.near || ui.near.st !== st || ui.near.key !== key) {
+    const { tiles, why } = siteCheck(what, hh);
+    let tile = -1;
+    for (const t of tiles)
+      if (why(t) === null) {
+        tile = t;
+        break;
+      }
+    ui.near = { st, key, tile };
+  }
+  return ui.near.tile;
+}
 // The tiles that would take the next field or meadow, read once an hour by the land marks below (moved from the old Plan tab): those
 // within the automatic head's reach (its walk, REACH_FIELD or REACH_MEADOW steps; the player may plant further, Kim 14 Dec) that the
 // rule's own check (fieldWhy, meadowWhy) lets through, the same as the verb's. With them, for
 // when there is none, why: the rule's reason that refuses the most tiles within reach (the house's own tile aside), in the rule's words.
-const PLAN_REACH = { field: 4, meadow: 12 };
 function planSites(what, hh) {
-  const f = st.farmsteads[hh.farmstead],
-    why = what === 'field' ? VB['sim/fieldplans'].fieldWhy : VB['sim/meadows'].meadowWhy,
-    built = VB['sim/fieldplans'].builtTiles(st),
+  const { f, tiles, why } = siteCheck(what, hh),
     sites = [],
     reasons = new Map();
-  for (const t of VB['sim/hex'].bfs(st.w, f.house, PLAN_REACH[what], VB['sim/walking'].walkable(st.w)).dist.keys()) {
-    const r = why(st, f, hh, t, built);
+  for (const t of tiles) {
+    const r = why(t);
     if (r === null) sites.push(t);
     else if (t !== f.house) reasons.set(r, (reasons.get(r) || 0) + 1);
   }
