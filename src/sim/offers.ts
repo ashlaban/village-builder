@@ -191,6 +191,11 @@ export type OfferBasis = {
   memory?: boolean;
   breach?(st: State, o: Offer, id: number): boolean;
   haggle?(st: State, o: Offer): boolean; // o has fallen due: its unplayed heads name other terms; true where it then waits for a played one
+  /** pawn id names terms `t` for the open o (the verb bargain, sim/bargain): why it may not, and what is done */
+  bargain?: {
+    why(st: State, o: Offer, id: number, t: any): string | null;
+    run(st: State, o: Offer, id: number, t: any): void;
+  };
   together?(st: State, o: Offer): Offer[]; // when o falls due: the open offers answered with it, in order (o among them)
 };
 const BASES: Record<string, OfferBasis> = {}; // a row a key, declared at load
@@ -712,7 +717,7 @@ declare module '../types.ts' {
   interface VerbArgs {
     answer: { yes?: any };
     ask: { basis?: any; wants?: any; due?: number };
-    offer: { basis?: any; due?: any; fancy?: any; given?: any; gives?: any; round?: any; wants?: any };
+    offer: { basis?: any; due?: any; fancy?: any; given?: any; gives?: any; round?: any; terms?: any; wants?: any };
   }
 }
 // ---- offers (VB-690): one pawn offers another a crossing between households, the other answers (sim/offers' BASES) ----

@@ -758,6 +758,7 @@ export {
   moreOf,
   lessOf,
   namedIn,
+  pay,
   settle,
   advanceOf,
   addAdvance,
