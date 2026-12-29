@@ -6,9 +6,10 @@ import { AGES, ageOf, marryingAge, ofAge } from './ages.ts';
 import { awaitsCottage, hasPlot } from './allotment.ts';
 import { finished } from './expansion.ts';
 import { landed } from './holding.ts';
+import { askOffer } from './asking.ts';
 import { askOf } from './offers.ts';
 import { heirWhy } from './projectmenu.ts';
-import { childrenOf } from './records.ts';
+import { childrenOf, spokesmanOf } from './records.ts';
 import { forAnyone, granteesOf, meantOf, plotState, roofedOf, torpsOf } from './torpgrant.ts';
 import { marriageBar, spokenFor } from './unwed.ts';
 // Kim, 28 Dec 2026: the goal "that leads you through land, farm and marriage for a child", under the key `child/<pawn>`. Three things are
@@ -50,7 +51,20 @@ function farmWhy(st: State, hh: Household, id: number, plan: ProjectPlan | null)
   if (hasPlot(st, id) || awaitsCottage(st, id)) return 'the village is building one';
   return heirWhy(st, hh, id);
 }
-// Why no hand can be asked for child id now, or null: by the Decision's own options and conditions (sim/asking)
+/** Where the couple would live if child id's hand were asked by the ask Decision's args `a`: a household's id, or `torp`, the pawn the farm
+ *  they wait for is promised to; `stays`, whether id lives at home till it has a farm of its own. Null where it cannot be asked. */
+function matchHome(st: State, id: number, a: { for?: number; partner?: number }) {
+  const o = askOffer(st, spokesmanOf(st, id), a);
+  if (!o) return null;
+  const { home, promise } = o.args.gives;
+  return {
+    home,
+    torp: promise ?? null,
+    stays: promise === id || (promise === undefined && home === st.pawns[id].household),
+  };
+}
+// Why no hand can be asked for child id now, or null: by the Decision's own options and conditions (sim/asking). A match that takes it to
+// another farm than its own leads away from the goal, so only one it stays with counts.
 function matchWhy(st: State, hh: Household, id: number) {
   const p = st.pawns[id],
     K = kindOf('ask')!;
@@ -58,9 +72,9 @@ function matchWhy(st: State, hh: Household, id: number) {
   if (askOf(st, id) !== null) return 'an offer waits for its answer';
   const asks = K.options(st, hh.holder!).filter((a) => (a as { for?: number }).for === id);
   if (!asks.length) return 'nobody can be asked now';
-  return asks.some((a) => K.prereqs(st, hh.holder!, a).every((x) => x.met))
-    ? null
-    : `${p.given} is too hungry to marry`;
+  const fed = asks.filter((a) => K.prereqs(st, hh.holder!, a).every((x) => x.met));
+  if (!fed.length) return `${p.given} is too hungry to marry`;
+  return fed.some((a) => matchHome(st, id, a)?.stays) ? null : `every match now would take ${p.given} to another farm`;
 }
 /** What the grant of a farm to child id waits for, in the order it is best begun; [] once it is granted */
 function childNeeds(st: State, hh: Household, id: number): ChildNeed[] {
@@ -93,4 +107,4 @@ function grantWhy(st: State, hh: Household, id: number) {
   const plan = farmFor(st, hh, id);
   return plan && ofAge(st, st.pawns[id]) && granteesOf(st, hh, plan).includes(id) ? null : 'it cannot be granted now';
 }
-export { childOf, childNeeds, grantWhy };
+export { childOf, childNeeds, grantWhy, matchHome };

@@ -242,6 +242,7 @@ for (const what of VB['sim/workshops'].SHOPS.keys())
   assert.strictEqual(Sim.goalOf(st, hh), null, 'reached');
 }
 // --- a mill for the village (sim/millgoal): its farms and its meeting's yes, or a gift; then the loads, whoever holds them
+let begun = 0;
 for (const wet of [true, false]) {
   const Sim = VB.sim,
     Mill = VB['sim/mill'],
@@ -264,6 +265,25 @@ for (const wet of [true, false]) {
   );
   const last = v.farmsteads.pop();
   assert.ok(!need(path(), 'mill/farms').met && !acts().some((a) => a.startsWith('gift')), 'two farms: no mill yet');
+  // one more farm begun is waited for, never a second one asked for; once it stands, its people are chosen
+  const said = () => need(path(), 'mill/farms').ways[0].why,
+    kid = hh.members.find((id) => VB['sim/records'].childrenOf(st, hh.holder).includes(id) && st.pawns[id].age >= 18),
+    farm = { what: 'heirFarm', ...(kid === undefined ? {} : { heir: kid }) };
+  if (Sim.command(st, { actor: hh.holder, verb: 'project', target: hh.id, args: farm, source: 'player' }) === true) {
+    begun++;
+    const p = VB['sim/projects'].projectsOf(st, 'household', hh.id).find((x) => x.what === 'plot');
+    assert.deepStrictEqual([said(), acts()], ['the new farm is being built', []]);
+    p.open = p.steps.length - 1;
+    p.steps[p.open].done = p.steps[p.open].hours;
+    VB['sim/cottageplan'].finishCottageStage(st, p);
+    assert.match(said() ?? '', /^$|nobody can take it yet/);
+    assert.deepStrictEqual(
+      acts().map((a) => a.split(' ')[0]),
+      said() === null ? ['let'] : [],
+    );
+    VB['sim/projects'].drop?.(st, p);
+    st.plans.projects.household.set(hh.id, []);
+  }
   v.farmsteads.push(last);
   assert.deepStrictEqual(acts(), [`gift ${kind}`], 'it may be given at once');
   if (!wet) {
@@ -298,4 +318,5 @@ for (const wet of [true, false]) {
   Records.make(st, 'mill', brook, { type: 'village', id: v.id }, st.t);
   assert.deepStrictEqual([Sim.goalOf(st, hh), path()], [null, null], 'reached');
 }
+assert.ok(begun, 'a farm was begun for the mill');
 console.log('goalpath ok');

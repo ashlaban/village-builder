@@ -5,6 +5,8 @@ import { declareGoal } from './goal.ts';
 import * as Mill from './mill.ts';
 import { millWhy } from './millgift.ts';
 import { heirWhy } from './projectmenu.ts';
+import { projectsOf } from './projects.ts';
+import { granteesOf, plotState } from './torpgrant.ts';
 // Kim, 28 Dec 2026 (the last goal of the plan "From a goal to the next step"). A village comes to a mill in two ways: its meeting agrees to one
 // each autumn it is asked (sim/mill), and its farms then bring the stone and the timber; or a farm gives it (sim/millgift). The goal is the
 // village's own mill, and the gift the act that needs nobody's yes.
@@ -15,8 +17,11 @@ declareGoal('mill', (st, _hh, f) => {
   if (Mill.beingGiven(st, v)) return 'a farm is raising one for the village';
   return Mill.wantsMill(st, v) ? null : `${v.name} has a mill`;
 });
-/** The acts for a mill: the village's own work, a mill given, a place chosen for one more farm */
-export type MillAct = { do: 'mill'; act: 'village' | 'gift' | 'farm'; kind: 'mill' | 'windmill' };
+/** The acts for a mill: the village's own work, a mill given, a place chosen for one more farm, and that farm, its house on `tile`, given
+ *  to its people once it stands */
+export type MillAct =
+  | { do: 'mill'; act: 'village' | 'gift' | 'farm'; kind: 'mill' | 'windmill' }
+  | { do: 'mill'; act: 'let'; tile: number };
 type Way = { act: MillAct; why: string | null };
 const need = (k: string, sort: Prereq['sort'], have: number, n: number, unit = ''): Prereq => ({
   k,
@@ -41,11 +46,26 @@ function millNeeds(st: State, f: Farmstead): { act: MillAct; needs: Prereq[]; ne
     next: x.next,
   };
 }
-/** One more farm in the village: a place chosen for it (sim/torp), or why none can be */
-const farmWay = (st: State, hh: Household, f: Farmstead): Way => ({
-  act: { do: 'mill', act: 'farm', kind: kindFor(st, f) },
-  why: heirWhy(st, hh, undefined),
-});
+/** One more farm in the village: a place chosen for it (sim/torp), or why none can be. One the household has begun there is waited for, and
+ *  once it stands, given to its people: the meeting counts only farms with people, and a second farm begun brings it no nearer. */
+function farmWay(st: State, hh: Household, f: Farmstead): Way {
+  const own = projectsOf(st, 'household', hh.id).find((p) => p.what === 'plot' && !p.split && p.village === f.village);
+  if (!own) return { act: { do: 'mill', act: 'farm', kind: kindFor(st, f) }, why: heirWhy(st, hh, undefined) };
+  const act: MillAct = { do: 'mill', act: 'let', tile: own.steps[0].places![0].tile };
+  switch (plotState(own)) {
+    case 'empty':
+      return {
+        act,
+        why: granteesOf(st, hh, own).length ? null : 'the new farm stands empty, and nobody can take it yet',
+      };
+    case 'awaited':
+      return { act, why: 'the people of the new farm move in soon' };
+    case 'paused':
+      return { act, why: 'the work on the new farm waits until there is food to spare' };
+    default:
+      return { act, why: 'the new farm is being built' };
+  }
+}
 /** The ways to a yes: the meeting's, by the voices it would give now, and the gift, which needs none */
 function yesWays(st: State, hh: Household, f: Farmstead): Way[] {
   const kind = kindFor(st, f),

@@ -4301,6 +4301,32 @@ p.u2-pinfo {
 .u2-kidask .u2-dgo {
   margin-left: auto;
 }
+.u2 .u2-kidwho {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+}
+.u2-kidwho img,
+.u2-kidwho svg {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+.u2-kidlives {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.u2-kidlives.away {
+  color: #9a5b00; /* the child leaves home */
+}
 /* on a phone the plan's Projects steps aside for its two parts, so that the lens corner stays on the screen */
 @media (max-width: 440px) {
   .u2-bottom:has(#u2Msets:not([hidden])) > .u2-cornerwrap:has(#u2ProjBtn) {
