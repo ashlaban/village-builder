@@ -561,7 +561,8 @@ function toldMatch(st: State, o: Offer) {
 // @state st.betrothals[]: the betrothed pairs, in the order betrothed, each {man, woman (pawn ids), home (the household they will live in),
 //   terms (the dowry and the morning gift, as valued at the yes), courted (their own offer: no spokesman's choice to yield to), since (game
 //   hours), promise (absent, or the pawn a torp is promised to: the home is then its farm once it holds one)}; written here only, the
-//   entry dropped at the wedding or when it lapses (sim/betrothal); wed (absent, or the game day named for the wedding: nameDay).
+//   entry dropped at the wedding or when it lapses (sim/betrothal); wed (absent, or the game day named for the wedding: nameDay); read
+//   (absent, or the pawn ids of those who heard it read out: readOut).
 //   Plain data, saved.
 function settleMatch(st: State, o: Offer) {
   const hh = st.households[Terms.homeAt(o)];
@@ -601,6 +602,10 @@ function unbetroth(st: State, b: Betrothal) {
 function nameDay(b: Betrothal, day: number | null) {
   if (day === null) delete b.wed;
   else b.wed = day;
+}
+// Betrothal b is read out to those `present` (sim/betrothal says when).
+function readOut(b: Betrothal, present: number[]) {
+  b.read = present.filter((id) => id !== b.man && id !== b.woman);
 }
 // The wedding of betrothed pair b (its day come, by the Decision "Marry and move" taken, sim/betrothal): the marriage, through the marry verb, the terms
 // settled, and the handover it brings to its home. True, or why the verb refused; the betrothal ends with the wedding only (what ends
@@ -760,4 +765,4 @@ register('marry', {
           : overSea(st, [c.actor, c.target], c.args.home)),
   run: (st: State, c) => wed(st, c.actor, c.target, c.args.home),
 });
-export { wed, handover, wedBetrothed, nameDay, unbetroth, ownNo, meansShort };
+export { wed, handover, wedBetrothed, nameDay, readOut, unbetroth, ownNo, meansShort };

@@ -12,7 +12,7 @@ import * as Due from './due.ts';
 import { findRoute, routeCost, reachCosts } from './routes.ts';
 import { kinNear, membersOf, voiceOf, fullName, log, atFarm, unplanned, played, commanded, meets } from './records.ts';
 import { betrothedOf, freeToWed, notFreeWhy } from './unwed.ts';
-import { SOCIAL } from './ties.ts';
+import { SOCIAL, tieOf } from './ties.ts';
 import { unbound, stayOf, boatOf, boatJourney, tileAt, travelling } from './pose.ts';
 import { seaBetween } from './sea.ts';
 import { passageTo } from './boating.ts';
@@ -85,6 +85,7 @@ declare module './events.ts' {
   interface EventData {
     rowsOut: { a: Agent; to: number; village: number; over: Asked['boat'] };
     occasionOver: { a: Agent };
+    parishMet: { villages: number[]; present: number[]; where: string }; // the people of these villages have met: what is to be told them is read out
   }
 }
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -299,12 +300,24 @@ const yard = (st: State, f: Farmstead) => ({
   x: st.w.hx[f.house] + 2,
   y: st.w.hy[f.house] + 20,
 });
-// A wedding (sim/marriage wed), at the couple's farm, for the couple, their household and the near kin of both: on the day named for it,
+// Of those who heard a betrothal read out (Kim, 29 Dec 2026), who comes to the wedding: the BANNS_GUESTS best acquainted with either of the two.
+const BANNS_GUESTS = 10; // Proposed
+const wellKnown = (st: State, heard: number[], m: number, f: number) =>
+  heard
+    .filter((id) => st.pawns[id].alive)
+    .map((id) => ({ id, tie: Math.max(tieOf(st, id, m), tieOf(st, id, f)) }))
+    .filter((x) => x.tie > 0)
+    .sort((a, b) => b.tie - a.tie || a.id - b.id)
+    .slice(0, BANNS_GUESTS)
+    .map((x) => x.id);
+// A wedding (sim/marriage wed), at the couple's farm, for the couple, their household, the near kin of both and acquaintances who heard it
+// read out: on the day named for it,
 // where both are there that morning (sim/betrothal), else the day after they marry.
 function wedding(st: State, m: number, f: number, home: number) {
   const hh = st.households[home],
     farm = st.farmsteads[hh.farmstead];
-  const g = guests(st, farm, [m, f, ...hh.members, ...kinNear(st, m), ...kinNear(st, f)]);
+  const heard = wellKnown(st, betrothedOf(st, m)?.read ?? [], m, f),
+    g = guests(st, farm, [m, f, ...hh.members, ...kinNear(st, m), ...kinNear(st, f), ...heard]);
   const day = dayOf(st.t),
     named = betrothedOf(st, m)?.wed === day / DAY && st.t <= day + WORK[0] + 1e-9,
     there = [m, f].every((id) => st.agents[id].away === undefined);
@@ -592,9 +605,18 @@ const onEnd = (kind: OccasionKind, h: End) => {
   if (!OCCASIONS[kind]) throw new Error(`sim/occasions: no occasion kind ${kind}`);
   ENDS[kind] = h;
 };
-// the meeting and a call: those present are free, nothing more
+// a call: those present are free, nothing more; at the meeting, the news is read out too
 const freed = { end: () => {} };
-onEnd('meeting', freed);
+onEnd('meeting', {
+  end: (st: State, o, pre, present) => {
+    if (present.length)
+      emit(st, 'parishMet', {
+        villages: [o.village],
+        present,
+        where: `at the meeting of ${st.villages[o.village].name}`,
+      }); // it stands for the autumn's rite
+  },
+});
 onEnd('call', freed);
 // a farm's occasion (the wedding, the funeral ale): the host household pours its ale for those present and may lay out a feast, and
 // `tell` writes the log's line of who came

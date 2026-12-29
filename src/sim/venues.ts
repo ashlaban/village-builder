@@ -308,6 +308,8 @@ function parishes(st: State) {
   return st.villages.map((v) => riteSeat(st, v, churches));
 }
 VB.counter('riteCalled', "Rites called on the villages' greens, three days a year (sim/occasions callRites, VB-522)");
+// Whether the people of village v keep their rites anywhere
+const keepsRites = (st: State, v: number) => riteSeat(st, st.villages[v], churchesStanding(st)) !== null;
 // What lies ahead for the people of village v, for the page: the next evening of the week and the next rite of its parish, each with where
 // it is, the days until it (0: today) and whether work rests for it. Reads only: a village whose own days are not drawn yet has no rite told.
 function gatheringsAhead(st: State, vid: number) {
@@ -615,7 +617,10 @@ onEnd('rite', {
   before: lead,
   end: (st: State, o, led: ReturnType<typeof lead>, present, far) => {
     riteEnds(st, o, led, present, far);
-    if (led) missed(st, o, led.id);
+    if (!led) return;
+    missed(st, o, led.id);
+    const villages = parishes(st).flatMap((seat, v) => (seat === o.village ? [v] : []));
+    emit(st, 'parishMet', { villages, present, where: `at the rite ${whereOf(st, o)}` });
   },
 });
 onEnd('evening', { before: lead, end: ledEnds('greenEvening', 'The village evening') });
@@ -635,6 +640,7 @@ register('callAle', {
 });
 const X_PAGE = ['aleView', 'aleGuests', 'gatheringsAhead'] as const;
 export {
+  keepsRites,
   X_PAGE as PAGE,
   aleView,
   aleGuests,

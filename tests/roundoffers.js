@@ -222,6 +222,7 @@ const hate = (st, a, b) => {
     VB['sim/unwed'].betrothedOf(st, 10) && R.spouseOf(st, 10) === null,
     'answered when due: betrothed, the played man to marry by his Decision (Kim, 5 Dec 2026)',
   );
+  holdWeddings.read(st, 10);
   assert.strictEqual(
     issue(st, { actor: 10, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }),
     true,

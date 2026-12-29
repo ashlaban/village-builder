@@ -159,6 +159,7 @@ const round = (st) => roll(st, () => Sim.askAll(st));
     VB['sim/unwed'].betrothedOf(st, man) && R.spouseOf(st, man) === null,
     'betrothed: the played man marries by his Decision',
   );
+  holdWeddings.read(st, man);
   assert.strictEqual(
     Sim.command(st, { actor: man, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }),
     true,
