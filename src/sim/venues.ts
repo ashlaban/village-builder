@@ -14,11 +14,13 @@ import { SOCIAL, addTie } from './ties.ts';
 import * as Traits from './traits.ts';
 import * as Encounters from './encounters.ts';
 import { opinionOf, remember } from './relations.ts';
-import { seaBetween } from './sea.ts';
+import { seaBetween, islandOf } from './sea.ts';
+import { passageTo } from './boating.ts';
 import { seen } from './finery.ts';
 import * as Stores from './stores.ts';
 import { free } from './agents.ts';
 import { pourAle, showTreasures, owing, bookAll, warmth } from './feast.ts';
+import type { Asked } from './occasions.ts';
 import { OCCASIONS, call, yard, dayOf, onEnd, whereOf } from './occasions.ts';
 import { atLeast, ofAge } from './ages.ts';
 import { regard } from './regard.ts';
@@ -408,6 +410,62 @@ function missed(st: State, o: Occasion, leader: number) {
     );
   }
 }
+VB.counter(
+  'riteRowAsk',
+  'Households with a boat asked to a rite in a church over the sea, each way found (sim/venues rowers)',
+);
+// Those who go by boat to the rite in a church larger than a chapel over the sea (Kim, 29 Dec 2026: up to RITE.row hours, a day's outing): of
+// each household with a boat whose village keeps its rites in no such church, to the nearest of those held today its boat comes to; its adults by
+// their wish as to their own, RITE.boat of them at most, one left to keep the house, none already going to a rite today (`going`). Whole hours,
+// so that they are there by noon.
+function rowers(st: State, held: Village[], churches: Churches, seats: (number | null)[], going: Set<number>) {
+  const out = new Map<number, { id: number; hours: number; boat: NonNullable<Asked['boat']> }[]>(),
+    large = (vid: number | null) => vid !== null && churches.has(vid) && churches.get(vid)!.kind !== 'chapel',
+    to = held.filter((v) => large(v.id));
+  if (!to.length) return out;
+  for (const k of st.liveHouseholds ?? []) {
+    const hh = st.households[k],
+      f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+    if (!f || !hh.boat || large(seats[f.village])) continue;
+    let best = null;
+    for (const v of to) {
+      const at = churches.get(v.id)!.tile;
+      if (islandOf(st.w, at) === islandOf(st.w, f.house)) continue;
+      VB.count.riteRowAsk++;
+      const over = passageTo(st, hh, v.id, at);
+      if (over && over.hours <= RITE.row && (!best || over.hours < best.over.hours)) best = { v, over };
+    }
+    if (!best) continue;
+    const grown = hh.members.filter((m) => st.pawns[m].alive && ofAge(st, st.pawns[m])),
+      crew = grown
+        .filter((m) => !going.has(m) && st.agents[m].away === undefined && st.pawns[m].hunger < 0.5)
+        .filter((m) => rnd(st.rng.occasions) < Holy.comes(st, m, 'rite', f.village))
+        .slice(0, Math.min(RITE.boat, grown.length - 1));
+    if (!out.has(best.v.id)) out.set(best.v.id, []);
+    for (const id of crew) {
+      going.add(id);
+      out.get(best.v.id)!.push({ id, hours: Math.ceil(best.over.hours), boat: best.over.boat });
+    }
+  }
+  return out;
+}
+// Aa village id to the rites its adults may go to: [the village that holds it, walking hours, the share of their wish], their own first
+function ritesFor(st: State, held: Village[], seats: (number | null)[]) {
+  const to = new Map<number, [number, number, number][]>();
+  for (const v of st.villages) {
+    const own = keepsOwnDays(st, v),
+      seat = seats[v.id],
+      list: [number, number, number][] = [];
+    for (const g of held) {
+      if (g.id !== seat && !own && seat !== null) continue;
+      const h = g.id === v.id ? 0 : st.villageHours ? hoursBetween(st, v.id, g.id) : Infinity;
+      if (h <= RITE.reach) list.push([g.id, h, own && g.id !== seat ? 1 - h / RITE.reach : 1]);
+    }
+    list.sort((a, b) => Number(b[0] === seat) - Number(a[0] === seat) || a[1] - b[1] || a[0] - b[0]);
+    if (list.length) to.set(v.id, own ? list : list.slice(0, 1));
+  }
+  return to;
+}
 // On a rite's day, at midnight (sim/clock): each village that keeps rites (riteSeat) and whose day it is calls one; the adults whose rite
 // it is come, each at RITE.come + RITE.piety × its piety, however far they walk. Under 'common' days, those of a village with no place of
 // its own (a lone farm) within RITE.reach walking hours of a rite go to the nearest. Under 'own' days, the adults of any other village
@@ -422,7 +480,8 @@ function callRites(st: State) {
     held = days.filter((v) => seats[v.id] === v.id);
   if (!held.length) return;
   const asked = new Map(), // a village to {ids, hours}
-    going = new Set();
+    going = new Set<number>(),
+    to = ritesFor(st, held, seats);
   const ask = (g: number, m: number, home: number, h: number, scale: number) => {
     const p = st.pawns[m];
     if (!p.alive || !ofAge(st, p) || going.has(m)) return;
@@ -433,20 +492,6 @@ function callRites(st: State) {
     asked.get(g).ids.push(m);
     asked.get(g).hours.push(h);
   };
-  // a village id to the rites its adults may go to: [the village that holds it, walking hours, the share of their wish], their own first
-  const to = new Map<number, [number, number, number][]>();
-  for (const v of st.villages) {
-    const own = keepsOwnDays(st, v),
-      seat = seats[v.id],
-      list: [number, number, number][] = [];
-    for (const g of held) {
-      if (g.id !== seat && !own && seat !== null) continue;
-      const h = g.id === v.id ? 0 : st.villageHours ? hoursBetween(st, v.id, g.id) : Infinity;
-      if (h <= RITE.reach) list.push([g.id, h, own && g.id !== seat ? 1 - h / RITE.reach : 1]);
-    }
-    list.sort((a, b) => Number(b[0] === seat) - Number(a[0] === seat) || a[1] - b[1] || a[0] - b[0]);
-    if (list.length) to.set(v.id, own ? list : list.slice(0, 1));
-  }
   if (st.liveHouseholds === undefined) throw new Error('sim/venues: st.liveHouseholds is not built');
   for (const k of st.liveHouseholds) {
     const hh = st.households[k],
@@ -459,15 +504,22 @@ function callRites(st: State) {
         if (going.has(m)) break;
       }
   }
-  const day = dayOf(st.t);
+  const day = dayOf(st.t),
+    over = rowers(st, held, churches, seats, going);
   for (const v of held) {
-    const a = asked.get(v.id);
+    const rows = over.get(v.id) ?? [],
+      a = asked.get(v.id) ?? (rows.length ? { ids: [], hours: [] } : null);
     if (!a) continue;
+    for (const r of rows) {
+      a.ids.push(r.id);
+      a.hours.push(r.hours);
+    }
     VB.count.riteCalled++;
     const rests = riteRests(st, v.id),
       o = call(st, 'rite', day, commonPlace(st, v, churches), a.ids, a.hours, [], 0, rests),
       bound = rests ? boundTo(st, v, a.ids, seats) : [];
     if (bound.length) o.bound = bound;
+    for (const r of rows) o.asked.find((g) => g.id === r.id)!.boat = r.boat;
     Holy.lay(st, o);
   }
 }
