@@ -62,6 +62,7 @@ assert.ok(
 for (const by of [HANS, INGEBORG])
   Sim.command(st, { actor: by, verb: 'answer', target: o.id, args: { yes: true }, source: 'player' });
 assert.ok(!st.offers.length, 'the offer closed');
+holdWeddings.read(st, HANS);
 assert.strictEqual(
   Sim.command(st, { actor: HANS, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }),
   true,

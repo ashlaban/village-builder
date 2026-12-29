@@ -328,6 +328,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
   const married = (st, id) => R.spouseOf(st, id);
   // a played pawn's wedding waits for its Decision, on automatic too (Kim, 25 Dec 2026): taken here
   const wedIfBetrothed = (st, id) => {
+    holdWeddings.read(st);
     if (id !== undefined && VB['sim/unwed'].betrothedOf(st, id))
       Sim.command(st, { actor: id, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' });
     holdWeddings(st);

@@ -46,14 +46,18 @@ const yes = (st, m, f) =>
     answers: [],
   });
 
-// 1. not played: betrothed, the day named at once; on the day both are off work, they marry, and the feast is held (Kim, 28 Dec 2026)
+// 1. not played: betrothed, read out where their people meet (Kim, 29 Dec 2026), the day named at once; on the day both are off work, they marry, and the feast is held (Kim, 28 Dec 2026)
 {
   const st = state();
   const { m, f } = pair(st);
   assert.strictEqual(yes(st, m, f), true, 'the yes');
   const day = Math.floor(st.t / DAY) + B.BETROTH.banns,
     b = U.betrothedOf(st, m);
-  assert.strictEqual(b.wed, day, 'a pair not played names its day at once, some days ahead');
+  assert.strictEqual(b.wed, undefined, 'no day before it is read out');
+  B.betrothalDay(st);
+  assert.strictEqual(b.wed, undefined, 'nor by waiting a day');
+  holdWeddings.read(st);
+  assert.strictEqual(b.wed, day, 'a pair not played names its day as it is read out, some days ahead');
   assert.ok(
     [m, f].every((id) => U.weddingDay(st, id) === day && !U.wedsToday(st, id)),
     'the day of both',
@@ -91,6 +95,7 @@ const yes = (st, m, f) =>
   const st = state();
   const { m, f } = pair(st);
   yes(st, m, f);
+  holdWeddings.read(st);
   const b = U.betrothedOf(st, m);
   VB['sim/marriage'].nameDay(b, Math.floor(st.t / DAY));
   st.pawns[f].hunger = 1;
@@ -110,6 +115,12 @@ const yes = (st, m, f) =>
   assert.ok(U.betrothedOf(st, m) && R.spouseOf(st, m) === null, 'betrothed, not yet married');
   B.betrothalDay(st);
   assert.ok(U.betrothedOf(st, m), 'the day does not marry a played pair');
+  const waits = Sim.decisions(st, m).find((x) => x.key === 'wed');
+  assert.ok(
+    waits.band !== 'ready' && waits.prereqs.some((p) => p.k === 'read out at the rite' && !p.met),
+    'the Decision waits for the rite',
+  );
+  holdWeddings.read(st, m);
   const d = Sim.decisions(st, m).find((x) => x.key === 'wed');
   assert.ok(d && d.band === 'ready' && /^Marry /.test(d.title), `the Decision is ready: ${JSON.stringify(d)}`);
   assert.ok(
@@ -166,6 +177,36 @@ const yes = (st, m, f) =>
     'string',
     'and refused',
   );
+}
+// 6. the season's rite itself reads it out, and an acquaintance who heard it comes to the wedding (Kim, 29 Dec 2026)
+{
+  const st = state();
+  const { m, f } = pair(st);
+  for (const h of st.households) h.grain.barley += 5000;
+  yes(st, m, f);
+  const b = U.betrothedOf(st, m),
+    kin = new Set([...R.kinNear(st, m), ...R.kinNear(st, f)]),
+    friend = st.pawns.find(
+      (p) =>
+        VB['sim/ages'].ofAge(st, p) &&
+        p.alive &&
+        !kin.has(p.id) &&
+        p.household !== null &&
+        ![st.pawns[m].household, st.pawns[f].household].includes(p.household),
+    );
+  assert.ok(friend, 'the scene: a grown one who is no kin of theirs');
+  VB['sim/ties'].addTie(st, friend.id, m, 5);
+  for (let d = 0; d < 60 && !b.read; d++) Sim.advance(st, DAY / 2);
+  assert.ok(b.read, 'read out within the year');
+  assert.ok(b.wed !== undefined || !b.read.length, 'and the day named');
+  if (!b.read.includes(friend.id)) b.read.push(friend.id);
+  holdWeddings(st, m);
+  const o = st.occasions.find((x) => x.kind === 'wedding' && x.for.includes(m));
+  assert.ok(
+    o.asked.some((g) => g.id === friend.id) || o.come.includes(friend.id),
+    'an acquaintance who heard is asked',
+  );
+  sound(st, 'read out at the rite');
 }
 console.log(
   'betrothal: a yes betroths; the day is named, by "Marry and move" for a played pawn, and held; a betrothal lapses after its years',
