@@ -287,23 +287,39 @@ function markTargets(tgt: Uint32Array, run: number, targets: number[]) {
     }
   return n;
 }
+// The search S begun from the tiles `from`, each at no cost and nearest to itself in `by`.
+function startFrom(S: ReturnType<typeof buffers>, from: number[], by: Int32Array | null) {
+  const { g, time, mark, run } = S,
+    open = S.open!;
+  open.clear();
+  for (const i of from) {
+    g[i] = 0;
+    time[i] = 0;
+    mark[i] = run;
+    if (by) by[i] = i;
+    open.push(0, i);
+  }
+}
 // The time of the route chosen (findRoute's, unladen) from tile `from` to each of the tiles `targets` (a list), by one Dijkstra search
 // over passable tiles on the choice cost: the time to
 // targets[i] goes to out[i], or null when it lies beyond maxCost or cannot be reached. The search stops at maxCost, or once every target is
 // settled. As in findRoute, `from` and the targets may be closed tiles (a closed target is reached, never walked through). It reuses the
 // world's scratch buffers and one heap, and allocates nothing per tile; the tiles it settles are counted in VB.count.reachSettled.
+// `from` may be a list of places: each target's time is then from the place whose way to it is chosen, the nearest, and `by`, if given,
+// holds that place for every tile reached (the Nearest village overlay, page/nearest).
 // The costs are findRoute + routeCost's, to rounding (the sums are made the same way, from `from`). The steps are read from the tables
 // kept (sim/walking stepsOf), as findByGround reads them.
 // @reads w.ground: the tables stepsOf answers with, read at every step of the search's inner loop, here and in trailReach
 function reachCosts(
   w: World,
-  from: number,
+  from: number | number[],
   maxCost: number,
   targets: number[],
   out: (number | null)[] = new Array(targets.length),
+  by: Int32Array | null = null,
 ): (number | null)[] {
   const T = stepsOf(w);
-  if (!T) return onSummer(w, () => reachCosts(w, from, maxCost, targets, out));
+  if (!T) return onSummer(w, () => reachCosts(w, from, maxCost, targets, out, by));
   const S = buffers(w),
     { g, mark, shut, tgt, time } = S,
     { nb, dev } = w,
@@ -313,11 +329,7 @@ function reachCosts(
     k = DISCOMFORT.weight * DISCOMFORT.load[0];
   let left = markTargets(tgt, run, targets),
     settled = 0;
-  open.clear();
-  g[from] = 0;
-  time[from] = 0;
-  mark[from] = run;
-  open.push(0, from);
+  startFrom(S, typeof from === 'number' ? [from] : from, by);
   while (open.size && left > 0) {
     const i = open.pop();
     if (shut[i] === run) continue;
@@ -325,7 +337,7 @@ function reachCosts(
     settled++;
     if (tgt[i] === run) {
       if (--left === 0) break;
-      if (i !== from && !(cost[i] < Infinity)) continue;
+      if (g[i] > 0 && !(cost[i] < Infinity)) continue; // a place walked from may be closed: its cost is 0, and no other tile's
     }
     const ci = cost[i] < Infinity ? cost[i] : 1,
       home = dev && dev[i] === 3;
@@ -345,6 +357,7 @@ function reachCosts(
       g[j] = gj;
       time[j] = tj;
       mark[j] = run;
+      if (by) by[j] = by[i];
       open.push(gj, j);
     }
   }

@@ -90,6 +90,7 @@ for (const k of [
   'fences',
   'ground',
   'reach',
+  'nearest',
   'fertility',
   'freshwater',
   'edheight',
@@ -130,7 +131,7 @@ const lodLayer = [L.lod0, L.lod1, L.lod2];
 L.regions.visible = false;
 L.land.visible = false;
 L.ground.visible = false;
-L.reach.visible = false;
+L.reach.visible = L.nearest.visible = false;
 L.fertility.visible = L.freshwater.visible = false;
 L.woodland.visible =
   L.wildfood.visible =
