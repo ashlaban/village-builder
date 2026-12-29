@@ -670,6 +670,9 @@ function outerDays(st: State, hh: Household, c: Cal, from: number): [number[], n
   }
   return [w, n];
 }
+// The days household hh's people owe outside in each of the three game weeks of the season of c, from its day on (outerDays): a day a
+// hand, named or asked. For the hands of a game week on the page (sim/projectview weeksOf). Reads only.
+const owedByWeek = (st: State, hh: Household, c = cal(st.t)) => outerDays(st, hh, c, c.sday)[0];
 // What household hh's budget was reckoned on: its members, their roles, and the outer days owed (called or not).
 function sigOf(st: State, hh: Household) {
   let s = '';
@@ -2131,6 +2134,7 @@ export {
   levyOf,
   levied,
   budget,
+  owedByWeek,
   capacity,
   fitsLess,
   PARTS,
