@@ -1235,3 +1235,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2431](backlog/VB-2431.md) | A new game starts with the plan put away, and the plan has no row of suggestions | - | 2 | S | A new game starts with the plan put away; the plan has no row of suggestions |
 | [VB-2394](backlog/VB-2394.md) | Rowing to the church's rite | ship | 3 | M | An island village rows its own small boats to a church within 2 travel hours |
 | [VB-2433](backlog/VB-2433.md) | A map view of the walk to the nearest village | - | 1 | S | Kim, 29 Dec: the Reach lens has a second view, every place's walking time to its nearest village, with contours and a line where two villages are as near |
+| [VB-2434](backlog/VB-2434.md) | A week's plan is made in half working days | - | 2 | S | On the plan strip's week a dropped task begins with the morning or the afternoon it is let go on, behind what that person already has there; a day's span keeps the quarter of an hour |
