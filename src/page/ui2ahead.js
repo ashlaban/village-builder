@@ -16,6 +16,8 @@ const LANE_SPANS = [
   { k: 'week', days: 4, label: '1w', say: 'Showing a week' },
 ];
 const laneSpan = () => LANE_SPANS.find((x) => x.k === ui.laneSpan) || LANE_SPANS[1];
+// Half a working day, the morning or the afternoon: what a week's span plans by (laneTimeAt), as the Projects panel does (page/ui2projdrag).
+const LANE_HALF = (Sim.WORK[1] - Sim.WORK[0]) / 2;
 // A game hour as the calendar's words: "autumn day 9".
 const laneDate = (t) => {
   const c = Sim.cal(t);
@@ -86,21 +88,45 @@ function laneScale() {
   };
   return { n, day0, w, at, x, h0, h1, end: (day0 + n) * D };
 }
-// The game hour at v (% from the left) on scale S, the inverse of S.x, rounded to what the span can show (Kim, 17 Dec: a task dropped on
-// the strip starts where it is let go): a quarter of an hour on a day's span, the hour on a week's; never before now.
+// The game hour at v (% from the left) on scale S, the inverse of S.x, rounded to what the span plans by (Kim, 17 Dec: a task dropped on
+// the strip starts where it is let go): a quarter of an hour on a day's span; on a week's, half a working day, the morning or the
+// afternoon (Kim, 29 Dec 2026: the work is planned by the season and tuned by the week, in days of hands; a game hour of work is half a
+// real working day, so an hour is finer than a week's plan holds). The end of an afternoon is the next morning, while that day is shown.
+// Never before now.
 function laneTimeAt(S, v) {
-  const D = Sim.DAY;
+  const D = Sim.DAY,
+    [w0, w1] = Sim.WORK;
   let d = S.at.findIndex((a, i) => i < S.n && v < S.at[i + 1]);
   if (d < 0) d = S.n - 1;
   const f = Math.min(1, Math.max(0, (v - S.at[d]) / S.w[d])),
-    h = S.h0 + f * (S.h1 - S.h0),
-    step = S.n === 1 ? 0.25 : 1,
-    hr = Math.round(h / step) * step;
+    h = S.h0 + f * (S.h1 - S.h0);
+  let hr = S.n === 1 ? Math.round(h / 0.25) * 0.25 : w0 + Math.round((h - w0) / LANE_HALF) * LANE_HALF;
+  if (S.n > 1 && hr >= w1) d + 1 < S.n ? ((d += 1), (hr = w0)) : (hr = w1 - LANE_HALF);
   return Math.max(st.t, (S.day0 + d) * D + hr);
+}
+// The game hour a task let go at v (% from the left) on lane m (a member's id; the rows that are no person's hold no hours) begins at.
+// On a day's span, the hour itself (laneTimeAt). On a week's, the half working day it is let go on keeps what the lane already holds
+// there: the task stands behind it, at the first hour from the half's start that lane m has free of other bars that day (`but`: the
+// dragged task's own, by its place in the plan). A day with less than a quarter of an hour left from there takes the task at the
+// half's start, and the overlap shows as any does. No other task is moved.
+function laneStartAt(S, v, m, but) {
+  const t = laneTimeAt(S, v),
+    iv = S.n > 1 && ui.laneIv && Number.isFinite(m) ? ui.laneIv.get(m) : null,
+    h = t - Math.floor(t / Sim.DAY) * Sim.DAY;
+  if (!iv || h < Sim.WORK[0] || h >= Sim.WORK[1]) return t;
+  const held = iv.filter((q) => q.i !== but);
+  let at = t;
+  for (let n = 0; n <= held.length; n++) {
+    const q = held.find((x) => x.a <= at + 1e-6 && x.b > at + 1e-6);
+    if (!q) break;
+    at = q.b;
+  }
+  return at <= t - h + Sim.WORK[1] - 0.25 + 1e-6 ? at : t;
 }
 const lanePct = (v) => `${v.toFixed(2)}%`;
 // The lane's ticks and grid lines (Kim, 2 Dec: major and minor lines, gray, the minor weaker): major at each day's turn (on a day's span,
-// every three hours, named by the hour); minor at each hour on a day's span, every three working hours on a week's.
+// every three hours, named by the hour); minor at each hour on a day's span, at noon on a week's: the two halves a task is dropped on
+// (laneTimeAt).
 // {major [{x}], minor [x], hours [{x, h}], night [{a, b}] (a day's span: the hours outside work)}
 function laneTicks(S) {
   const { h0, h1 } = S,
@@ -113,7 +139,7 @@ function laneTicks(S) {
     for (let h = h0 + 1; h < h1; h++) {
       const x = at(d, h);
       if (S.n === 1 && h % 3 === 0) (major.push({ x }), hours.push({ x, h }));
-      else if (S.n === 1 || h % 3 === 0) minor.push(x);
+      else if (S.n === 1 || h === Sim.WORK[0] + LANE_HALF) minor.push(x);
     }
   if (S.n === 1) night.push({ a: at(0, h0), b: at(0, Sim.WORK[0]) }, { a: at(0, Sim.WORK[1]), b: at(0, h1) });
   return { major, minor, hours, night };
@@ -354,7 +380,7 @@ function laneHTML(A, P) {
     gaps = planGapsShown(),
     lying = laneLying(),
     pins = Object.assign(lanePinsFor(P), { drawn: new Set() }),
-    ivs = new Map(), // each lane's bars as game hours {a, b}: where they overlap
+    ivs = new Map(), // each lane's bars as game hours {a, b, i (a task of the plan's place in it)}: where they overlap, and what a half day holds (laneStartAt)
     ivOf = (m) => (ivs.has(m) ? ivs.get(m) : (ivs.set(m, []), ivs.get(m))),
     // the plan's own tasks by key: a task by key's, and a task at a tile's step under way (its agenda entry's key, sim/ahead)
     mine = new Set(
@@ -499,7 +525,7 @@ function laneHTML(A, P) {
       // of its risk with the first; the striped hours beyond its middle estimate with the last
       const shownBars = bars.filter((b) => b.pin.t0 < S.end);
       shownBars.forEach((b, k) => {
-        ivOf(b.m).push({ a: b.pin.t0, b: b.pin.t1, name: kindName(t.kind) });
+        ivOf(b.m).push({ a: b.pin.t0, b: b.pin.t1, name: kindName(t.kind), i });
         b.pin.lanes = [b.m];
         const { html, c } = laneTaskBar(X, b.pin, b.to === e.ends ? hiT : null, b.first ? '' : ' ghost');
         put(b.m, (k ? '' : mark) + html + (risk && !k ? riskMark(`min(${lanePct(c)}, 100% - 9px)`) : ''));
@@ -516,8 +542,8 @@ function laneHTML(A, P) {
       const parts = laidMe && e ? laidMe.filter((g) => g.what === 'task' && g.key === e.key) : [];
       for (const m of pin.lanes)
         if (m === played() && parts.length)
-          for (const g of parts) ivOf(m).push({ a: g.from, b: g.to, name: kindName(t.kind) });
-        else if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1, name: kindName(t.kind) });
+          for (const g of parts) ivOf(m).push({ a: g.from, b: g.to, name: kindName(t.kind), i });
+        else if (m !== 'u') ivOf(m).push({ a: pin.t0, b: pin.t1, name: kindName(t.kind), i });
       const B = laneTaskBar(X, pin, hiT);
       bar = B.html;
       r += bar;
@@ -614,6 +640,7 @@ function laneHTML(A, P) {
       `title="${esc(R.name)}">${R.icon()}</button>`;
   }
   ui.laneS = S; // the scale the now-marker is placed on, each frame (laneNow)
+  ui.laneIv = ivs; // the hours each lane holds, as drawn: a task dropped on a week's span stands behind them (laneStartAt)
   return `<div class="u2-lhead">${head}</div><div class="u2-lbody">${grid}<u class="u2-lnow" style="left:${lanePct(now)}"></u>${rows}</div>`;
 }
 // The plan strip is shown or put away by its button beside the mode selector (Kim, 2 Dec; ui.planOff, page state); shown, it is drawn

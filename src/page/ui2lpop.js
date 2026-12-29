@@ -312,8 +312,20 @@ addEventListener('pointercancel', () => {
   D.el = D.to = null;
   D.on = false;
 });
+// The game hour bar b, let go where it hangs over `lane`, would begin at: by its left edge, as the span plans (page/ui2ahead
+// laneStartAt: a quarter of an hour on a day's span; on a week's, the half working day's first hour free that day).
+function laneLetGo(b, lane) {
+  const box = lane.getBoundingClientRect(),
+    m = lane.dataset.m;
+  return laneStartAt(
+    ui.laneS,
+    ((b.getBoundingClientRect().left - box.left) / box.width) * 100,
+    m === 'u' || m === 'w' ? null : +m,
+    +b.dataset.i,
+  );
+}
 // Where a dragged task will land (Kim, 18 Dec: "highlight where the task is about to land, not only the lane"): an outline of the bar on
-// the lane it would go to, at the start the drop would set (snapped as laneTimeAt snaps), with that start's hour.
+// the lane it would go to, at the start the drop would set (laneLetGo), with that start's hour.
 let laneLandEl = null;
 function laneLandOff() {
   if (laneLandEl) laneLandEl.remove();
@@ -322,8 +334,7 @@ function laneLandOff() {
 function laneLand(b, lane) {
   const S = ui.laneS;
   if (!S) return laneLandOff();
-  const box = lane.getBoundingClientRect(),
-    t = laneTimeAt(S, ((b.getBoundingClientRect().left - box.left) / box.width) * 100),
+  const t = laneLetGo(b, lane),
     h = t - Math.floor(t / Sim.DAY) * Sim.DAY,
     hm = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`,
     // named as the strip's head names days: the hour on a day's span, the day and hour on a week's, the day on the season's
@@ -392,10 +403,9 @@ addEventListener('pointerup', () => {
       was = lane.dataset.m === 'u' || lane.dataset.m === 'w' ? null : +lane.dataset.m,
       m = onto.dataset.m === 'u' ? null : +onto.dataset.m,
       hands = m === null ? [] : [...new Set([...(X ? X.hands : []).filter((h) => h !== was), m])],
-      r = playerPlan('hand', { i, hand: hands.length ? hands : null }),
-      box = onto.getBoundingClientRect(),
-      // and planned to begin where it was let go, as on its own lane
-      at = ui.laneS ? laneTimeAt(ui.laneS, ((b.getBoundingClientRect().left - box.left) / box.width) * 100) : null;
+      // planned to begin where it was let go, as on its own lane: reckoned before it changes hands, from the lanes as they are drawn
+      at = ui.laneS ? laneLetGo(b, onto) : null,
+      r = playerPlan('hand', { i, hand: hands.length ? hands : null });
     if (r === true && at !== null) playerPlan('start', { i, start: at });
     b.style.transform = '';
     b.classList.remove('drag');
@@ -416,10 +426,7 @@ addEventListener('pointerup', () => {
     x = mid(b.getBoundingClientRect()),
     // where it was let go: the hour under its left edge, the hour it is planned to begin at (Kim, 17 Dec: "I should be able to specify
     // the precise time it should start"); the pawn still begins it early when free, or late when the work before it runs over
-    rowBox = lane.getBoundingClientRect(),
-    start = ui.laneS
-      ? laneTimeAt(ui.laneS, ((b.getBoundingClientRect().left - rowBox.left) / rowBox.width) * 100)
-      : null,
+    start = ui.laneS ? laneLetGo(b, lane) : null,
     // its place among the plan's tasks in its own lane: before the first it was dropped ahead of, else after the last
     row = [...b.closest('.u2-lane').querySelectorAll('.u2-lbar.mine')]
       .filter((o) => o !== b)
