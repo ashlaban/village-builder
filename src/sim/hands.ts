@@ -165,6 +165,7 @@ function spareOf(st: State, hh: Household, whole = false) {
     if (
       f === undefined ||
       day.off?.includes(id) || // called home for the day (sim/day call)
+      hh.hiredOut?.some((x) => x.pawn === id && x.day === today(st)) || // promised for today (sim/hireahead)
       (!whole && !(f > 0)) ||
       !p.alive ||
       p.retired ||

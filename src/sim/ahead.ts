@@ -27,6 +27,7 @@ import { listOf } from './daylist.ts';
 import { routeHours } from './routes.ts';
 import { claimOf } from './holytime.ts';
 import { weddingDay } from './unwed.ts';
+import { promisedOf } from './hireahead.ts';
 import { patchesLeft } from './landyear.ts';
 import * as Obligations from './obligations.ts';
 //   agenda, VB-1647's plan laid into days, VB-1764): its queue laid end to end from now and the open work it may take, each with the hours
@@ -479,6 +480,7 @@ function rowOf(st: State, who: number | null, m: number, starts: Map<string, num
   }
   owedAway(st, row);
   layWedding(st, row);
+  layHired(st, row);
   if (j) {
     const e = list && list.entries.find((x) => x.key === j.key),
       h = e ? hoursOf(e) : estimate(st, who, j, [m]).mid + legsHours(homeLeg(st, j, routeHours));
@@ -539,6 +541,26 @@ function layWedding(st: State, row: Row) {
   const s = offFor(row.now, d);
   take(row, s);
   row.laid.push({ ...s, who: row.who, i: null, kind: 'wedding', key: `wed:${row.who}` });
+}
+// The days' work member row.who is promised for with other farms (sim/hireahead) stand on its row, the walk with them:
+// [{from, to (game hours), kind, key}], those yet to come.
+const hiredDays = (st: State, id: number) =>
+  promisedOf(st, id)
+    .map((x) => {
+      const from = x.day * DAY + WORK[0];
+      return {
+        from,
+        to: Math.min(from + x.hours + x.walk, x.day * DAY + WORK[1]),
+        kind: 'hired',
+        key: `hired:${id}:${x.day}`,
+      };
+    })
+    .filter((x) => x.from > st.t);
+function layHired(st: State, row: Row) {
+  for (const { from, to, kind, key } of hiredDays(st, row.who)) {
+    take(row, { from, to });
+    row.laid.push({ from, to, who: row.who, i: null, kind, key });
+  }
 }
 // The rows of members in one layout, as `who` reckons them, each made when first asked for.
 function memberRows(
@@ -751,10 +773,10 @@ function fixedAt(sl: Sleep | null, blocks: ReturnType<typeof dayBlocks>, home: n
 }
 // The blocks of member id's list of its household's day laid from now (sim/daylist listOf), as pawn `who` reckons them: {from, to (game
 // hours), kind, key, site}, in order, for a member who plans for itself and is not its household's head; the entries that are its own
-// plan's tasks or routine kinds are its own and left out ([] for a head, or with no list); and after them its own wedding day.
+// plan's tasks or routine kinds are its own and left out ([] for a head, or with no list); and after them its days' work for others and its own wedding day.
 function dayBlocks(st: State, id: number, who: number | null, pp: NonNullable<ReturnType<typeof planOf>>) {
   const d = weddingDay(st, id),
-    given = givenBlocks(st, id, who, pp);
+    given = [...givenBlocks(st, id, who, pp), ...hiredDays(st, id).map((x) => ({ ...x, site: -1 }))];
   return d === null || d * DAY + WORK[1] <= st.t
     ? given
     : [...given, { ...offFor(st.t, d), kind: 'wedding', key: `wed:${id}`, site: -1 }];
@@ -1132,4 +1154,4 @@ function buildMenu(st: State, id: number) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['buildMenu'] as const;
-export { agenda, after, past, walk, workBetween, buildMenu, deadlineOf, patchDays, X_PAGE as PAGE };
+export { agenda, after, past, walk, workBetween, buildMenu, deadlineOf, patchDays, hiredDays, X_PAGE as PAGE };

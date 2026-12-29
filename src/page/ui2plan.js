@@ -27,7 +27,12 @@ const MOVE_STEPS = {
   leftTimber: 'Fetch the wood',
   leftGoods: 'Fetch the goods', // no move's, but left lying as they are
 };
-const HOLY_NAMES = { rite: 'The season’s rite', evening: 'The village evening', wedding: 'The wedding day' }; // hours the faith claims (sim/holytime)
+const HOLY_NAMES = {
+  rite: 'The season’s rite',
+  evening: 'The village evening',
+  wedding: 'The wedding day',
+  hired: 'Work for another farm',
+}; // hours the faith claims (sim/holytime)
 const kindName = (k) =>
   HOLY_NAMES[k] ||
   (k === 'sleep'

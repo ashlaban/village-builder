@@ -5,6 +5,7 @@ import * as Board from './board.ts';
 import type { Hand, Hiring, Work, WorkKind } from './board.ts';
 import * as Hands from './hands.ts';
 import * as Builders from './builders.ts';
+import * as Ahead from './hireahead.ts';
 import * as Stores from './stores.ts';
 import { keptOf } from './hunger.ts';
 import { hourWorth } from './levies.ts';
@@ -58,16 +59,23 @@ interface Notice {
   kind: WorkKind;
   H: Hiring;
   hands: Hand[]; // who would come, the hirer's choice first, whose wage it can pay
+  ask: Hand[]; // those of them who come only with their head's yes, a day ahead (sim/hireahead)
 }
 const noticesOf = (st: State, hh: Household): Notice[] =>
-  Board.work(st, hh).map(({ kind, w, H }) => ({
-    hh,
-    kind,
-    H,
-    hands: H.hands(st, hh, w).filter((h) => Hands.projectWage(h.hours, h.rate) <= w.spare),
-  }));
-// The hands of households `of` (all, by their ids) are hired for the day, off the board
+  Board.work(st, hh).map(({ kind, w, H }) => {
+    const come = H.hands(st, hh, w).filter((h) => Hands.projectWage(h.hours, h.rate) <= w.spare);
+    return {
+      hh,
+      kind,
+      H,
+      hands: come.filter((h) => !Ahead.asksFirst(st, h.id)),
+      ask: come.filter((h) => Ahead.asksFirst(st, h.id)),
+    };
+  });
+// The hands of households `of` (all, by their ids) are hired for the day, off the board, those promised for it first; who is still short then
+// asks the heads of farms planned by hand for the next
 function hireAll(st: State, of: readonly number[] = st.liveHouseholds ?? []) {
+  Ahead.sendPromised(st, (hh) => [...fieldWork(st, hh).values()].reduce((n, h) => n + h, 0));
   const by = new Map<number, Notice[]>();
   for (const id of [...of].sort((x, y) => x - y)) {
     const N = st.households[id].dissolved ? [] : noticesOf(st, st.households[id]);
@@ -95,7 +103,7 @@ function hireAll(st: State, of: readonly number[] = st.liveHouseholds ?? []) {
             had = goes.get(h.id);
           if (!had || gain > had.gain) goes.set(h.id, { n, gain });
         }
-    if (!goes.size) return;
+    if (!goes.size) break;
     // each hirer takes one of those who came, then says anew what it still pays for: one purse for all its work
     for (const [id, N] of by) {
       const n = N.find((x) => x.hands.some((h) => goes.get(h.id)?.n === x)),
@@ -109,6 +117,10 @@ function hireAll(st: State, of: readonly number[] = st.liveHouseholds ?? []) {
       else by.delete(id);
     }
     for (const N of by.values()) for (const n of N) n.hands = n.hands.filter((h) => comes(n, h.id));
+  }
+  for (const N of by.values()) {
+    const n = N.find((x) => x.ask.length);
+    if (n) Ahead.ask(st, n.hh, n.kind, n.ask);
   }
 }
 export { hireAll };
