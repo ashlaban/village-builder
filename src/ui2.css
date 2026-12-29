@@ -4812,6 +4812,11 @@ p.u2-pinfo {
   width: 24px;
   height: 24px;
 }
+/* alone on its tile it is a pin like the others, its alert's icon in it */
+.u2-round.u2-fixpin.own {
+  width: 30px;
+  height: 30px;
+}
 .u2-fixpin .u2-fixbang {
   font: 800 15px/1 var(--body);
   font-style: normal;

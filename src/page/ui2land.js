@@ -122,7 +122,7 @@ const bandHTML = (b) =>
   b && b.why
     ? `<button type="button" class="u2-band" data-hud="pinfo" data-slot="cinfo" data-k="band" aria-pressed="${ui.cinfo === 'band'}" ` +
       `aria-label="${esc(b.why)}" title="${esc(b.why)}"><span class="${esc(b.cls)}">${b.html}</span><span class="u2-i" aria-hidden="true">i</span></button>` +
-      (ui.cinfo === 'band' || ui.cinfo === 'all' ? `<p class="u2-pinfo u2-bandwhy">${esc(b.why)}</p>` : '')
+      (b.says || ui.cinfo === 'band' || ui.cinfo === 'all' ? `<p class="u2-pinfo u2-bandwhy">${esc(b.why)}</p>` : '')
     : '';
 // The whole days from now until game hour t (1: done today).
 const daysTo = (t) => Math.max(1, Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY) + 1);
@@ -848,7 +848,7 @@ function landMarks(id, hh, f) {
   marks.push(...planned.values());
   const F = fireWarn(),
     FV = campOf(f) ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
-  marks.push(...fixPins(alertsNow(hh, f))); // where an alert's fix is: its level's "!" (Kim, 2 Dec)
+  marks.push(...fixPins(alertsNow(hh, f), new Set([f.house, ...marks.map((m) => m.tile)]))); // where an alert's fix is: its level's "!" (Kim, 2 Dec)
   const mv = movingFact(hh, f);
   if (mv && mv.tile !== ui.at)
     marks.push({
@@ -892,12 +892,13 @@ function landMarks(id, hh, f) {
   marks.push(...notePins(marks)); // zoomed out, what stands on the tiles by group (page/ui2notes)
   // a mark that lies `still` takes no tap: the land under it does
   const taps = marks.filter((m) => !m.still);
-  ui.pins = taps.map(({ id: mark, tile, cls, html, why, task, badge }) => ({
+  ui.pins = taps.map(({ id: mark, tile, cls, html, why, says, task, badge }) => ({
     mark,
     tile,
     cls,
     html,
     why: why || '',
+    says, // its words stand open on its tile's card
     task,
     badge: badge || null,
   }));

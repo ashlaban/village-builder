@@ -29,6 +29,7 @@ assert.strictEqual(fields.planned, 0);
 assert.strictEqual(fields.need, VB['sim/fieldplans'].yearlyRations(st, hh), 'what its people eat in a year');
 assert.ok(fields.each > 20 && fields.each < fields.need, `a field gives ${fields.each}: less than all of it`);
 assert.ok(fields.have * fields.each < fields.need, 'fields are missing');
+assert.strictEqual(view().needs.fields, fields.have ? 'tight' : 'red', 'the one verdict of the row and the alert');
 assert.ok(fields.when.close > st.t && cal(fields.when.open).season === 0, 'sown in spring');
 const field = add('plant');
 assert.ok(field !== undefined, 'a field planned');
@@ -40,6 +41,7 @@ clear();
 Stores.put(st, hh, 'hay', 2000, 'start');
 Sim.advance(st, DAY); // the head's outlook of the day
 const { hay } = view().roles;
+assert.strictEqual(view().needs.hay, 'ok');
 assert.ok(hay && hay.safe && hay.share === 1 && hay.need > 0 && !hay.over, 'enough');
 assert.strictEqual(cal(hay.when.open).season, 1, 'mown from summer');
 // grass that is no meadow of the farm's, in the plan, is haymaking in the panel
@@ -51,12 +53,14 @@ clear();
 Stores.take(st, hh, 'hay', Stores.heldOf(hh, 'hay'), 'fodder');
 Sim.advance(st, DAY);
 const short = view().roles.hay;
+assert.strictEqual(view().needs.hay, short.share >= 0.5 ? 'tight' : 'red');
 assert.ok(!short.safe && short.share < 1 && short.store < short.need, 'too little');
 // the firewood: what the numbers say is burnt in a year is what the store row burns
 const { fuel } = view().roles;
 assert.ok(fuel.winter > fuel.year / 4 && fuel.winter < fuel.year, 'most in winter');
 assert.strictEqual(fuel.each, st.ECON.woodPerTrip);
 Stores.put(st, hh, 'wood', 1000, 'start');
+assert.strictEqual(view().needs.fuel, 'ok', 'firewood for more than the year');
 const { levels } = view().goods.fuel,
   burnt = levels[0] - levels[levels.length - 1];
 assert.ok(Math.abs(burnt - view().roles.fuel.year) < 0.35 * burnt, `${burnt} on the row, ${fuel.year} said`);

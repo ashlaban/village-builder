@@ -1231,3 +1231,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2427](backlog/VB-2427.md) | The head's roles on the Projects panel's start view | - | 1 | M | Bonde and Timmerman: what the farm lacks, in numbers, before anything is planned |
 | [VB-2431](backlog/VB-2431.md) | A new game starts with the plan put away, and the plan has no row of suggestions | - | 2 | S | A new game starts with the plan put away; the plan has no row of suggestions |
 | [VB-2429](backlog/VB-2429.md) | The page itself never zooms on a phone | - | 1 | S | Two fingers on a panel or a button zoom the browser's page and take the interface off the screen; only the map may zoom |
+| [VB-2430](backlog/VB-2430.md) | Alerts in step with the bonde's rows of the Projects panel | - | 1 | S | Fields, hay and firewood alert by the verdict of the bonde's rows, and open them; a fix's pin shows its alert's icon on its own tile |
