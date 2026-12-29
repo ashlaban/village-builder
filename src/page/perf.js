@@ -52,6 +52,7 @@ function perfStretch(now) {
     slow: [],
     steps: 0,
     stepMax: 0,
+    simFrame: 0, // the most of a frame the simulation took
     sim: new Float64Array(SIM_PARTS.length),
     simMax: new Float64Array(SIM_PARTS.length),
     hours: new Float64Array(Sim.DAY),
@@ -73,6 +74,7 @@ function perfStretch(now) {
 const countsSince = (was) => Object.fromEntries(Object.entries(VB.count).map(([k, n]) => [k, n - was[k]]));
 // A frame begins: the one before it is booked, its length known only now.
 function perfFrame() {
+  beat();
   const now = performance.now();
   if (st !== perfSt) {
     perfSt = st;
@@ -84,6 +86,7 @@ function perfFrame() {
   if (perfOn && !skipping && frameAt && frameMode.paused === perfPaused()) bookFrame(now);
   frameAt = perfOn && !skipping ? now : 0;
   lapAt = pieceAt = now;
+  held = 0;
   framePieces = {};
   frameOut = {};
   frameSteps = 0;
@@ -103,11 +106,13 @@ function bookFrame(now) {
   }
   s.gaps.push(gap);
   s.works.push(work);
+  b.simFrame = Math.max(b.simFrame, frameParts.simulation);
   if (gap < PERF_SLOW) return;
   b.slow.push({
     at: now,
     gap,
     work,
+    held,
     speed: frameMode.speed,
     tick: frameTick,
     steps: frameSteps,
@@ -132,6 +137,16 @@ function perfPiece(name) {
   pieceAt = now;
 }
 // ---- between the frames ----
+// A timer beats while the page's thread is free. In a long frame of little work a long silence says that something held the thread (the
+// browser clearing memory, say), a short one that the thread was free and the browser came late for the next picture (the graphics card).
+let beatAt = 0,
+  held = 0; // the longest silence in the frame under way
+function beat() {
+  const now = performance.now();
+  held = Math.max(held, now - Math.max(beatAt, frameAt));
+  beatAt = now;
+}
+setInterval(beat, 10);
 // A tap's own work runs between two frames, and the browser lays the page out and paints it after one: a message sent as either begins comes
 // back once it is over, so the time between is its length, whatever else the browser did meanwhile included.
 const perfAfter = new MessageChannel(),
@@ -221,6 +236,7 @@ function perfSum(list) {
     slow: list.flatMap((b) => b.slow).sort((a, b) => b.gap - a.gap),
     steps: total(list.map((b) => b.steps)),
     stepMax: Math.max(0, ...list.map((b) => b.stepMax)),
+    simFrame: Math.max(0, ...list.map((b) => b.simFrame)),
     sim: sum('sim'),
     simMax: SIM_PARTS.map((p, i) => Math.max(0, ...list.map((b) => b.simMax[i]))),
     hours: byHour('hours'),
@@ -319,6 +335,7 @@ function slowReport(slow) {
       's ago',
       'ms',
       'page work',
+      'thread held at a time',
       'speed',
       'game hour',
       'steps',
@@ -332,6 +349,7 @@ function slowReport(slow) {
         Math.round((now - late.at) / 1000),
         Math.round(late.gap),
         Math.round(late.work),
+        Math.round(late.held),
         speedName(String(late.speed)),
         ((late.tick / VB['sim/rules'].TICKS) % Sim.DAY).toFixed(1),
         late.steps,
@@ -370,7 +388,9 @@ function simReport(s) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 20)
     .map(([k, n]) => `${k} ${Math.round(n / days)}`);
-  return `${days.toFixed(2)} game days measured, ${Math.round(dayCost(s))} ms a game day (the budget is 200); longest step ${ms1(s.stepMax)} ms.${
+  // a long step rests between frames (page/speed): its whole length is no frame's
+  const longest = `longest step ${ms1(s.stepMax)} ms, spread over frames, at most ${ms1(s.simFrame)} ms in one`;
+  return `${days.toFixed(2)} game days measured, ${Math.round(dayCost(s))} ms a game day (the budget is 200); ${longest}.${
     days < 1 ? ' Less than a whole day, and the hours differ much: read the a-day numbers with care.' : ''
   }
 

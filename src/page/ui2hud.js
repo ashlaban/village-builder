@@ -153,6 +153,8 @@ const ui = {
   badge: null,
   /** @type {{t: number, k: 'tile' | 'grp' | 'unf'} | null} what last opened on a tile's ring, and when: it animates in (page/ui2place) */
   pop: null,
+  /** @type {{st: object, key: string, tile: number} | null} the nearest site for a field or a meadow (page/ui2land nearestSite) */
+  near: null,
   /** @type {object | null} the household's sites, reckoned once an hour (farmSites) */
   sites: null,
   /** @type {{key: string, set: Set<number>} | null} the tiles that can take what is being placed (page/ui2build) */
@@ -282,8 +284,8 @@ function yearGo(chain, hh, f) {
   const V = Sim.headView(st, hh.id),
     marked = chain === 'plant' ? V.tiles.field : V.tiles.meadow;
   if (Number.isInteger(marked) && marked >= 0) return { chain, tile: marked };
-  const first = [...farmSites(hh)[chain === 'plant' ? 'field' : 'meadow']][0];
-  return first === undefined ? null : { chain, tile: first };
+  const near = nearestSite(chain === 'plant' ? 'field' : 'meadow', hh);
+  return near < 0 ? null : { chain, tile: near };
 }
 const YEAR_GO = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
 // The alert column's height: from under the portrait to above the plan strip (or the bottom corners), in steps of 10 px
@@ -308,27 +310,31 @@ function renderYear() {
   // the season's pressing window is the calendar button's right part (Kim, 6 Dec, mock E1: the top bar's middle band goes): the
   // window's glyph and the game days left, coloured by how pressing it is; a tap says it in words (Kim) and unfolds the window's act
   u2.season.className = `u2-season ${toneCls(Y.press)}`;
-  u2.season.innerHTML =
+  // (patched, as the column is: written whole, what stands unfolded unfolded anew at each change, four times a second at 10x, and a tap
+  // was lost when its button was replaced under the finger; Kim, 29 Dec)
+  patchHTML(
+    u2.season,
     `<button type="button" class="u2-yline" data-hud="pinfo" data-slot="yinfo" data-k="year" aria-pressed="${ui.yinfo === 'year'}" ` +
-    `aria-label="${esc(Y.line)}" title="${esc(Y.line)}">${Y.chips
-      .map(
-        (x) =>
-          `<span class="u2-ychip" aria-hidden="true">${x.icon}${x.n ? `<b>${esc(x.n)}</b>` : ''}` +
-          `${x.unit ? unitIcon('day', x.unit) : ''}</span>`, // the unit an icon (Kim)
-      )
-      .join('')}</button>` +
-    // a tap on the season unfolds its panel under it: the words, and the window's act (Kim: the act's button no longer in the bar)
-    (ui.yinfo === 'year'
-      ? `<div class="u2-abody u2-ypanel down"><p class="u2-ywords">${esc(Y.line)}.</p>` +
-        (Y.go
-          ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${Y.go.tile}" data-chain="${Y.go.chain}" ` +
-            `aria-label="${esc(`${TILE_CHAINS[Y.go.chain].name}: jump there`)}" ` +
-            `title="${esc(TILE_CHAINS[Y.go.chain].name)}">${actIcon('target')}${TILE_CHAINS[Y.go.chain].icon()}<span>${YEAR_GO[Y.go.chain]}</span></button>`
-          : '') +
-        '</div>'
-      : '');
+      `aria-label="${esc(Y.line)}" title="${esc(Y.line)}">${Y.chips
+        .map(
+          (x) =>
+            `<span class="u2-ychip" aria-hidden="true">${x.icon}${x.n ? `<b>${esc(x.n)}</b>` : ''}` +
+            `${x.unit ? unitIcon('day', x.unit) : ''}</span>`, // the unit an icon (Kim)
+        )
+        .join('')}</button>` +
+      // a tap on the season unfolds its panel under it: the words, and the window's act (Kim: the act's button no longer in the bar)
+      (ui.yinfo === 'year'
+        ? `<div class="u2-abody u2-ypanel down"><p class="u2-ywords">${esc(Y.line)}.</p>` +
+          (Y.go
+            ? `<button type="button" class="u2-ygo" data-hud="jumpToAlert" data-tile="${Y.go.tile}" data-chain="${Y.go.chain}" ` +
+              `aria-label="${esc(`${TILE_CHAINS[Y.go.chain].name}: jump there`)}" ` +
+              `title="${esc(TILE_CHAINS[Y.go.chain].name)}">${actIcon('target')}${TILE_CHAINS[Y.go.chain].icon()}<span>${YEAR_GO[Y.go.chain]}</span></button>`
+            : '') +
+          '</div>'
+        : ''),
+  );
   // the alerts: the column at the left edge, under the portrait, down to the plan strip (Kim, 6 Dec; VB-2176)
-  u2.acol.innerHTML = alertColumn(A, room);
+  patchHTML(u2.acol, alertColumn(A, room));
   u2.acol.hidden = !A.length;
 }
 // ---- the tabs ----

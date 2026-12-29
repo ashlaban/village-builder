@@ -125,7 +125,7 @@ const HINTS = {
   'sim/daylist': { t: 'local' }, // the list's cursor range {lo, mid, hi}, made fresh each reading
   'sim/matching': { memo: 'local' }, // matchRules' memo of rankings, made fresh with each set of rules
   'sim/walking': { foot: 'local', crop: 'local' }, // the route search's tables on the compiled ground (w.ground.steps), derived
-  'sim/routes': { this: 'local', n: 'local' }, // the route search's heap (Heap: its own typed arrays, scratch, never state)
+  'sim/routes': { this: 'local', n: 'local', by: 'local', open: 'local' }, // the route search's heap (Heap: its own typed arrays, scratch, never state) and the caller's list of nearest places
   'sim/foot': { n: 'w.foot', stage: 'w.foot', c: 'local' }, // a tile's record in w.foot, and the costs' tables, derived
   'sim/carts': { c: 'cart' }, // a cart of household.carts (its record, sim/carts)
   'sim/villagemap': { g: 'local' }, // a group of villages in the making, made fresh each reading

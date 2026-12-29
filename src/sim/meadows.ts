@@ -182,23 +182,28 @@ const mayTake = (st: State, f: Farmstead, hh: Household) => (t: number) =>
   freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
 // Why tile t cannot be the next hay meadow of household hh, whose farm is f, or null: chooseMeadow's checks, within FAR steps' walk of
 // the house, and fewer than MAX meadows. The check of the head's verb (sim/commands, VB-253).
-function meadowWhy(st: State, f: Farmstead, hh: Household, t: number, built = builtTiles(st)) {
-  if (!(Number.isInteger(t) && t >= 0 && t < st.w.N)) return `there is no tile ${t}`;
-  if (f.meadows.length >= MAX) return `the farm has ${MAX} meadows, the most it keeps`;
-  const d = gateSteps(st.w, f.house, FAR).get(t); // out by the house's gate (VB-1951), as a field's
-  if (d === undefined) return `the tile is not within ${FAR} steps' walk of the house`;
-  if (d < 1) return 'the house stands there';
-  if (mownByOthers(st, f).has(t)) return 'another farm mows the grass there this year';
-  return (
-    Land.bar(
-      st,
-      t,
-      'meadow',
-      mayTake(st, f, hh),
-      built,
-      farmedLand(st.w, st.villages, st.villages[f.village], f.house, st),
-    ) || (Land.byLand(st, f.village, t) ? null : 'there is no way there by land')
-  );
+const meadowWhy = (st: State, f: Farmstead, hh: Household, t: number, built = builtTiles(st)) =>
+  meadowWhys(st, f, hh, built)(t);
+// The same check for many tiles of one state: the walk from the house and the farm's land are worked out once, at the first tile asked
+function meadowWhys(st: State, f: Farmstead, hh: Household, built = builtTiles(st)) {
+  const ask = () => ({
+    steps: gateSteps(st.w, f.house, FAR), // out by the house's gate (VB-1951), as a field's
+    mown: mownByOthers(st, f),
+    free: mayTake(st, f, hh),
+    may: farmedLand(st.w, st.villages, st.villages[f.village], f.house, st),
+  });
+  let k: ReturnType<typeof ask> | null = null;
+  return (t: number) => {
+    if (!(Number.isInteger(t) && t >= 0 && t < st.w.N)) return `there is no tile ${t}`;
+    if (f.meadows.length >= MAX) return `the farm has ${MAX} meadows, the most it keeps`;
+    k ??= ask();
+    const d = k.steps.get(t);
+    if (d === undefined) return `the tile is not within ${FAR} steps' walk of the house`;
+    if (d < 1) return 'the house stands there';
+    if (k.mown.has(t)) return 'another farm mows the grass there this year';
+    const no = Land.bar(st, t, 'meadow', k.free, built, k.may);
+    return no || (Land.byLand(st, f.village, t) ? null : 'there is no way there by land');
+  };
 }
 // The holder's own choice of its next meadow's tile: the best free tile, or with none, the best stake it may contest; -1 for none.
 function pickMeadow(st: State, f: Farmstead, hh: Household, built = builtTiles(st)) {
@@ -915,6 +920,7 @@ export {
   MAX as MEADOW_MAX,
   FAR as MEADOW_FAR,
   meadowWhy,
+  meadowWhys,
   pickMeadow,
   beginMeadow,
   wantsMeadow,

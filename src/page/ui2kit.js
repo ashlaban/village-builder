@@ -250,7 +250,25 @@ function patchHTML(el, html) {
   t.innerHTML = html;
   patchNodes(el, t.content);
 }
+// A child with a data-key is matched by it, not by its place: an entry that comes or goes above it leaves it the same element, so that a
+// finger on it still taps it, and what it unfolded does not unfold anew.
+const nodeKey = (n) => (n.nodeType === 1 ? n.getAttribute('data-key') : null);
+function patchKeyed(old, now) {
+  const is = [...now.childNodes],
+    keys = new Set(is.map(nodeKey));
+  for (const o of [...old.childNodes]) if (nodeKey(o) !== null && !keys.has(nodeKey(o))) old.removeChild(o);
+  is.forEach((n, i) => {
+    const k = nodeKey(n),
+      at = old.childNodes[i];
+    if (at ? nodeKey(at) === k : k === null) return; // in its place, or one with no key, which patchNodes adds
+    old.insertBefore(
+      (k !== null && [...old.childNodes].find((o) => nodeKey(o) === k)) || n.cloneNode(true),
+      at || null,
+    );
+  });
+}
 function patchNodes(old, now) {
+  if ([...now.childNodes].some((n) => nodeKey(n) !== null)) patchKeyed(old, now);
   const was = [...old.childNodes],
     is = [...now.childNodes];
   is.forEach((n, i) => {

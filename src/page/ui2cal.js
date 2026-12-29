@@ -20,6 +20,7 @@ function u2CalButton(c) {
   let pips = '';
   for (let k = 0; k < 12; k++)
     pips += `<i class="${k < shown ? 'p' : k === shown ? 't' : ''}${(k + U2_Y0 / 4) % 3 === 0 && k ? ' g' : ''}"></i>`;
+  if (!needsDraw('calbtn', `${wk}|${u2Year(c)}`)) return; // it is asked for at every step of the clock
   const s = Sim.SEASONS[c.season];
   u2.cal.innerHTML = `<span class="u2-calrow">${seasonIcon(c.season)}<b>${U2_WEEK[wk % 3]}</b></span><span class="u2-pips">${pips}</span>`;
   u2.cal.setAttribute('aria-label', `The calendar: ${s}, week ${U2_WEEK[wk % 3]}, year ${u2Year(c)}`);
