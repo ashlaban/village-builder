@@ -17,6 +17,7 @@ import {
   kinDegree,
   atHousehold,
   landless,
+  played,
 } from './records.ts';
 import { hoursBetween, withinDay, byLand } from './villagehours.ts';
 import { SOCIAL } from './ties.ts';
@@ -35,6 +36,7 @@ import { refreshRoles, setGuardian, extinct } from './heirs.ts';
 import { atLeast, isHand, ofAge } from './ages.ts';
 import { emit } from './events.ts';
 import { siteOf } from './sites.ts';
+import * as PlaceTerms from './placeterms.ts';
 import { toRef } from './party.ts';
 // servant for a household of at most one grown member whose ask for food fell short (VB-308), and with nobody to come, kin who hold its farm
 // in trust (VB-309); service where labour is short (VB-090), offered and taken as the basis `place` of sim/offers (VB-694)
@@ -499,7 +501,7 @@ function oweWages(st: State) {
         kind: 'wage',
         debtor: toRef('household', hh.id),
         creditor: toRef('pawn', id),
-        owes: { rations: wageOf(st, hh) },
+        owes: { rations: p.wage?.household === hh.id ? p.wage.n : wageOf(st, hh) }, // as agreed (sim/placeterms), or custom's
         enforcer: toRef('village', farmOf(st, hh).village),
       });
       freeDay(st, id); // its contract renewed for the year to come
@@ -641,7 +643,7 @@ const { answerOpinion } = Offers;
 // the adult of a place offer (one saved before VB-694 was the head's, to the adult)
 const servantOf = (o: Offer): number =>
   o.servant !== undefined && Number.isInteger(o.servant) ? o.servant : Offers.pawnSide(o.to, 'place');
-function placeWhy(st: State, o: Offer, c?: { args?: Pick<Offer, 'anyHands' | 'help'> | null }) {
+function placeWhy(st: State, o: Offer, c?: { args?: Pick<Offer, 'anyHands' | 'help' | 'terms'> | null }) {
   const hh = offerHome(st, o);
   if (!hh || hh.holder === null) return `there is no household ${o.gives && o.gives.household} with a head`;
   const id = o.from === hh.holder ? o.to : o.to === hh.holder ? o.from : null;
@@ -655,14 +657,32 @@ function placeWhy(st: State, o: Offer, c?: { args?: Pick<Offer, 'anyHands' | 'he
   if (promisedOf(st, id)) return `pawn ${id} has a place promised already`;
   const whose = moveWhy(st, q.id, hh.id, 'service');
   if (typeof whose === 'string') return whose;
-  const out: Pick<Offer, 'servant' | 'home' | 'anyHands' | 'help'> = { servant: id, home: q.household };
+  const out: Pick<Offer, 'servant' | 'home' | 'anyHands' | 'help' | 'terms'> = { servant: id, home: q.household };
   if (c && c.args && c.args.anyHands === true) out.anyHands = true;
   if (c && c.args && c.args.help === true) out.help = true;
+  if (c?.args?.terms !== undefined) {
+    const why =
+      o.from !== hh.holder
+        ? 'the head names the terms of a place'
+        : PlaceTerms.termsWhy(st, c.args.terms, hh, st.households[q.household]);
+    if (why) return why;
+    if (st.offers.some((x) => x.basis === 'place' && x.from === hh.holder && servantOf(x) === id))
+      return `pawn ${id} has your offer already`;
+    out.terms = c.args.terms;
+  } else if (id === o.from && hh.holder !== null && played(st, hh.holder))
+    out.terms = { wage: wageOf(st, hh), lots: {} }; // it asks a played head: custom's wage, open to bargain
   return out;
 }
+// What the adult of place offer o reads as it weighs the terms (sim/placeterms)
+const placeRead = (st: State, q: Pawn, hh: Household) => ({
+  home: leavesShort(st, q),
+  hunger: q.household !== null && meanHunger(st, hh) > meanHunger(st, st.households[q.household]),
+  liking: hh.holder === null ? 0 : answerOpinion(st, q.id, hh.holder),
+});
 // Why the adult of place offer o says no, or null (plan, 4.2): it is not fit or wishes no service ('unfit'); a parent lives there
 // ('parent'); it is at enmity with the head ('enemy'); its home would be left short of hands without it ('home', its own judgement
-// that it is needed; not for o.anyHands); the master's household is hungrier than its own ('hunger').
+// that it is needed; not for o.anyHands); the master's household is hungrier than its own ('hunger'). Where terms are named (a played
+// head's: sim/placeterms) these two raise the wage it asks instead, and it says no to too little ('wage').
 function placeNo(st: State, o: Offer) {
   const q = st.pawns[servantOf(o)],
     hh = offerHome(st, o);
@@ -670,6 +690,7 @@ function placeNo(st: State, o: Offer) {
     return 'unfit';
   if (parentIn(st, q, hh)) return 'parent';
   if (answerOpinion(st, q.id, hh.holder) <= SOCIAL.enemy) return 'enemy';
+  if (o.terms) return handsLeft(st, q) < 0 ? 'home' : PlaceTerms.takes(o.terms, placeRead(st, q, hh)) ? null : 'wage';
   if (o.help) return null; // help for a household short of food and hands (takeIn): it comes as a relative would
   if (!o.anyHands && leavesShort(st, q)) return 'home';
   if (meanHunger(st, hh) > meanHunger(st, st.households[q.household])) return 'hunger';
@@ -685,14 +706,41 @@ VB.counter('placeNoHunger', 'Place offers the adult refused, the master hungrier
 VB.counter('placeSettled', 'Place offers said yes to: a move into service (sim/service, VB-694)');
 const placeWhat = (st: State, o: Offer) =>
   `a place in service at ${farmOf(st, st.households[o.gives.household]).name} for ${fullName(st.pawns[servantOf(o)])}`;
+// The one asked has the terms too low: it names what it would take, and the head answers that; true where it waits for a played one
+function placeHaggle(st: State, o: Offer) {
+  const hh = offerHome(st, o),
+    a = o.answers.find((x) => x.key === 'self');
+  if (!hh || !o.terms || !a || a.yes !== null || played(st, a.by) || (o.rounds || 0) >= PlaceTerms.PLACE.rounds)
+    return false;
+  if (hh.holder === null || !played(st, hh.holder) || placeNo(st, o) !== 'wage') return false;
+  o.rounds = (o.rounds || 0) + 1;
+  Offers.restate(o, PlaceTerms.counter(o.terms, placeRead(st, st.pawns[a.by], hh)), a.by, 'head');
+  return true;
+}
 Offers.basis('place', {
   books: 'nothing',
+  proposal: true, // a played head's or adult's answer is waited for, and its no holds a while
   wait: () => MARRIAGE.offerDays,
   check: placeWhy,
   answers: (st: State, o) => {
     const asks = moveWhy(st, servantOf(o), o.gives.household, 'service');
     if (typeof asks === 'string') throw new Error(`service answers: ${asks}`); // placeWhy let it through
-    return asks.map((a) => ({ key: a.key, by: a.by, yes: null }));
+    // who names the terms stands by them
+    return asks.map((a) => ({ key: a.key, by: a.by, yes: o.terms && o.from === a.by ? true : null }));
+  },
+  haggle: placeHaggle,
+  bargain: {
+    why: (st: State, o, id, t) => {
+      const hh = offerHome(st, o),
+        q = st.pawns[servantOf(o)];
+      if (!o.terms || !hh) return `offer ${o.id} has no terms to bargain over`;
+      if (hh.holder !== id) return 'the head names the terms of a place';
+      return PlaceTerms.termsWhy(st, t, hh, q.household === null ? null : st.households[q.household]);
+    },
+    run: (st: State, o, id, t) => {
+      Offers.restate(o, t, id, 'self');
+      Offers.reopen(st, o, PlaceTerms.PLACE.reply * DAY);
+    },
   },
   weigh: (st: State, o, a) => {
     if (a.key === 'self') return placeNo(st, o) === null;
@@ -717,7 +765,17 @@ Offers.basis('place', {
     // help for a household short of food and hands comes at once, as a relative would (sim/service takeIn); a place in service is
     // promised, and the adult moves by the Decision "Move to …" (sim/moving; Kim, 8 Dec 2026)
     if (!o.help) {
-      promise(st, { servant: servantOf(o), household: hh.id, since: st.t, ...(o.anyHands ? { anyHands: true } : {}) });
+      const q = st.pawns[servantOf(o)],
+        t: PlaceTerms.PlaceTerms | undefined = o.terms,
+        short = t && q.household !== null ? PlaceTerms.give(st, t, hh, st.households[q.household], q.id) : null;
+      if (short) return short;
+      promise(st, {
+        servant: q.id,
+        household: hh.id,
+        since: st.t,
+        ...(o.anyHands ? { anyHands: true } : {}),
+        ...(t ? { wage: t.wage } : {}),
+      });
       return true;
     }
     const r = serve(st, servantOf(o), hh.id, 'help');
@@ -770,6 +828,7 @@ function takePlace(st: State, e: PlacePromise) {
   const r = serve(st, e.servant, hh.id, 'round');
   if (r !== true) return r;
   const q = st.pawns[e.servant];
+  PlaceTerms.agree(q, hh, e.wage);
   if (e.anyHands && Number.isInteger(q.courting))
     personEvent(st, q.id, 'leftRefused', `Left home: the match with ${fullName(st.pawns[q.courting])} was refused`, {
       other: q.courting,
@@ -995,6 +1054,10 @@ export {
   placeAll,
   placeKey,
   servantOf,
+  placeNo,
+  placeRead,
+  placeReach,
+  parentIn,
   promisedOf,
   takePlace,
   dropPlace,

@@ -787,7 +787,7 @@ function houseTabs(hh, f, FV, camp, i) {
     seg('room', actIcon('home'), 'Room', roomRows, ' u2-afield') +
     `<section class="u2-aseg"><h3>${goodIcon('people')}<span>People</span></h3>${anchorPeople(alive)}</section>` +
     seg('work', actIcon('clock'), 'Work and food', workRows, ' u2-afield') +
-    seg('hire', goodIcon('people'), 'Hired by the day', camp ? '' : hireRows(hh), ' u2-afield');
+    seg('hire', goodIcon('people'), 'Hired hands', camp ? '' : hireRows(hh) + comersRow(hh), ' u2-afield');
   // the farm: its farmstead and what is built at it now; its fields and hay, or a grey line when it has none
   const now = FV && FV.building && FV.building.step ? FV.building : null;
   let farmRows = rung ? placeRow(actIcon(camp ? 'shelter' : 'home'), 'Farmstead', esc(rung)) : '';
