@@ -25,7 +25,7 @@ import { FACILITY } from './facilityrecords.ts';
 import { farmTimber } from './cottageplan.ts';
 import { RUNGS, OUTBUILDINGS } from './ladder.ts';
 import { FELL_MAX, timberFree } from './wood.ts';
-import { rolesOf } from './projectroles.ts';
+import { rolesOf, needsOf } from './projectroles.ts';
 import { goodsAhead, type Goods, type Work } from './projectgoods.ts';
 import { finished, clearingLeft } from './expansion.ts';
 
@@ -671,7 +671,9 @@ function projectsView(st: State, id: number, move: Move | null = null) {
     load = loads(c, projects);
   for (const s of projects.flatMap((P) => P.steps)) s.takes = goods.timber.takes[s.id] ?? null;
   flag(c, projects, load);
-  const { y0, yEnd, free, crew0 } = c;
+  const { y0, yEnd, free, crew0 } = c,
+    sown = c.planned.filter((x) => x.kind === 'plant').map((x) => x.site),
+    roles = rolesOf(st, c.hh, c.f, sown);
   const starts = c.planned.map((x) => x.set ?? x.e?.starts ?? null),
     season = cal(st.t).season;
   return {
@@ -687,12 +689,8 @@ function projectsView(st: State, id: number, move: Move | null = null) {
     starts,
     goods,
     byHand: c.byHand,
-    roles: rolesOf(
-      st,
-      c.hh,
-      c.f,
-      c.planned.filter((x) => x.kind === 'plant').map((x) => x.site),
-    ),
+    roles,
+    needs: needsOf(roles, goods),
   };
 }
 // ---- a step laid ----

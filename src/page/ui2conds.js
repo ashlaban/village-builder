@@ -201,17 +201,51 @@ conditionAlert('ripe', {
     fix: open.map((fd) => chainFix(fd.tile, 'harvest')),
   }),
 });
+// ---- what the head looks after as bonde: the Projects panel's rows (page/ui2projrole), one verdict for both (sim/projectroles needsOf) ----
+// Kim, 28 Dec 2026: "The active alerts are not the most pressing ones, sync these with the project plan farmer role." A red row is a
+// problem, a tight one a warning, and each alert's button opens its row. Null for a farm not built yet, and for a household planned
+// automatically, whose panel has no such rows: its alerts go by the stores' own reckoning.
+const NEED_LEVEL = { tight: 'warning', red: 'problem' };
+function bondeNow(f) {
+  const v = f && !campOf(f) ? Sim.projectsView(st, played()) : null;
+  return v && v.byHand ? v : null;
+}
+// too few fields for the food its people eat in a year, those planned counted
+conditionAlert('fields', {
+  icon: actIcon('hoe'),
+  check: (hh, f) => {
+    const v = bondeNow(f);
+    return v && v.needs.fields !== 'ok' ? { F: v.roles.fields, level: NEED_LEVEL[v.needs.fields] } : null;
+  },
+  look: ({ F, level }) => {
+    const has = (F.have + F.planned) * F.each,
+      need = F.need - F.other,
+      more = Math.ceil((need - has) / F.each);
+    return {
+      level,
+      n: String(more),
+      line:
+        `Fields give ${Math.round(has)} of the ${Math.round(need)} meals needed a year: ${more} more to sow, ` +
+        `${laneDate(F.when.open)} to ${laneDate(F.when.close)}`,
+      go: { proj: 'fields' },
+    };
+  },
+});
 // the fire (sim fireView, the stores' verdict): problem when the house went cold or no firewood is left, warning when the fuel falls
 // short of the year (Kim: when the system warns for firewood); the fix the first act that mends it (page/ui2wood fireView's mend):
-// Cut firewood at the house, or Fell at the nearest wood
+// Cut firewood at the house, or Fell at the nearest wood. Planned by hand it goes by the bonde's firewood row, and the wood to fell in is
+// chosen from there, among all that will do (Kim, 28 Dec 2026: the mark on the nearest wood seemed the neighbour's)
 conditionAlert('fire', {
   icon: goodIcon('wood'),
   check: (hh, f) => {
     const F = Sim.fireView ? Sim.fireView(st, st.player.pawn) : null;
-    if (!F || campOf(f) || !(F.cold || F.wood < 1 || F.short)) return null;
+    if (!F || campOf(f)) return null;
+    const v = bondeNow(f),
+      need = v ? NEED_LEVEL[v.needs.fuel] : F.short && 'warning';
+    if (!(F.cold || F.wood < 1 || need)) return null;
     const k = F.mend[0] || (F.cuttable > 0 ? 'firewood' : 'fell'),
       planned = !!F.planned[k],
-      near = k === 'fell' ? woodNear(f) : null,
+      near = k === 'fell' && !v ? woodNear(f) : null,
       fix = planned
         ? undefined
         : k === 'firewood'
@@ -219,18 +253,18 @@ conditionAlert('fire', {
           : near && near.tile >= 0
             ? { tile: near.tile, hud: 'fell' }
             : undefined;
-    return { F, k, planned, fix, house: f.house };
+    return { F, k, planned, fix, house: f.house, need, out: v && v.goods.fuel.out };
   },
-  look: ({ F, k, planned, fix, house }) => ({
-    level: F.cold || F.wood < 1 ? 'problem' : 'warning',
+  look: ({ F, k, planned, fix, house, need, out }) => ({
+    level: F.cold || F.wood < 1 ? 'problem' : need,
     line:
-      `${F.cold ? 'The house went cold' : fireTitle(F)}: ` +
+      `${F.cold ? 'The house went cold' : out && F.wood >= 1 ? `Firewood lasts to ${laneDate(out)}` : fireTitle(F)}: ` +
       (planned
         ? `${k === 'fell' ? 'felling' : 'cutting firewood'} is in the plan`
         : k === 'firewood'
           ? 'cut firewood at the house'
           : 'fell timber in the wood'),
-    go: { tile: fix ? fix.tile : house, chain: null },
+    go: out === null ? { tile: fix ? fix.tile : house, chain: null } : { proj: 'fuel' },
     fix,
   }),
 });
@@ -404,24 +438,25 @@ conditionAlert('store', {
     const { hh, f } = playedHouse(),
       O = hh && f ? Sim.supplyOutlook(st, hh.id) : null;
     if (!O || campOf(f)) return [];
+    const v = bondeNow(f);
     return (
       STORE_GOODS.filter(({ k }) => k !== 'fuel' && O[k] && O[k].state !== 'none')
         .map((g) => ({ ...g, O, house: f.house, empty: O[g.k].parts.store <= 0 && (O[g.k].parts.need[0] || 0) > 0 }))
         .filter((x) => x.empty || x.O[x.k].state !== 'safe')
         // hay short: cull what cannot make it through the winter (Kim, 12 Dec 2026: an important mechanic; cull any time, the warning
         // before the winter): the Cull act on the house's ring is its fix, and its button opens the cull's panel (page/ui2cull)
-        .map((x) => ({ ...x, cull: x.k === 'hay' && cullable(hh) }))
+        .map((x) => ({ ...x, cull: x.k === 'hay' && cullable(hh), need: x.k === 'hay' && v ? v.needs.hay : null }))
     );
   },
   key: (x) => x.k,
-  look: ({ empty, name, icon, O, k, house, cull }) => ({
-    level: empty ? 'problem' : 'warning',
+  look: ({ empty, name, icon, O, k, house, cull, need }) => ({
+    level: empty ? 'problem' : NEED_LEVEL[need] || 'warning',
     icon: goodIcon(icon),
     n: empty ? '0' : '!',
     line: empty
       ? `${name}: none left in store, and it is needed now`
       : `${name} ${lastsWords(O, k)}, even with the plan${cull ? ': cull what the hay cannot carry' : ''}`,
-    go: cull ? { tile: house, cull: true } : { tile: house, chain: null },
+    go: cull ? { tile: house, cull: true } : need ? { proj: 'hay' } : { tile: house, chain: null },
     ...(cull ? { fix: { tile: house, hud: 'cull' } } : {}),
   }),
 });
