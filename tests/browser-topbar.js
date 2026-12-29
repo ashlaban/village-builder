@@ -206,6 +206,28 @@ const BAR = () =>
     await page.waitForFunction(() => document.querySelector('#u2Acol .u2-ypanel.a1 .u2-ygo'));
     const said = await page.evaluate(() => document.querySelector('#u2Acol .u2-ypanel.a1 .u2-ywords').textContent);
     assert(/frost may come in 2 days/i.test(said), `the warning's words: "${said}"`);
+    // drawn again with other alerts round it (at 10x, four times a second), the open alert and its words are the same elements: they do
+    // not unfold anew, and a tap that began on them ends on them (Kim, 29 Dec: the bubble flashed)
+    const kept = await page.evaluate(async () => {
+      const T = window.__topTest,
+        q = (s) => document.querySelector('#u2Acol ' + s),
+        n = () => document.querySelectorAll('#u2Acol .u2-acell').length,
+        was = [q('.u2-ypanel.a1'), q('[data-k="alert-frost"]')],
+        before = n(),
+        field = T.farm().fields[0];
+      field.stage = 'growing'; // the ripe field's alert goes, and comes again
+      T.stale();
+      await new Promise((r) => setTimeout(r, 600));
+      const without = n();
+      field.stage = 'ripe';
+      T.stale();
+      await new Promise((r) => setTimeout(r, 600));
+      return {
+        drawn: without !== before || n() !== without,
+        same: was[0] === q('.u2-ypanel.a1') && was[1] === q('[data-k="alert-frost"]'),
+      };
+    });
+    assert.deepStrictEqual(kept, { drawn: true, same: true }, `the open alert is kept: ${JSON.stringify(kept)}`);
     // many alerts (Kim, 6 Dec, mock E3): one stack; the problem at the foot, the newest nearest it within a level; when they do not fit
     // every entry overlaps the one above by the same step (Kim, 7 Dec: all compressed equally), past the least step a +N
     const many = await page.evaluate(() => {

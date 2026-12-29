@@ -35,4 +35,18 @@ b.setAttribute('data-own', '1'); // set by the page itself: gone, as when writte
 page.patchHTML(el, states[1]);
 assert(el.children[0] === i && el.children[1] === b, 'what stays is the same element');
 assert(!b.hasAttribute('data-own') && b.getAttribute('style') === 'left:2%', 'its attributes are those of the HTML');
+// entries with a data-key stay the same element when others come, go or change places round them
+const row = (/** @type {string} */ ks) => [...ks].map((k) => `<div data-key="${k}"><b>${k}</b></div>`).join(''),
+  keyed = ['ab', 'b', 'xb', 'xyb', 'byx', 'cxb', ''].map(row).concat('<div><b>no key</b></div>', '<i>1</i>' + row('b'));
+for (const a of keyed)
+  for (const b of keyed) {
+    el.innerHTML = a;
+    const was = new Map([...el.children].map((c) => [c.getAttribute('data-key'), c]));
+    page.patchHTML(el, b);
+    assert(el.innerHTML === b, `${a} -> ${b}: ${el.innerHTML}`);
+    for (const c of el.children) {
+      const k = c.getAttribute('data-key');
+      if (k !== null && was.has(k)) assert(was.get(k) === c, `${a} -> ${b}: entry ${k} is the same element`);
+    }
+  }
 console.log(`patchhtml ok: ${states.length ** 2} changes read as written whole; what stays is left standing`);
