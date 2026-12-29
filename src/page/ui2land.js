@@ -279,8 +279,9 @@ function farmSites(hh) {
 // and what the settler can do there (acts, as data). While a building is being placed, the site's reading instead (page/ui2build).
 // Whose land tile i is, as the place panel shows it on a tap (Kim, 14 Dec: make ownership clear when the tile is tapped): a short tag
 // beside the title, and a chip whose words say what it means for a field there (st.owner: 0 wilderness, n > 0 household n-1, n < 0
-// village -n-1; st.claims: the claims on it; the farm's block: sim/layout farmedLand, read through the head's own check).
-function ownerFact(i, hh, f) {
+// village -n-1; `used`: a field or meadow of others lies there;
+// st.claims: the claims on it; the farm's block: sim/layout farmedLand, read through the head's own check).
+function ownerFact(i, hh, f, used = false) {
   const n = st.owner ? st.owner[i] : 0,
     bodyName = (by) =>
       by.type === 'village'
@@ -306,7 +307,7 @@ function ownerFact(i, hh, f) {
     const v = st.villages[-n - 1];
     [tag, why] =
       v.id === f.village
-        ? ['Village land', `Common land of ${v.name}: yours to take in unless staked.`]
+        ? ['Village land', `Common land of ${v.name}${used ? '' : ': yours to take in unless staked'}.`]
         : [`${v.name}’s land`, `Land of ${v.name}, another village: not yours to farm.`];
   } else [tag, why] = ['Unclaimed', 'Nobody holds it: anyone may take it in.'];
   const claims = (st.claims.get(i) || []).filter((c) => !(c.by.type === 'household' && c.by.id === hh.id));
@@ -403,24 +404,24 @@ function cropChoices(i) {
 // a tap on a neighbour's field shows its crop and the rest): the same rows as on the player's own (page/ui2place placeField), whose
 // crop is not the player's to set (cropChoices), and who works it where that is not the land's holder. Null where there is none.
 function othersLand(i, f) {
+  const by = (who) => placeRow(actIcon('home'), 'Farmed by', esc(who));
   for (const g of st.farmsteads) {
     if (g === f) continue;
     const fd = g.fields.find((q) => q.tile === i),
-      n = st.owner ? st.owner[i] : 0;
-    if (fd)
+      empty = g.household === null; // nobody farms it: no next sowing is anyone's to foretell
+    if (fd) {
+      const own = !empty && st.owner && st.owner[i] === g.household + 1; // said beside the title
       return {
         title: fieldName(fd),
-        body: placeField(
-          fd,
-          g.household !== null && n !== g.household + 1 ? placeRow(actIcon('home'), 'Farmed by', esc(g.name)) : '',
-        ),
+        body: placeField(fd, own ? '' : by(empty ? 'Nobody' : g.name), !empty),
         field: true,
       };
+    }
     if ((g.meadows || []).some((q) => q.tile === i)) return { title: 'Hay meadow', body: '', field: false };
   }
   for (const v of st.villages) {
     const fd = VB['sim/commons'].fieldsOf(v).find((q) => q.tile === i);
-    if (fd) return { title: fieldName(fd), body: placeField(fd), field: true };
+    if (fd) return { title: fieldName(fd), body: placeField(fd, by(v.name)), field: true };
   }
   return null;
 }
@@ -533,7 +534,7 @@ function placeView(i, id, hh, f) {
       : VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : ''); // a river runs through it (Kim, 15 Dec)
     if (theirs) body += theirs.body;
     if (!w.water[i]) {
-      const own = ownerFact(i, hh, f);
+      const own = ownerFact(i, hh, f, !!theirs);
       aside = own.aside;
       facts.push(own.fact);
     }

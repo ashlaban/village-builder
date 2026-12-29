@@ -523,21 +523,22 @@ function cropRow(fd, icon, name) {
     '</li>'
   );
 }
-// `more`: rows of its caller's after them (who farms it, page/ui2land othersLand).
-function placeField(fd, more = '') {
+// `more`: rows of its caller's after them (who farms it, page/ui2land othersLand). Not `tended`, on a farm that
+// stands empty: nothing of a sowing to come, only of a crop that stands.
+function placeField(fd, more = '', tended = true) {
   const C = VB['sim/crops'].CROPS[fd.crop],
     crop = C && !C.fallow,
     [icon, word] = FIELD_STAGE[fd.stage] || ['hoe', cap(fd.stage)];
   let rows =
     cropRow(fd, crop ? u2CropIcon(fd.crop) : goodIcon('fallow'), crop ? cap(fd.crop) : 'Fallow') +
     placeRow(actIcon(icon), 'Work', word) +
-    rotationRows(fd);
+    (tended ? rotationRows(fd) : '');
   if (crop && (fd.stage === 'sown' || fd.stage === 'growing')) {
     const day = Math.floor(st.t / Sim.DAY),
       n = Math.max(0, VB['sim/weather'].ripeExpected(st.w, fd) - day); // by its tile's degree-days (sim/weather)
     rows += placeRow(actIcon('wait'), 'Ripe in', fmtDays(n, 'icon'));
   }
-  if (crop && !['fallow', 'scrub', 'stooks'].includes(fd.stage)) {
+  if (crop && !['fallow', 'scrub', 'stooks', ...(tended ? [] : ['stubble'])].includes(fd.stage)) {
     const R = fieldReckoning(fd),
       open = ui.cinfo === 'yield';
     rows +=

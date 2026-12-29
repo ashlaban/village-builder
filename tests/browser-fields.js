@@ -168,6 +168,47 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
       await dismissLife(page);
       await page.screenshot({ path: process.env.SHOT });
     }
+    // the same field on a farm that stands empty (nothing foretold), as the village's common field, and as a neighbour's meadow
+    const as = async (kind) => {
+      await page.evaluate(
+        ({ i, kind }) => {
+          const st = window.__fieldTest.st,
+            f = st.farmsteads.find((q) => q.fields.some((x) => x.tile === i)),
+            v = st.villages[f.village],
+            fd = f.fields.find((x) => x.tile === i),
+            was = { hh: f.household, fields: f.fields, meadows: f.meadows, common: v.commonFields, owner: st.owner[i] };
+          window.__undo = () => {
+            Object.assign(f, { household: was.hh, fields: was.fields, meadows: was.meadows });
+            v.commonFields = was.common;
+            st.owner[i] = was.owner;
+          };
+          st.owner[i] = -v.id - 1;
+          if (kind === 'empty') f.household = null;
+          else f.fields = f.fields.filter((x) => x !== fd);
+          if (kind === 'common') v.commonFields = [fd];
+          if (kind === 'meadow') f.meadows = [{ ...fd }];
+          window.__fieldTest.open(i);
+        },
+        { i: t.other, kind },
+      );
+      const rows = await panel();
+      await page.locator('.u2-anch.place .u2-fact[data-k="owner"]').dispatchEvent('click'); // whose land it is, in words
+      await panel();
+      const text = await page.$eval('.u2-anch.place', (e) => e.textContent);
+      await page.evaluate(() => window.__undo());
+      return { rows: rows ? rows.rows : [], text };
+    };
+    let o = await as('empty');
+    assert(o.rows.includes('Farmed byNobody'), `nobody farms it: ${JSON.stringify(o.rows)}`);
+    assert(!o.rows.some((r) => /^Next/.test(r)), `no sowing foretold on an empty farm: ${JSON.stringify(o.rows)}`);
+    o = await as('common');
+    assert(
+      o.rows.some((r) => /^Farmed by(?!Nobody)/.test(r)),
+      `a common field is the village's: ${JSON.stringify(o.rows)}`,
+    );
+    assert(/Common land of/.test(o.text) && !/take in/.test(o.text), 'and not offered to be taken in');
+    o = await as('meadow');
+    assert(/Hay meadow/.test(o.text), `a neighbour's meadow: ${o.text}`);
     // on to a standing crop, then tilth set for the check: its factor in the reckoning
     const standing = await page.evaluate(async (i) => {
       const st = window.__fieldTest.st,
