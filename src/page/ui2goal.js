@@ -49,11 +49,14 @@ const goalKidAct = ({ act, id }) =>
           : { icon: goodIcon('torp'), label: 'Grant the farm' }),
         to: `data-hud="goalkid" data-k="${act}" data-pawn="${id}"`,
       };
-// The acts for the village's mill: one given by the household, on its card in the build menu; a place chosen for one more farm
-const goalMillAct = ({ act, kind }) =>
-  act === 'gift'
-    ? { icon: actIcon('mill'), label: 'Give the mill yourself', to: `data-hud="goalbuild" data-k="${kind}"` }
-    : { icon: goodIcon('torp'), label: 'Choose a place for a farm', to: 'data-hud="torpsite" data-pawn=""' };
+// The acts for the village's mill: one given by the household, on its card in the build menu; a place chosen for one more farm,
+// and that farm given to its people
+const goalMillAct = ({ act, kind, tile }) =>
+  act === 'let'
+    ? { icon: goodIcon('torp'), label: 'Choose who gets the farm', to: `data-hud="torpshow" data-tile="${tile}"` }
+    : act === 'gift'
+      ? { icon: actIcon('mill'), label: 'Give the mill yourself', to: `data-hud="goalbuild" data-k="${kind}"` }
+      : { icon: goodIcon('torp'), label: 'Choose a place for a farm', to: 'data-hud="torpsite" data-pawn=""' };
 /**
  * An act of the way as the player may do it: its icon and words, and `to`, the attributes of the button that does it; `say`, more words
  * for it, where the label leaves something out; `planned`, it is in the plan already; neither, its work is not given out yet (a burning
