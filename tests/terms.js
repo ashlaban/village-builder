@@ -3,6 +3,7 @@
 // defaults by the valuation; an unplayed spokesman's range; the asking side's own terms; the close leads and lays the dowry and books it
 // as an advance, subtracted at the next division; the morning gift becomes the widow's and goes with her; the head's match for a member.
 const assert = require('assert');
+const holdWeddings = require('./lib/wed.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
@@ -304,7 +305,8 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
   VB['sim/round'].matchDay(st); // offered on the day it is made (Kim, 9 Dec 2026)
   const o = st.offers.find((x) => x.basis === 'match' && x.wants.woman === 2);
   assert.strictEqual(o, undefined, 'answered at once by the unplayed side');
-  assert.strictEqual(R.spouseOf(st, 2), 8, 'married on the day');
+  holdWeddings(st);
+  assert.strictEqual(R.spouseOf(st, 2), 8, 'betrothed on the day');
   const adv = st.pawns[2].advance;
   assert.ok(
     adv && adv.household === 0 && adv.n > 0 && adv.n <= 200,
@@ -316,7 +318,8 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
   st3.pawns[6].proposal = { for: 8, partner: 2, terms: null };
   VB['sim/round'].matchDay(st3);
   assert.ok(
-    R.spouseOf(st3, 8) === 2 || st3.offers.some((x) => x.basis === 'match' && x.from === 6 && x.gives.man === 8),
+    VB['sim/unwed'].isPair(st3, 8, 2) ||
+      st3.offers.some((x) => x.basis === 'match' && x.from === 6 && x.gives.man === 8),
     "an unplayed head's match for his son is offered on the day",
   );
 }

@@ -55,7 +55,6 @@ body:not(.ui2) .u2 {
   cursor: pointer;
   min-height: 0;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
 }
 .u2 .u2-btn {
   min-height: 46px;
@@ -4833,6 +4832,11 @@ p.u2-pinfo {
 .u2-round.u2-fixpin {
   width: 24px;
   height: 24px;
+}
+/* alone on its tile it is a pin like the others, its alert's icon in it */
+.u2-round.u2-fixpin.own {
+  width: 30px;
+  height: 30px;
 }
 .u2-fixpin .u2-fixbang {
   font: 800 15px/1 var(--body);

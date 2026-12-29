@@ -1,18 +1,19 @@
 // @sys sim/betrothal [agency]: the betrothed pair's Decision "Marry and move" (docs/plans/move-chain.md, `wed`; Kim, 5 Dec 2026): a yes to
-//   a match betroths (sim/marriage settleMatch); the two marry, and the one who moves sets out, once one of them takes this Decision, its
-//   prerequisites met: the home stands, and both are fed. A pair neither of whom is played takes it at once, and each day after while
-//   it waits; a pair one of whom is played waits for the player, on automatic too (Kim, 25 Dec 2026). A betrothal not
+//   a match betroths (sim/marriage settleMatch); one of them takes this Decision, its prerequisites met: the home stands, and both are
+//   fed. It names the wedding day, BETROTH.banns days ahead, and on that day the two, off work, marry, and the one who moves sets out
+//   (Kim, 28 Dec 2026). A pair neither of whom is played takes it at once, and each day after while it waits; a pair one of whom is
+//   played waits for the player, on automatic too (Kim, 25 Dec 2026). A betrothal not
 //   taken within BETROTH.years lapses, as does one whose home has died out; one whose people have died or married another ends.
 import type { State, Betrothal } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { YEAR, HUNGER } from './rules.ts';
+import { DAY, YEAR, HUNGER } from './rules.ts';
 import { on } from './events.ts';
 import { issue } from './commands.ts';
 import { declareDecision } from './decisions.ts';
 import { fullName, spouseOf, played, personEvent, holdingOf } from './records.ts';
 import { betrothedOf } from './unwed.ts';
-import { wedBetrothed, unbetroth } from './marriage.ts';
+import { wedBetrothed, unbetroth, nameDay } from './marriage.ts';
 import { meansOf } from './matching.ts';
 import { crosser, crossingOf, row } from './ferrying.ts';
 import { sentFor } from './pose.ts';
@@ -23,7 +24,8 @@ M_sim_eventkinds.eventKinds('sim/betrothal', {
 // @tunable BETROTH: years, how long a betrothal waits for its wedding before it lapses (Kim, 8 Dec 2026: 3 years, every betrothal).
 // winter: years of food the farm promised a pair must hold, beyond its seed, for its people and one more before they move there (Kim,
 // 8 Dec 2026: only when they can survive; Proposed: a season, the winter).
-const BETROTH = Object.freeze({ years: 3, winter: 0.25 });
+// banns: days from the wedding being agreed to its day (Proposed, 28 Dec 2026: three weeks' banns), so that both farms plan round it.
+const BETROTH = Object.freeze({ years: 3, winter: 0.25, banns: 3 });
 
 // The household betrothed pair b is to live in, or null while it has none
 function homeOf(st: State, b: Betrothal) {
@@ -74,7 +76,10 @@ function livesThere(st: State, b: Betrothal) {
 declareDecision('wed', {
   label: 'Marry and move',
   icon: 'family',
-  who: (st, pawn) => betrothedOf(st, pawn) !== null,
+  who: (st, pawn) => {
+    const b = betrothedOf(st, pawn);
+    return b !== null && b.wed === undefined; // its day named, it only waits for it
+  },
   options: () => [{}],
   title: (st, pawn) => {
     const b = betrothedOf(st, pawn);
@@ -87,32 +92,30 @@ declareDecision('wed', {
   take: (st, pawn) => {
     const b = betrothedOf(st, pawn);
     if (!b) return 'married';
-    const other = b.man === pawn ? b.woman : b.man,
-      home = homeOf(st, b),
-      over = home && crosser(st, b, home),
-      c = home && over !== null ? crossingOf(st, b, home, over) : null;
-    if (over !== null) {
-      // over the sea the one who moves is rowed there: fetched first, the two marry when the boat has come (ferryArrives)
-      if (sentFor(st, over)) return `the boat is on its way to ${fullName(st.pawns[over])}`;
-      if (!c) return 'no boat can cross the sea now';
-      row(st, c);
-      if (c.way === 'fetched') return `${fullName(st.pawns[c.rower])} rows over for ${fullName(st.pawns[over])}`;
-    }
-    const r = wedBetrothed(st, b);
-    return r === true ? `Married ${fullName(st.pawns[other])}` : `could not marry ${fullName(st.pawns[other])}: ${r}`;
+    nameDay(b, Math.floor(st.t / DAY) + BETROTH.banns);
+    return `Marries ${fullName(st.pawns[b.man === pawn ? b.woman : b.man])} in ${BETROTH.banns} days`;
   },
 });
-// The pair of b, neither played, takes the Decision now if they may (by the man, the verb's own check): true if they married.
-function takeIfUnplayed(st: State, b: Betrothal) {
-  if (played(st, b.man) || played(st, b.woman)) return false;
+// The day named for the pair of b has come: they marry, or over the sea the one who moves is rowed there first, and the two marry when
+// the boat has come (ferryArrives). Where they no longer may (one hungry, no home, no boat), another day is named once they do.
+function holdWedding(st: State, b: Betrothal) {
   const home = homeOf(st, b),
     over = home && crosser(st, b, home);
-  if (over !== null && sentFor(st, over)) return false; // the boat is on its way: they marry when it is there
-  if (!prereqsOf(st, b).every((x) => x.met)) return false;
-  return (
-    issue(st, { actor: b.man, verb: 'choose', args: { key: 'wed', args: {} }, source: 'pawn' }) === true &&
-    spouseOf(st, b.man) === b.woman
-  );
+  if (over !== null && sentFor(st, over)) return; // the boat is on its way
+  if (!prereqsOf(st, b).every((x) => x.met)) return nameDay(b, null);
+  if (home && over !== null) {
+    const c = crossingOf(st, b, home, over);
+    if (!c) return nameDay(b, null); // no boat can cross the sea now
+    row(st, c);
+    if (c.way === 'fetched') return;
+  }
+  if (wedBetrothed(st, b) !== true) nameDay(b, null);
+}
+// The pair of b, neither played, takes the Decision now if they may (by the man, the verb's own check).
+function takeIfUnplayed(st: State, b: Betrothal) {
+  if (b.wed !== undefined || played(st, b.man) || played(st, b.woman)) return;
+  if (!prereqsOf(st, b).every((x) => x.met)) return;
+  issue(st, { actor: b.man, verb: 'choose', args: { key: 'wed', args: {} }, source: 'pawn' });
 }
 on('betrothed', 'sim/betrothal', (st: State, d: { man: number; woman: number }) => {
   const b = betrothedOf(st, d.man);
@@ -127,7 +130,8 @@ on('ferryArrives', 'sim/betrothal', (st: State, d) => {
 });
 VB.counter('betrothalWalk', 'Betrothals read each day: their weddings taken, their lapses (sim/betrothal)');
 // Each day: a betrothal whose people have died or married another ends; one past BETROTH.years, or whose home has died out (a household
-// dissolved never stands again), lapses, told: the two are free again; a pair not played whose prerequisites have come to hold marries.
+// dissolved never stands again), lapses, told: the two are free again; a pair whose day has come marries; one not
+// played whose prerequisites have come to hold names its day.
 function betrothalDay(st: State) {
   for (const b of [...(st.betrothals || [])]) {
     VB.count.betrothalWalk++;
@@ -153,7 +157,8 @@ function betrothalDay(st: State) {
         );
       continue;
     }
-    takeIfUnplayed(st, b);
+    if (b.wed !== undefined && st.t >= b.wed * DAY) holdWedding(st, b);
+    else takeIfUnplayed(st, b);
   }
 }
 export { BETROTH, betrothalDay };

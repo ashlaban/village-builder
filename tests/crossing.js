@@ -2,6 +2,7 @@
 // A boat between islands (Kim, 25 Dec 2026; sim/sea, sim/boating): one of a household takes its boat over the open sea with grain for kin, or
 // to fetch what kin give, and home again; the boat is out meanwhile and not fished from; none goes while the sea is shut by its ice, nor
 // is anyone out on it at night; a boat whose rower dies on the other island is lost.
+const holdWeddings = require('./lib/wed.js');
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -266,6 +267,7 @@ for (const owner of [0, 1]) {
     { man, woman, home: a.id, terms: VB['sim/terms'].defaults(st, man, woman, a.id), courted: true, since: st.t },
   ];
   VB['sim/events'].emit(st, 'betrothed', { man, woman });
+  holdWeddings(st);
   const f = st.away.find((x) => x.why === 'ferry');
   assert(f && f.boat.hh === home.id, 'one of the household with the boat rows');
   assert.strictEqual(f.brings, owner ? undefined : woman, 'to fetch her, or with her');

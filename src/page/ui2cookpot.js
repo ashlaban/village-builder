@@ -13,7 +13,8 @@ function houseReading(view, kinds) {
 }
 const houseGo = (V) => ({ go: { tile: V.house, chain: null }, ...(V.fix ? { fix: V.fix } : {}) });
 // ======== the cooking pot: one in use and a spare; with none the household cooks improvised ========
-// A warning once the household has no spare cooking pot (the next break leaves it without), a problem once it has none in use (it
+// A hint once the household has no spare cooking pot (nothing is lost until the one in use breaks: Kim, 28 Dec 2026, the column is for
+// what presses), a problem once it has none in use (it
 // cooks improvised: longer, and more of the food is wasted). Its fix is the firing on the house's ring (Fire pots, or the pottery's
 // kiln) while that work is open; otherwise its words say to buy one (at the fair or at a neighbour's door).
 conditionAlert('cookpot', {
@@ -26,7 +27,7 @@ conditionAlert('cookpot', {
     return V && !V.lasting && V.spares < 1 ? V : null; // a pot that lasts needs no spare
   },
   look: (V) => ({
-    level: V.inUse ? 'warning' : 'problem',
+    level: V.inUse ? 'info' : 'problem',
     n: V.inUse ? '!' : '0',
     line: V.inUse
       ? `No spare cooking pot: when this one breaks, the meals are cooked improvised${V.fix ? '' : '; buy one'}`

@@ -2,6 +2,7 @@
 // Who moves and who holds what after a match (VB-1100), on a small constructed state, the case of the playtest of 16 November: a widowed
 // holder with five children, the eldest a minor, marries onto a widow's farm. The five go with him, the minor takes his farm, held in
 // trust by the receiving home, and the widow keeps hers. The skip stops at the offer.
+const holdWeddings = require('./lib/wed.js');
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -66,6 +67,7 @@ assert.strictEqual(
   true,
   'and they take "Marry and move"',
 );
+holdWeddings(st, HANS);
 Sim.advance(st, (Math.floor(st.t / Sim.DAY) + 1) * Sim.DAY + 0.1 - st.t); // to the next day's first step: its care for a farm left alone, before the heads plan in the night
 for (const p of st.pawns)
   if (p.alive)
