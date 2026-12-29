@@ -199,8 +199,9 @@ if (typeof document !== 'undefined') {
 }
 // At most every U2_READ_MS of the player's own time: at 10x and 30x a quarter game hour passes 20 to 60 times a second, more often than
 // anyone reads, and the panels cost more than the simulation (the flame graph of 25 Dec 2026). What the player does shows at once.
-const U2_READ_MS = 250;
-/** @type {Map<string, {st: object, act: string, quarter: number, at: number}>} */
+const U2_READ_MS = 500,
+  U2_READ_SLOW = { plan: 1000 }; // the dearest to make: its now-marker moves on at every frame meanwhile (page/ui2ahead laneNow)
+/** @type {Map<string, {st: object, act: string, of: string, quarter: number, at: number}>} */
 const U2_READ = new Map();
 // The hour turns for every part at once, and read in one drawing they held a phone for up to 300 ms. Once a drawing has worked for
 // U2_DRAW_MS, the parts that only time has made old keep what they show and read the game at the next (needsRead, page/ui2alerts
@@ -210,15 +211,36 @@ const U2_DRAW_MS = 4;
 let u2DrawAt = 0; // when the drawing under way began (askingOnce)
 const drawingHud = () => !!u2Asked;
 const readsSpent = () => !!u2Asked && performance.now() - u2DrawAt > U2_DRAW_MS;
+// While a finger is on the interface, what lies under it stands still: a phone's browser gives no click when the button pressed was replaced
+// or moved from under the finger, and it tells the click some frames after the finger is lifted (Kim, 29 Dec: "some touches are missed").
+// What the act itself changes asks for its redraw (redraw) and does not wait.
+const PRESS_MOST = 3000, // ms a press holds it at most, and after the finger is lifted
+  PRESS_AFTER = 300;
+let u2Press = null; // {at, up}: when the finger came down, and when it was lifted (0: not yet)
+const pressHeld = (now = performance.now()) =>
+  !!u2Press && (u2Press.up ? now - u2Press.up < PRESS_AFTER : now - u2Press.at < PRESS_MOST);
+if (typeof document !== 'undefined') {
+  const lift = () => u2Press && (u2Press.up = performance.now());
+  window.addEventListener(
+    'pointerdown',
+    (e) => (u2Press = e.target instanceof Element && e.target.closest('.u2') ? { at: performance.now(), up: 0 } : null),
+    true,
+  );
+  window.addEventListener('pointerup', lift, true);
+  for (const ev of ['pointercancel', 'click']) window.addEventListener(ev, () => (u2Press = null), true);
+}
 function needsRead(part, waits = false) {
-  const act = `${played()}|${u2Epoch}|${ui.at}|${ui.tab}|${ui.place}`,
+  const at = `${played()}|${ui.at}|${ui.tab}|${ui.place}`,
+    act = `${at}|${u2Epoch}`,
     quarter = Math.floor(st.t * 4),
     last = U2_READ.get(part),
     now = performance.now(),
+    pace = U2_READ_SLOW[part] || U2_READ_MS,
     same = !!last && last.st === st && last.act === act; // no act of the player's since: it may wait
-  if (same && (last.quarter === quarter || now - last.at < U2_READ_MS)) return false;
+  if (same && (last.quarter === quarter || now - last.at < pace)) return false;
+  if (last && last.st === st && last.of === at && pressHeld(now)) return false;
   if ((same || (waits && last?.st === st)) && readsSpent()) return false;
-  U2_READ.set(part, { st, act, quarter, at: now });
+  U2_READ.set(part, { st, act, of: at, quarter, at: now });
   return true;
 }
 // ---- what several parts ask of the game in one drawing, asked once ----
@@ -249,6 +271,15 @@ function patchHTML(el, html) {
   const t = document.createElement('template');
   t.innerHTML = html;
   patchNodes(el, t.content);
+}
+// A part drawn by its whole HTML: after an act of the player's written whole, so that what it opened unfolds; when only time has passed,
+// patched, so that nothing that stands is made anew.
+/** @type {WeakMap<Element, number>} */
+const U2_WROTE = new WeakMap();
+function writeHTML(el, html) {
+  if (U2_WROTE.get(el) === u2Epoch) patchHTML(el, html);
+  else el.innerHTML = html;
+  U2_WROTE.set(el, u2Epoch);
 }
 // A child with a data-key is matched by it, not by its place: an entry that comes or goes above it leaves it the same element, so that a
 // finger on it still taps it, and what it unfolded does not unfold anew.

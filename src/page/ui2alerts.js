@@ -118,9 +118,11 @@ const alertMore = (list) => (list.length > 1 ? ` (and ${list.length - 1} more)` 
 const alertsStale = () => ((alertMemo.st = null), u2Epoch++);
 // The conditions are asked a few a drawing (alertsRound), and the last answer stands until all are, a moment later: asked together they
 // held a phone for up to 145 ms, at an hour's turn or a tap. Another pawn played, and alertsStale, ask them all at once.
-/** @type {{who: string, key: string, st: object | null, A: Alert[]}} */
-const alertMemo = { who: '', key: '', st: null, A: [] };
-/** @type {{key: string, st: object, steps: Generator<void, Alert[], void>} | null} */
+// When only time has passed they are asked again once a second of the player's at most: at 10x four game hours pass in it.
+const ALERTS_MS = 1000;
+/** @type {{who: string, key: string, st: object | null, A: Alert[], epoch: number, at: number}} */
+const alertMemo = { who: '', key: '', st: null, A: [], epoch: -1, at: 0 };
+/** @type {{key: string, st: object, epoch: number, steps: Generator<void, Alert[], void>} | null} */
 let alertJob = null;
 const alertsWho = (hh, f) => `${played()}|${hh.id}|${f.id}`;
 const alertsKey = (hh, f) => `${alertsWho(hh, f)}|${Math.floor(st.t)}|${u2Epoch}`;
@@ -153,11 +155,12 @@ function alertsNow(hh, f) {
   if (!hh || !f) return [];
   const key = alertsKey(hh, f);
   if (alertsHeld(hh, f) && (alertMemo.key === key || drawingHud())) return alertMemo.A;
-  const steps = alertSteps(hh, f);
+  const steps = alertSteps(hh, f),
+    epoch = u2Epoch;
   let r = steps.next();
   while (!r.done) r = steps.next();
   alertJob = null;
-  Object.assign(alertMemo, { who: alertsWho(hh, f), key, st, A: r.value });
+  Object.assign(alertMemo, { who: alertsWho(hh, f), key, st, A: r.value, epoch, at: performance.now() });
   return r.value;
 }
 // Once a drawing, before what shows them: as many conditions as the drawing has time for. An act or an hour come meanwhile waits for its
@@ -166,12 +169,18 @@ function alertsRound(hh, f) {
   if (!alertsHeld(hh, f)) return void alertsNow(hh, f);
   const key = alertsKey(hh, f);
   if (alertJob && (alertJob.st !== st || !alertJob.key.startsWith(`${alertMemo.who}|`))) alertJob = null;
-  if (!alertJob && alertMemo.key !== key) alertJob = { key, st, steps: alertSteps(hh, f) };
+  if (pressHeld()) return; // what they would change lies still under the finger (page/ui2kit)
+  if (
+    !alertJob &&
+    alertMemo.key !== key &&
+    (alertMemo.epoch !== u2Epoch || performance.now() - alertMemo.at >= ALERTS_MS)
+  )
+    alertJob = { key, st, epoch: u2Epoch, steps: alertSteps(hh, f) };
   while (alertJob) {
     const r = alertJob.steps.next();
     if (r.done) {
       const was = JSON.stringify(alertMemo.A);
-      Object.assign(alertMemo, { key: alertJob.key, A: r.value });
+      Object.assign(alertMemo, { key: alertJob.key, A: r.value, epoch: alertJob.epoch, at: performance.now() });
       alertJob = null;
       if (JSON.stringify(r.value) !== was) redraw('year', 'marks');
     } else if (readsSpent()) return;

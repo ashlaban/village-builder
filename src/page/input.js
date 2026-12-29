@@ -11,6 +11,12 @@ const pointers = new Map();
 let drag = null,
   pinch = null,
   moved = 0;
+// How far from where it came down a finger may stray and still tap. Measured to the farthest point, not summed along the way: a finger
+// at rest trembles by a pixel an event, 120 events a second, and a tap held a moment longer was taken for a drag (Kim, 29 Dec: "some
+// touches are missed").
+const TAP_PX = 8,
+  pressed = { x: 0, y: 0 };
+const strayed = (e) => (moved = Math.max(moved, Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y)));
 // A brush on the map (page/editor): while one is held, a drag of one pointer paints, by mapBrush(sx, sy, first), and does not move the
 // map; two fingers, the wheel and the keys still do. `stroke`: such a drag is under way.
 // mapGrab (page/editplace): with no brush held, a press on something the editor can lift returns the drag that moves it (a brush, with
@@ -22,6 +28,7 @@ let mapBrush = null,
 stage.addEventListener('pointerdown', (e) => {
   stage.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) Object.assign(pressed, { x: e.clientX, y: e.clientY });
   stopIntro();
   vel.x = vel.y = 0;
   zt = cam.z;
@@ -65,8 +72,8 @@ stage.addEventListener('pointermove', (e) => {
   p.x = e.clientX;
   p.y = e.clientY;
   if (stroke && grab) {
-    moved += Math.abs(dx) + Math.abs(dy);
-    if (moved >= 8) grab(e.clientX, e.clientY, false);
+    strayed(e);
+    if (moved >= TAP_PX) grab(e.clientX, e.clientY, false);
     return;
   }
   if (stroke && mapBrush) {
@@ -84,8 +91,8 @@ stage.addEventListener('pointermove', (e) => {
     pinch.m = { x: mx, y: my };
     zt = cam.z;
   } else if (drag) {
-    moved += Math.abs(dx) + Math.abs(dy);
-    if (moved >= 8) followPlayed = false; // dragging the map lets go of the played pawn (page/play)
+    strayed(e);
+    if (moved >= TAP_PX) followPlayed = false; // dragging the map lets go of the played pawn (page/play)
     cam.x -= dx / cam.z;
     cam.y -= dy / cam.z;
     const now = performance.now(),
@@ -104,7 +111,7 @@ function endPointer(e) {
       const g = grab;
       stroke = false;
       grab = null;
-      if (moved < 8) {
+      if (moved < TAP_PX) {
         g(e.clientX, e.clientY, 'cancel');
         pick(e.clientX, e.clientY);
       } else g(e.clientX, e.clientY, null);
@@ -115,8 +122,9 @@ function endPointer(e) {
       if (mapBrush) mapBrush(e.clientX, e.clientY, null);
       return;
     } // null: the stroke is over
-    if (drag && moved < 8) pick(e.clientX, e.clientY);
-    if (!drag || performance.now() - drag.t > 90) {
+    const tap = !!drag && moved < TAP_PX;
+    if (tap) pick(e.clientX, e.clientY);
+    if (!drag || tap || performance.now() - drag.t > 90) {
       vel.x = vel.y = 0;
     }
     drag = null;

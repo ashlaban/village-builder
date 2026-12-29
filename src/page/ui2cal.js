@@ -139,7 +139,7 @@ function renderCal() {
   }
   h += `<u class="u2-cnow" style="left:calc(34px + (100% - 34px) * ${((u2ShownDay(c.doy) + 0.5) / N).toFixed(4)})"></u></div>`;
   if (u2CalTap) h += u2CalPop(u2CalTap);
-  u2.calp.innerHTML = h;
+  writeHTML(u2.calp, h);
 }
 function u2SegName(k, kind) {
   if (k === 'frost') return kind === 'risk' ? 'frost likely' : 'frost';

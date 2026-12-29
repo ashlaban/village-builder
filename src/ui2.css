@@ -8,6 +8,9 @@ body.ui2 .succession {
   z-index: 20;
 }
 .u2 {
+  /* the glass without a blur of the map behind it, so a little less see-through: the map is drawn anew at every frame, and the browser
+     blurred it again under each of ten buttons, on the graphics card, every time */
+  --glass: rgba(247, 240, 223, 0.92);
   position: fixed;
   inset: 0;
   z-index: 7;
@@ -46,8 +49,6 @@ body:not(.ui2) .u2 {
   border: var(--line);
   border-radius: var(--r);
   box-shadow: var(--lift);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
 }
 .u2 button {
   font: inherit;
@@ -118,8 +119,6 @@ body:not(.ui2) .u2 {
   border: var(--line);
   background: var(--glass);
   box-shadow: var(--lift);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
 }
@@ -197,8 +196,6 @@ body:not(.ui2) .u2 {
   border: var(--line);
   background: var(--glass);
   box-shadow: var(--lift);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
 }
 .u2 .u2-calx > .u2-cal {
   flex: none;
@@ -206,8 +203,6 @@ body:not(.ui2) .u2 {
   border: 0;
   box-shadow: none;
   background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 .u2 .u2-calx > .u2-cal.on {
   background: var(--ink2);
@@ -404,10 +399,6 @@ body:not(.ui2) .u2 {
 }
 .u2-fold.up:has(.u2-lensrow) button {
   pointer-events: auto;
-}
-/* the plan's two strips (the day strip and the plan bar) are put away for the corners (Kim); the plan's tasks stay pinned on the land */
-.u2 :is(.u2-days, .u2-dockrow) {
-  display: none !important;
 }
 .u2-badge {
   position: absolute;
@@ -6248,8 +6239,6 @@ body.ui2 .u2 #drawer[data-tab='debug']:not([hidden]) {
   border: var(--line);
   border-radius: var(--r);
   box-shadow: var(--lift);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   color: var(--ink2);
   font-family: var(--body);
   animation: u2unfold 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);

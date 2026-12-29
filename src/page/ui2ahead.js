@@ -244,7 +244,15 @@ function laneDayBars(S, pins, iv, segs) {
     );
   return (
     laid
-      .map((g) => (past(g) ? late : bar)(g.kind, g.from, g.to, 'd', g.kind === 'wedding' ? '' : says(g.key, g.to)))
+      .map((g) =>
+        (past(g) ? late : bar)(
+          g.kind,
+          g.from,
+          g.to,
+          'd',
+          g.kind === 'wedding' || g.kind === 'hired' ? '' : says(g.key, g.to),
+        ),
+      )
       .join('') +
     owed.map((x) => late(st.jobs.get(x.key).kind, Math.max(st.t, x.from), x.end, 'w', says(x.key, null))).join('')
   );
@@ -262,7 +270,12 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
     // the hours its faith claims today, its work laid round them (sim/holytime)
     holy = VB['sim/holytime'].claimOf(st, L.id),
     rite =
-      holy && holy.to > st.t ? bar(holy.kind, holy.from, holy.to, 'h', 'Work rests while the parish gathers.') : '';
+      (holy && holy.to > st.t ? bar(holy.kind, holy.from, holy.to, 'h', 'Work rests while the parish gathers.') : '') +
+      // the days it is hired to other farms with its head's yes (sim/hireahead)
+      VB['sim/ahead']
+        .hiredDays(st, L.id)
+        .map((g) => bar(g.kind, g.from, g.to, 'a', `Hired for the day. ${st.pawns[L.id].given}’s own work waits.`))
+        .join('');
   if (laid)
     return laid
       .filter((g) => (g.what === 'day' || g.what === 'task') && !mine.has(g.key))
@@ -317,6 +330,7 @@ function laneKept(L, S, pins, iv, mine) {
       plan ? plan.last : '',
       day ? `${day.made}|${day.edited ? day.edited.t : ''}|${day.lists[L.id]}|${day.hours ? day.hours[L.id] : ''}` : '',
       own ? `${own.last}|${own.ahead.map((s) => s.id)}` : '',
+      VB['sim/ahead'].hiredDays(st, L.id).length,
       [...mine],
     ].join(';'),
     now = performance.now();
