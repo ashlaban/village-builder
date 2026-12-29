@@ -15,7 +15,7 @@ import { treadCell } from './foot.ts';
 import { driven, droveRoute } from './grazing.ts';
 import { workTick } from './progress.ts';
 import * as Carts from './carts.ts';
-import { unbound, tileAt, along, poseAt, boatOf } from './pose.ts';
+import { unbound, tileAt, along, poseAt, boatOf, stayOf } from './pose.ts';
 import { BOATS } from './sea.ts';
 import type { Over } from './sea.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -80,6 +80,8 @@ type WalkListener = (path: PathPoint[]) => void;
 type LegFn = (st: State, a: Agent, l: Leg) => void;
 // A walk begun before or while the step's legs are taken moves this step (its start is the step before); one begun after, from the next.
 const walkTick = (st: State) => (!st.stepAt || st.stepAt.walked === st.tick ? st.tick : st.tick - 1);
+// Whether pawn a sets out on a walk in this very step
+const startsNow = (st: State, a: Agent) => a.leg?.kind === 'walk' && a.leg.t >= walkTick(st);
 // The first step a pawn freed now may look for work at: this one while its legs are being taken (or before), else the next.
 const pollTick = (st: State) => (!st.stepAt || st.stepAt.walked === st.tick ? st.tick + 1 : st.tick);
 // The first step at or after game time u (a pause ends when st.t reaches it).
@@ -181,7 +183,8 @@ function roadWait(st: State, a: Agent) {
   enqueue(st, a);
 }
 // The walk along a.path from where the pawn is (a.x, a.y, past point a.seg) is a leg: the hours to each point at its pace, its end the
-// step they reach (whole steps: the clock stands), cut short on a journey at the night's stop (the last step before WORK[1]).
+// step they reach (whole steps: the clock stands), cut short on a journey at the night's stop (the last step before WORK[1],
+// or before the hour its stay `lasts` until).
 function begin(st: State, a: Agent) {
   legsOf(st);
   unleg(st, a);
@@ -204,7 +207,8 @@ function begin(st: State, a: Agent) {
   let due = end;
   if (a.journey === 'walk') {
     const day = Math.floor((t + 1) / (DAY * TICKS));
-    due = Math.min(end, Math.max(t + 1, (day * DAY + WORK[1]) * TICKS - 1));
+    const ends = stayOf(st, a.id)?.lasts ?? WORK[1];
+    due = Math.min(end, Math.max(t + 1, (day * DAY + ends) * TICKS - 1));
     if (due < end) due = ashore(st, a, h, t, due);
   }
   a.leg = stamp(a, { kind: 'walk', t, x: a.x, y: a.y, seg: a.seg, pace, h, end, due });
@@ -440,6 +444,7 @@ function dueLegs(st: State, fn: LegFn) {
   }
 }
 export {
+  startsNow,
   legsOf,
   waitLeg,
   roadWait,

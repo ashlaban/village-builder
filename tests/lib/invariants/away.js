@@ -196,6 +196,7 @@ module.exports = function check(st, bad, $) {
         if (
           !bearing &&
           !rowing &&
+          !(j.why === 'rite' && !j.back) && // bound for a church over the sea (sim/journeys outing)
           !visiting &&
           !S &&
           !j.smith &&
@@ -205,7 +206,10 @@ module.exports = function check(st, bad, $) {
           st.farmsteads[st.households[p.household].farmstead].house !== j.to
         )
           bad.push(`${at}: to ${j.to}, not its household's house`);
-        if (!['move', 'carry', 'fetch', 'haul', 'visit', 'sell', 'ferry', 'smith'].includes(j.why) || 'due' in j)
+        if (
+          !['move', 'carry', 'fetch', 'haul', 'visit', 'sell', 'ferry', 'smith', 'rite'].includes(j.why) ||
+          'due' in j
+        )
           bad.push(`${at}: why ${j.why}, due ${j.due}`);
         const ph = st.agents[j.pawn] && st.agents[j.pawn].journey;
         if (ph !== 'walk' && ph !== 'rest') bad.push(`${at}: its pawn is on no journey (${ph})`);
