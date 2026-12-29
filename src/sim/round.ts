@@ -4,7 +4,8 @@ import * as VB from '../vb.ts';
 import { cal, DAY, YEAR, SEASON_DAYS, ASK } from './rules.ts';
 import { issue } from './commands.ts';
 import * as Crowding from './crowding.ts';
-import { spouseOf, settlementIdOf, practice, spokesmanOf, personEvent, fullName } from './records.ts';
+import { isPair, spokenFor } from './unwed.ts';
+import { settlementIdOf, practice, spokesmanOf, personEvent, fullName } from './records.ts';
 import { chooseWishes, wishOf } from './wishes.ts';
 import { heldBy, conclude, BASES, dueOffers } from './offers.ts';
 import { allotAfresh } from './allotment.ts';
@@ -141,7 +142,7 @@ function offerWished(st: State, ws: [number, number][], rules: Rules, taken: Set
       source: 'round',
     });
     rules.clear();
-    if (spouseOf(st, m) === f) married.push([m, f]);
+    if (isPair(st, m, f)) married.push([m, f]);
     else if (r === true && heldBy(st, m, 'match')) (taken.add(m), taken.add(f));
   }
 }
@@ -160,7 +161,7 @@ function matchDay(st: State) {
     VB.count.matchDayWalk++;
     if (p.proposal) proposers.push(id);
     if ((id + SEASON_DAYS / 2) % SEASON_DAYS === today) visitors.push(id);
-    if (!p.wish || Number.isInteger(p.courting) || spouseOf(st, id) !== null) continue;
+    if (!p.wish || Number.isInteger(p.courting) || spokenFor(st, id)) continue;
     const wish = wishOf(st, id, 'match');
     if (typeof wish === 'number' && settlementIdOf(st, p) !== null) wishers.push([id, wish]);
   }
@@ -191,7 +192,7 @@ function matchDay(st: State) {
 // two are no longer free, or whom `by` no longer speaks for.
 function proposed(st: State, by: number, v: number, rules: Rules, taken: Set<number>, married: [number, number][]) {
   const pr = st.pawns[by].proposal,
-    free = (id: number) => st.pawns[id] && st.pawns[id].alive && spouseOf(st, id) === null;
+    free = (id: number) => st.pawns[id] && st.pawns[id].alive && !spokenFor(st, id);
   if (!free(pr.for) || !free(pr.partner) || spokesmanOf(st, pr.for) !== by) {
     st.pawns[by].proposal = undefined; // lint-allow: owner a proposal its two can no longer take is dropped where it is read
     return;
@@ -232,9 +233,9 @@ function proposed(st: State, by: number, v: number, rules: Rules, taken: Set<num
     source: 'round',
   });
   rules.clear();
-  if (spouseOf(st, m) === f) {
+  if (isPair(st, m, f)) {
     married.push([m, f]);
-    st.pawns[by].proposal = undefined; // lint-allow: owner made, it ends with the marriage
+    st.pawns[by].proposal = undefined; // lint-allow: owner made, it ends with the yes
   } else if (r === true && heldBy(st, m, 'match')) (taken.add(m), taken.add(f));
 }
 const X_PAGE = ['askAll'] as const;

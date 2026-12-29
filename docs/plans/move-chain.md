@@ -29,7 +29,7 @@ asking day, once a season (sim/asking):
 | Job                    | Now                                                                                                                                                                                |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Matches                | `ask` on the asking day, answered within 7 days (#753); wished matches and proposals the day they are made (#794)                                                                  |
-| Marriage               | betrothal, then `wed` (#757, #765)                                                                                                                                                 |
+| Marriage               | betrothal, then `wed` (#757, #765), its day named 3 days ahead (Kim, 28 Dec)                                                                                                                                                 |
 | Handover               | offered when due, answered within its days (#788)                                                                                                                                  |
 | Empty farms, plots     | asked on the asking day (#786); the move by `move` way `farm` / `plot` (#767, #775)                                                                                                |
 | New land               | a waiting adult of a crowded village draws on its own asking day (#815; Kim, 10 Dec); `move` way `land` (#777)                                                                     |

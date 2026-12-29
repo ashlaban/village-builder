@@ -1,5 +1,6 @@
 // @suite integration
 // Marriage limit by civil degree (VB-029): degrees on a constructed pedigree, who may never marry, and the scarcity and plenty pulls on kinLimit.
+const holdWeddings = require('./lib/wed.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   C = VB.culture,
@@ -81,6 +82,7 @@ const round = (opt, kin) => {
   }
   const u0 = s.unions.length;
   Sim.askAll(s);
+  holdWeddings(s);
   return { s, wed: s.unions.length - u0, pushed: s.pawns.filter((p) => p.alive && p.kinPush) };
 };
 {

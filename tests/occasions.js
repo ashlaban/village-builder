@@ -1,10 +1,11 @@
 // @suite integration
 // Occasions (VB-126; design.md, Customs and culture, Meetings; Kim's answers in QUESTION_ARCHIVE.md, "VB-126"): a place, a start and an
-// end, and who is asked. A wedding the day after a marriage, 16:00 to 21:00 at the couple's farm, for the couple and the near kin of both
+// end, and who is asked. A wedding on the day of a marriage, 16:00 to 21:00 at the couple's farm, for the couple and the near kin of both
 // within a day's walk, takes those who are free; a funeral ale the day after a death, at the farm of the dead, for its household and near
 // kin, stops work; the village meeting gathers the people with a voice on the green for two hours until its step from noon, and stops work.
 // Those who come stand about the spot and talk there; at the end they are free, and after work go home; a wedding and a funeral ale are
 // told in the log. A save made while one is under way plays on as the unbroken run. On a small populous island (VB-854).
+const holdWeddings = require('./lib/wed.js');
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -41,10 +42,11 @@ function scene() {
   for (const f of st.farmsteads) f.rung = 'timber'; // room for couples, as the scene was found (sim/matching homeOk)
   const mark = st.record.length;
   roll(st, () => Sim.askAll(st));
+  holdWeddings(st);
   return { st, mark };
 }
 
-// 1. Each marriage calls its wedding for the next day, at the couple's farm, asking the couple, their household and the near kin of both.
+// 1. Each marriage calls its wedding for its day, named days before, at the couple's farm, asking the couple, their household and the near kin of both.
 const { st, mark } = scene(),
   weds = told(st, mark, 'married');
 assert.ok(weds.length >= 2, `the round marries (${weds.length})`);
@@ -55,8 +57,8 @@ for (const e of weds) {
     f = st.farmsteads[st.households[e.household].farmstead];
   assert.ok(o, `the wedding of ${e.pawn} and ${e.other}`);
   assert.strictEqual(o.farm, f.id, "at the couple's farm");
-  assert.strictEqual(o.start, Sim.DAY + 16);
-  assert.strictEqual(o.end, Sim.DAY + 21);
+  assert.strictEqual(o.start, 16);
+  assert.strictEqual(o.end, 21);
   assert.strictEqual(o.overrides, false);
   const asked = new Set(o.asked.map((g) => g.id));
   for (const id of [e.pawn, e.other, ...R.kinNear(st, e.pawn), ...R.kinNear(st, e.other)]) {
@@ -65,17 +67,14 @@ for (const e of weds) {
     if (p.alive && p.age >= 4)
       assert.ok(asked.has(id) || villageOf(st, id) !== f.village, `kin ${id} of the couple is asked`);
     if (far)
-      assert.ok(
-        far.hours <= O.REACH && far.leave >= Sim.DAY + Sim.WORK[0] && far.leave <= o.start,
-        `kin ${id} sets out in time`,
-      );
+      assert.ok(far.hours <= O.REACH && far.leave >= Sim.WORK[0] && far.leave <= o.start, `kin ${id} sets out in time`);
   }
   for (const g of o.asked) assert.ok(st.pawns[g.id].alive, 'only the living are asked');
 }
 sound(st, 'weddings called');
 
 // 2. A save made on the wedding's day loads and plays on as the unbroken run.
-Sim.advance(st, Sim.DAY + 15 - st.t); // 15:00 of the next day
+Sim.advance(st, 15 - st.t); // 15:00 of that day
 const text = JSON.stringify(Sim.save(st));
 // 3. At 16:30 those asked who were free have set out; those at work have not.
 Sim.advance(st, 1.5);

@@ -217,7 +217,9 @@ function laneDayBars(S, pins, iv, segs) {
       (x) => !x.judged && x.away > 0.15 && x.end > st.t && !laid.some((g) => g.key === x.key) && st.jobs.has(x.key),
     );
   return (
-    laid.map((g) => (past(g) ? late : bar)(g.kind, g.from, g.to, 'd', says(g.key, g.to))).join('') +
+    laid
+      .map((g) => (past(g) ? late : bar)(g.kind, g.from, g.to, 'd', g.kind === 'wedding' ? '' : says(g.key, g.to)))
+      .join('') +
     owed.map((x) => late(st.jobs.get(x.key).kind, Math.max(st.t, x.from), x.end, 'w', says(x.key, null))).join('')
   );
 }
