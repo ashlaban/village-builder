@@ -160,6 +160,9 @@ Records.raze(st, farm(b), 'smithy');
   );
   assert.strictEqual(row('metal/iron').have, I.SMITHY.iron, 'the iron held');
   near(row('metal/iron').need, I.SMITHY.iron + I.mendingNeed(st, a), "the anvil's and the mending's");
+  a.goal = 'smithy';
+  near(row('metal/iron').need, I.SMITHY.iron, 'the goal goes before the mending');
+  delete a.goal;
   hold(a, 'metal/iron', I.SMITHY.iron + I.mendingNeed(st, a));
   assert.strictEqual(why(), null, 'the iron beyond it: it may be begun');
   assert.ok(

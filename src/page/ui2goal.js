@@ -235,7 +235,10 @@ const goalFlag = (hh, what, label = 'Make it the goal') => {
 // The goal's entry: the act to do next as its icon, the first open to the player, else the goal's own with why there is none; and what it
 // unfolds, `goal`: its name, the same act, and the way. It is made with the entry, so that the column is drawn again when any of it changes.
 const goalNext = (s, hh, f) => {
-  const acts = Sim.nextActs(s).map((a) => goalAct(a, hh, f));
+  // a mill the village is about to agree to is not the player's to give first: the gift stays in its row
+  const acts = Sim.nextActs(s)
+    .filter((a) => !('spare' in a && a.spare))
+    .map((a) => goalAct(a, hh, f));
   // what a child or the village's mill waits for is time or another's yes, and the first of its waits says which
   const wait =
     (s.act.do === 'child' || s.act.do === 'mill') && s.needs.flatMap((p) => p.ways).find((x) => x.why !== null);
@@ -269,6 +272,28 @@ conditionAlert('goal', {
         `<div class="u2-abody u2-ypanel side a0 u2-goal"><header><h2>${goalThing(what)} ${esc(cap(goalName(what)))}</h2></header>` +
         `<div class="u2-goalnext">${next ? goalActHTML(next) : `<p class="u2-ywords">${why}.</p>`}</div>` +
         `${goalWay(hh, what)}${goalFlag(hh, what)}</div>`,
+    };
+  },
+});
+// A goal that has come to its end, reached or not: how, until the player puts it away
+conditionAlert('goalover', {
+  level: 'info',
+  check: () => {
+    const { id, hh } = playedHouse();
+    return hh && hh.holder === id ? Sim.goalOver(st, hh) : null;
+  },
+  look: ({ what, why }) => {
+    const kid = goalKid(what),
+      name = kid === null ? goalName(what) : `a farm for ${st.pawns[kid].given}`,
+      words = cap(plainWords(why));
+    return {
+      icon: goalThing(what) + `<i class="u2-goalmark">${actIcon('flag')}</i>`,
+      n: '',
+      line: `Goal over: ${name}. ${words}`,
+      goal:
+        `<div class="u2-abody u2-ypanel side a0 u2-goal"><header><h2>${goalThing(what)} ${esc(cap(name))}</h2></header>` +
+        `<div class="u2-goalnext"><p class="u2-ywords">${esc(words)}.</p></div>` +
+        `<button type="button" class="u2-chip go u2-goalflag" data-hud="setgoal" data-target="">${actIcon('flag')}<span>Done</span></button></div>`,
     };
   },
 });

@@ -47,8 +47,14 @@ function homeNeeds(st: State, f: Farmstead, key: string): Prereq[] {
 /** The land beside its yard household hh could buy: the lot to offer for, with why not now (`why`, null: now); null where nobody could sell */
 function landFor(st: State, hh: Household, f: Farmstead) {
   const [lot] = courtLots(st, hh);
-  if (!lot)
-    return courtSites(st, f, 'bought').length ? { from: -1, price: 0, why: 'once the farmhouse is on stone' } : null;
+  if (!lot) {
+    const why = courtSites(st, f, 'bought').length
+      ? 'once the farmhouse is on stone'
+      : courtSites(st, f, 'later').length
+        ? 'a neighbour’s land beside the yard can be bought once its crop or hay is in'
+        : null;
+    return why === null ? null : { from: -1, price: 0, why };
+  }
   const why = spare(st, hh, 'pay') >= lot.price ? null : `${lot.price} rations are asked, more than you can pay`;
   return { from: st.farmsteads[lot.farm].household!, price: lot.price, why };
 }
