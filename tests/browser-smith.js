@@ -128,7 +128,6 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
       [T.farm().rung, T.farm().grade] = ['cottage', 'ground']; // lint-allow: owner a house set on the ground for the test
       T.open();
     });
-    await page.evaluate(() => document.querySelector('.u2-tpart[data-k="out"]').click());
     assert.match(await pick('walls'), /stand on stone/);
     await press('.u2-tcard .u2-goalflag');
     assert.strictEqual(await goal(), 'home/walls');

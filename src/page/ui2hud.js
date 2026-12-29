@@ -28,7 +28,7 @@ const ui = {
   place: null,
   // ---- the build menu (page/ui2tray) ----
   bmode: false, // the build mode on
-  /** @type {string} the part of the tray shown */
+  /** @type {string | null} the part of the tray shown, null when it is folded */
   tray: 'main',
   /** @type {string | null} what is chosen in it, its card open */
   tpick: null,
