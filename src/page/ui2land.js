@@ -335,7 +335,7 @@ function cropChoices(i) {
   const id = st.player.pawn,
     hh = st.households[st.pawns[id].household],
     FV = Sim.fieldView ? Sim.fieldView(st, i) : null;
-  if (!FV || !hh || hh.holder !== id) return null;
+  if (!FV || !hh || hh.holder !== id || FV.household !== hh.id) return null;
   const { CROPS, ROTATIONS } = VB['sim/crops'],
     P = planNow(),
     planted = !!P && P.tasks.some((t) => t.kind === 'plant' && t.site === i),
@@ -399,6 +399,31 @@ function cropChoices(i) {
           : `Sow ${A.crop}`,
   };
 }
+// The field or hay meadow of others on tile i, another farm's or a village's common field, as the place panel shows it (Kim, 29 Dec 2026:
+// a tap on a neighbour's field shows its crop and the rest): the same rows as on the player's own (page/ui2place placeField), whose
+// crop is not the player's to set (cropChoices), and who works it where that is not the land's holder. Null where there is none.
+function othersLand(i, f) {
+  for (const g of st.farmsteads) {
+    if (g === f) continue;
+    const fd = g.fields.find((q) => q.tile === i),
+      n = st.owner ? st.owner[i] : 0;
+    if (fd)
+      return {
+        title: fieldName(fd),
+        body: placeField(
+          fd,
+          g.household !== null && n !== g.household + 1 ? placeRow(actIcon('home'), 'Farmed by', esc(g.name)) : '',
+        ),
+        field: true,
+      };
+    if ((g.meadows || []).some((q) => q.tile === i)) return { title: 'Hay meadow', body: '', field: false };
+  }
+  for (const v of st.villages) {
+    const fd = VB['sim/commons'].fieldsOf(v).find((q) => q.tile === i);
+    if (fd) return { title: fieldName(fd), body: placeField(fd), field: true };
+  }
+  return null;
+}
 // The goals the tile ring offers as chains of the plan, in this order (the others have acts of their own: Fell, Give, Build).
 const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 /** @returns {PlaceView} */
@@ -431,6 +456,7 @@ function placeView(i, id, hh, f) {
   const acts = [];
   const facts = [], // the tile's own chips and sentences, all of them under the header's "i"
     say = (k, icon, why, more = {}) => facts.push({ k, icon, n: '', why, ...more });
+  const theirs = fi < 0 && mi < 0 && i !== f.house ? othersLand(i, f) : null; // a neighbour's field or meadow
   const camp = campOf(f),
     P0 = planNow(),
     placed = i !== f.house && P0 && P0.tasks.some((t) => t.kind === 'farmstead' && t.site === i);
@@ -502,7 +528,10 @@ function placeView(i, id, hh, f) {
     const animals = keeperAct(i, g, id, hh); // animals placed there, or kept for them (page/ui2keeper)
     if (animals) acts.push(animals);
   } else {
-    title = VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : ''); // a river runs through it (Kim, 15 Dec)
+    title = theirs
+      ? theirs.title
+      : VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : ''); // a river runs through it (Kim, 15 Dec)
+    if (theirs) body += theirs.body;
     if (!w.water[i]) {
       const own = ownerFact(i, hh, f);
       aside = own.aside;
@@ -661,7 +690,13 @@ function placeView(i, id, hh, f) {
     pv = farm ? keeperView(i, farm, hh) : null; // the trade in animals, open from its act (page/ui2keeper)
   if (pv) return { ...pv, acts };
   // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in tabs of its own, first in the bar
-  return { name: title, aside, body, facts: i === f.house ? facts : [...placeTabs(i, fi < 0), ...facts], acts };
+  return {
+    name: title,
+    aside,
+    body,
+    facts: i === f.house ? facts : [...placeTabs(i, fi < 0 && !(theirs && theirs.field)), ...facts],
+    acts,
+  };
 }
 // The marks at the farmstead stand in one row on its hex's lower edge (Kim, 22 Dec 2026: a quiet map), the stores in the middle and the
 // others by turns to its left and right, so that none lies over the house or takes its tap.

@@ -152,6 +152,22 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
       assert.strictEqual(r.plans, 0, 'a resting field has no Plant task');
       await set(now === 'fallow' ? 'barley' : now);
     }
+    // a neighbour's field shows the same rows (Kim, 29 Dec 2026), whose land it is beside its name, and no crop to set
+    assert(t.other !== null, 'another household has a field');
+    await page.evaluate((i) => window.__fieldTest.open(i), t.other);
+    c = await panel();
+    assert(c, "a tap on a neighbour's field shows the field");
+    assert(
+      /^(Rye|Barley|Oats|Wheat|Fallow|Flax|Peas|Beans|Hemp)/i.test(c.rows[0]),
+      `its crop: ${JSON.stringify(c.rows)}`,
+    );
+    assert(/^Work/.test(c.rows[1]), `its work: ${JSON.stringify(c.rows)}`);
+    assert(await page.$('.u2-anch.place .u2-owner'), 'whose land it is');
+    assert.strictEqual(await page.$('.u2-acrop'), null, "a neighbour's crop is not the player's to set");
+    if (process.env.SHOT) {
+      await dismissLife(page);
+      await page.screenshot({ path: process.env.SHOT });
+    }
     // on to a standing crop, then tilth set for the check: its factor in the reckoning
     const standing = await page.evaluate(async (i) => {
       const st = window.__fieldTest.st,

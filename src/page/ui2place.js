@@ -523,7 +523,8 @@ function cropRow(fd, icon, name) {
     '</li>'
   );
 }
-function placeField(fd) {
+// `more`: rows of its caller's after them (who farms it, page/ui2land othersLand).
+function placeField(fd, more = '') {
   const C = VB['sim/crops'].CROPS[fd.crop],
     crop = C && !C.fallow,
     [icon, word] = FIELD_STAGE[fd.stage] || ['hoe', cap(fd.stage)];
@@ -547,7 +548,7 @@ function placeField(fd) {
       (open ? R.html : '') +
       '</span></li>';
   }
-  return placeSeg('field', goodIcon('field'), 'Field', rows, ' u2-afield');
+  return placeSeg('field', goodIcon('field'), 'Field', rows + more, ' u2-afield');
 }
 // The factors of a field's yield as its panel names them: each its icon and its word (sim/fields yieldParts).
 const YIELD_PARTS = {
