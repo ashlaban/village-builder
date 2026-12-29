@@ -1017,7 +1017,7 @@ function anchorGreen(v) {
   return { title: v.name, facts, extra: greenBorrow(v) };
 }
 // Borrow of the village's store at its green (Kim, 14 Dec 2026: Borrow on the village's tile), for the played holder of a farm of this
-// village: the sacks it lacks to reach the harvest, at most BORROW_STOPS' last, a task of the plan (sim/borrowplan); or why not, or ''.
+// village: the sacks it lacks to reach the harvest, at most BORROW_MOST, a task of the plan (sim/borrowplan); or why not, or ''.
 function greenBorrow(v) {
   const id = st.player && st.player.pawn,
     hh = id !== null && id !== undefined ? playedHouse().hh : null;
@@ -1025,7 +1025,7 @@ function greenBorrow(v) {
   if (borrowTask(v.center)) return `<p class="u2-anote">${actIcon('purse')} A loan of the store is in the plan.</p>`;
   const why = VB['sim/kinds'].goalWhy(st, id, 'borrow', v.center),
     sack = Sim.LOAN.sack,
-    n = Math.min(BORROW_STOPS[BORROW_STOPS.length - 1], Math.floor(Sim.loanLack(st, hh) / sack) * sack);
+    n = Math.min(BORROW_MOST, Math.floor(Sim.loanLack(st, hh) / sack) * sack);
   if (why) return `<p class="u2-anote">${actIcon('no')} ${esc(cap(plainWords(why)))}.</p>`;
   if (n < sack) return '';
   return (
