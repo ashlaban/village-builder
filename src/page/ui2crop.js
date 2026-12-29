@@ -124,7 +124,7 @@ function laneCrop(parts, m) {
     ...head,
     is: xs.map((y) => y.i),
     keys: xs.flatMap((y) => y.keys),
-    pc: `c:${head.i}`,
+    pc: `c:${lanePinId(head.t)}`, // by its first field, not its place, which other tasks done before it change
     v: worst.v,
     d: dead ? dead.d : null,
     deadPc: dead ? dead.pc : head.pc,
@@ -181,16 +181,17 @@ function lanePatches(fields) {
 // field picked in its card.
 function laneCropInside({ S, pop }, a, c) {
   const w = Math.max(0.01, c - a),
-    pc = (t) => (((S.x(t) - a) / w) * 100).toFixed(1),
+    at = (t) => ((S.x(t) - a) / w) * 100,
     n = pop.fields.length,
     on = LANE_POPS[ui.lpop] && LANE_POPS[ui.lpop].is ? pop.fields.find((f) => f.id === ui.lfield) : null;
   let h = `<b class="u2-lcount">×${n}</b>`;
   if (pop.t0 === undefined) return h;
   pop.fields.forEach((f, k) => {
-    if (k < n - 1 && f.t1 > pop.t0 && f.t1 < S.end) h += `<i class="u2-lfend" style="left:${pc(f.t1)}%"></i>`;
+    if (k < n - 1 && f.t1 > pop.t0 && f.t1 < S.end)
+      h += `<i class="u2-lfend" style="left:${at(f.t1).toFixed(1)}%"></i>`;
   });
   if (on && on.t0 < S.end)
-    h += `<i class="u2-lfsel" data-i="${on.i}" style="left:${pc(on.t0)}%;width:${(pc(on.t1) - pc(on.t0)).toFixed(1)}%"></i>`;
+    h += `<i class="u2-lfsel" data-i="${on.i}" style="left:${at(on.t0).toFixed(1)}%;width:${(at(on.t1) - at(on.t0)).toFixed(1)}%"></i>`;
   return h;
 }
 // After an act that puts the plan in another order the card stays with its work: the bar that now stands for it (ui.lseek: {id (of a task's

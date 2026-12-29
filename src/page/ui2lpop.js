@@ -2,8 +2,8 @@
 // The small panel a tap on a bar unfolds (Kim, 2 Dec): an overlay like the map's panels, its arrow at the bar; the task's icon and name,
 // its hours and when (icons first); on a task of the played pawn's own plan, its tools: who does it (the head names a member), remove,
 // and "i" for the task's card. LANE_POPS: what each bar's panel shows, by its key ('t:i' a task of the plan, 'o:id:n' another's bar),
-// filled as the lane is drawn ('c:i' the fields of a crop, page/ui2crop). Page state: ui.lpop (the key unfolded), ui.lhands (the member
-// list unfolded), ui.lfield (the field picked in a crop's).
+// filled as the lane is drawn ('c:' and its first field's pin the fields of a crop, page/ui2crop). Page state: ui.lpop (the key unfolded),
+// ui.lhands (the member list unfolded), ui.lfield (the field picked in a crop's).
 const LANE_POPS = {};
 function laneWhen(t0, t1) {
   const D = Sim.DAY,
