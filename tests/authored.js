@@ -387,5 +387,12 @@ for (const kept of [false, true]) {
   assert.strictEqual(step.tookBack?.why, 'fell ill', 'ill, it goes to the others');
   checkState(s);
   assert(given(true)[1].tookBack, 'a day the player set still counts');
+  // away a while (a day's work for another farm, a trip), its work waits for it (Kim, 29 Dec 2026)
+  const [w, waits] = given(false);
+  VB['sim/events'].emit(w, 'leftDay', { pawn: 1 });
+  assert(!waits.tookBack && waits.who[0] === 1 && waits.risk?.why === 'was called away', 'it waits, and says why');
+  review(w);
+  assert(!waits.tookBack && waits.risk?.why === undefined, 'back, it is on again');
+  checkState(w);
 }
 console.log('authored: ok');

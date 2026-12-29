@@ -379,7 +379,7 @@ function takeBack(st: State, hh: Household, id: number, s: RecordStep, g: PawnTa
 // once): its open steps are taken back now, by the default author, with the card's reason `why`, unless kept (at an illness or leave:
 // it stays, at risk, with the reason). With no other hand in the household's day it keeps them; at a death `dead`, a step kept or
 // with no hand is dropped with the plan (sim/steps).
-function giveBack(st: State, id: number, why: string, dead: boolean) {
+function giveBack(st: State, id: number, why: string, { dead = false, away = false } = {}) {
   const p = st.pawns[id],
     hh = p && p.household != null ? st.households[p.household] : null;
   if (!hh || hh.dissolved) return;
@@ -400,13 +400,15 @@ function giveBack(st: State, id: number, why: string, dead: boolean) {
     const g = s.what.goal;
     if (g.key !== undefined && !st.jobs.has(g.key)) continue;
     VB.count.riskCheck++;
-    if (!s.kept && takeBack(st, hh, id, s, g, H, c, why)) continue;
+    // what a player gave this member waits for it while it is away a while (Kim, 29 Dec 2026); ill, it goes to the others
+    const waits = away && s.who.includes(id) && Steps.byHand(st, hh.id);
+    if (!s.kept && !waits && takeBack(st, hh, id, s, g, H, c, why)) continue;
     if (!dead) Steps.atRisk(st, s, { short: 0, since: s.risk ? s.risk.since : hour, why });
   }
 }
-on('fellIll', 'sim/authored', (st: State, d) => giveBack(st, d.pawn, 'fell ill', false));
-on('leftDay', 'sim/authored', (st: State, d) => giveBack(st, d.pawn, 'was called away', false));
-Steps.onGone((st: State, id: number) => giveBack(st, id, 'died', true));
+on('fellIll', 'sim/authored', (st: State, d) => giveBack(st, d.pawn, 'fell ill'));
+on('leftDay', 'sim/authored', (st: State, d) => giveBack(st, d.pawn, 'was called away', { away: true }));
+Steps.onGone((st: State, id: number) => giveBack(st, id, 'died', { dead: true }));
 VB.reviewStage({
   at: 220,
   owner: 'sim/authored',

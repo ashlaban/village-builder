@@ -102,6 +102,13 @@ const OFFER_KINDS = {
       return o.gives.good ? beasts + OFFER_SWAP + rent : rent + OFFER_SWAP + beasts;
     },
   },
+  hire: {
+    icon: () => goodIcon('people'),
+    words: (o) => `would hire ${st.pawns[o.wants.pawn].given} for a day`,
+    facts: (o) => [
+      `${cap(whenDay(o.wants.day * Sim.DAY))}, ${plural(o.wants.hours, 'hour')} of work. Work you have given ${st.pawns[o.wants.pawn].given} waits meanwhile.`,
+    ],
+  },
   foster: { icon: () => goodIcon('child'), words: (o) => `asks you to take in ${st.pawns[o.gives.child].given}` },
 };
 // A third farm's placing in which the played one sells the animals (sim/placed)
