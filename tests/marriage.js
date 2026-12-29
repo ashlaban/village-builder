@@ -2,6 +2,7 @@
 // Marriage (VB-153, stability review): two holders may marry: the couple lives on one farm and the other passes on (to an heir who can keep
 // it, a landless adult of its village, or it stands empty); a holder marries a spouse who is only first heir elsewhere, who leaves that line;
 // and a couple marries only when the farm it will live on holds food above its seed for MARRIAGE.means years of its people and one more.
+const holdWeddings = require('./lib/wed.js');
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
@@ -59,6 +60,7 @@ function setUp(grain) {
   const { st, a, b, man, woman } = setUp(1000);
   check(a.members.length === 1 && b.members.length === 1 && b.holder === woman.id, 'setup: two lone holders');
   roll(st, () => askAll(st));
+  holdWeddings(st);
   const home = man.household;
   check(
     R.spouseOf(st, man.id) === woman.id && woman.household === home && [a.id, b.id].includes(home),
@@ -80,6 +82,7 @@ function setUp(grain) {
 {
   const { st, man } = setUp(0);
   roll(st, () => askAll(st));
+  holdWeddings(st);
   check(R.spouseOf(st, man.id) !== null, 'lone holders marry with an empty store');
 }
 // 2b. A first heir who lives with grown kin and an unmarried woman of his village: with no food in store they put it off, and the log says so;
@@ -127,6 +130,7 @@ for (const grain of [0, 5000]) {
   hh.larder = [];
   hh.goods.meals = 0;
   roll(st, () => askAll(st));
+  holdWeddings(st);
   if (grain) check(R.spouseOf(st, man.id) === woman.id, 'with food in store the heir marries');
   else {
     check(R.spouseOf(st, man.id) === null, 'with an empty store the heir does not marry');
@@ -187,6 +191,7 @@ for (const grain of [0, 5000]) {
   for (const p of st.pawns) if (p.alive && p.id !== man.id && p.id !== woman.id) p.hunger = 0.9;
   b.grain = { barley: 1000 };
   roll(st, () => askAll(st));
+  holdWeddings(st);
   check(
     R.spouseOf(st, man.id) === woman.id && man.household === b.id && b.holder === woman.id,
     `they live on her farm (${st.farmsteads[b.farmstead].name})`,

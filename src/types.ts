@@ -1720,6 +1720,7 @@ export type Betrothal = {
   courted: boolean;
   since: number;
   promise?: number;
+  wed?: number; // the game day named for the wedding (sim/betrothal)
 };
 export type Source =
   | 'planner'

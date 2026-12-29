@@ -356,6 +356,7 @@ const actIcon = (k) =>
 const KIND_ICON = {
   rite: 'church',
   evening: 'church',
+  wedding: 'married',
   sell: 'walk',
   smith: 'walk',
   visit: 'walk',

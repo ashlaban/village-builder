@@ -16,6 +16,7 @@ import { burnBySeason } from './house.ts';
 import { fuelFree } from './wood.ts';
 import { bfs } from './hex.ts';
 import { supplyOutlook } from './outlook.ts';
+import type { Goods } from './projectgoods.ts';
 import { hoursOf, sowSpan, hayOver, HAYING } from './windows.ts';
 
 type Span = { open: number; close: number };
@@ -85,5 +86,18 @@ function rolesOf(st: State, hh: Household, f: Farmstead, sown: number[]): Roles 
     },
   };
 }
+// How each thing the bonde looks after stands, one verdict for the panel's rows and for the alerts (page/ui2conds; Kim, 28 Dec 2026: the
+// alerts are to be the farmer role's): 'red' none or far too little, 'tight' too little, 'ok'. Fields: by the food those held and planned
+// bring; hay: by the share of the need covered; fuel: by when the store is empty, before the winter is over or later in the year shown.
+type Need = 'ok' | 'tight' | 'red';
+type Needs = { fields: Need; hay: Need; fuel: Need };
+function needsOf({ fields: F, hay: H }: Roles, { fuel }: Goods): Needs {
+  const n = F.have + F.planned;
+  return {
+    fields: n * F.each >= F.need - F.other ? 'ok' : n ? 'tight' : 'red',
+    hay: !H || H.safe ? 'ok' : H.share >= 0.5 ? 'tight' : 'red',
+    fuel: fuel.out === null ? 'ok' : fuel.short ? 'red' : 'tight',
+  };
+}
 export type { Roles };
-export { rolesOf };
+export { rolesOf, needsOf };

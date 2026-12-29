@@ -2,6 +2,7 @@
 // Hunger: each rule on constructed households of the small islands (VB-854). The night's report of founders' first three years
 // (hungry days, deaths of hunger, marriages) is taken on the shared runs (tests/runs.js).
 const assert = require('assert');
+const holdWeddings = require('./lib/wed.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   Culture = VB.culture,
@@ -169,6 +170,7 @@ for (const h of [0, 1]) {
     for (const hh of st.households) hh.grain = { barley: 5000 }; // the means to marry (VB-153) are not what is tested here
     const before = st.unions.length;
     Sim.askAll(st);
+    holdWeddings(st);
     return st.unions.length - before;
   };
   assert.strictEqual(count(0.5), 0, 'no marriage at h >= 0.5');

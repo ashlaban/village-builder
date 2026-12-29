@@ -10,7 +10,8 @@ const roleN = (n) => String(Math.round(n)),
   roleFacts = (rows) =>
     `<dl class="u2-jfacts">${rows.map(([what, n, of = '']) => `<dt>${what}</dt><dd><b>${n}</b>${of}</dd>`).join('')}</dl>`;
 // The bonde's fields: {k, name, icon, tone, chip, when, does, facts, add (the work of PROJ_ADD it offers, or null)}
-function roleFields(F) {
+const ROLE_TONE = { ok: '', tight: ' tight', red: ' red' }; // of the need's verdict (sim/projectroles needsOf), the alerts' too
+function roleFields(F, needed) {
   const n = F.have + F.planned,
     need = Math.max(0, F.need - F.other),
     has = n * F.each;
@@ -18,7 +19,7 @@ function roleFields(F) {
     k: 'fields',
     name: 'Fields',
     icon: actIcon('hoe'),
-    tone: has >= need ? '' : n ? ' tight' : ' red',
+    tone: ROLE_TONE[needed],
     chip: `${roleN(has)} of ${roleN(need)}${roleMeal()}`,
     when: F.when,
     does: 'Sow',
@@ -29,16 +30,16 @@ function roleFields(F) {
       ['Your fields', String(F.have), F.planned ? `and ${F.planned} planned` : ''],
       ['Sown', roleDays(F.when)],
     ],
-    add: has >= need ? null : 'field',
+    add: needed === 'ok' ? null : 'field',
   };
 }
-function roleHay(H) {
+function roleHay(H, needed) {
   const load = goodIcon('hay');
   return {
     k: 'hay',
     name: 'Hay',
     icon: load,
-    tone: H.safe ? '' : H.share >= 0.5 ? ' tight' : ' red',
+    tone: ROLE_TONE[needed],
     chip: H.safe ? 'enough' : `${Math.floor(100 * H.share)}% of need`,
     when: H.when,
     does: 'Mow',
@@ -118,8 +119,11 @@ const roleHead = (icon, name, n) =>
 // The roles' rows, the goods' `fuel` and `timber` under those who look after them; the goods alone where the head plans by itself
 function projRoles(v, fuel, timber) {
   if (!v.byHand) return fuel + timber;
-  const rows = [roleFields(v.roles.fields), ...(v.roles.hay ? [roleHay(v.roles.hay)] : [])],
-    n = rows.filter((x) => x.tone).length + (v.goods.fuel.out === null ? 0 : 1);
+  const rows = [
+      roleFields(v.roles.fields, v.needs.fields),
+      ...(v.roles.hay ? [roleHay(v.roles.hay, v.needs.hay)] : []),
+    ],
+    n = Object.values(v.needs).filter((x) => x !== 'ok').length;
   return (
     roleHead(actIcon('hoe'), 'Bonde', n) +
     rows.map((x) => roleRow(v, x)).join('') +

@@ -26,6 +26,7 @@ import { cause } from './reasons.ts';
 import { listOf } from './daylist.ts';
 import { routeHours } from './routes.ts';
 import { claimOf } from './holytime.ts';
+import { weddingDay } from './unwed.ts';
 import * as Obligations from './obligations.ts';
 //   agenda, VB-1647's plan laid into days, VB-1764): its queue laid end to end from now and the open work it may take, each with the hours
 //   the looking pawn reckons it takes with the hands its household's day gives it (sim/estimate handsFor; principle "The future is
@@ -476,6 +477,7 @@ function rowOf(st: State, who: number | null, m: number, starts: Map<string, num
     row.laid.push({ ...s, who: m, i: null, kind: holy.kind, key: `holy:${m}` });
   }
   owedAway(st, row);
+  layWedding(st, row);
   if (j) {
     const e = list && list.entries.find((x) => x.key === j.key),
       h = e ? hoursOf(e) : estimate(st, who, j, [m]).mid + legsHours(homeLeg(st, j, routeHours));
@@ -526,6 +528,16 @@ function owedAway(st: State, row: Row) {
       const from = e.day * DAY + WORK[0];
       if (e.pawn === row.who && from > row.now) take(row, { from, to: from + LEN });
     }
+}
+// The working hours of wedding day d still to come at game hour `now`.
+const offFor = (now: number, d: number) => ({ from: Math.max(now, d * DAY + WORK[0]), to: d * DAY + WORK[1] });
+// Member row.who's wedding day, once it is named, stands on its row whole: no work is laid on it.
+function layWedding(st: State, row: Row) {
+  const d = weddingDay(st, row.who);
+  if (d === null || d * DAY + WORK[1] <= row.now) return;
+  const s = offFor(row.now, d);
+  take(row, s);
+  row.laid.push({ ...s, who: row.who, i: null, kind: 'wedding', key: `wed:${row.who}` });
 }
 // The rows of members in one layout, as `who` reckons them, each made when first asked for.
 function memberRows(
@@ -738,8 +750,15 @@ function fixedAt(sl: Sleep | null, blocks: ReturnType<typeof dayBlocks>, home: n
 }
 // The blocks of member id's list of its household's day laid from now (sim/daylist listOf), as pawn `who` reckons them: {from, to (game
 // hours), kind, key, site}, in order, for a member who plans for itself and is not its household's head; the entries that are its own
-// plan's tasks or routine kinds are its own and left out ([] for a head, or with no list).
+// plan's tasks or routine kinds are its own and left out ([] for a head, or with no list); and after them its own wedding day.
 function dayBlocks(st: State, id: number, who: number | null, pp: NonNullable<ReturnType<typeof planOf>>) {
+  const d = weddingDay(st, id),
+    given = givenBlocks(st, id, who, pp);
+  return d === null || d * DAY + WORK[1] <= st.t
+    ? given
+    : [...given, { ...offFor(st.t, d), kind: 'wedding', key: `wed:${id}`, site: -1 }];
+}
+function givenBlocks(st: State, id: number, who: number | null, pp: NonNullable<ReturnType<typeof planOf>>) {
   const hid = st.pawns[id].household,
     hh = hid === null ? null : st.households[hid],
     hp = hid === null ? null : st.plans.households.get(hid),

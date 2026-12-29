@@ -6,6 +6,7 @@
 // round; each ending; a match arranged for one who courts another; the played pawn; the invariants hold throughout.
 const aged = require('./lib/aged.js');
 const assert = require('assert');
+const holdWeddings = require('./lib/wed.js');
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
@@ -161,7 +162,8 @@ const last = (st, id, kind) =>
   sound(st, 'the offer open');
   at(st, o.due);
   VB['sim/offers'].dueOffers(st);
-  assert.strictEqual(R.spouseOf(st, 8), 2, 'they marry when it is answered, not at the round');
+  holdWeddings(st, 8);
+  assert.strictEqual(R.spouseOf(st, 8), 2, 'their day is named when it is answered, not at the round');
   assert.ok(
     st.pawns[8].courting === null && st.pawns[2].courting === null && st.courtships.length === 0,
     'married, they court no more',
@@ -193,6 +195,7 @@ const last = (st, id, kind) =>
   askAll(st);
   assert.ok(courting(st, 10, 4), 'they still court after the round');
   assert.ok(R.spouseOf(st, 10) === null && R.spouseOf(st, 4) === null, 'and neither was given to another');
+  holdWeddings(st);
   assert.strictEqual(R.spouseOf(st, 8), 2, 'while the two with places were matched');
   // a couple under the age to marry waits too
   const st2 = world();

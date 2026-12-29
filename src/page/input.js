@@ -2,6 +2,11 @@
 // ---- input ----
 // a right click (or a long press) never opens the browser's own menu, anywhere in the game (Kim, 18 Dec); the game's own handlers still run
 document.addEventListener('contextmenu', (e) => e.preventDefault());
+// Nor does the page itself zoom, on any screen (Kim, 28 Dec 2026): Safari's own pinch, which it tells by these events, is refused; the map's
+// two fingers are its pointers, below. The other browsers, and a double tap, are held by touch-action (styles/panels.css), and the zoom Safari
+// makes on a text field in focus by the viewport's maximum-scale (head.html).
+for (const k of ['gesturestart', 'gesturechange'])
+  document.addEventListener(k, (e) => e.preventDefault(), { passive: false });
 const pointers = new Map();
 let drag = null,
   pinch = null,

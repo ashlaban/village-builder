@@ -108,6 +108,12 @@
 *::after {
   box-sizing: inherit;
 }
+/* The page never zooms: two fingers or a double tap on a panel or a button took the whole interface off a phone's screen (Kim, 28 Dec 2026).
+   On every element, not the root alone: a browser may look no further than the nearest scrolling box. A finger still scrolls a list;
+   what drags by itself (the map, a bar of the plan) says none. Safari's own gesture is refused in page/input. */
+* {
+  touch-action: pan-x pan-y;
+}
 html {
   height: 100%;
   background: var(--sea);
@@ -657,9 +663,6 @@ select,
 input[type='search'],
 summary {
   min-height: 44px;
-}
-button {
-  touch-action: manipulation;
 }
 summary {
   cursor: pointer;

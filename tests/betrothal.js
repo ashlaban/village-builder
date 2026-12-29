@@ -2,6 +2,7 @@
 // Betrothal (docs/plans/move-chain.md, `wed`; Kim, 5 Dec 2026): a yes to a match betroths; the pair marries by the Decision "Marry and
 // move", which a pair not played takes at once, and a played pawn takes as the player; a betrothal not taken within BETROTH.years lapses.
 // On a small constructed state.
+const holdWeddings = require('./lib/wed.js');
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -45,14 +46,59 @@ const yes = (st, m, f) =>
     answers: [],
   });
 
-// 1. not played: betrothed and married at once, as a yes married before
+// 1. not played: betrothed, the day named at once; on the day both are off work, they marry, and the feast is held (Kim, 28 Dec 2026)
 {
   const st = state();
   const { m, f } = pair(st);
   assert.strictEqual(yes(st, m, f), true, 'the yes');
-  assert.strictEqual(R.spouseOf(st, m), f, 'a pair not played marries at once');
-  assert.ok(!U.betrothedOf(st, m), 'and is betrothed no more');
-  sound(st, 'married at once');
+  const day = Math.floor(st.t / DAY) + B.BETROTH.banns,
+    b = U.betrothedOf(st, m);
+  assert.strictEqual(b.wed, day, 'a pair not played names its day at once, some days ahead');
+  assert.ok(
+    [m, f].every((id) => U.weddingDay(st, id) === day && !U.wedsToday(st, id)),
+    'the day of both',
+  );
+  Sim.advance(st, 30); // the heads have planned
+  // it stands in the timetable of each one's household, with no work on it
+  for (const id of [m, f]) {
+    const lanes = Sim.agenda(st, st.households[st.pawns[id].household].holder).lanes;
+    assert.ok(
+      lanes[id].some((x) => x.kind === 'wedding' && Math.floor(x.from / DAY) === day),
+      `the wedding on the plan of ${id}'s household`,
+    );
+    assert.ok(
+      !lanes[id].some((x) => x.kind !== 'wedding' && x.to > day * DAY + 6 && x.from < day * DAY + 18),
+      'no work on it',
+    );
+  }
+  Sim.advance(st, day * DAY + 5 - st.t); // the heads have laid out the day
+  for (const id of [m, f])
+    assert.ok(!VB['sim/fit'].allotted(st, st.pawns[id]) && !st.agents[id].job, 'given no work that day');
+  assert.ok(R.spouseOf(st, m) === null, 'not yet married');
+  Sim.advance(st, 2);
+  assert.strictEqual(R.spouseOf(st, m), f, 'married on the day');
+  assert.ok(!U.betrothedOf(st, m), 'and betrothed no more');
+  const feast = st.occasions.find((o) => o.kind === 'wedding' && o.for.includes(m));
+  assert.strictEqual(Math.floor(feast.start / DAY), day, 'the feast is that evening');
+  for (let h = 7; h < 18; h++) {
+    Sim.advance(st, 1);
+    for (const id of [m, f]) assert.ok(!st.agents[id].job, `no work on the wedding day (${h}:00)`);
+  }
+  sound(st, 'married on the day');
+}
+// 1b. hungry on the day, they put it off: another day is named once both are fed
+{
+  const st = state();
+  const { m, f } = pair(st);
+  yes(st, m, f);
+  const b = U.betrothedOf(st, m);
+  VB['sim/marriage'].nameDay(b, Math.floor(st.t / DAY));
+  st.pawns[f].hunger = 1;
+  B.betrothalDay(st);
+  assert.ok(R.spouseOf(st, m) === null && b.wed === undefined, 'put off');
+  st.pawns[f].hunger = 0;
+  B.betrothalDay(st);
+  assert.strictEqual(b.wed, Math.floor(st.t / DAY) + B.BETROTH.banns, 'and named anew');
 }
 // 2. played: the pair waits, betrothed; "Marry and move" is ready to the played pawn, and marries them when taken
 {
@@ -71,7 +117,9 @@ const yes = (st, m, f) =>
     'one betrothed asks for no other hand',
   );
   assert.strictEqual(issue(st, { actor: m, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }), true);
-  assert.strictEqual(R.spouseOf(st, m), f, 'married when taken');
+  assert.ok(!Sim.decisions(st, m).some((x) => x.key === 'wed'), 'taken, it only waits for its day');
+  holdWeddings(st, m);
+  assert.strictEqual(R.spouseOf(st, m), f, 'married when the day has come');
   assert.ok(!U.betrothedOf(st, m), 'the betrothal ends');
   sound(st, 'married by the Decision');
 }
@@ -120,5 +168,5 @@ const yes = (st, m, f) =>
   );
 }
 console.log(
-  'betrothal: a yes betroths; not played they marry at once, played by "Marry and move"; a betrothal lapses after its years',
+  'betrothal: a yes betroths; the day is named, by "Marry and move" for a played pawn, and held; a betrothal lapses after its years',
 );

@@ -3,6 +3,7 @@
 // needs (moveWhy) in each case, and the move verb refusing a minor's service; the clock with no moving round (Kim, 9-11 Dec 2026), the
 // order of the bases when a village's due offers are answered together (answerDue), an offer about a pawn's future held as pawn.ask; a
 // refusal, and the next offer answered when due.
+const holdWeddings = require('./lib/wed.js');
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -226,6 +227,7 @@ const hate = (st, a, b) => {
     true,
     'he takes "Marry and move"',
   );
+  holdWeddings(st, 10);
   assert.strictEqual(R.spouseOf(st, 10), 5, 'and they are married');
   sound(st, 'married');
 }
