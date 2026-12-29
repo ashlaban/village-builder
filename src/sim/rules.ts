@@ -528,6 +528,8 @@ const RITE = {
   piety: 0.6,
   mix: 0.2,
   bound: 0.85, // the chance an adult comes where its village has voted it a duty: someone keeps the house (Proposed)
+  row: 6, // hours one goes by boat to a rite in a church over the sea (Kim, 29 Dec 2026: a day's outing)
+  boat: 4, // how many a household's boat takes there (Proposed)
   spread: 5, // a village's own rite falls within this many days after the season's day (VB-775)
   days: [
     [0, 0],

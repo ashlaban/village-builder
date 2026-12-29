@@ -20,7 +20,8 @@ import type {
   SmithTrip,
 } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { cal, DAY, WORK, SPEED, TRAVEL, HEALTH, BOOTH, setsOut } from './rules.ts';
+import { cal, DAY, WORK, SPEED, TRAVEL, HEALTH, BOOTH, RITE, setsOut } from './rules.ts';
+import type { Asked } from './occasions.ts';
 import { journey, journeyGoals, planJourney } from './journeyplan.ts';
 import type { Outcome } from './journeyplan.ts';
 import { byHand } from './steps.ts';
@@ -54,7 +55,7 @@ import {
   free,
 } from './agents.ts';
 import { askBed, hostWhy } from './hosting.ts';
-import { goingHome } from './standing.ts';
+import { goingHome, restingOnRoad } from './standing.ts';
 import { atLeast, AGES, rationOf } from './ages.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
@@ -561,9 +562,15 @@ function comeHome(st: State, a: Agent) {
   for (const x of crewOf(st, s)) turn(x, true);
 }
 // ---- the crew of a site over the sea (sim/sites, its `landing`): rowed over in one boat, lodging there, and home again in it ----
-// The stays of the crew of stay s, its own among them; none for a stay on foot.
+// The stays of the crew of stay s, its own among them; none for a stay on foot. Those of one household out to a rite are a crew too (outing).
 const crewOf = (st: State, s: Stay) =>
-  s.boat || s.ferry ? st.away.filter((x) => x.why === 'site' && x.bed === s.bed && (x.boat || x.ferry)) : [];
+  s.boat || s.ferry
+    ? st.away.filter(
+        (x) =>
+          (x.boat || x.ferry) &&
+          (s.why === 'rite' ? x.why === 'rite' && x.from === s.from : x.why === 'site' && x.bed === s.bed),
+      )
+    : [];
 // The crew of stay s sets out for home once all of it is free, while the sea is open and the day long enough (sim/agents goHome).
 function crewHome(st: State, s: Stay) {
   const crew = crewOf(st, s),
@@ -1127,6 +1134,40 @@ function ferry(st: State, a: Agent, to: number, over: Passage, brings?: number) 
   open(st, j);
   startLeg(st, a, j);
 }
+// Pawn a goes with its household's boat to occasion o in a church over the sea (Kim, 29 Dec 2026; sim/occasions attend, by the event rowsOut):
+// the first of them has the boat, the rest are rowed over in it. A day's outing: home the same evening, the legs going on past the end of work.
+function outing(st: State, { a, to, village, over }: { a: Agent; to: number; village: number; over: Asked['boat'] }) {
+  if (!over) return;
+  const hh = homeOf(st, a.id),
+    f = st.farmsteads[hh.farmstead],
+    { home, far } = over,
+    j: Stay = {
+      id: nextStay(st),
+      pawn: a.id,
+      why: 'rite',
+      bed: null,
+      roof: 'none',
+      food: 0,
+      from: f.id,
+      to,
+      back: false,
+      village,
+      lasts: RITE.hour + RITE.hours + RITE.row + 1,
+      ...(boatJourney(st, hh) ? { ferry: { home, far } } : { boat: { hh: hh.id, home, far } }),
+    };
+  provision(st, j, [hh], 1);
+  personEvent(st, a.id, 'setOut', `Rowed from ${f.name} to the rite at ${st.villages[village].name}`, false);
+  stop(st, a);
+  open(st, j);
+  startLeg(st, a, j);
+}
+// The rite is over: one who came to it over the sea sets out for home
+function outingOver(st: State, { a }: { a: Agent }) {
+  const j = stayOf(st, a.id);
+  if (j && j.why === 'rite' && j.back && restingOnRoad(a)) startLeg(st, a, j);
+}
+on('rowsOut', 'sim/journeys', outing);
+on('occasionOver', 'sim/journeys', outingOver);
 // Pawn a sets out on a round with `sell` to the tile `to`, its first buyer's (sim/selling), `hours` of walking in all
 const sellRound = (st: State, a: Agent, sell: SaleRound, to: number, hours: number) =>
   onRound(st, a, 'sell', { sell }, 'to sell', to, hours);
@@ -1755,6 +1796,21 @@ const JOURNEYS: Record<string, JourneyKind> = {
       emit(st, 'smithFell', { stay: j });
     },
     rehome: (st, a, j) => !!j.smith,
+  },
+  // over the sea to a rite and home the same evening (outing): there it stands till the rite is over, or turns at once when it is late
+  rite: {
+    arrive: (st, a, j) => {
+      if (j.back) return false;
+      turn(j, true);
+      j.to = st.farmsteads[homeOf(st, a.id).farmstead].house;
+      if (a.occasion === null) startLeg(st, a, j);
+      else restOnRoad(st, a);
+      return true;
+    },
+    rehome: (st, a, j) => {
+      turn(j, true);
+      return false;
+    },
   },
   visit: {
     // he arrives at the village he visits; later, a guest of a house, at his host's door (VB-1151), where he rests

@@ -5,7 +5,7 @@ import * as Hand from './hand.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
 import { DAY, SPEED, WORK, TICKS, cal, ALE_EVENING, RITE, EVENING, GATHERING, WORK as WORK_HOURS } from './rules.ts';
-import { on } from './events.ts';
+import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import * as Due from './due.ts';
@@ -13,8 +13,10 @@ import { findRoute, routeCost, reachCosts } from './routes.ts';
 import { kinNear, membersOf, voiceOf, fullName, log, atFarm, unplanned, played, commanded, meets } from './records.ts';
 import { betrothedOf, freeToWed, notFreeWhy } from './unwed.ts';
 import { SOCIAL } from './ties.ts';
-import { unbound, stayOf, tileAt, travelling } from './pose.ts';
+import { unbound, stayOf, boatOf, boatJourney, tileAt, travelling } from './pose.ts';
 import { seaBetween } from './sea.ts';
+import { passageTo } from './boating.ts';
+import { startsNow } from './legs.ts';
 import { release, walkTo, idle, free } from './agents.ts';
 import { pourAle, showTreasures, feast, surplus, warmth, FEAST } from './feast.ts';
 import type { Gains } from './feast.ts';
@@ -74,9 +76,17 @@ export interface Asked {
   id: number;
   leave: number;
   hours: number;
+  boat?: { hh: number; home: number; far: number }; // it goes over the sea, by its household's boat (sim/venues rowers)
   told?: boolean; // told to go by the player: it leaves its work for it when its hour comes
 }
 
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    rowsOut: { a: Agent; to: number; village: number; over: Asked['boat'] };
+    occasionOver: { a: Agent };
+  }
+}
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/occasions', {
   wedding: { keep: 'generation', group: 'marriage' },
@@ -443,6 +453,14 @@ function callMeetings(st: State) {
 // Pawn a is held at another occasion than o, or is at o already. The one an occasion is held for (a spouse, at its wedding) leaves
 // another for it: two siblings may marry on one round.
 const held = (a: Agent, o: Occasion) => a.occasion === o.id || (a.occasion !== null && !o.for.includes(a.id));
+// Why household hh's boat cannot take one more of it now to occasion o, or null: it can put out, or one of them puts out with it to the same
+// occasion this very step.
+function boardWhy(st: State, hh: Household, o: Occasion) {
+  const out = boatJourney(st, hh);
+  if (!out) return passageTo(st, hh, o.village, o.tile) ? null : 'no boat can go there now';
+  const rower = st.agents[out.pawn];
+  return rower.occasion === o.id && startsNow(st, rower) ? null : 'the boat has put out';
+}
 // Why pawn id may not set out for occasion oid, or null.
 function cannotAttend(st: State, id: number, oid: number) {
   const o = st.occasions.find((x) => x.id === oid),
@@ -453,6 +471,7 @@ function cannotAttend(st: State, id: number, oid: number) {
   const g = o.asked.find((x) => x.id === id);
   if (g?.told && g.leave > st.t) return `it sets out at ${String(cal(g.leave).hour).padStart(2, '0')}:00`;
   if (Hand.held(a) > 0) return `pawn ${id} is carrying a load home`;
+  if (g?.boat) return boardWhy(st, st.households[g.boat.hh], o);
   if (seaBetween(st, tileAt(st, a.x, a.y), o.tile)) return 'the sea lies between'; // asked before it moved to another island
   return null;
 }
@@ -520,6 +539,11 @@ function lodgedFor(st: State, a: Agent, o: Occasion) {
   const s = stayOf(st, a.id);
   return !!s && s.why === 'gathering' && s.bed !== null && !s.back;
 }
+// Those who go in one boat put out together: it waits for each of them for an hour, and then goes with those who can.
+const crewReady = (st: State, o: Occasion, g: Asked) =>
+  !g.boat ||
+  st.t >= g.leave + 1 ||
+  o.asked.every((x) => x.boat?.hh !== g.boat!.hh || !st.pawns[x.id].alive || canGo(st, st.agents[x.id], o, x.told));
 // The occasion o's turn: those whose time to set out has come go if they can; one who cannot yet is looked at again in an hour (at the
 // next step if it is carrying a load home), while it
 // could still arrive an hour before the end. At the end, o is over.
@@ -539,6 +563,7 @@ function visit(st: State) {
     }
     if (
       canGo(st, a, o, g.told) &&
+      crewReady(st, o, g) &&
       issue(st, { actor: g.id, verb: 'attend', target: o.id, source: 'occasion' }) === true
     ) {
       o.asked.splice(i, 1);
@@ -546,7 +571,7 @@ function visit(st: State) {
     }
     // one carrying a load home is looked at again at the next step, when the load may be down (VB-466: looked at each hour, a hauler
     // whose trips took the hour was on the road with a load every time, and a village of one voice had no quorum)
-    again = Math.min(again, st.t + (Hand.held(a) > 0 ? 1 / TICKS : 1));
+    again = Math.min(again, st.t + (Hand.held(a) > 0 || g.boat ? 1 / TICKS : 1));
     i++;
   }
   const nextLeave = o.asked.find((g) => g.leave > st.t);
@@ -643,6 +668,7 @@ function finish(st: State, o: Occasion) {
     if (a.occasion !== o.id) continue;
     a.occasion = null;
     present.push(id);
+    emit(st, 'occasionOver', { a }); // one who came over the sea rows home (sim/journeys outing)
     if (
       o.village !== null &&
       st.pawns[id].household !== null &&
@@ -664,6 +690,7 @@ function occasionsDue(st: State) {
 function occasionLabel(st: State, a: Agent) {
   if (a.occasion === null) return null;
   const o = st.occasions.find((x) => x.id === a.occasion);
+  if (o && a.path && boatOf(st, a.id)) return 'Rowing to the rite';
   return o ? OCCASIONS[o.kind][a.path ? 'go' : 'at'] : null;
 }
 // Why pawn id may not call at farm fid now (the verb `call`, which holds for any pawn), or null: it is free to marry (sim/unwed), in no
@@ -720,8 +747,11 @@ register('attend', {
   run: (st: State, c) => {
     const a = st.agents[c.actor];
     if (c.source === 'player' && goInTime(st, c.actor, c.target)) return;
+    const o = st.occasions.find((q) => q.id === c.target)!,
+      over = o.asked.find((g) => g.id === a.id)?.boat;
     release(st, a);
     const [tile, x, y, until] = join(st, a, c.target);
+    if (over) return emit(st, 'rowsOut', { a, to: tile, village: o.village, over }); // its journey there and home (sim/journeys outing)
     walkTo(st, a, tile, x, y);
     idle(st, a, until);
   },
