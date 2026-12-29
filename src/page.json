@@ -23,6 +23,7 @@
   "page/wear.js",
   "page/walks.js",
   "page/water.js",
+  "page/nearest.js",
   "page/loader.js",
   "page/tileinfo.js",
   "page/input.js",

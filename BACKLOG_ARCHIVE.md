@@ -1234,3 +1234,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2429](backlog/VB-2429.md) | The page itself never zooms on a phone | - | 1 | S | Two fingers on a panel or a button zoom the browser's page and take the interface off the screen; only the map may zoom |
 | [VB-2431](backlog/VB-2431.md) | A new game starts with the plan put away, and the plan has no row of suggestions | - | 2 | S | A new game starts with the plan put away; the plan has no row of suggestions |
 | [VB-2394](backlog/VB-2394.md) | Rowing to the church's rite | ship | 3 | M | An island village rows its own small boats to a church within 2 travel hours |
+| [VB-2433](backlog/VB-2433.md) | A map view of the walk to the nearest village | - | 1 | S | Kim, 29 Dec: the Reach lens has a second view, every place's walking time to its nearest village, with contours and a line where two villages are as near |

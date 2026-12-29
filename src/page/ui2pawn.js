@@ -1022,17 +1022,20 @@ function faceRender(me) {
   if (!needsDraw('facep', key)) return;
   const occ = VB['sim/occupations'].occupationName(st, p),
     kin = id !== me && me >= 0 ? Sim.bond(st, me, id) : null;
-  u2.facep.innerHTML =
+  // patched: an hour turns five times a second at 10x, and written whole it dropped the taps on it. A tab's body is its own: scrolled anew
+  patchHTML(
+    u2.facep,
     '<header>' +
-    `<button type="button" class="u2-fpt${id !== me ? ' other' : ''}" data-hud="face" aria-label="Fold">${img}</button>` +
-    `<div class="u2-fname"><h2>${esc(Sim.fullName(p))}</h2>` +
-    `<div class="u2-fsub"><span class="u2-anum">${Math.floor(p.age)}</span>${occ ? `<span>${esc(faceCap(occ))}</span>` : ''}` +
-    (kin ? `<span class="u2-abond">${bondIcon(kin)}<small>${esc(Sim.bondWord(st, me, id))}</small></span>` : '') +
-    `</div>${faceMarks(p)}</div>${lifeSetButton('u2-fbell')}</header>` +
-    `<nav class="u2-ftabs" role="tablist">${FACE_TABS.map(
-      ([k, icon, label]) =>
-        `<button type="button" role="tab" class="u2-ftab" data-hud="ftab" data-k="${k}" aria-selected="${k === tab}" ` +
-        `aria-label="${label}" title="${label}">${icon()}</button>`,
-    ).join('')}</nav>` +
-    `<div class="u2-fbody">${FACE_BODY[tab](id, p, me) || '<span class="u2-fnone">–</span>'}</div>`;
+      `<button type="button" class="u2-fpt${id !== me ? ' other' : ''}" data-hud="face" aria-label="Fold">${img}</button>` +
+      `<div class="u2-fname"><h2>${esc(Sim.fullName(p))}</h2>` +
+      `<div class="u2-fsub"><span class="u2-anum">${Math.floor(p.age)}</span>${occ ? `<span>${esc(faceCap(occ))}</span>` : ''}` +
+      (kin ? `<span class="u2-abond">${bondIcon(kin)}<small>${esc(Sim.bondWord(st, me, id))}</small></span>` : '') +
+      `</div>${faceMarks(p)}</div>${lifeSetButton('u2-fbell')}</header>` +
+      `<nav class="u2-ftabs" role="tablist">${FACE_TABS.map(
+        ([k, icon, label]) =>
+          `<button type="button" role="tab" class="u2-ftab" data-hud="ftab" data-k="${k}" aria-selected="${k === tab}" ` +
+          `aria-label="${label}" title="${label}">${icon()}</button>`,
+      ).join('')}</nav>` +
+      `<div class="u2-fbody" data-key="${id}-${tab}">${FACE_BODY[tab](id, p, me) || '<span class="u2-fnone">–</span>'}</div>`,
+  );
 }
