@@ -102,10 +102,10 @@ const roundIcon = (icon, badge = '', square = '') =>
  * never folded into its group (`keep`), its group on the ring (`group`, page/ui2place RING_GROUPS; absent: its job kind's), and any
  * other aria-* (`aria`). One that cannot be done yet is `dim`: drawn faint, and its one tap says why (the sim's refusal).
  * An act with a `recipe` unfolds on its first tap (what it takes, an arrow with its work above, what it gives) and is done on the
- * second; `slider` adds the amount's slider to the unfold (Fell, Give, Borrow: up to `max`, by its `stops`).
+ * second; `amount` adds to the unfold a number pulled up and down (Fell, Give, Borrow: up to `max`, by `unit`, 1 unless given).
  * @typedef {{data: Record<string, string | number>, icon: string, label: string, say?: string, go?: boolean, plan?: boolean,
  *   walk?: boolean, days?: string, keep?: boolean, dim?: boolean, group?: string, aria?: Record<string, string>, recipe?: Recipe | null,
- *   slider?: {tile: number, max: number, stops?: number[], of?: 'fell' | 'give' | 'borrow' | 'lend' | 'fish' | 'hunt' | 'brew'}}} Act
+ *   amount?: {tile: number, max: number, unit?: number, of?: 'fell' | 'give' | 'borrow' | 'lend' | 'fish' | 'hunt' | 'brew'}}} Act
  */
 /**
  * What an act takes and gives, as icons with an amount (n: absent for a place or a thing without a count), its work in hours, and

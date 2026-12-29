@@ -39,9 +39,18 @@ const shareSown = (fd: { patches?: number }) => (fd.patches ?? 0) / PATCHES;
 // And it is reaped so (Kim, 27 Dec 2026): the patches under crop on a field sown, and the share of them still to reap.
 const patchesUnder = (fd: { part?: number }) => Math.max(1, Math.round(PATCHES * (fd.part ?? 1)));
 const shareUncut = (fd: { part?: number; cut?: number }) => 1 - (fd.cut ?? 0) / patchesUnder(fd);
+// The patches of field job j's field still to be ploughed and sown, or reaped, by it, of all there are: {left, all}; null for other work.
+function patchesLeft(j: { kind: string; field?: any; patches?: number }) {
+  const fd = j.field;
+  if (!fd || !(j.kind === 'reap' || (j.kind === 'plow' && j.patches !== undefined))) return null;
+  return j.kind === 'reap'
+    ? { left: patchesUnder(fd) - (fd.cut ?? 0), all: patchesUnder(fd) }
+    : { left: Math.max(0, j.patches! - (fd.patches ?? 0)), all: PATCHES };
+}
 
 export {
   PATCHES,
+  patchesLeft,
   shareSown,
   patchesUnder,
   shareUncut,

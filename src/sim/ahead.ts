@@ -27,6 +27,7 @@ import { listOf } from './daylist.ts';
 import { routeHours } from './routes.ts';
 import { claimOf } from './holytime.ts';
 import { weddingDay } from './unwed.ts';
+import { patchesLeft } from './landyear.ts';
 import * as Obligations from './obligations.ts';
 //   agenda, VB-1647's plan laid into days, VB-1764): its queue laid end to end from now and the open work it may take, each with the hours
 //   the looking pawn reckons it takes with the hands its household's day gives it (sim/estimate handsFor; principle "The future is
@@ -1028,6 +1029,32 @@ function owedOf(st: State, id: number, days: Segment[][]) {
     return owe;
   });
 }
+// Field work is planned by the patch (Kim, 28 Dec 2026): how many patches of its field the hands on job `key` are to do on each day it
+// stands in the timetable `lanes`, by the hours laid that day: {all (of how many), days: [[game day, patches]]}; null for other work.
+function patchDays(st: State, lanes: Record<number, Laid[]>, key: string | null) {
+  const j = key === null ? undefined : st.jobs.get(key),
+    P = j ? patchesLeft(j) : null,
+    by = new Map<number, number>();
+  if (!P) return null;
+  for (const m in lanes)
+    for (const s of lanes[m])
+      if (s.key === key)
+        for (let d = Math.floor(s.from / DAY); d * DAY < s.to; d++) {
+          const h = workBetween(Math.max(s.from, d * DAY), Math.min(s.to, (d + 1) * DAY));
+          if (h > 0) by.set(d, (by.get(d) ?? 0) + h);
+        }
+  const sum = [...by.values()].reduce((n, h) => n + h, 0),
+    days: [number, number][] = [];
+  let hours = 0,
+    done = 0;
+  for (const [d, h] of [...by].sort((a, b) => a[0] - b[0])) {
+    hours += h;
+    const to = Math.round((P.left * hours) / sum);
+    if (to > done) days.push([d, to - done]);
+    done = to;
+  }
+  return { all: P.all, days };
+}
 // The agenda of pawn id as pawn `who` reckons it (the pawn itself by default; the strip's looker), or null when it is no pawn or dead:
 // {queue, open, day, days, plan, owed, routine}. Over its own queue and its household's and village's open work only; `others` false: the
 // open work left out, each job of which is reckoned with its walk, for a caller that reads the days alone (page/ui2ahead laneLaid).
@@ -1105,4 +1132,4 @@ function buildMenu(st: State, id: number) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['buildMenu'] as const;
-export { agenda, after, past, walk, workBetween, buildMenu, deadlineOf, X_PAGE as PAGE };
+export { agenda, after, past, walk, workBetween, buildMenu, deadlineOf, patchDays, X_PAGE as PAGE };

@@ -61,15 +61,15 @@ const ui = {
   rcalc: false, // the unfolded act's reckoning by hand, cart and ox cart
   /** @type {{tile: number, keys: string[]} | null} the open ring's order, kept while its tile stays open (ringSteady) */
   ringOrder: null,
-  /** @type {{tile: number, n: number} | null} the amount on a forest's Fell slider */
+  /** @type {{tile: number, n: number} | null} the amount on a forest's Fell */
   fellAt: null,
   /** @type {number | null} the amount Fell offers next, the one last chosen */
   fellN: null,
-  /** @type {{of: string, tile: number, n: number} | null} the trips chosen on a Fish or Hunt slider (page/ui2wood) */
+  /** @type {{of: string, tile: number, n: number} | null} the trips chosen on a Fish or Hunt number (page/ui2wood) */
   tripAt: null,
   /** @type {Record<string, number>} the trips Fish and Hunt offer next, the ones last chosen */
   tripN: {},
-  /** @type {{tile: number, n: number} | null} the rations on Give's slider at another farm's house (page/ui2give) */
+  /** @type {{tile: number, n: number} | null} the rations on Give's number at another farm's house (page/ui2give) */
   giveAt: null,
   borrowAt: null, // the rations Borrow asks at a tile: {tile, n} (page/ui2give borrowView)
   lendAt: null, // the units Lend offers at a tile: {tile, n} (page/ui2give goodLoanView)
