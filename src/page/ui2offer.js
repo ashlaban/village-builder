@@ -16,7 +16,9 @@ const offersNow = () =>
         ? (Sim.bargainTable(st, played(), o.id)?.them ?? null)
         : o.basis === 'swap'
           ? (Sim.swapTable(st, played(), +o.from, [], [])?.them ?? null)
-          : null,
+          : o.basis === 'place' && o.terms
+            ? (st.offers.find((x) => x.id === o.id)?.servant ?? null)
+            : null,
   })); // head: of a match the pawn speaks in, the other side's; of a swap, the dealer still at the fair; its tap opens the table (page/ui2table)
 const offerOpens = (o) => ((o.head ?? null) !== null ? `data-hud="openTable" data-id="${o.id}"` : 'data-hud="pinfo"');
 const offerPawn = (o) => {
@@ -101,6 +103,11 @@ const OFFER_KINDS = {
       const rent = chip(goodIcon('grain'), keeperN(worth * T.rent)) + chip(actIcon('wait'), `${T.years} y`);
       return o.gives.good ? beasts + OFFER_SWAP + rent : rent + OFFER_SWAP + beasts;
     },
+  },
+  place: {
+    icon: () => actIcon('home'),
+    words: (o) => (o.rounds ? 'would come for other terms' : 'asks for a place with you'),
+    trade: (o) => (o.terms ? offerChips({ lots: [{ good: 'grain', n: `${o.terms.wage}/y` }] }) : ''),
   },
   hire: {
     icon: () => goodIcon('people'),

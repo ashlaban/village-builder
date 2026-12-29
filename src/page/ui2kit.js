@@ -215,7 +215,7 @@ const readsSpent = () => !!u2Asked && performance.now() - u2DrawAt > U2_DRAW_MS;
 // or moved from under the finger, and it tells the click some frames after the finger is lifted (Kim, 29 Dec: "some touches are missed").
 // What the act itself changes asks for its redraw (redraw) and does not wait.
 const PRESS_MOST = 3000, // ms a press holds it at most, and after the finger is lifted
-  PRESS_AFTER = 300;
+  PRESS_AFTER = 450; // past the wait for the browser's click (page/taps TAP_WAIT)
 let u2Press = null; // {at, up}: when the finger came down, and when it was lifted (0: not yet)
 const pressHeld = (now = performance.now()) =>
   !!u2Press && (u2Press.up ? now - u2Press.up < PRESS_AFTER : now - u2Press.at < PRESS_MOST);

@@ -5,7 +5,7 @@ import { DAY, MARRIAGE } from './rules.ts';
 import { register } from './commands.ts';
 import { notLivingWhy, wasWidowed, age, played, spokesmanOf } from './records.ts';
 import { headsThink, homeOk, matchRules, scoreParts } from './matching.ts';
-import { cannotAnswer, openOffer, reopen, restate } from './offers.ts';
+import { BASES, cannotAnswer, openOffer, reopen, restate } from './offers.ts';
 import { dailyNeed } from './hunger.ts';
 import * as Terms from './terms.ts';
 import type { Agreed, Lots, SetTerms, TermKey } from './terms.ts';
@@ -195,7 +195,7 @@ declare module '../types.ts' {
     /** a match's: how often unplayed heads have named new terms for it (sim/bargain) */
     rounds?: number;
     /** a match's: the terms that stood before the ones last named (sim/bargain) */
-    before?: Agreed;
+    before?: Offer['terms'];
   }
 }
 // The side pawn id speaks for in match offer o, or null
@@ -245,18 +245,22 @@ function setBar(st: State, made: Offer, set: SetTerms | null | undefined) {
 // offer's own time
 register('bargain', {
   name: 'Name other terms',
-  does: 'Answer an offered match with other terms.',
+  does: 'Answer an offer with other terms.',
   check: (st: State, c: CommandOf<'bargain'>) => {
     const bar = notLivingWhy(st, c.actor) || cannotAnswer(st, c.actor, c.target);
     if (bar) return bar;
-    const o = openOffer(st, c.target)!;
+    const o = openOffer(st, c.target)!,
+      B = BASES[o.basis];
+    if (B.bargain) return B.bargain.why(st, o, c.actor, c.args && c.args.terms);
     if (o.basis !== 'match' || o.courted || !o.terms) return `offer ${c.target} has no terms to bargain over`;
     if (sideFor(o, c.actor) === null) return `pawn ${c.actor} speaks for neither side of offer ${c.target}`;
     return setBar(st, o, c.args && c.args.terms);
   },
   run: (st: State, c: CommandOf<'bargain'>) => {
     const o = openOffer(st, c.target)!,
-      side = sideFor(o, c.actor)!;
+      B = BASES[o.basis];
+    if (B.bargain) return B.bargain.run(st, o, c.actor, c.args.terms);
+    const side = sideFor(o, c.actor)!;
     const { terms, norms } = Terms.changed(st, o, o.terms!, c.args.terms);
     name(o, c.actor, side, terms, norms);
     reopen(st, o, BARGAIN.reply * DAY);

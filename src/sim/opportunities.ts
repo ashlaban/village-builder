@@ -519,6 +519,7 @@ function offers(st: State, view: View, id: number, out: Opportunity[]) {
         terms: o.terms ? { ...o.terms } : null, // the dowry and the morning gift, in customary worth (VB-276)
         rounds: o.rounds || 0, // how often unplayed heads have named other terms (sim/bargain)
       });
+    if (o.basis === 'place' && o.terms) Object.assign(offer, { terms: { ...o.terms }, rounds: o.rounds || 0 }); // sim/placeterms
     out.push(item('answer', o.id, null, null, { when: 'offer', offer }));
   }
 }
