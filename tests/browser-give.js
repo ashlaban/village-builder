@@ -44,7 +44,6 @@ assert(html.includes('window.__give'), 'page hook exists');
           redraw('all'); g.name; }`),
     );
     await page.waitForTimeout(500);
-    await page.click('#u2PlanBtn'); // the plan's strip put away: it lies over the acts below the middle
     const head = await page.locator('.u2-anch.place h2').innerText();
     assert.strictEqual(head, name, `another farm's house is named by its farm: ${head}`);
     const give = page.locator('.u2-ract', { hasText: 'Give' }).first();
