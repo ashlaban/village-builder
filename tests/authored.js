@@ -360,4 +360,32 @@ for (const kept of [false, true]) {
   const taken = P.ahead.filter((x) => x.tookBack);
   assert(taken.length === 1 && taken[0].tookBack.why === 'died', 'taken back at a death');
 }
+// 9. A task the player gives to another member (VB-2438): past the day the plan itself guessed for it, it stays with that member, as the
+// player's own does; past a day the player set, or once the member falls ill, the household's day takes it back.
+{
+  const review = (s) =>
+    VB.REVIEW_STAGES.find((x) => x.owner === 'sim/authored').run(s, {
+      plan: s.plans.households.get(0),
+      c: VB['sim/rules'].cal(s.t),
+      why: 'day',
+    });
+  const given = (dated) => {
+    const s = make();
+    assert.strictEqual(setAutoOff(s, 0), true);
+    const by = dated ? { by: today(s) + 3 } : {};
+    assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', hand: 1, ...by }), true);
+    const step = Steps.householdTasks(s, 0).steps.find((x) => x.what.goal.key === 'plow:f0.0');
+    assert(step.who.includes(1) && !!step.byAuto === !dated, 'setup: given to the other member');
+    step.by = today(s) - 1;
+    review(s);
+    return [s, step];
+  };
+  const [s, step] = given(false);
+  assert(!step.tookBack && step.who[0] === 1 && step.state === 'planned', 'the guessed day takes nothing back');
+  s.pawns[1].ill = { since: s.t };
+  VB['sim/events'].emit(s, 'fellIll', { pawn: 1 });
+  assert.strictEqual(step.tookBack?.why, 'fell ill', 'ill, it goes to the others');
+  checkState(s);
+  assert(given(true)[1].tookBack, 'a day the player set still counts');
+}
 console.log('authored: ok');
