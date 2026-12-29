@@ -81,6 +81,7 @@ function placeTable(st: State, id: number, them: number, offerId: number | null 
     gift: PlaceTerms.worth(terms) - terms.wage,
     yes: PlaceTerms.takes(terms, read),
     no: o ? null : barred(st, hh, them),
+    why: PlaceTerms.termsWhy(st, terms, hh, st.households[q.household]), // why these cannot be named, or null
     home: st.farmsteads[st.households[q.household].farmstead].name,
     answer: !!o && o.answers.some((a) => a.by === id && a.yes === null),
     name: fullName(q),

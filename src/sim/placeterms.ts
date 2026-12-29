@@ -79,4 +79,6 @@ function give(st: State, t: PlaceTerms, from: Household, to: Household, id: numb
 const agree = (p: Pawn, hh: Household, n: number | undefined) => {
   p.wage = n === undefined ? undefined : { household: hh.id, n };
 };
-export { agree, PLACE, asks, asked, worth, takes, counter, spare, termsWhy, give };
+// The wage agreed for its service with household hh, rations a year, or null
+const agreedWith = (p: Pawn, hh: Household) => (p.wage?.household === hh.id ? p.wage.n : null);
+export { agree, agreedWith, PLACE, asks, asked, worth, takes, counter, spare, termsWhy, give };

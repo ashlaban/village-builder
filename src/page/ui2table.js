@@ -264,7 +264,7 @@ function tableHTML(T) {
         (place ? btn('comers', 'Back') : btn('close', 'Close')) +
         (swap
           ? btn('send', 'Offer', `u2-oyes${swapReady(T) ? '' : ' off'}`)
-          : btn(place ? 'send' : 'ask', place ? 'Offer' : 'Ask', `u2-oyes${place && T.no ? ' off' : ''}`))
+          : btn(place ? 'send' : 'ask', place ? 'Offer' : 'Ask', `u2-oyes${place && (T.no || T.why) ? ' off' : ''}`))
       : edit
         ? wait + btn('back', 'Back') + btn('send', 'Offer', `u2-oyes${changed ? '' : ' off'}`)
         : wait + btn('no', 'No') + btn('edit', 'Change') + btn('yes', 'Yes', 'u2-oyes'),

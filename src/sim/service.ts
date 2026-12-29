@@ -501,7 +501,7 @@ function oweWages(st: State) {
         kind: 'wage',
         debtor: toRef('household', hh.id),
         creditor: toRef('pawn', id),
-        owes: { rations: p.wage?.household === hh.id ? p.wage.n : wageOf(st, hh) }, // as agreed (sim/placeterms), or custom's
+        owes: { rations: PlaceTerms.agreedWith(p, hh) ?? wageOf(st, hh) }, // as agreed (sim/placeterms), or custom's
         enforcer: toRef('village', farmOf(st, hh).village),
       });
       freeDay(st, id); // its contract renewed for the year to come
