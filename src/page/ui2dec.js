@@ -201,7 +201,7 @@ function renderDec() {
   if (u2.decp.hidden) return;
   for (const d of list) if (d.band === 'ready') ui.decSeen.add(decId(d)); // one look clears their alerts (Kim, 10 Dec)
   const at = u2.decp.firstElementChild?.scrollTop ?? 0;
-  u2.decp.innerHTML = `<div class="u2-dlist">${decListHTML(list)}</div>`;
+  writeHTML(u2.decp, `<div class="u2-dlist">${decListHTML(list)}</div>`);
   u2.decp.firstElementChild.scrollTop = at; // the list stays where it was scrolled to
   // the panel spans the screen's width under the top row; its pointer at the button
   const b = u2.dec.getBoundingClientRect();

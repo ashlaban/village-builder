@@ -88,7 +88,7 @@ function u2Marks(list) {
     if (a.html !== m.html || a.el.className !== `u2-mark ${m.cls || ''}`) {
       a.html = m.html;
       a.el.className = `u2-mark ${m.cls || ''}`;
-      a.el.innerHTML = m.html;
+      writeHTML(a.el, m.html);
       redraw('place');
     }
   }
@@ -206,12 +206,10 @@ function u2Init() {
       <div class="u2-wantgoods" id="u2Wantgoods" role="group" aria-label="The good shown" hidden></div>
       <div class="u2-wantgoods u2-isleviews" id="u2Isleviews" role="group" aria-label="What ties the villages" hidden></div>
       <div class="u2-pcard u2-card" id="u2Pcard" aria-live="polite" hidden></div>
-      <div class="u2-days" id="u2Days" role="group" aria-label="The days ahead by the hour" hidden></div>
       <div class="u2-ahead" id="u2Ahead" role="group" aria-label="The days ahead: the plan's tasks against their deadlines" hidden></div>
       <div class="u2-abody u2-lpop" id="u2Lpop" role="group" aria-label="The task" hidden></div>
       <div class="u2-proj" id="u2Proj" role="group" aria-label="Projects: the year's long work" hidden></div>
-      <div class="u2-jbub" id="u2Projbub" aria-hidden="true" hidden></div>
-      <div class="u2-dockrow"><div class="u2-planbar" id="u2Plan" role="group" aria-label="The plan" hidden></div></div></div>
+      <div class="u2-jbub" id="u2Projbub" aria-hidden="true" hidden></div></div>
     <div class="u2-traybox" id="u2Tray" hidden></div>
     <div class="u2-bottom" id="u2Bottom" hidden>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2Mode" aria-expanded="false"></button>
