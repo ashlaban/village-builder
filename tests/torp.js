@@ -56,6 +56,23 @@ check(
   st.record.some((e) => e.kind === 'plotStarted' && /leave to clear a torp/.test(e.text)),
   "the alderman's leave told",
 );
+// (VB-2436) its clearing is nobody's by name, yet its own people's work: the hands of the game weeks on the page hold its hours where
+// its bars stand (sim/projectview weeksOf)
+{
+  const view = VB['sim/projectview'].projectsView(st, hh.holder),
+    own = view.projects.filter((P) => P.kind === 'torp').flatMap((P) => P.steps),
+    held = own.reduce(
+      (n, x) => n + (x.hours * (Math.min(x.end, view.yEnd) - Math.min(x.start, view.yEnd))) / (x.end - x.start),
+      0,
+    ),
+    load = view.hands.reduce((n, m) => n + view.load[m].reduce((a, b) => a + b, 0), 0),
+    all = view.weeks.reduce((n, x) => n + x.taken, 0) * view.free;
+  check(
+    own.length > 0 && own.every((x) => !x.crew.length) && held > 10,
+    `the torp's steps name nobody (${held} h in the year shown)`,
+  );
+  check(all >= load + held - 1e-6, `the weeks hold the torp's ${held} h beside the hands' ${load}: ${all}`);
+}
 // a torp built stands under the home farm: at the year's reckoning its household owes the home farm TORP.days days of work, once
 const other = st.households[2],
   Obligations = VB['sim/obligations'];

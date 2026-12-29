@@ -7904,12 +7904,39 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   position: sticky;
   top: 0;
   z-index: 6;
-  height: 40px;
+  height: 64px;
   border: 0;
   background: var(--paper);
 }
 .u2-jrow.hand {
   height: 40px;
+}
+/* the hands of each game week (page/ui2proj projWeeks), under the days: the days of work planned in it, of the days there are */
+.u2-jwk {
+  top: 41px;
+  height: 20px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  color: var(--soft);
+  font: 600 13px/20px var(--body);
+  text-align: center;
+  white-space: nowrap;
+}
+.u2-jwk b {
+  color: var(--ink);
+  font-weight: 800;
+}
+.u2-jwk.tight {
+  margin: 0 3px;
+  width: auto;
+  background: #f1d79a;
+}
+.u2-jwk.red {
+  background: var(--red);
+  color: #fff;
+}
+.u2-jwk.red b {
+  color: #fff;
 }
 .u2 .u2-jname {
   position: sticky;
@@ -8002,7 +8029,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   height: 17px;
 }
 .u2-jdn {
-  bottom: 1px;
+  top: 23px;
   width: var(--jday);
   text-align: center;
   font-size: 13px;

@@ -4,6 +4,9 @@ let time = 0;
 const lodEl = $('lod');
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 let frameErrAt = -1e9;
+// ms of a frame for the ground while the game runs, and with areas in view not painted yet: at 22 ms every repaint made the game jerk
+const PAINT_PLAY = 6,
+  PAINT_NEW = 10;
 const onFrame = (tk) => {
   if (!w) return;
   perfFrame();
@@ -53,7 +56,10 @@ const onFrame = (tk) => {
   // paint in bigger slices while the view is still; keep frames smooth while it moves
   const busy =
     intro || drag || pinch || keys.size || Math.abs(vel.x) + Math.abs(vel.y) > 2 || Math.abs(zt - cam.z) > 1e-3;
-  if (!building && !stepping()) schedule(intro ? 14 : busy ? 9 : 22);
+  // while the game runs everything on the map moves, however still the view is
+  const plays = !!st && speed > 0 && !demo;
+  if (!building && !stepping())
+    schedule(intro ? 14 : plays ? (pending ? PAINT_NEW : PAINT_PLAY) : busy ? 9 : 22, !intro && (plays || busy));
   display();
   perfLap('ground');
   lodEl.hidden = pending === 0;

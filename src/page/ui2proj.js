@@ -336,6 +336,56 @@ function projHands(v) {
     )
     .join('');
 }
+// ---- the hands of each game week ----
+// Kim, 29 Dec 2026 (thread "Fit the plan to hand-days"): the work is planned by the season and tuned by the week, in days of hands. In
+// the row of the days, so that it stays in sight: under each game week the days of work planned in it, of the days the household's
+// people have (sim/projectview weeksOf: one person working one day is 1; the days owed outside and the faith's hours are taken out). A
+// week with more work than days is red, a nearly full one amber. The row's name is the rest of the season it is, and a tap on it
+// unfolds what the numbers are. {name, cells, more: the row's name, its numbers on the days' track, what it unfolds; open, bad}
+const projOver = (w) => w.taken > w.free + 0.05;
+// The game weeks of the season it is, the first of the year shown, and their sum of k
+const projHere = (v) => v.weeks.slice(0, Math.round((Sim.SEASON_DAYS * v.weeks.length) / v.days));
+const projSeason = (v, k) => projHere(v).reduce((n, w) => n + w[k], 0);
+function projWeeks(v) {
+  const open = ui.proj.sel === 'hands',
+    wide = (v.days / v.weeks.length) * PROJ_DAY,
+    tone = (w) => (projOver(w) ? ' red' : w.taken > 0.85 * w.free ? ' tight' : ''),
+    bad = v.weeks.some(projOver), // the row's mark: any week of the year shown
+    red = projHere(v).some(projOver), // the chip is the season it is, so red for its own weeks only
+    of = (a, b) => `${projDays(a)} of ${projDays(b)}`,
+    season = { taken: projSeason(v, 'taken'), free: projSeason(v, 'free') };
+  return {
+    open,
+    bad,
+    name:
+      `<button type="button" class="u2-jname" data-hud="projsel" data-k="hands" aria-expanded="${open}" ` +
+      `aria-label="Hands: ${of(season.taken, season.free)} days of work planned in the rest of this season"><i>${ICON.people}</i>` +
+      `<span><b>Hands</b><span class="u2-jchip${red ? ' red' : tone(season)}">${of(season.taken, season.free)}</span></span></button>`,
+    cells: v.weeks
+      .map((w, i) =>
+        w.free < 0.05 && w.taken < 0.05 // a week gone by
+          ? ''
+          : `<i class="u2-jwk${tone(w)}" style="left:${i * wide}px;width:${wide}px"><b>${projDays(w.taken)}</b> of ${projDays(w.free)}</i>`,
+      )
+      .join(''),
+    more: open ? projWeeksMore(v) : '',
+  };
+}
+function projWeeksMore(v) {
+  const owed = projSeason(v, 'owed'),
+    holy = projSeason(v, 'holy');
+  return (
+    '<div class="u2-jmore"><p>Days of work planned in each week, of the days your people have. ' +
+    'One person working one day is 1. <b>Red:</b> more work than days.</p>' +
+    roleFacts([
+      ['People', v.hands.length],
+      ['This season', projDays(projSeason(v, 'taken')), ` of ${projDays(projSeason(v, 'free'))}`],
+      ...(owed > 0.05 ? [['Owed outside', projDays(owed)]] : []),
+      ...(holy > 0.05 ? [['Holy days', projDays(holy)]] : []),
+    ]) +
+    '</div>'
+  );
+}
 // The head: how many troubles there are to solve; for a while after a move, what it did (page/ui2projdrag)
 function projHead(v, rows) {
   const said = projSaid();
@@ -350,11 +400,13 @@ function projHead(v, rows) {
   );
 }
 function projHTML(v) {
-  const rows = projRows(v);
+  const rows = projRows(v),
+    W = projWeeks(v);
   return (
     projHead(v, rows) +
     `<div class="u2-jscroll"><div class="u2-jyear" style="--jdays:${v.days}">` +
-    `<div class="u2-jrow axis"><div class="u2-jname"></div><div class="u2-jtrk">${projAxis(v)}</div></div>` +
+    `<div class="u2-jrow axis${W.open ? ' open' : ''}${W.bad ? ' bad' : ''}">${W.name}<div class="u2-jtrk">${projAxis(v)}${W.cells}</div></div>` +
+    W.more +
     (rows.map((P) => projRow(v, P)).join('') || '<p class="u2-jnone">Nothing planned yet.</p>') +
     `${projAdder()}${projGoods(v)}${projHands(v)}</div></div>`
   );
@@ -393,9 +445,11 @@ function projScroll(v) {
   if (!box || !to) return;
   if (to === 'now') box.scrollLeft = projT(v, v.today) - PROJ_DAY;
   if (!more) return;
+  const axis = box.querySelector('.u2-jrow.axis');
+  if (more.previousElementSibling === axis) return void (box.scrollTop = 0); // what the hands unfold stands under the days, at the top
   const r = box.getBoundingClientRect(),
     over = more.getBoundingClientRect().bottom - r.bottom,
-    room = more.previousElementSibling.getBoundingClientRect().top - r.top - 40; // the row itself stays under the days
+    room = more.previousElementSibling.getBoundingClientRect().top - r.top - axis.offsetHeight; // the row itself stays under the days
   const foot = box.querySelectorAll('.u2-jrow.pin').length * (PROJ_LEVEL + 1); // the goods kept in sight over it
   if (room < 0)
     box.scrollTop += room; // unfolded above what is in sight

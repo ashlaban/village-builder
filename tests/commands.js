@@ -1447,6 +1447,7 @@ console.log(
     'toolsView', // the played household's five tools, each with its condition, grade and spares (sim/toolset; page/ui2anchor)
     'goalOf', // the played household's goal (sim/goal; page/ui2goal)
     'goalPath', // the way to it: what it needs and what gives each (sim/goalpath; page/ui2goal)
+    'goalOver', // how it ended, until the player puts it away (sim/goal; page/ui2goal)
     'orderPath', // the same to the iron a neighbour ordered (sim/goalpath; page/ui2goal)
     'nextActs', // the acts of that way that may be done now
     'workshopsView', // the workshops the played household may begin, their cost and gain, and what is lacking (sim/workshops; page/ui2smith)

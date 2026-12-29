@@ -43,8 +43,9 @@ export type CourtSite = { tile: number; side: number } & (
 );
 // Whose tiles are asked for: 'own' what the farm has itself and free land, that it could take now; 'planned' the same whatever stands on
 // its meadow or field, the last field too, where its head names the place and the great house waits for the crop or the hay to be in
-// (Kim, 27 Dec 2026: every tile beside the farmstead that is unowned or its own, with no other building); 'bought' its neighbours'.
-type Asked = 'own' | 'planned' | 'bought';
+// (Kim, 27 Dec 2026: every tile beside the farmstead that is unowned or its own, with no other building); 'bought' its neighbours',
+// that they could part with now; 'later' the same whatever stands there: theirs to sell once the crop or the hay is in.
+type Asked = 'own' | 'planned' | 'bought' | 'later';
 // Whether a house on the tile over side k of the house on tile h would stand in nobody's way: not before a gate, over no cliff, not on
 // a green's rim, and closing no way off (sim/hex cutsOff)
 function opensOnto(st: State, h: number, k: number, tests: ReturnType<typeof cutTests>) {
@@ -85,7 +86,7 @@ function courtSites(st: State, f: Farmstead, asked: Asked = 'own'): CourtSite[] 
   const w = st.w,
     tests = cutTests(w),
     built = builtTiles(st),
-    bought = asked === 'bought',
+    bought = asked === 'bought' || asked === 'later',
     out: CourtSite[] = [];
   if (f.court !== undefined) return out;
   for (let side = 0; side < 6; side++) {
@@ -98,8 +99,8 @@ function courtSites(st: State, f: Farmstead, asked: Asked = 'own'): CourtSite[] 
     }
     for (const g of bought ? st.farmsteads : [f]) {
       if ((g === f) === bought || g.household === null) continue;
-      const p = asked === 'planned' ? itsOwn(st, g, tile) : parting(st, g, tile);
-      if (p) out.push({ tile, side, ...p });
+      const p = asked === 'planned' || asked === 'later' ? itsOwn(st, g, tile) : parting(st, g, tile);
+      if (p && !(asked === 'later' && p.from === 'field' && g.fields.length < 2)) out.push({ tile, side, ...p }); // not a farm's last field
     }
   }
   const walked = (s: CourtSite) => wayAt(w, s.tile) * 1000 + w.trees[s.tile];

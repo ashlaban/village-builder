@@ -331,7 +331,8 @@ function wantedList() {
   out.sort((p, q) => p.d - q.d);
   return out;
 }
-function schedule(budget) {
+// `smooth`: the picture moves, so a frame gives the paint little; what is painted again is shown as it was meanwhile
+function schedule(budget, smooth = false) {
   const want = wantedList();
   // the areas left that show no detail yet: a stale chunk is repainted, but shown meanwhile
   pending = want.filter((q) => !chunks.has(q.k)).length + (job && !chunks.has(job.k) ? 1 : 0);
@@ -361,6 +362,7 @@ function schedule(budget) {
         }
       }
       job = null;
+      if (smooth) break; // the picture goes to the graphics card in this frame: one a frame
     } else job.rows = r.value;
   }
 }

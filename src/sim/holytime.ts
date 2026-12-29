@@ -64,9 +64,17 @@ function planFor(st: State, hh: Household, at: number) {
   return H && H.at === at ? H : null;
 }
 VB.counter('holyReckoned', "Members' hours of a season's holy days reckoned for a household's plan (sim/holytime)");
+// The share of holy day d's hours still to come at game hour t: they end with the walk home from the rite, or as the evening begins,
+// within the working day (hoursOf).
+function toCome(d: HolyDay, t: number) {
+  const end =
+    d.day * DAY + Math.min(WORK[1], d.kind === 'rite' ? RITE.hour + (RITE.hours + d.hours) / 2 : EVENING.hour);
+  return d.hours > 0 ? Math.min(1, Math.max(0, (end - t) / d.hours)) : 0;
+}
 // The hours the faith is reckoned to claim of household hh on each holy day of season `at` from game day `from` on: [[day, hours]], each
-// of its adults of that faith's hours by the chance it goes, times its hands (`hands`).
-function claims(st: State, hh: Household, at: number, from: number, hands: (p: Pawn) => number) {
+// of its adults of that faith's hours by the chance it goes, times its hands (`hands`). Given a game hour `now`, only the hours of each
+// still to come by then (toCome): of a holy day gone by since the morning, nothing.
+function claims(st: State, hh: Household, at: number, from: number, hands: (p: Pawn) => number, now = -Infinity) {
   const H = planFor(st, hh, at),
     vid = hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village;
   if (!H || vid === null) return [];
@@ -80,13 +88,22 @@ function claims(st: State, hh: Household, at: number, from: number, hands: (p: P
         VB.count.holyReckoned++;
         n += Math.min(1, comes(st, id, d.kind, vid)) * d.hours * hands(p);
       }
-      return [d.day, n];
+      return [d.day, n * toCome(d, now)];
     });
 }
-// The same by game week of the season that begins on game day `first`, for the labour budget (sim/levies weeksOf).
-function byWeek(st: State, hh: Household, at: number, first: number, from: number, hands: (p: Pawn) => number) {
+// The same by game week of the season that begins on game day `first`, for the labour budget (sim/levies weeksOf) and, from the hour
+// `now`, the hands of a game week on the page (sim/projectview weeksOf).
+function byWeek(
+  st: State,
+  hh: Household,
+  at: number,
+  first: number,
+  from: number,
+  hands: (p: Pawn) => number,
+  now = -Infinity,
+) {
   const w = [0, 0, 0];
-  for (const [day, h] of claims(st, hh, at, from, hands)) w[Math.floor((day - first) / (SEASON_DAYS / 3))] += h;
+  for (const [day, h] of claims(st, hh, at, from, hands, now)) w[Math.floor((day - first) / (SEASON_DAYS / 3))] += h;
   return w;
 }
 // The hours the faith is reckoned to claim of household hid from today to the season's end, for the page. Reads only.

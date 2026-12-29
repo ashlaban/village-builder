@@ -6,7 +6,7 @@
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
-const { DAY } = VB['sim/rules'];
+const { DAY, WEEK_DAYS, SEASON_DAYS } = VB['sim/rules'];
 const PV = VB['sim/projectview'];
 const { tinyWorld } = require('./lib/tiny.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
@@ -14,7 +14,8 @@ const st = Sim.seed(tinyWorld(rows), 7, 'founders');
 st.naturalDeaths = false;
 let crops = 0,
   hay = 0,
-  met = 0;
+  met = 0,
+  weeks = 0;
 for (let d = 0; d < 60; d += 4) {
   Sim.advance(st, 4 * DAY);
   for (const hh of st.households) {
@@ -25,6 +26,25 @@ for (let d = 0; d < 60; d += 4) {
     assert.ok(v.y0 <= st.t && st.t < v.y0 + 12 * DAY, 'the year shown starts at the season it is now');
     assert.ok(v.free > 0 && v.free <= 12, `free hours a day ${v.free}`);
     for (const m of v.hands) assert.equal(v.load[m].length, PV.PROJECT.days);
+    // the hands of each game week (Kim, 29 Dec 2026): every hand's load is in its work; its days are those its hands have left, none
+    // in a week gone by, and all of them in a later season's, of which nothing is owed yet
+    const gone = Math.floor((st.t - v.y0) / DAY / WEEK_DAYS);
+    assert.equal(v.weeks.length, PV.PROJECT.days / WEEK_DAYS, 'a game week each');
+    v.weeks.forEach((w, k) => {
+      const load = v.hands.reduce(
+        (n, m) => n + v.load[m].slice(k * WEEK_DAYS, (k + 1) * WEEK_DAYS).reduce((a, b) => a + b, 0),
+        0,
+      );
+      assert.ok(
+        w.taken >= load / v.free - 1e-6,
+        `game week ${k}: the steps' ${load} h are in its ${w.taken} days of work`,
+      );
+      assert.ok(w.free >= 0 && w.free <= v.hands.length * WEEK_DAYS + 1e-6, `game week ${k}: ${w.free} days`);
+      if (k < gone) assert.equal(w.free, 0, `game week ${k} is gone by`);
+      if (k >= SEASON_DAYS / WEEK_DAYS)
+        assert.equal(w.free, v.hands.length * WEEK_DAYS, `game week ${k}: a day a hand`);
+    });
+    weeks += v.weeks.length;
     const keys = new Set();
     for (const P of v.projects) {
       assert.ok(!keys.has(P.key), `one project per key: ${P.key}`);
@@ -116,4 +136,95 @@ assert.ok(met > 0, 'two steps on the same hands seen');
   assert.equal(Math.floor(reap.win.open / DAY), ripe, "the harvest opens on the sown field's ripe day");
   assert.ok(reap.end > sow.end + (ripe - 8) * DAY, 'and ends after the last sown is ripe');
 }
-console.log(`projectview: ok (${crops} crop and ${hay} hay project views)`);
+// the hands of a game week count the plan's small work too: a task no step stands for (a hunt, the grinding) is in the weeks' work with
+// the hours its agenda gives it
+{
+  const { tinyState } = require('./lib/tiny.js'),
+    s = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 1 }], { seed: 4 }),
+    id = s.households[s.farmsteads[0].household].members[0];
+  s.t = 8 * DAY + 8; // lint-allow: owner a morning in spring
+  assert.equal(Sim.plan(s, id, 'add', { hunting: 22, n: 1 }), true, 'a hunt planned');
+  const v = PV.projectsView(s, id),
+    inStep = new Set(v.projects.flatMap((P) => P.steps.flatMap((x) => x.tasks.map((t) => t.i)))),
+    tasks = Sim.planView(s, id).tasks,
+    laid = VB['sim/strip'].agenda(s, id).plan,
+    other = tasks
+      .map((t, i) => ({
+        i,
+        e: laid.find((e) => (t.key != null ? e.key === t.key : e.kind === t.kind && e.site === t.site)),
+      }))
+      .filter((x) => !inStep.has(x.i) && x.e && x.e.hours && x.e.ends !== null && x.e.ends <= v.yEnd),
+    steps = v.hands.reduce((n, m) => n + v.load[m].reduce((a, b) => a + b, 0), 0),
+    small = other.reduce((n, x) => n + x.e.hours.mid, 0),
+    all = v.weeks.reduce((n, w) => n + w.taken, 0) * v.free,
+    worked = (w) =>
+      w.weeks.reduce((n, x) => n + x.taken, 0) * w.free -
+      w.hands.reduce((n, m) => n + w.load[m].reduce((a, b) => a + b, 0), 0);
+  assert.ok(
+    other.some((x) => tasks[x.i].kind === 'hunting'),
+    'the hunt is no step of a project',
+  );
+  assert.ok(
+    small > 1 && Math.abs(all - steps - small) < 1e-6,
+    `the weeks hold ${all} h: the steps' ${steps} and ${small} of small work`,
+  );
+  // given to two hands it is the work of both: each works the task's hours (the agenda lays them on each one's row)
+  {
+    const fell = other.find((x) => tasks[x.i].kind === 'wood'),
+      two = v.hands.slice(0, 2);
+    assert.ok(fell && two.length === 2 && 2 * fell.e.hours.mid < 9, 'a small felling, and two hands');
+    assert.equal(Sim.plan(s, id, 'hand', { i: fell.i, hand: two }), true, 'the felling given to two hands');
+    const w = PV.projectsView(s, id),
+      stood = new Set(w.projects.flatMap((P) => P.steps.flatMap((x) => x.tasks.map((t) => t.i)))),
+      plan = VB['sim/strip'].agenda(s, id).plan,
+      hours = tasks
+        .map((t, i) => ({
+          i,
+          e: plan.find((e) => (t.key != null ? e.key === t.key : e.kind === t.kind && e.site === t.site)),
+        }))
+        .filter((x) => !stood.has(x.i) && x.e && x.e.hours && x.e.ends !== null && x.e.ends <= w.yEnd)
+        .reduce((n, x) => n + x.e.hours.mid * (x.i === fell.i ? 2 : 1), 0);
+    assert.ok(!stood.has(fell.i), 'still no step of a project');
+    assert.ok(
+      Math.abs(worked(w) - hours) < 1e-6,
+      `two hands' hours of the felling are in the weeks: ${worked(w)} h of small work, of ${hours}`,
+    );
+  }
+  // a holy day takes the hours still to come of it: all of them in the morning, none once they are gone by, so the days left of the
+  // week are those of a day with no rite
+  {
+    const H = VB['sim/holytime'],
+      hh = s.households[s.farmsteads[0].household],
+      vid = s.farmsteads[0].village,
+      day = Math.floor(s.t / DAY),
+      k = Math.floor((s.t - v.y0) / DAY / WEEK_DAYS),
+      at = (h) => ((s.t = day * DAY + h), PV.projectsView(s, id).weeks[k]), // lint-allow: owner the hour of the day
+      plain = [8, 13, 22].map((h) => at(h).free);
+    // a rite at noon two hours' walk away: from 10 to 16
+    H.plan(s, vid, VB['sim/grants'].seasonKey(Sim.cal(s.t)), [{ day, kind: 'rite', seat: vid, hours: 6 }]);
+    const [morning, mid, night] = [8, 13, 22].map(at),
+      all =
+        H.claims(s, hh, VB['sim/grants'].seasonKey(Sim.cal(s.t)), day, (p) => VB['sim/grants'].handsOf(s, p))[0][1] /
+        v.free;
+    assert.ok(
+      all > 0.1 && Math.abs(morning.holy - all) < 1e-9 && Math.abs(plain[0] - morning.free - all) < 1e-9,
+      'in the morning all its hours',
+    );
+    assert.ok(
+      Math.abs(mid.holy - all / 2) < 1e-9 && Math.abs(plain[1] - mid.free - all / 2) < 1e-9,
+      'half of them at its middle',
+    );
+    assert.ok(
+      night.holy === 0 && Math.abs(plain[2] - night.free) < 1e-9,
+      `none once they are gone by: ${night.free} of ${plain[2]} days left`,
+    );
+    delete s.villages[vid].holy;
+    s.t = day * DAY + 8; // lint-allow: owner back to the morning
+  }
+  // a day of today's work gone is a day less of its week: at noon half of today is left
+  const day = Math.floor(s.t / DAY),
+    k = Math.floor((s.t - v.y0) / DAY / WEEK_DAYS),
+    at = (h) => ((s.t = day * DAY + h), PV.projectsView(s, id).weeks[k].free); // lint-allow: owner the hour of the day
+  assert.ok(Math.abs(at(6) - at(12) - v.hands.length / 2) < 1e-6, 'half a day a hand less at noon');
+}
+console.log(`projectview: ok (${crops} crop and ${hay} hay project views, ${weeks} game weeks)`);

@@ -20,7 +20,8 @@ declareGoal('mill', (st, _hh, f) => {
 /** The acts for a mill: the village's own work, a mill given, a place chosen for one more farm, and that farm, its house on `tile`, given
  *  to its people once it stands */
 export type MillAct =
-  | { do: 'mill'; act: 'village' | 'gift' | 'farm'; kind: 'mill' | 'windmill' }
+  | { do: 'mill'; act: 'village' | 'farm'; kind: 'mill' | 'windmill' }
+  | { do: 'mill'; act: 'gift'; kind: 'mill' | 'windmill'; spare: boolean }
   | { do: 'mill'; act: 'let'; tile: number };
 type Way = { act: MillAct; why: string | null };
 const need = (k: string, sort: Prereq['sort'], have: number, n: number, unit = ''): Prereq => ({
@@ -81,7 +82,12 @@ function yesWays(st: State, hh: Household, f: Farmstead): Way[] {
           : `the meeting asks once there are ${Mill.MILL.farms} farms`,
     },
   ];
-  if (meets) out.unshift({ act: { do: 'mill', act: 'gift', kind }, why: millWhy(st, hh, f, kind) });
+  // `spare`: more farms are for it than against, so the village is about to build one itself, and the gift may be spared
+  if (meets)
+    out.unshift({
+      act: { do: 'mill', act: 'gift', kind, spare: !!voices && voices[1] > voices[0] },
+      why: millWhy(st, hh, f, kind),
+    });
   return out;
 }
 export { millNeeds, farmWay, yesWays };

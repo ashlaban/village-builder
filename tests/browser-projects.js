@@ -27,12 +27,14 @@ const VIEW = `{
       tiles: [f.house], steps: [s], spare }),
     load = Object.fromEntries(hh.members.map((m) => [m, Array.from({ length: 48 }, (_, d) => (crew.includes(m) && d === 3 ? 17 : 0))]));
   const v = { y0, yEnd: at(48), days: 48, free: 12, hands: hh.members, load, today: st.t, season: 2, byHand: true,
-    goods: Sim.projectsView(st, id).goods, roles: Sim.projectsView(st, id).roles, needs: Sim.projectsView(st, id).needs, projects: [
+    goods: Sim.projectsView(st, id).goods, roles: Sim.projectsView(st, id).roles, needs: Sim.projectsView(st, id).needs,
+    weeks: Array.from({ length: 12 }, (_, k) => ({ taken: k === 1 ? 9 : k === 2 ? 3 : 0, free: k ? 8 : 0, owed: k === 1 ? 1 : 0, holy: 0 })), projects: [
     project('work:dig', 'work', 'dig', 'dig', step('dig', 'dig', 6, 7, null, '', []), null),
     project('crop:barley', 'crop', 'barley', 'barley', step('harvest', 'reap', 3, 9, 30, 'frost', met('hay', 'hay')), 21),
     project('hay', 'hay', 'haymaking', 'hay', step('hay', 'mow', 3, 5, 4, 'end of haymaking', met('crop:barley', 'harvest')), -1),
   ] };
   window.__real = Sim.projectsView;
+  window.__view = v;
   Sim.projectsView = () => v;
   crew.length; }`;
 // The bars dragged by touch, on the game's own view and plan: two fellings of the head's, one after the other
@@ -273,10 +275,46 @@ async function added(page, { at, tap, box, frames, shot }) {
     await page.waitForSelector('.u2-jrow [data-k="hay"]');
     await frames();
     assert.strictEqual(await lit(), 'false,true', 'the Projects button alone is lit');
-    const names = await page.locator('.u2-jrow:not(.good, .role) .u2-jname[data-k] b').allTextContents();
+    const names = await page.locator('.u2-jrow:not(.good, .role, .axis) .u2-jname[data-k] b').allTextContents();
     assert.deepStrictEqual(names, ['Haymaking', 'Barley', 'Digging'], 'the most urgent first');
     assert.strictEqual(await page.locator('.u2-jhead .u2-jchip').textContent(), '2 to solve', 'one late, one clash');
     assert.strictEqual(await page.locator('.u2-jrow.hand').count(), 2, 'only the hands wanted for too much');
+    // the hands of each game week (Kim, 29 Dec 2026), in the row of the days: the days of work planned of the days there are, none for a week
+    // gone by, red where there is more work than days; its chip is the rest of the season; a tap says what the numbers are
+    assert.strictEqual(await page.locator('.u2-jrow.axis .u2-jwk').count(), 11, 'a number each game week to come');
+    assert.deepStrictEqual(
+      await page.locator('.u2-jrow.axis .u2-jwk.red').allTextContents(),
+      ['9 of 8'],
+      'one overfull',
+    );
+    assert.strictEqual(await page.locator('.u2-jrow.axis .u2-jchip.red').textContent(), '12 of 16', 'the season it is');
+    await tap('.u2-jrow.axis .u2-jname');
+    await page.waitForSelector('.u2-jmore');
+    assert.match(
+      await page.locator('.u2-jmore').textContent(),
+      /One person working one day is 1.*People\s*6.*Owed outside\s*1/s,
+    );
+    await tap('.u2-jrow.axis .u2-jname');
+    await frames();
+    assert.strictEqual(await page.locator('.u2-jmore').count(), 0, 'and folds again');
+    // a week of a later season overfull: its own number is red and the row is marked, the chip of the season it is stays as its weeks are
+    const later = (a, b) => at(`{ const w = window.__view.weeks; w[1].taken = ${a}; w[5].taken = ${b}; 0; }`);
+    await later(3, 9);
+    await tap('.u2-jrow.axis .u2-jname');
+    await page.waitForSelector('.u2-jmore');
+    assert.deepStrictEqual(
+      [
+        await page.locator('.u2-jrow.axis .u2-jwk.red').allTextContents(),
+        await page.locator('.u2-jrow.axis.bad').count(),
+        await page.locator('.u2-jrow.axis .u2-jchip').textContent(),
+        await page.locator('.u2-jrow.axis .u2-jchip.red').count(),
+      ],
+      [['9 of 8'], 1, '6 of 16', 0],
+      'a later season overfull does not redden the chip of this one',
+    );
+    await later(9, 0);
+    await tap('.u2-jrow.axis .u2-jname');
+    await frames();
     await shot('list.png');
     // the panel stands inside the screen, clear of the corner buttons; every bar can be seen and its row tapped
     const panel = await box('#u2Proj'),
