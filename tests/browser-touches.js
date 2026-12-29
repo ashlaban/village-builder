@@ -1,0 +1,105 @@
+// @suite extended
+// A tap on a phone is not missed while the game runs (Kim, 29 Dec 2026): a finger that trembles in place taps the map and does not drag it,
+// what lies under a finger on the interface stands still until the tap is told, and the open calendar is not made anew by time alone.
+const { builtPage, routeAssets, dismissLife } = require('./lib/page');
+const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path');
+const { chromium } = require('playwright');
+const { browserHTML } = require('./lib/browser');
+const pixi = fs.readFileSync(path.join(__dirname, '../node_modules/pixi.js/dist/pixi.min.js'));
+const HOOK = 'let st = null,\n';
+const html = browserHTML(builtPage().replace(HOOK, 'window.__run = (code) => eval(code);\n' + HOOK));
+assert(html.includes('window.__run'), 'page hook exists');
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 664 },
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: 'reduce',
+      }),
+      errors = [];
+    page.setDefaultTimeout(90000);
+    page.on('pageerror', (e) => errors.push(e.message));
+    await routeAssets(page);
+    await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+    await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
+      /pixi(\.min)?\.js/.test(r.request().url())
+        ? r.fulfill({ contentType: 'application/javascript', body: pixi })
+        : r.fulfill({ contentType: 'text/css', body: '' }),
+    );
+    const run = (code) => page.evaluate((c) => window.__run(c), code);
+    await page.goto('https://village.test/#pt7');
+    await page.waitForSelector('#choose:not([hidden])');
+    await page.locator('button', { hasText: 'Play as' }).first().click();
+    await page.waitForFunction(() => !document.getElementById('u2').hidden);
+    await dismissLife(page);
+    await run('setSpeed(0); stopIntro(); cam.z = zt = 1.3; vel.x = vel.y = 0; centreOn(playedHouse().f.house)');
+    await page.waitForTimeout(500);
+    const cdp = await page.context().newCDPSession(page),
+      touch = (type, x, y) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+
+    // a finger trembling by 2 px, 20 times: 40 px along the way, never 3 px from where it came down
+    await touch('touchStart', 250, 420);
+    for (let k = 0; k < 20; k++) await touch('touchMove', 250 + (k % 2 ? 0 : 2), 420);
+    await touch('touchEnd');
+    await page.waitForTimeout(200);
+    assert(await run('ui.at >= 0'), 'a finger trembling in place taps the tile under it');
+    // a finger that goes 40 px drags the map, and taps nothing
+    await run('closePlace()');
+    const x0 = await run('cam.x');
+    await touch('touchStart', 250, 420);
+    for (let k = 1; k <= 10; k++) await touch('touchMove', 250 - 4 * k, 420);
+    await touch('touchEnd');
+    await page.waitForTimeout(200);
+    assert((await run('cam.x')) > x0 + 20 && !(await run('ui.at >= 0')), 'a finger that goes on drags the map');
+
+    // what the interface writes while the game runs at 10x: elements made or taken away, and words changed
+    await page.evaluate(() => {
+      window.__made = [];
+      new MutationObserver((list) => {
+        for (const m of list)
+          window.__made.push((m.target.closest ? m.target : m.target.parentElement).closest('[id]')?.id);
+      }).observe(document.getElementById('u2'), { childList: true, characterData: true, subtree: true });
+    });
+    // the open calendar: a day later its bars are the same elements
+    await page.evaluate(() => {
+      document.getElementById('u2Cal').click();
+      window.__bar = document.querySelector('#u2Calp .u2-seg');
+    });
+    const day = await run('Math.floor(st.t / 24)');
+    await run('setSpeed(10)');
+    await page.waitForFunction((d) => window.__run('Math.floor(st.t / 24)') > d, day);
+    await page.waitForTimeout(300);
+    assert(
+      await page.evaluate(() => !!window.__bar && window.__bar === document.querySelector('#u2Calp .u2-seg')),
+      "the calendar's bars stay the same as the days pass",
+    );
+    // a finger held on one of its bars for more than a second: nothing on the interface is written meanwhile, and the tap arrives
+    const at = await page.evaluate(() => {
+      const r = [...document.querySelectorAll('#u2Calp .u2-seg')]
+        .map((e) => e.getBoundingClientRect())
+        .find((q) => q.width > 24);
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    await touch('touchStart', at.x, at.y);
+    await page.evaluate(() => (window.__made.length = 0));
+    const h0 = await run('st.t');
+    await page.waitForFunction((h) => window.__run('st.t') > h + 4, h0);
+    const held = await page.evaluate(() => window.__made.filter((id) => id !== 'u2Cal'));
+    await touch('touchEnd');
+    await page.waitForSelector('#u2Calp .u2-cpop');
+    assert.deepStrictEqual([...new Set(held)], [], 'nothing is redrawn under the finger');
+    assert.deepStrictEqual(errors, []);
+    console.log('browser-touches: a trembling finger taps, and nothing is redrawn under a finger on the interface');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

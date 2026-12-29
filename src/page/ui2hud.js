@@ -112,7 +112,6 @@ const ui = {
     adding: false,
     pick: null,
   },
-  days3: false, // the day strip shows three days, not one
   // ---- the open chip of each surface ----
   /** @type {string | null} */ cinfo: null, // a tile's panel
   /** @type {string | null} */ dinfo: null, // the Yield overlay's ditch hint unfolded: its tile (page/yields)
@@ -165,7 +164,6 @@ const ui = {
   woodNear: null,
   /** @type {Map<number, number> | null} tile -> the most its stooks held this year (harvestNews) */
   sheaves: null,
-  /** @type {string | null} */ dayHTML: null, // the day strip as last written
   /** @type {string | null} */ aheadHTML: null, // the lane ahead as last written
 };
 const playedHouse = () => {

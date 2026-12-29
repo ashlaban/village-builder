@@ -248,7 +248,7 @@ function placeLanePop() {
     return;
   }
   const html = lanePopHTML(ui.lpop);
-  if (el.dataset.key !== html) el.innerHTML = el.dataset.key = html;
+  if (el.dataset.key !== html) writeHTML(el, (el.dataset.key = html));
   el.hidden = false;
   const r = bar.getBoundingClientRect(),
     w = el.offsetWidth,

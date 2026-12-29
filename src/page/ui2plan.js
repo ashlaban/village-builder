@@ -97,15 +97,13 @@ const agendaEntry = (A, key) =>
 function renderPlan() {
   if (!needsRead('plan')) return laneNow();
   const P = planNow();
-  u2.plan.hidden = !P;
-  if (!P) return (u2.pcard.hidden = u2.days.hidden = u2.ahead.hidden = u2.proj.hidden = true);
+  if (!P) return (u2.pcard.hidden = u2.ahead.hidden = u2.proj.hidden = true);
   const S = Sim.sleepOf(st),
     A = agendaNow(),
     owed = S ? Math.floor(S.owed) : 0,
     key = [
       Math.floor(st.t * 4),
       ui.pc,
-      ui.days3,
       Sim.controlOf(st, st.player.pawn).auto,
       JSON.stringify(P),
       owed,
@@ -119,46 +117,8 @@ function renderPlan() {
       ui.proj.on ? 'proj' : '', // the Projects panel in its place (page/ui2proj)
     ].join('|');
   if (!needsDraw('plan', key)) return laneNow();
-  const now = P.now || {},
-    chip = (pc, cls, inner, label) =>
-      `<button type="button" class="u2-pc ${cls}" data-pc="${esc(pc)}" aria-pressed="${ui.pc === pc}" ` +
-      `aria-label="${esc(label)}" title="${esc(label)}">${inner}</button>`;
-  let h = P.routine
-    .map((r) =>
-      chip(
-        `r:${r.kind}`,
-        `${r.done ? 'done' : ''}${now.what === 'routine' && now.kind === r.kind ? ' on' : ''}`,
-        actIcon(KIND_ICON[r.kind] || 'hoe'),
-        `Every day: ${kindName(r.kind)}`,
-      ),
-    )
-    .join('');
-  h += chip(
-    'sleep',
-    `sleep${P.sleep ? '' : ' off'}${owed >= 16 ? ' v2' : owed >= 8 ? ' v1' : ''}${now.what === 'sleep' ? ' on' : ''}`,
-    roundIcon(actIcon('idle'), owed >= 8 ? Math.round(S.owed) : ''), // an ordinary evening owes 6: the number shows once a night is owed
-    'Sleep',
-  );
-  // work ordered for now, by hand: it goes before the plan
-  const more = Sim.controlOf(st, st.player.pawn)
-    .queue.map((q, i) =>
-      q.plan
-        ? ''
-        : chip(
-            `q:${i}`,
-            `task queue${q.begun !== null ? ' on' : ''}`,
-            `<s>!</s>${actIcon(KIND_ICON[String(q.target).split(':')[0]] || 'walk')}`,
-            `Now: ${commandWords(q)}`,
-          ),
-    )
-    .join('');
-  // the tasks are on the Ahead lane (page/ui2ahead), each a bar in game days against its deadline; with none, the way to plan one
-  const tail = more + (P.tasks.length ? '' : chip('empty', 'empty', roundIcon(goodIcon('tile'), '+'), 'Plan work'));
-  if (tail) h += `<i class="u2-pdiv"></i>${tail}`;
-  patchHTML(u2.plan, h);
   u2.pcard.hidden = !ui.pc;
-  if (ui.pc) u2.pcard.innerHTML = planCard(P, A, S);
-  renderDay(A, P);
+  if (ui.pc) writeHTML(u2.pcard, planCard(P, A, S));
   renderAhead(A, P);
   renderProjects();
 }
