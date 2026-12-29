@@ -392,6 +392,7 @@ const village: Record<keyof Village, 0> = {
   mill: 0,
   millstones: 0,
   name: 0,
+  lastRite: 0,
   noLandTold: 0,
   parish: 0,
   partyBack: 0,

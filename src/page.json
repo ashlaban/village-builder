@@ -111,6 +111,7 @@
   "page/ui2forge.js",
   "page/ui2sell.js",
   "page/ui2goal.js",
+  "page/ui2rite.js",
   "page/ui2occ.js",
   "page/ui2notes.js",
   "page/ui2market.js",

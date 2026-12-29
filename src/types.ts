@@ -1635,6 +1635,8 @@ export interface Occasion extends OccasionPlace {
   fresh?: Record<number, number>;
   /** the households whose village has made it a duty to come (sim/venues) */
   bound?: number[];
+  /** at a rite, the pairs who spoke there and had not known each other (sim/occasions) */
+  met?: [number, number][];
 }
 /** An answer an offer waits for (sim/offers): its key, the pawn who gives it, and yes, no or not yet (null). */
 export interface Answer {

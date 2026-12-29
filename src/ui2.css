@@ -9577,6 +9577,70 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   width: 28px;
   height: 28px;
 }
+/* the card of a rite (page/ui2rite): a row each of who came, the couples read out, the story told and whom one met */
+.u2-rite dl {
+  margin: 0;
+  width: 100%;
+  max-height: 50vh;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  align-items: center;
+}
+.u2-rite dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+}
+.u2-rite dt svg,
+.u2-rite dt img {
+  width: 20px;
+  height: 20px;
+}
+.u2-rite dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.u2-rvill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.u2-rface {
+  display: inline-grid;
+  justify-items: center;
+  line-height: 1.1;
+}
+.u2-rface .face {
+  width: 34px;
+  height: 34px;
+}
+.u2-rface.away {
+  opacity: 0.4;
+}
+.u2-rpair {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.u2-rpair > svg,
+.u2-rpair > img {
+  width: 16px;
+  height: 16px;
+}
+.u2 .u2-rtold {
+  padding: 2px 6px;
+  border: var(--line);
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
 .u2 .u2-goalflag {
   gap: 5px;
 }

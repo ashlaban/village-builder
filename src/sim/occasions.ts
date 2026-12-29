@@ -85,7 +85,8 @@ declare module './events.ts' {
   interface EventData {
     rowsOut: { a: Agent; to: number; village: number; over: Asked['boat'] };
     occasionOver: { a: Agent };
-    parishMet: { villages: number[]; present: number[]; where: string }; // the people of these villages have met: what is to be told them is read out
+    // the people of these villages have met: what is to be told them is read out (`read`: the couples named, filled by sim/betrothal)
+    parishMet: { villages: number[]; present: number[]; where: string; read?: [number, number][] };
   }
 }
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -229,6 +230,7 @@ on('talked', 'sim/occasions', (st: State, e) => {
   const x = st.agents[e.a].occasion;
   if (!e.fresh || x === null || x !== st.agents[e.b].occasion) return;
   const o = st.occasions.find((y) => y.id === x);
+  if (o?.kind === 'rite') (o.met ||= []).push([e.a, e.b]); // told on the rite's card (sim/venues lastRite)
   if (!o || o.kind !== 'gathering') return;
   const fresh = o.fresh || (o.fresh = {});
   fresh[e.a] = (fresh[e.a] || 0) + 1;
