@@ -360,7 +360,7 @@ for (const kept of [false, true]) {
   const taken = P.ahead.filter((x) => x.tookBack);
   assert(taken.length === 1 && taken[0].tookBack.why === 'died', 'taken back at a death');
 }
-// 9. A task the player gives to another member (VB-2436): past the day the plan itself guessed for it, it stays with that member, as the
+// 9. A task the player gives to another member (VB-2438): past the day the plan itself guessed for it, it stays with that member, as the
 // player's own does; past a day the player set, or once the member falls ill, the household's day takes it back.
 {
   const review = (s) =>

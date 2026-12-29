@@ -301,7 +301,7 @@ function reviewAuthored(st: State, plan: HouseholdPlan, c: Cal) {
         c,
         d,
         hour,
-        // a task the player gave to another member is no more late by the guessed day than the player's own (VB-2436): laid out by none
+        // a task the player gave to another member is no more late by the guessed day than the player's own (VB-2438): laid out by none
         laidBy(st, hand) ?? (Steps.byHand(st, hid) ? [] : null),
       ); // each hand's in its own hours
 }
