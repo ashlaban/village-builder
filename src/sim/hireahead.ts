@@ -105,11 +105,13 @@ Offers.basis('hire', {
   settle(st: State, o) {
     const w = o.wants,
       hh = holdingOf(st, o.from),
-      p = st.pawns[w.pawn],
-      home = p.household === null ? null : st.households[p.household];
-    if (!hh || !home || home.holder !== o.to || !working(st, p.id)) return 'things have changed';
+      p = st.pawns[w.pawn];
+    if (!hh || p.household === null || !working(st, p.id)) return 'things have changed';
+    const home = st.households[p.household];
+    if (home.holder !== o.to) return 'things have changed';
     if (w.day < today(st) || !free(st, p.id, w.day)) return 'the day is taken';
-    (home.hiredOut ??= []).push({
+    home.hiredOut = home.hiredOut ?? [];
+    home.hiredOut.push({
       pawn: p.id,
       day: w.day,
       to: hh.id,

@@ -81,6 +81,16 @@ module.exports = function check(st, bad, $) {
               bad.push(`${at}: a swap of the fair outlives the load of pawn ${id}`);
           if (keys.join() !== 'to' || o.answers[0].by !== o.to)
             bad.push(`${at}: a swap of the fair: answers ${keys.join()} of ${o.to}`);
+        } else if (o.basis === 'hire') {
+          // a hand asked for a day's work of the head of its household (sim/hireahead)
+          const g = o.gives || {},
+            w = o.wants || {};
+          if (g.good !== 'grain' || !(g.n >= 0) || !(g.rate > 0) || !(w.hours > 0) || !(w.walk >= 0))
+            bad.push(`${at}: hire: gives ${JSON.stringify(g)}, wants ${JSON.stringify(w)}`);
+          if (!st.pawns[w.pawn] || !Number.isInteger(w.day) || o.due > w.day * 24 + 1e-6)
+            bad.push(`${at}: hire: pawn ${w.pawn}, day ${w.day}, due ${o.due}`);
+          if (keys.join() !== 'head' || o.answers[0].by !== o.to)
+            bad.push(`${at}: hire: answers ${keys.join()} of ${o.to}`);
         } else if (o.basis === 'food') {
           // grain asked of a household's head for goods and days of work (sim/foodbuy)
           const g = o.gives || {},
