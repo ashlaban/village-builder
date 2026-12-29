@@ -485,8 +485,22 @@ const crofterWorld = {
   delete p.paused;
   // no match yet: one may be asked for while the farm is built, by the Decision's own conditions
   st.betrothals = [];
+  st.pawns[heir].born = st.t - 22 * Sim.YEAR; // old enough to marry
+  st.pawns[heir].age = 22;
+  VB['sim/wishes'].seedAsking(st);
   const asks = Sim.decisions(st, hh.holder).some((d) => d.key === 'ask' && d.args.for === heir && d.band === 'ready');
-  is([way('match').ways[0].state === 'now', next()], [asks, asks ? ['match'] : []], 'its match');
+  const { matchHome } = VB['sim/childgoal'],
+    homes = Sim.decisions(st, hh.holder)
+      .filter((d) => d.key === 'ask' && d.args.for === heir && d.band === 'ready')
+      .map((d) => matchHome(st, heir, d.args)),
+    stays = homes.some((x) => x.stays);
+  check(
+    asks && homes.every((x) => x.stays === (x.torp === heir || (x.torp === null && x.home === hh.id))),
+    'each match says where the two would live',
+  );
+  is([way('match').ways[0].state === 'now', next()], [stays, stays ? ['match'] : []], 'its match');
+  check(stays || /another farm/.test(way('match').ways[0].why), 'a match that takes it away is none for the goal');
+  console.log('torpgrant: matches', JSON.stringify(homes));
   // a child too young: the farm may be begun, all else waits for its age
   const born = st.pawns[heir].born;
   st.pawns[heir].born = st.t - 10 * Sim.YEAR;

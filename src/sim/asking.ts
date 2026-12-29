@@ -317,11 +317,12 @@ function askCourted(st: State, id: number, due = dueAnswer(st)) {
   return r === true && askOf(st, m.id) !== null ? 'made' : 'wait';
 }
 // ---- the Decision "Ask for the hand" (docs/plans/move-chain.md, `ask`; Kim, 5 Dec 2026) ----
-// A spokesman asks a match for one it speaks for (itself, or an unmarried member of its household) with one partner it names, by the
-// same offer as an asking's (offerMatch), answered within the asked side's days (dueAnswer). Its options: for each such member, the best
-// ASK_SHOWN partners of askMatch's gate as the spokesman reads them (no fancy: the middle of its draw). A pawn not played asks on its
-// asking day (askFor), which is its review for this Decision: it weighs the partners with its fancy and takes the Decision through the
-// same verb, check and record as the player (Kim, 13 Dec 2026: one path), its `fancy` and `answerBy` carried in the args.
+// A spokesman asks a match for one it speaks for (itself, or an unmarried member of its household) with one partner it names, by the same
+// offer as an asking's (offerMatch), answered within the asked side's days (dueAnswer). Its options: for each such member, the best ASK_SHOWN
+// partners of askMatch's gate (one of them, where there is one, that it stays at home with) as the spokesman reads them (no fancy: the middle
+// of its draw). A pawn not played asks on its asking day (askFor), which is its review for this Decision: it weighs the partners with its
+// fancy and takes the Decision through the same verb, check and record as the player (Kim, 13 Dec 2026: one path), its `fancy` and `answerBy`
+// carried in the args.
 const ASK_SHOWN = 3;
 // The unmarried of age pawn speaks for who are in no open match, hold no other open offer about their future (a pawn holds one:
 // sim/offers), are of no settlers' party (askMatch) and court nobody (a courting pair asks for itself, askCourted).
@@ -352,9 +353,14 @@ declareDecision('ask', {
       const read = [...candidates(st, id)].map((c) => ({
         partner: c.to,
         s: sideScore(st, c.m, c.f, 0.5, pawn, spokesmanOf(st, c.to)),
+        stays: c.promise === undefined ? c.home === st.pawns[id].household : c.promise === id,
       }));
       read.sort((a, b) => b.s - a.s || a.partner - b.partner);
-      for (const r of read.slice(0, ASK_SHOWN)) out.push({ for: id, partner: r.partner });
+      // the best, and the best of those it would not leave home for, but for a farm of its own, where none of them is one
+      const shown = read.slice(0, ASK_SHOWN),
+        near = shown.some((r) => r.stays) ? undefined : read.find((r) => r.stays);
+      for (const r of near ? shown.slice(0, ASK_SHOWN - 1).concat(near) : shown)
+        out.push({ for: id, partner: r.partner });
     }
     return out;
   },

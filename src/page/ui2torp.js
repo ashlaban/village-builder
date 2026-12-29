@@ -219,6 +219,24 @@ function torpPlotView(i, hh) {
   };
 }
 // ---- the head's acts on a child of its household, in the child's own panel (page/ui2pawn faceSummary) ----
+// Where child id and the one asked for would live, a chip with its words on a tap; one that takes it away from home, but not to a farm of its
+// own, is marked
+function kidLives(id, args) {
+  const x = VB['sim/childgoal'].matchHome(st, id, args);
+  if (!x) return '';
+  const farm = st.households[x.home].farmstead,
+    name = x.torp !== null ? 'New farm' : Number.isInteger(farm) ? st.farmsteads[farm].name : '',
+    words =
+      x.torp !== null
+        ? `They will live on the new farm promised to ${st.pawns[x.torp].given}`
+        : x.stays
+          ? `They will live here, at ${name}`
+          : `${st.pawns[id].given} will leave home and live at ${name}`;
+  return (
+    `<span class="u2-kidlives${x.stays ? '' : ' away'}" title="${esc(words)}" aria-label="${esc(words)}">` +
+    `${x.torp !== null ? goodIcon('torp') : actIcon('home')}<span>${esc(name)}</span></span>`
+  );
+}
 // Its farm: the torp under way, or the grant; its match: the ones to ask for, or why none can be. One unfolds at a time.
 function kidActs(id, me) {
   const hh = st.pawns[me] && st.households[st.pawns[me].household],
@@ -272,11 +290,11 @@ function kidActs(id, me) {
         '<div class="u2-kidasks">' +
         asks
           .map((d) => {
-            const q = st.pawns[d.args.partner],
-              farm = q.household !== null && st.households[q.household].farmstead,
-              at = Number.isInteger(farm) ? st.farmsteads[farm].name : '';
+            const q = st.pawns[d.args.partner];
             return (
-              `<div class="u2-kidask">${faceButton(q.id, `<small>${Math.floor(q.age)}</small>`)}<small>${esc(at)}</small>` +
+              `<div class="u2-kidask"><button type="button" class="u2-kidwho" data-hud="faceof" data-pawn="${q.id}" ` +
+              `aria-label="${esc(Sim.fullName(q))}">${faceImg(q.id, 'face') || actIcon('me')}` +
+              `<span>${esc(q.given)} <small>${Math.floor(q.age)}</small></span></button>${kidLives(id, d.args)}` +
               `<button type="button" class="u2-dgo" data-hud="kidask" data-id="${esc(decId(d))}" ` +
               `aria-label="Ask for the hand of ${esc(Sim.fullName(q))}">Ask</button></div>`
             );
@@ -327,7 +345,7 @@ Object.assign(UI_CLICKS, {
   },
   torpsite: (d) => {
     u2Fold(null);
-    torpPick(+d.pawn);
+    torpPick(d.pawn === '' ? undefined : +d.pawn);
   },
   kidact: (d) => {
     ui.kidAct = ui.kidAct === d.k ? null : d.k;
