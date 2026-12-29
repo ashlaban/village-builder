@@ -21,7 +21,7 @@ function notePins(marks) {
   notesNow = new Map();
   notesLevel = groupLevel();
   if (!notesLevel) return [];
-  const { of, list } = VB['world/groups'].tileGroups(w, notesLevel),
+  const { groupAt } = VB['world/groups'], // of the few tiles with a note, not the map's: that took the phone 30 to 80 ms at each level
     tiles = new Map(); // one note a tile
   for (const m of marks) {
     if (!m.note) continue;
@@ -29,7 +29,7 @@ function notePins(marks) {
     if (!had || m.note.press > had.press) tiles.set(m.tile, { ...m.note, tile: m.tile });
   }
   for (const n of tiles.values()) {
-    const id = `note${notesLevel}-${of[n.tile]}`;
+    const id = `note${notesLevel}-${groupAt(w, n.tile, notesLevel).key}`;
     if (!notesNow.has(id)) notesNow.set(id, []);
     notesNow.get(id).push(n);
   }
@@ -37,7 +37,7 @@ function notePins(marks) {
   return [...notesNow].map(([id, notes]) => {
     notes.sort((a, b) => b.press - a.press);
     const [first] = notes,
-      { x, y } = list[of[first.tile]];
+      { x, y } = groupAt(w, first.tile, notesLevel);
     return {
       id,
       tile: first.tile,
@@ -54,7 +54,7 @@ function noteLines(marks) {
   const pins = marks.filter((m) => notesNow.has(m.id));
   pins.forEach((m, k) => {
     if (!noteLays[k]) L.hover.addChild((noteLays[k] = new PIXI.Graphics()));
-    const { x, y } = VB['world/groups'].tileGroups(w, notesLevel).list[+m.id.split('-')[1]];
+    const { x, y } = VB['world/groups'].groupAt(w, m.tile, notesLevel);
     noteLays[k].context = groupLine(notesLevel);
     noteLays[k].position.set(x, y);
     noteLays[k].visible = true;

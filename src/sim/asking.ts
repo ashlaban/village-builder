@@ -49,6 +49,8 @@ import { siteOf } from './sites.ts';
 import { findSite, activePlots, MAX_PLOTS } from './expansion.ts';
 import { heldBy, turnedDown } from './offers.ts';
 import type { SetTerms } from './terms.ts';
+import { finish } from './rests.ts';
+import type { Rests } from './rests.ts';
 
 /** A couple's child-on-the-way offer waiting in st.courtDue (sim/asking, VB-555): its woman and man (pawn ids), the game hour it is made, and the last
  *  time hunger may put it off. */
@@ -589,8 +591,11 @@ function callAround(st: State, id: number) {
 VB.counter('asksNobody', 'Askings whose rungs found nobody to ask (sim/asking, VB-823)');
 // Daily at ASK.hour: the askings due, read from the head of the queue (Rules for cost, 4). asksMade counts the offers made, asksNobody
 // the askings whose rungs found nobody to ask.
-function askingDay(st: State) {
+const askingDay = (st: State) => finish(askingSteps(st));
+// The same, a rest after each who asks (sim/rests).
+function* askingSteps(st: State): Rests {
   courtDay(st);
+  yield;
   if (!st.asking) throw new Error('askingDay: st.asking (the asking queue) is missing');
   while (st.asking.length && st.asking[0].t <= st.t) {
     const id = nextAsking(st);
@@ -606,6 +611,7 @@ function askingDay(st: State) {
       callAround(st, id);
     }
     kinPush(st, id);
+    yield;
   }
 }
 // ---- kin pressure on the person's own day (VB-277; Kim, 10 Dec 2026: on each person's own day, not the village's round) ----
@@ -718,6 +724,7 @@ export {
   freeToMarry,
   kinPush,
   askingDay,
+  askingSteps,
   askFor,
   askMatch,
   askCourted,

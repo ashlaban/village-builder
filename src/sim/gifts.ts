@@ -20,6 +20,7 @@ import { seaBetween } from './sea.ts';
 import { atLeast } from './ages.ts';
 import { toRef } from './party.ts';
 import { heldFor, freeToGo } from './journeyplan.ts';
+import type { Rests } from './rests.ts';
 // hauled or fetched (sim/journeys) between places, booked at once within one farmstead (sim/exchange); and a new household's start in life,
 // laid at the homes it was taken from and borne or fetched (VB-675, layStart)
 
@@ -195,7 +196,7 @@ function setAside(
 // A pawn's stake lying at another house than its home is fetched home by one of its household (VB-1696; Kim, 4 Dec 2026: "carried
 // when its holder moves"): each day, each part (sim/stores stakeParts) is taken up as a stop of the household's fetcher (fetcherOf;
 // with none free, it waits for the next day), and it is the pawn's again load by load where it is put down (sim/journeys fetchStop).
-function fetchStakes(st: State) {
+function* fetchStakes(st: State): Rests {
   for (const id of st.living || []) {
     const p = st.pawns[id];
     if (!p.stakeAt || p.household === null) continue;
@@ -218,6 +219,7 @@ function fetchStakes(st: State) {
         farm: f,
       };
       goFetch(st, by, hh, stop, farm.village);
+      yield;
     }
   }
 }

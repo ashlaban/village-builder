@@ -7,7 +7,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   { sha, canon } = require('./lib/canon.js');
 const { DAY, YEAR, TICKS, WORK } = VB['sim/rules'],
-  { ticking } = VB['sim/clock'];
+  { ticking, advanceWithin, finishStep, stepUnderWay } = VB['sim/clock'];
 const { checkState } = require('./lib/invariants.js');
 
 // 1. The probe village (two villages, four farms, herds): the same state by chunks of the whole, a day, an hour and 0.1 hours over two days;
@@ -17,10 +17,15 @@ const year = process.argv.includes('--integration');
 const { state: make } = require('./lib/probe.js');
 const duration = year ? YEAR + DAY : 2 * DAY;
 const hashes = [];
-for (const chunk of year ? [duration, DAY, 0.1] : [duration, DAY, 1, 0.1]) {
+// 'rests': a step at a time, each left at every rest it offers (advanceWithin), as a page does that draws a frame meanwhile
+for (const chunk of year ? [duration, DAY, 0.1, 'rests'] : [duration, DAY, 1, 0.1, 'rests']) {
   const st = make(),
     t0 = st.t;
-  for (let n = Math.round(duration / chunk), k = 0; k < n; k++) Sim.advance(st, chunk);
+  if (chunk === 'rests') {
+    let rests = 0;
+    for (let n = duration * TICKS; n > 0;) advanceWithin(st, () => true) ? n-- : rests++;
+    assert(rests > duration * TICKS, `a step rests more than once (${rests} rests)`);
+  } else for (let n = Math.round(duration / chunk), k = 0; k < n; k++) Sim.advance(st, chunk);
   assert.strictEqual(
     st.tick,
     Math.round(t0 * TICKS) + duration * TICKS,
@@ -34,6 +39,21 @@ for (const chunk of year ? [duration, DAY, 0.1] : [duration, DAY, 1, 0.1]) {
   hashes.push({ chunk, hash: sha(keys.map((k) => `${k}:${canon(st[k])}`).join('\n')), living: st.living.length });
 }
 for (const h of hashes.slice(1)) assert.strictEqual(h.hash, hashes[0].hash, `chunks of ${h.chunk} h give the same run`);
+// a step left half done is finished before anything else moves the run
+{
+  const st = make(),
+    t0 = st.tick;
+  assert.strictEqual(
+    advanceWithin(st, () => true),
+    false,
+    'a step may rest',
+  );
+  assert(stepUnderWay(st), 'it is under way');
+  assert.throws(() => Sim.advance(st, 0.1), /under way/, 'no other step begins meanwhile');
+  finishStep();
+  assert(!stepUnderWay(st) && st.tick === t0 + 1, 'finished, it is one step');
+  Sim.advance(st, 0.1);
+}
 if (year) {
   console.log(
     `clock ok: ${duration} hours, one state by chunks of ${hashes.map((h) => h.chunk).join(', ')} h (${hashes[0].living} living)`,

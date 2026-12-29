@@ -1284,6 +1284,7 @@ console.log(
   const ISSUES = ['command', 'head', 'queue', 'unqueue', 'setAuto', 'wish', 'answer', 'orderVisit', 'plan'];
   const FRAME = ['inhabit', 'uninhabit', 'succeed']; // st.player, the frame: which pawn the page shows (design.md section 15)
   const WORLD = ['seed', 'soloSites', 'load', 'advance', 'replay']; // the world made, loaded, its clock run (replay: with the commands recorded, VB-1757): every act within it is a verb
+  WORLD.push('advanceWithin', 'finishStep'); // the clock run a stretch of a step at a time (sim/rests)
   const fns = Object.keys(Sim).filter((k) => typeof Sim[k] === 'function');
   const listed = new Set([...ISSUES, ...FRAME, ...WORLD, ...Sim.DEBUG]);
   // a read that fills a cache of saved state its module owns, with the cache
@@ -1294,6 +1295,7 @@ console.log(
   // the reads, listed too (review F2): a function of the facade in no list fails, so that a new one is placed by hand, and a read is
   // still called on the state below, a second guard
   const READS = [
+    'stepUnderWay', // a step of the clock rests half done (sim/clock)
     'courtLots', // the land a household could buy for its great house (sim/courtsale; page/ui2court)
     'save',
     'villageNameOf', // a village's standing in its parts, its renown and its place among the villages (sim/villagename)

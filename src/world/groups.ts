@@ -48,12 +48,23 @@ function membersOf(q: number, r: number, levels = 1): Hex[] {
   return out;
 }
 
+type Ground = Pick<World, 'COLS' | 'HW' | 'R' | 'AP'>;
+// The middle of group (q, r) on the map, in map units
+function middleAt(w: Ground, q: number, r: number, level: number) {
+  const [mq, mr] = middleOf(q, r, level);
+  return { x: w.HW * (mq + mr / 2) + w.AP, y: 1.5 * w.R * mr + w.R };
+}
+// The group of tile i alone, its key and its middle, without the whole map's being worked out
+function groupAt(w: Ground, i: number, level: number) {
+  const [q, r] = groupOf(axialOf(w, i), rowOf(w, i), level);
+  return { key: `${q},${r}`, ...middleAt(w, q, r, level) };
+}
 // A world's groups at a level: of, per tile the index of its group in list; each group's middle on the map (x, y in map units; it may lie
 // on water or just off the map) and its tiles on the map, in the order of their index.
 type Group = { x: number; y: number; tiles: number[] };
 type Groups = { of: Int32Array; list: Group[] };
 const made = new WeakMap<object, Groups[]>();
-function tileGroups(w: Pick<World, 'N' | 'COLS' | 'HW' | 'R' | 'AP'>, level: number): Groups {
+function tileGroups(w: Ground & Pick<World, 'N'>, level: number): Groups {
   let levels = made.get(w);
   if (!levels) made.set(w, (levels = []));
   if (levels[level]) return levels[level];
@@ -66,9 +77,8 @@ function tileGroups(w: Pick<World, 'N' | 'COLS' | 'HW' | 'R' | 'AP'>, level: num
       key = g.join();
     let k = at.get(key);
     if (k === undefined) {
-      const [mq, mr] = middleOf(g[0], g[1], level);
       at.set(key, (k = list.length));
-      list.push({ x: w.HW * (mq + mr / 2) + w.AP, y: 1.5 * w.R * mr + w.R, tiles: [] });
+      list.push({ ...middleAt(w, g[0], g[1], level), tiles: [] });
     }
     of[i] = k;
     list[k].tiles.push(i);
@@ -77,4 +87,4 @@ function tileGroups(w: Pick<World, 'N' | 'COLS' | 'HW' | 'R' | 'AP'>, level: num
 }
 
 export type { Group, Groups };
-export { seat, SEATS, groupOf, middleOf, membersOf, tileGroups };
+export { seat, SEATS, groupOf, middleOf, membersOf, groupAt, tileGroups };

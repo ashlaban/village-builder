@@ -43,6 +43,12 @@ for (const level of [1, 2]) {
     'the groups share out the tiles',
   );
   list.forEach((g, k) => g.tiles.forEach((i) => assert.strictEqual(of[i], k)));
+  // the group of one tile alone, as the whole map's
+  for (const i of [0, 5, w.COLS + 3, w.N >> 1, w.N - 1]) {
+    const g = G.groupAt(w, i, level);
+    assert.deepStrictEqual({ x: g.x, y: g.y }, { x: list[of[i]].x, y: list[of[i]].y });
+  }
+  assert.strictEqual(new Set([...of.keys()].map((i) => G.groupAt(w, i, level).key)).size, list.length);
   const whole = list.filter((g) => g.tiles.length === 7 ** level);
   assert.ok(whole.length > 3);
   for (const g of whole) {

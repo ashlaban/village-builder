@@ -16,6 +16,8 @@ import { seekVisit } from './visits.ts';
 import { placeAll, placeKey } from './service.ts';
 import { markCrowded, settleRound } from './settle.ts';
 import { askFor, staleWhy, lapseStale, freeToMarry, kinPush } from './asking.ts';
+import { finish } from './rests.ts';
+import type { Rests } from './rests.ts';
 //   (villageYear, autumn day ASK.day, 18:00), the daily matchDay (wished matches, proposals, visits), and askAll, everyone asking at
 //   once with what is due answered (the drawer's button, the tests) (split from sim/lifecycle, VB-876)
 
@@ -151,7 +153,9 @@ VB.counter('matchDayWalk', 'The living read daily for a wished match or a propos
 // rules (sim/matching matchBar) is offered by the man's spokesman, the wisher's own yes given, the others answering by their judgement;
 // a spokesman's proposal for a member (VB-276) is offered; either, once refused, not before the next asking day of the one it is for; and
 // half a season after its own asking day one still free to marry plans a visit (sim/visits). One walk of the living (matchDayWalk).
-function matchDay(st: State) {
+const matchDay = (st: State) => finish(matchSteps(st));
+// The same, a rest after each visit sought (sim/rests).
+function* matchSteps(st: State): Rests {
   const wishers: [number, number][] = [],
     proposers: number[] = [];
   const today = cal(st.t).sday, // a visit is sought half a season after each pawn's own asking day, its own offers answered by then
@@ -176,7 +180,10 @@ function matchDay(st: State) {
     }
   // one free to marry and held by no match plans a visit on its own day (sim/visits, VB-289); a played pawn plans its own
   for (const id of visitors)
-    if (!st.pawns[id].control && freeToMarry(st, st.pawns[id], taken)) seekVisit(st, id, rules);
+    if (!st.pawns[id].control && freeToMarry(st, st.pawns[id], taken)) {
+      seekVisit(st, id, rules);
+      yield;
+    }
   offerWished(st, wishers, rules, taken, married);
   for (const id of proposers) {
     const pr = st.pawns[id].proposal,
@@ -239,4 +246,4 @@ function proposed(st: State, by: number, v: number, rules: Rules, taken: Set<num
   } else if (r === true && heldBy(st, m, 'match')) (taken.add(m), taken.add(f));
 }
 const X_PAGE = ['askAll'] as const;
-export { villageYear, X_PAGE as PAGE, askAll, answerDue, matchDay };
+export { villageYear, X_PAGE as PAGE, askAll, answerDue, matchDay, matchSteps };

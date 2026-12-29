@@ -8,7 +8,10 @@ require('./help.js')(__filename);
 const { loadModules } = require('../tests/lib/load.js');
 // @merge union: its entries merge by name: a system a key; the order is only the report's (tools/merge.js, VB-1679)
 const SYSTEMS = {
-  'jobs refresh and matching': { 'sim/jobs': ['refreshJobs', 'morningReview'], 'sim/day': ['takeDay', 'dutyRound'] },
+  'jobs refresh and matching': {
+    'sim/jobs': ['refreshJobs', 'refreshSteps', 'morningReview'],
+    'sim/day': ['takeDay', 'dutyRound'],
+  },
   // VB-108: the plans' share of the jobs line: a holder's review (sim/plans reviewed) and its land step, run inside refreshJobs and
   // timed apart (exclusive), so the jobs line above no longer holds them; the two together are the jobs line of before
   'plans: reviews': { 'sim/plans': ['reviewed', 'landStep'] },
@@ -51,12 +54,11 @@ const acc = {},
 let active = false;
 function timed(f, name, system) {
   const a = (acc[system] = acc[system] || { ms: 0, calls: 0, longest: 0, longestName: '' });
-  return function (...args) {
-    if (!active) return f.apply(this, args);
+  const lap = (run) => {
     const t0 = now();
     stack.push(0);
     try {
-      return f.apply(this, args);
+      return run();
     } finally {
       const total = now() - t0,
         inner = stack.pop(),
@@ -69,6 +71,19 @@ function timed(f, name, system) {
         a.longestName = name;
       }
     }
+  };
+  return function (...args) {
+    if (!active) return f.apply(this, args);
+    const r = lap(() => f.apply(this, args));
+    if (typeof r?.next !== 'function') return r;
+    // a pass that rests part way (sim/rests): each stretch between two rests is timed
+    return (function* () {
+      for (;;) {
+        const x = lap(() => r.next());
+        if (x.done) return x.value;
+        yield x.value;
+      }
+    })();
   };
 }
 function load() {
