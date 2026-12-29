@@ -503,8 +503,11 @@ function updateSettlement(dt) {
   drawTeams(showPawns);
   drawCarts(show, showPawns);
   drawLed(showPawns);
+  perfPiece('carts');
   drawHerds(c, show);
+  perfPiece('herds');
   drawStill(); // the boats, and the loads left on the ground (page/stillart)
+  perfPiece('boats, loads');
   drawDeer(c, show); // roe deer at the forest edges in the twilight (VB-139, page/deer)
   ring.clear();
   if (selPawn >= 0 && rigs[selPawn].root.visible) {
@@ -517,8 +520,9 @@ function updateSettlement(dt) {
   drawLens();
   drawPlayMark();
   drawGatherings(show); // a mark over each gathering that is on (VB-1032, page/gathering)
+  perfPiece('deer, marks');
   offerSuccession();
-  perfPiece('carts, herds, marks');
+  perfPiece('succession');
   lifeTick(); // the line's life events as cards and an alert (page/ui2life), after the succession is known
   // Where there is wood the hearth is lit in the evening until bedtime, the supper on it, round daybreak, and all through the
   // winter; it is banked for the night otherwise. A lit hearth sends smoke out of the smoke hole, and after dark its light shows.
