@@ -371,6 +371,7 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     await page.click('#u2Mode');
     await page.click('#u2Modes [data-mode="plan"]');
     await page.click('#u2Modes .u2-moderow:has([data-mode="plan"]) [data-sub]');
+    await page.click('#u2PlanBtn'); // a new game starts with it put away
     await page.waitForSelector('.u2-ahead .u2-lbar:not(.side) svg');
     await fits('.u2-ahead');
     const strip = await page.evaluate(() => {

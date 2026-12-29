@@ -76,6 +76,7 @@ assert(html.includes('window.__mkt'), 'page hook exists');
       return g.host;
     })()`);
     await dismissLife(page);
+    await page.locator('#u2PlanBtn').tap(); // a new game starts with the plan put away
     const id = `mkt${host}`;
     await page.waitForFunction((k) => window.__mkt(`u2Anchor.has('${k}')`), id);
     await shot('mark');
