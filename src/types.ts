@@ -1722,6 +1722,7 @@ export type Betrothal = {
   since: number;
   promise?: number;
   wed?: number; // the game day named for the wedding (sim/betrothal)
+  read?: number[]; // read out at a rite or a yearly meeting: the pawns who heard it (sim/betrothal)
 };
 export type Source =
   | 'planner'

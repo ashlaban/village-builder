@@ -7,6 +7,7 @@
 const assert = require('assert');
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
+const holdWeddings = require('./lib/wed.js');
 const { checkState } = require('./lib/invariants.js');
 const { DAY, YEAR, YEAR_DAYS, TICKS } = VB['sim/rules'],
   { COURT } = VB['sim/courting'];
@@ -132,7 +133,9 @@ assert.ok(courtChance(22) < BIRTH.peak, 'less than a married woman');
   sound(st, 'a child on the way');
   known(st, 8, 2);
   assert.strictEqual(st.courtDue.length, 0, 'the entry is read');
-  assert.strictEqual(R.spouseOf(st, 8), 2, 'the offer is answered out of the round: they marry');
+  assert.ok(VB['sim/unwed'].isPair(st, 8, 2), 'the offer is answered out of the round: betrothed');
+  holdWeddings(st, 8); // read out where their people meet (Kim, 29 Dec 2026)
+  assert.strictEqual(R.spouseOf(st, 8), 2, 'and they marry');
   assert.ok(
     st.pawns[8].ask === null &&
       !st.offers.some((x) => x.basis === 'match' && (x.gives.man === 8 || x.wants.woman === 2)),
