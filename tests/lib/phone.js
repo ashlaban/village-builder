@@ -77,6 +77,7 @@ async function onPhone(name, out, run) {
 // Spring, the household planned by hand, its three fields barley to sow; in the plan a felling and the sowing of the three, all the played pawn's
 const SPRING = `{ const id = played();
   while (Sim.cal(st.t).season !== 0) Sim.advance(st, Sim.DAY);
+  playedHouse().hh.manure = 0; // no dung to cart before the ploughing (sim/soil dungWanted): the bars are the ploughing's alone
   const { f } = playedHouse(), far = (t) => Math.hypot(w.hx[t] - w.hx[f.house], w.hy[t] - w.hy[f.house]);
   Sim.setAuto(st, id, false);
   playerPlan('sleep', SLEEP_HOURS);
