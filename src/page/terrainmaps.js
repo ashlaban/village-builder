@@ -167,7 +167,7 @@ function drawSoil() {
       .filter(([, s]) => s.n)
       .map(([code, s]) => {
         const g = C.GROUND.soil[code],
-          field = g ? feedsText(VB['sim/carry'].feeds(g.inherent)) : 'not farmed',
+          field = g ? feedsText(VB['sim/carry'].feeds(g.inherent)) : 'no field',
           step = walk[code] !== undefined && walk[code] !== 1 ? `, walk ×${walk[code]}` : '';
         return bandKeyRow('rock', s.c, `${s.name} <b>${pct(s.n)}</b> ${field}${step}`, s.name.toLowerCase());
       })

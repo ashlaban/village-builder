@@ -12,8 +12,8 @@ const FERTILITY_BANDS = [
   { word: 'good', from: 1.5, mark: '1½', says: 'feeds 1½ to 2', c: 0x4ac16d },
   { word: 'fair', from: 1, mark: '1', says: 'feeds 1 to 1½', c: 0x277f8e },
   { word: 'poor', from: 0.25, mark: '<1', says: 'feeds less than 1', c: 0x6a4bb0 },
-  { word: 'break even', from: 0, mark: '0', says: 'gives little but its seed back', c: 0x7d7d7d },
-  { word: 'loss', from: -Infinity, mark: '<0', says: 'costs more seed than it gives', c: 0xc0392b },
+  { word: 'break even', from: 0, mark: '0', says: 'gives just its seed back', c: 0x7d7d7d },
+  { word: 'loss', from: -Infinity, mark: '<0', says: 'costs more than it gives', c: 0xc0392b },
 ];
 const FERTILITY_RAMP = FERTILITY_BANDS.map((b) => b.c).reverse(); // worst to best, for the landing's key (page/ui2site)
 const NO_FIELD = 255;
@@ -64,7 +64,7 @@ function drawFertility() {
     fertilityG.fill({ color: b.c, alpha: 0.62 });
     rows.push(
       `<li data-mark="${esc(b.mark)}"><i class="rock" style="background:${hex6(b.c)}"></i>` +
-        `<span><b>${cap(b.word)}</b> ${b.says}</span></li>`,
+        `<b>${cap(b.word)}</b> ${b.says}</li>`,
     );
   });
   // the key: the bands present, best first; last, at the right of the strip (Kim, 17 Dec 2026), the land no field can be made on,
@@ -76,7 +76,7 @@ function drawFertility() {
     ? `<h2 class="menu-label">Grown people a field of ${fertilityCrop} feeds</h2><ul>` +
       rows.join('') +
       '<li data-word="no field"><i class="rock" style="background:transparent;border-style:dashed"></i>' +
-      `<span><b>No field</b> ${['river', ...unfarmed].join(', ')}</span></li></ul>` +
+      `<b>No field</b> ${['river', ...unfarmed].join(', ')}</li></ul>` +
       '<p>All year, in an ordinary year, the seed kept back. A child eats half as much.</p>'
     : '<p>No land on this map can be farmed.</p>';
 }

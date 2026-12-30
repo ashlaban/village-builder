@@ -6899,6 +6899,21 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   padding: 2px 0;
   border-bottom: 1px solid rgba(31, 42, 38, 0.12);
 }
+/* rows of several parts (a name, a number, what it means): each part in a column of its own down the list (Kim, 30 Dec 2026);
+   a row of one part, and a list in groups (Woodland), run on as they are */
+.u2-keyp .ground-key ul:has(> li > b):not(:has(> li[data-group])) {
+  grid-template-columns: repeat(3, auto) 1fr;
+  column-gap: 8px;
+}
+.u2-keyp .ground-key ul:has(> li > b):not(:has(> li[data-group])) > li:has(> b) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.u2-keyp .ground-key ul:has(> li > b) > li:not(:has(> b)) {
+  grid-column: 1 / -1;
+}
 .u2-keyp .ground-key li:last-child {
   border-bottom: 0;
 }
