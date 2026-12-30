@@ -17,7 +17,7 @@ const ui = {
   /** a tile's panel shows the engine's data of the tile behind a bug in its bar (the debug menu's tick; page/ui2place engineFact) */
   engine: false,
   /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'market' | 'want' | 'isle' | 'note' | 'hall' | 'crop', tile: number, over: string | null,
-   *   down?: boolean, id?: number, good?: string | null, more?: number, rows?: number} | null}
+   *   down?: boolean, sided?: boolean, id?: number, good?: string | null, more?: number, rows?: number} | null}
    * the panel anchored in the world (page/ui2anchor); the market's lists show `rows` goods at a time (0: as many as it may), `more` the taps for the next */
   panel: null,
   /** @type {string | null} the good the Wanted lens shows (page/ui2want), null until one is chosen */
@@ -77,7 +77,7 @@ const ui = {
   loanPick: null, // a line of that list taken: {side, tile, good, n}, the act its tile's ring offers (page/ui2give borrowView, lendView)
   /** @type {{cut: Record<string, number>} | null} the cull's panel open on the house, how many of each kind go (page/ui2cull) */
   cull: null,
-  /** @type {{what: string, n: number, who: number | null} | null} the forge's panel open on the house (page/ui2forge) */
+  /** @type {{what: string, n: number, who: number | null, melt?: boolean, crew?: boolean} | null} the forge's panel open on the house (page/ui2forge) */
   forge: null,
   /** @type {{tile: number, side: string, pick: string | null, n: number, rent: number, years: number} | null}
    *  the trade in animals placed out, open at another farm (page/ui2keeper) */
@@ -290,7 +290,7 @@ function yearGo(chain, hh, f) {
   const near = nearestSite(chain === 'plant' ? 'field' : 'meadow', hh);
   return near < 0 ? null : { chain, tile: near };
 }
-const YEAR_GO = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
+const YEAR_GO = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest', carryhome: 'Carry home' };
 // The alert column's height: from under the portrait to above the plan strip (or the bottom corners), in steps of 10 px
 function alertRoom() {
   const top = u2.facewrap.getBoundingClientRect().top + 62,

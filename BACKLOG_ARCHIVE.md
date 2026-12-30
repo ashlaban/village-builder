@@ -1249,3 +1249,5 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2443](backlog/VB-2443.md) | Icons on the build menu's part buttons, and a second tap folds it | ship | 1 | S | The three part buttons carry icons instead of words, and the button of the part shown folds the menu |
 | [VB-2181](backlog/VB-2181.md) | The church gathering's card | ship | 3 | S | After a rite the played household went to, an alert opens a card: who came, the couples read out, the story told, whom one met |
 | [VB-2447](backlog/VB-2447.md) | Cut firewood is always on the house's ring | ship | 1 | S | With no timber home, Cut firewood marks the trees to fell and plans both |
+| [VB-2446](backlog/VB-2446.md) | Spare ironwork is melted down at the farm's own smithy | - | 1 | S | Kim, 30 Dec: iron goods nobody ordered are melted down first, sold second; the forge's panel turns to melting |
+| [VB-2444](backlog/VB-2444.md) | The head is asked for the hand of anyone who grew up in the house | - | 1 | S | Playtest, 29 Dec: a stepdaughter married away without the head being asked; one who came to the house before 18 now counts as a child of it |

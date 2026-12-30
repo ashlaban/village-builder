@@ -399,6 +399,7 @@ const KIND_ICON = {
   ironware: 'ironware',
   ironload: 'ironware',
   mendtools: 'anvil',
+  melt: 'furnace',
   poles: 'chop',
   cobble: 'shoes',
   harness: 'harness',

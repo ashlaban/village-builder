@@ -611,7 +611,15 @@ const farmerOf = (st: State, id: number | OfferSide) => {
 // Who speaks for pawn id in a match (design.md, Marriage as a negotiation: Who negotiates; VB-293): the holder of its household when it
 // lives there as a son or daughter of the house (a child of the holder, of the holder's spouse or of the holder's parent, not in service,
 // and not the holder); otherwise the pawn itself. O(1): the holder, its spouse and its two parents.
+// One who grew up in the house is a son or daughter of it, whoever the parents were (VB-2444).
 // Under the custom `matchBy` (VB-826) 'couple' in the pawn's village every pawn speaks for itself.
+// Whether pawn id has lived in household hh since before it was of age: a stepchild, a niece, an orphan taken in (VB-2444). By its live
+// edge of residence, so one who moved out grown and came back is a guest.
+const grewUpIn = (st: State, id: number, hh: number) =>
+  Graph.liveFrom(st, 'resides', id).some((k) => {
+    const e = st.edges![k];
+    return e.to === hh && e.since < st.pawns[id].born + AGES.adult * YEAR;
+  });
 const matchByOf = (st: State, p: Pawn) => inForce(st, 'matchBy', settlementIdOf(st, p));
 function spokesmanOf(st: State, id: number) {
   const p = st.pawns[id];
@@ -623,7 +631,7 @@ function spokesmanOf(st: State, id: number) {
   const hp = st.pawns[h],
     sp = spouseOf(st, h),
     of = (q: number | null) => q !== null && (q === h || q === sp || q === hp.father || q === hp.mother);
-  return of(p.father) || of(p.mother) ? h : id;
+  return of(p.father) || of(p.mother) || grewUpIn(st, id, hh.id) ? h : id;
 }
 // Every custom in force at a settlement, by key (one object a call: for the readers that read several at once).
 const practice = (st: State, settlementId: number | null) => {
