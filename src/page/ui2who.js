@@ -1,0 +1,566 @@
+// @sys page/ui2who: who goes where (Kim, 30 Dec 2026): people sent to work on the map, each with one row of half days below it
+// ======== who goes where ========
+// Kim, 30 Dec 2026, on the plan strip: "This is just confusing… I want to be able to plan who goes where much more conveniently than
+// whatever this is"; on this one's demo: "I like this"; on a card: it is to replace the plan strip's week, in small steps. Plan's submode Who
+// goes where: every place with work wears its work and who goes; the paper below has a tab a game week, a row a person and a half day a
+// step. Tap a face, then places in the order they are to go (a stroke does several), or a place, then faces. White is work nobody is
+// named for. A bar goes along its row, or to another's. What is shown is reckoned by the sim from the plan (sim/whogoes) and every change is
+// one act on it (the plan op lay), which can be undone: nothing is kept here but what is open.
+/** @typedef {{task: object, i: number | null, kind: string, site: number, key: string | null, who: number[], hours: number, way: number,
+ *   from: number | null, due: {t: number, what: string} | null, starts: number | null, ends: number | null, late: boolean, what?: string}} WhoWork */
+const WHO_HUES = [
+  ['#cddc92', ['hay', 'mow']],
+  ['#cfa981', ['wood', 'firewood', 'timber', 'leftTimber', 'poles']],
+  ['#dcb6a4', ['farmstead', 'upgrade', 'stonebase', 'stonewalls', 'tileroof', 'outbuilding', 'publicwork', 'raise']],
+  ['#dcb6a4', ['housewell', 'cobble', 'maintain', 'mendfacility']],
+  ['#abcbd9', ['fishing', 'fish', 'hunting', 'hunt']],
+];
+const WHO_WEEK = 8, // half days in a game week
+  WHO_WEEKS = ['This week', 'Next week', 'Week 3', 'Week 4'];
+const whoCrop = (x) => (laneCropOf(x) || '').split(':')[1];
+function whoHue(x) {
+  const crop = whoCrop(x),
+    row = WHO_HUES.find(([, kinds]) => kinds.includes(x.kind));
+  return crop ? CROP_HUE[crop] || CROP_HUE.barley : row ? row[0] : '#d8cba8';
+}
+const whoIcon = (x) => {
+  const crop = whoCrop(x);
+  return x.kind === 'harvest' && crop ? cropIco(crop) : taskIcon(x);
+};
+const whoName = (x) => {
+  const crop = whoCrop(x);
+  return `${jobName(x.kind, x.key)}${crop ? `, ${crop}` : ''}`;
+};
+const whoRef = (x) => JSON.stringify(x.task);
+// Hours of one hand as half days, never none
+const whoDays = (h) => halfDays(Math.max(0.5, h / (2 * LANE_HALF)));
+const whoFace = (m, cls = '') => faceImg(m, `u2-whof ${cls}`);
+function whoMode(on = true) {
+  if (on === !!ui.who) return;
+  ui.who = on
+    ? { held: -1, sel: null, off: -1, at: -1, week: 0, day: -1, past: [], say: null, drag: null, let: false }
+    : null;
+  if (on) {
+    cropsMode(false);
+    herdMode(false);
+    projOpen(false);
+    ui.tab = ui.msg = null;
+    closePlace();
+    whoView();
+  }
+  redraw('marks', 'modes', 'who', 'plan', 'placing');
+}
+// The map as the mode opens: left where it is while the farm and its near work can be read above the paper; else on them, as near as they
+// all fit, and never so far that a place cannot be read. Work a long way off (a fishing ground) is brought into sight by its name below.
+const WHO_NEAR = 7; // hexes from the house
+function whoView() {
+  const N = whoNow();
+  if (!N || N.home < 0) return;
+  const r = stage.getBoundingClientRect(),
+    [left, right, top, foot] = [
+      r.left + 88,
+      r.right - 40,
+      r.top + 160,
+      r.bottom - 390 - 48 * Math.min(5, N.men.length),
+    ],
+    near = (i) => Math.hypot(w.hx[i] - w.hx[N.home], w.hy[i] - w.hy[N.home]) < WHO_NEAR * Math.sqrt(3) * w.R,
+    tiles = [N.home, ...N.works.map((x) => x.tile).filter(near)],
+    [xs, ys] = [tiles.map((i) => w.hx[i]), tiles.map((i) => w.hy[i])],
+    [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)],
+    on = (x, y) => [r.left + r.width / 2 + (x - cam.x) * cam.z, r.top + r.height / 2 + (y - cam.y) * cam.z],
+    [a, b] = [on(x0, y0), on(x1, y1)];
+  if (w.R * cam.z >= 24 && a[0] > left && b[0] < right && a[1] > top && b[1] < foot) return;
+  stopIntro();
+  vel.x = vel.y = 0;
+  const fit = Math.min((right - left) / Math.max(1, x1 - x0), Math.max(60, foot - top) / Math.max(1, y1 - y0));
+  cam.z = zt = Math.min(CROP_Z, Math.max(24 / w.R, fit));
+  cam.x = (x0 + x1) / 2 - ((left + right) / 2 - (r.left + r.width / 2)) / cam.z;
+  cam.y = (y0 + y1) / 2 - ((top + foot) / 2 - (r.top + r.height / 2)) / cam.z;
+}
+// Whether the mode is on still: a tab, a tile's panel, a thing to place or another mode opened over it ends it.
+function whoOn() {
+  if (ui.who && (ui.tab || ui.bmode || ui.place || ui.at >= 0 || ui.panel || ui.proj.on || ui.crops || ui.herd))
+    whoMode(false);
+  return !!ui.who;
+}
+// The people work may be given to, and the household's work laid on them: {men, works (with their tile `tile`), lanes, from, home, ...}
+function whoNow() {
+  return askOnce('who', () => {
+    const men = bPawns()
+        .filter((p) => p.ok)
+        .map((p) => p.id),
+      N = Sim.whoGoes(st, played(), men);
+    return N && { ...N, men, works: N.works.map((x) => ({ ...x, tile: x.site >= 0 ? x.site : N.home })) };
+  });
+}
+const whoSel = (N) => (ui.who.sel === null ? null : N.works.find((x) => whoRef(x) === ui.who.sel) || null);
+// The half days shown: the day picked, else the week
+const whoSpan = () => {
+  const { week, day } = ui.who;
+  return day < 0 ? [week * WHO_WEEK, (week + 1) * WHO_WEEK] : [day * 2, day * 2 + 2];
+};
+// A person's list: the work they are named for, in the plan's order
+const whoList = (N, m) => N.works.filter((x) => x.i !== null && x.who.includes(m));
+
+// ---- the acts ----
+function whoSay(text) {
+  ui.who.say = { text, until: performance.now() + 5000 };
+  redraw('who');
+}
+function whoLay(x, to) {
+  const L = Sim.whoLay(st, played(), x.task, to),
+    r = playerPlan('lay', L.lay);
+  if (r !== true) return (whoSay(`${cap(plainWords(String(r)))}.`), false);
+  ui.who.past.push([L.undo]);
+  ui.who.say = null;
+  redraw('who', 'marks');
+  return true;
+}
+// Undone: what the latest act laid, the last of its changes first
+function whoUndo() {
+  for (const L of (ui.who.past.pop() || []).reverse()) {
+    const r = playerPlan('lay', L);
+    if (r !== true) return whoSay(`${cap(plainWords(String(r)))}.`);
+  }
+  ui.who.say = null;
+  redraw('who', 'marks');
+}
+// The place in the plan right behind (or before) task i for work x
+const whoBehind = (x, i) => (x.i !== null && x.i < i ? i : i + 1);
+const whoBefore = (x, i) => (x.i !== null && x.i < i ? i - 1 : i);
+// Work that cannot begin yet says when, as its bar stands in a week that may not be the one shown
+function whoWaits(x) {
+  if (x.from === null) return;
+  const word = x.kind === 'harvest' ? 'Ripe' : 'Can begin';
+  const k = Math.floor((x.from - whoNow().from) / Sim.DAY / 4);
+  whoSay(
+    `${word} ${laneDate(x.from)}, so it stands in ${k < WHO_WEEKS.length ? WHO_WEEKS[k].toLowerCase() : 'a later week'}.`,
+  );
+}
+// Person m goes to work x, last on their list so far, or no longer goes
+function whoToggle(m, x) {
+  if (x.who.includes(m)) return whoLay(x, { hand: x.who.filter((y) => y !== m) });
+  const last = whoList(whoNow(), m).at(-1),
+    to = { hand: [...x.who, m] };
+  // work others go to already keeps its place in their lists
+  if (last && !x.who.length && (x.i === null || x.i < last.i)) to.at = whoBehind(x, last.i);
+  if (whoLay(x, to)) whoWaits(x);
+}
+// Work x put one earlier or later on person m's list
+function whoShift(m, x, by) {
+  const list = whoList(whoNow(), m),
+    o = list[list.findIndex((y) => whoRef(y) === whoRef(x)) + by];
+  if (o) whoLay(x, { at: o.i });
+}
+// The bar of work x on `from`'s row let go on `to`'s at half day h
+function whoDrop(x, from, to, h) {
+  const N = whoNow(),
+    row = N.lanes[to],
+    ahead = new Set(row.slice(0, h).flatMap((c) => c.on)),
+    all = [...new Set(row.flatMap((c) => c.on))].filter((j) => j >= 0 && whoRef(N.works[j]) !== whoRef(x)),
+    before = all.filter((j) => ahead.has(j)).map((j) => N.works[j].i),
+    after = all.filter((j) => !ahead.has(j)).map((j) => N.works[j].i),
+    at = before.length
+      ? whoBehind(x, Math.max(...before))
+      : after.length
+        ? whoBefore(x, Math.min(...after))
+        : undefined,
+    hand = [...new Set([...x.who.filter((m) => m !== from), to])];
+  if (whoLay(x, at === undefined ? { hand } : { hand, at })) {
+    ui.who.off = to;
+    if (x.from !== null && (x.from - N.from) / LANE_HALF / 2 > h) whoWaits(x);
+  }
+}
+const whoPick = (x, off = -1) => {
+  const W = ui.who,
+    ref = x && whoRef(x);
+  W.sel = ref === W.sel && off === W.off ? null : ref;
+  W.off = W.sel === null ? -1 : off;
+  W.at = -1;
+  W.say = null;
+};
+Object.assign(UI_CLICKS, {
+  whoweek: (d) => Object.assign(ui.who, { week: +d.k, day: -1 }),
+  whoday: (d) => (ui.who.day = ui.who.day === +d.k ? -1 : +d.k),
+  whoundo: () => whoUndo(),
+  // a face: with a place picked, whether they go there; else theirs is the hand that the places tapped are given to
+  whoface: (d) => {
+    const W = ui.who,
+      x = whoSel(whoNow()),
+      m = +d.k;
+    if (x) return (whoToggle(m, x), void (W.off = -1));
+    W.held = W.held === m ? -1 : m;
+    W.at = -1;
+    W.say = null;
+  },
+  whobar: (d) => {
+    const x = whoNow().works.find((y) => whoRef(y) === d.k);
+    ui.who.held = -1;
+    if (x) whoPick(x, +d.m);
+  },
+  // work named below: one of several at a place, or work nobody goes to, the map brought to it where it is out of sight
+  whowork: (d) => {
+    const x = whoNow().works.find((y) => whoRef(y) === d.k),
+      W = ui.who;
+    if (!x) return;
+    if (W.held >= 0) return void whoToggle(W.held, x);
+    whoPick(x);
+    whoShow(x.tile);
+  },
+  whoshift: (d) => {
+    const x = whoSel(whoNow());
+    if (x && ui.who.off >= 0) whoShift(ui.who.off, x, +d.by);
+  },
+  whogone: (d) => whoSay(`${d.say}.`),
+  whobin: () => {
+    const x = whoSel(whoNow());
+    if (x && whoLay(x, { out: true })) ui.who.sel = null;
+  },
+});
+for (const k of ['whoweek', 'whoday', 'whoundo', 'whoface', 'whobar', 'whowork', 'whoshift', 'whobin', 'whogone']) {
+  const act = UI_CLICKS[k];
+  UI_CLICKS[k] = (d) => {
+    if (ui.who) act(d);
+    redraw('who', 'marks');
+  };
+}
+// Tile i brought between the top bar and the paper, where it is not in sight there
+function whoShow(i) {
+  const r = stage.getBoundingClientRect(),
+    [top, foot] = [r.top + 120, u2.who.getBoundingClientRect().top - 30],
+    x = r.left + r.width / 2 + (w.hx[i] - cam.x) * cam.z,
+    y = r.top + r.height / 2 + (w.hy[i] - cam.y) * cam.z;
+  if (x > r.left + 30 && x < r.right - 30 && y > top && y < foot) return;
+  stopIntro();
+  vel.x = vel.y = 0;
+  cam.x = w.hx[i];
+  cam.y = w.hy[i] - ((top + foot) / 2 - (r.top + r.height / 2)) / cam.z;
+}
+
+// ---- the map ----
+const whoAt = (N, i) => N.works.filter((x) => x.tile === i);
+// The way person m goes, from the house from place to place: drawn in the landscape's pixels about the house
+function whoWay(N, m) {
+  const tiles = [N.home, ...whoList(N, m).map((x) => x.tile)].filter((t, k, a) => t >= 0 && t !== a[k - 1]);
+  if (tiles.length < 2) return [];
+  const pts = tiles
+    .map((t) => `${(w.hx[t] - w.hx[N.home]).toFixed(1)},${(w.hy[t] - w.hy[N.home]).toFixed(1)}`)
+    .join(' ');
+  return [
+    {
+      id: 'whoway',
+      tile: N.home,
+      cls: 'u2-whoway',
+      world: true,
+      html: `<svg width="1" height="1" aria-hidden="true"><polyline points="${pts}"/><polyline class="d" points="${pts}"/></svg>`,
+    },
+  ];
+}
+function whoMark(N, i, there) {
+  const W = ui.who,
+    xs = whoAt(N, i),
+    sel = whoSel(N),
+    one = xs[0],
+    goes = [...new Set(xs.flatMap((x) => x.who))].filter((m) => N.men.includes(m)),
+    list = W.held >= 0 ? whoList(N, W.held) : [],
+    n = list.findIndex((x) => x.tile === i),
+    loose = xs.some((x) => x.i !== null && !x.who.length), // in the plan, for whoever is free
+    cls = [
+      'u2-whop',
+      goes.length ? '' : 'none',
+      xs.some((x) => x.late) ? 'late' : '',
+      W.at === i || (sel && sel.tile === i) ? 'sel' : '',
+    ],
+    faces = goes.length
+      ? `<span class="who n${Math.min(4, goes.length)}">${goes
+          .slice(0, 4)
+          .map((m) => whoFace(m, xs.some((x) => there(m, x)) ? '' : 'off'))
+          .join('')}</span>`
+      : loose
+        ? `<span class="any">${ICON.people}</span>`
+        : '',
+    head =
+      xs.length > 1
+        ? xs
+            .slice(0, 3)
+            .map((x) => whoIcon(x))
+            .join('')
+        : `${whoIcon(one)}<b>${whoDays(one.hours)} d</b>`;
+  return {
+    id: `who${i}`,
+    tile: i,
+    cls: cls.filter(Boolean).join(' '),
+    html:
+      `<div style="--c:${whoHue(xs.find((x) => x.who.length) || one)}"><div><span class="w">${head}</span>${faces}</div></div>` +
+      (n >= 0 ? `<i>${n + 1}</i>` : ''),
+  };
+}
+// The marks of the mode, in place of the map's others (page/ui2land landMarks)
+function whoMarks() {
+  if (!needsRead('marks')) return;
+  const N = whoNow(),
+    W = ui.who,
+    key = N && JSON.stringify([N.works, N.men, W.week, W.day, W.held, W.sel, W.at]);
+  if (!needsDraw('marks', `who|${Math.floor(st.t)}|${key}`)) return;
+  ui.pins = [];
+  if (!N) return u2Marks([]);
+  const [a, b] = whoSpan(),
+    there = (m, x) => N.lanes[m].slice(a, b).some((c) => c.on.some((j) => j >= 0 && N.works[j].i === x.i));
+  u2Marks([
+    ...(W.held >= 0 ? whoWay(N, W.held) : []),
+    ...[...new Set(N.works.map((x) => x.tile))].filter((i) => i >= 0).map((i) => whoMark(N, i, there)),
+  ]);
+}
+// A tap on the map in the mode: tile i
+function whoTap(i) {
+  const W = ui.who,
+    N = whoNow(),
+    xs = N ? whoAt(N, i) : [];
+  W.say = null;
+  if (!xs.length) {
+    if (W.at >= 0 || W.sel !== null) ((W.at = W.off = -1), (W.sel = null));
+    else W.held = -1;
+  } else if (xs.length > 1)
+    ((W.at = W.at === i ? -1 : i), (W.sel = null)); // which work: asked below
+  else if (W.held >= 0) ((W.at = -1), whoToggle(W.held, xs[0]));
+  else whoPick(xs[0]);
+  redraw('who', 'marks');
+  return true;
+}
+// With a face held, a stroke that begins on a place sends them to each it goes over, as one change; elsewhere the map moves
+const whoGrabWas = mapGrab;
+mapGrab = (sx, sy) => {
+  if (!ui.who || !u2Live()) return whoGrabWas(sx, sy);
+  const W = ui.who,
+    under = (x, y) => loc(...toWorld(x, y), [0, 0]),
+    from = under(sx, sy);
+  if (W.held < 0 || !whoAt(whoNow(), from).length) return null;
+  const done = new Set(),
+    before = W.past.length;
+  return (x, y, first) => {
+    if (first === true || first === 'cancel') return;
+    for (const i of [from, under(x, y)]) {
+      if (done.has(i)) continue;
+      done.add(i);
+      const xs = whoAt(whoNow(), i);
+      if (xs.length === 1 && !xs[0].who.includes(W.held)) whoToggle(W.held, xs[0]);
+      if (W.past.length > before + 1) W.past.splice(before, Infinity, W.past.slice(before).flat()); // one stroke, one undo
+    }
+    renderHud();
+  };
+};
+
+// ---- the paper below ----
+function whoTabs(N) {
+  const W = ui.who;
+  return (
+    '<div class="u2-croptabs u2-whotabs">' +
+    WHO_WEEKS.map((name, k) => {
+      const free = N.men.reduce(
+          (n, m) => n + N.lanes[m].slice(k * WHO_WEEK, (k + 1) * WHO_WEEK).reduce((a, c) => a + c.free, 0),
+          0,
+        ),
+        d = Math.floor(free / LANE_HALF) / 2;
+      return (
+        `<button type="button" data-hud="whoweek" data-k="${k}" aria-pressed="${W.week === k}">${name}` +
+        `<b class="${d ? 'part' : ''}">${d ? `${halfDays(d)} d free` : 'full'}</b></button>`
+      );
+    }).join('') +
+    '</div>'
+  );
+}
+function whoHeads(N) {
+  const W = ui.who;
+  let out = '';
+  for (let d = W.week * 4; d < W.week * 4 + 4; d++) {
+    const c = Sim.cal(N.from + d * Sim.DAY),
+      now = d === 0 ? 'Today' : c.sday + 1;
+    out +=
+      `<button type="button" data-hud="whoday" data-k="${d}" aria-pressed="${W.day === d}" ` +
+      `aria-label="${laneDate(N.from + d * Sim.DAY)}">${d % 4 && c.sday ? '' : seasonIcon(c.season)}<b>${now}</b></button>`;
+  }
+  return `<div class="u2-whorow heads"><span></span><div>${out}</div></div>`;
+}
+// The bars of a row in the week shown: {j (the work, or -1: hired out), a, b (in half days from the week's first)}, a half day shared by what is
+// done in it, and a work that goes on through several one bar
+function whoBars(N, m) {
+  const cells = N.lanes[m].slice(ui.who.week * WHO_WEEK, (ui.who.week + 1) * WHO_WEEK),
+    bars = [];
+  cells.forEach((c, h) =>
+    c.on.forEach((j, k) => {
+      const last = bars.at(-1),
+        [a, b] = [h + k / c.on.length, h + (k + 1) / c.on.length];
+      if (last && last.j === j && Math.abs(last.b - a) < 1e-6) last.b = b;
+      else bars.push({ j, a, b });
+    }),
+  );
+  return bars;
+}
+function whoBar(N, m, { j, a, b }) {
+  const W = ui.who,
+    at = `left:calc(${(a * 12.5).toFixed(2)}% + 1px);width:calc(${((b - a) * 12.5).toFixed(2)}% - 3px)`;
+  if (j < 0) {
+    const [what, icon] =
+        j === VB['sim/whogoes'].AWAY ? ['on a journey', actIcon('walk')] : ['at work for another farm', ICON.people],
+      say = `${st.pawns[m].given} is ${what}`;
+    return (
+      `<button type="button" class="u2-whobar hired" data-hud="whogone" data-key="gone/${a}" data-say="${esc(say)}" ` +
+      `style="${at}" aria-label="${esc(say)}">${icon}</button>`
+    );
+  }
+  const x = N.works[j],
+    ref = whoRef(x),
+    n = W.held === m ? whoList(N, m).findIndex((y) => y === x) + 1 : 0,
+    // the walk there and back, gray at the bar's two ends (Kim, 30 Dec 2026)
+    walk = `${Math.min(35, (x.way / LANE_HALF / (b - a)) * 100).toFixed(0)}%`,
+    starts = whoFirst(N, m, j, a),
+    ends = whoLast(N, m, j, b),
+    cls = `${x.who.length ? '' : ' any'}${x.late ? ' late' : ''}${W.sel === ref ? ' sel' : ''}`;
+  return (
+    `<button type="button" class="u2-whobar${cls}" data-hud="whobar" data-key="${esc(ref)}/${a}" data-k="${esc(ref)}" data-m="${m}" ` +
+    `style="${at};--c:${whoHue(x)}" aria-label="${esc(`${st.pawns[m].given}: ${whoName(x)}`)}">` +
+    `${starts && x.way >= 0.5 ? `<u style="left:0;width:${walk}"></u>` : ''}${ends && x.way >= 0.5 ? `<u style="right:0;width:${walk}"></u>` : ''}` +
+    `${n && b - a > 1.5 ? `<b>${n}</b>` : ''}${whoIcon(x)}</button>`
+  );
+}
+// Whether the bar of work j that begins at a (ends at b) of the week shown is where person m first (last) is at it
+const whoFirst = (N, m, j, a) =>
+  !N.lanes[m].slice(0, ui.who.week * WHO_WEEK + Math.floor(a)).some((c) => c.on.includes(j));
+const whoLast = (N, m, j, b) => !N.lanes[m].slice(ui.who.week * WHO_WEEK + Math.ceil(b)).some((c) => c.on.includes(j));
+function whoRow(N, m) {
+  const W = ui.who,
+    x = whoSel(N),
+    gone = W.week ? 0 : Math.min(WHO_WEEK, Math.max(0, (st.t - N.from) / LANE_HALF)), // today's hours gone by
+    cls = x ? (x.who.includes(m) ? 'go' : 'ask') : '';
+  return (
+    `<div class="u2-whorow"><button type="button" class="u2-whoface ${cls}" data-hud="whoface" data-k="${m}" ` +
+    `aria-pressed="${x ? x.who.includes(m) : W.held === m}" aria-label="${esc(st.pawns[m].given)}">${whoFace(m)}</button>` +
+    `<div class="u2-wholane" data-lane="${m}">${gone ? `<s style="width:${(Math.min(gone, 2) * 12.5).toFixed(1)}%"></s>` : ''}` +
+    `${whoBars(N, m)
+      .map((b) => whoBar(N, m, b))
+      .join('')}</div></div>`
+  );
+}
+// What stands under the rows: the place picked, the work at a place of several, the person held, or the work nobody goes to yet
+const whoChip = (x, on = false) =>
+  `<button type="button" class="u2-whochip${x.who.length ? '' : ' none'}" data-hud="whowork" data-key="${esc(whoRef(x))}" data-k="${esc(whoRef(x))}" ` +
+  `style="--c:${x.who.length ? whoHue(x) : ''}" aria-pressed="${on}" aria-label="${esc(whoName(x))}">${whoIcon(x)}${whoDays(x.hours)} d</button>`;
+function whoPicked(N, x) {
+  const { off } = ui.who,
+    list = off >= 0 ? whoList(N, off) : [],
+    k = list.findIndex((y) => y === x),
+    btn = (hud, label, icon, more = '') =>
+      `<button type="button" class="u2-whobtn" data-hud="${hud}" aria-label="${label}" title="${label}"${more}>${icon}</button>`,
+    done =
+      x.i === null
+        ? `${x.from === null ? '' : `${x.kind === 'harvest' ? 'Ripe' : 'Can begin'} ${laneDate(x.from)}. `}Tap who goes`
+        : !x.who.length
+          ? 'Whoever is free does it. Tap who goes'
+          : x.ends === null
+            ? 'Not done in these four weeks'
+            : `Done ${laneDate(x.ends - 0.1)}`,
+    late = x.late && x.due ? `, too late: ${esc(x.due.what)} is ${laneDate(x.due.t - 0.1)}` : '';
+  return (
+    `<p>${esc(whoName(x))}, ${whoDays(x.hours)} ${x.hours < 3 * LANE_HALF ? 'day' : 'days'}<small class="${late ? 'bad' : ''}">${done}${late}` +
+    `${x.way >= 0.5 && !late ? `. Walk ${halfHours(x.way)} h` : ''}</small></p>` +
+    (k >= 0 && list.length > 1
+      ? btn('whoshift', 'Earlier', '◂', ` data-by="-1"${k ? '' : ' disabled'}`) +
+        btn('whoshift', 'Later', '▸', ` data-by="1"${k < list.length - 1 ? '' : ' disabled'}`)
+      : '') +
+    (x.i === null ? '' : btn('whobin', 'Take it off the plan', ICON.trash))
+  );
+}
+const halfHours = (h) => halfDays(Math.round(h * 2) / 2);
+function whoFoot(N) {
+  const W = ui.who,
+    x = whoSel(N),
+    many = (xs) =>
+      `<div class="many">${xs.map((y) => whoChip(y, W.held >= 0 && y.who.includes(W.held))).join('')}</div>`,
+    open = N.works.filter((y) => y.i === null);
+  if (W.say) return `<p role="status">${esc(W.say.text)}</p>`;
+  if (W.at >= 0 && whoAt(N, W.at).length > 1) return `<p class="lead">Which work?</p>${many(whoAt(N, W.at))}`;
+  if (x) return whoPicked(N, x);
+  if (W.held >= 0) return `<p>${esc(st.pawns[W.held].given)} goes<small>Tap places on the map, in order</small></p>`;
+  if (open.length) return `<p class="lead">Nobody goes here yet</p>${many(open)}`;
+  return `<p>${N.works.length ? 'All work is in the plan' : 'No work is waiting'}<small>Tap a face, then places</small></p>`;
+}
+// Each frame in play (renderHud): the paper and the undo while the mode is on
+function renderWho() {
+  const on = whoOn();
+  u2.who.hidden = !on;
+  if (!on) return;
+  const W = ui.who;
+  if (W.say && performance.now() > W.say.until) {
+    W.say = null;
+    redraw('who');
+  }
+  if (W.drag || !needsRead('who')) return;
+  const N = whoNow();
+  if (!N) return void (u2.who.hidden = true);
+  if (W.sel !== null && !whoSel(N)) W.sel = null; // done meanwhile
+  if (!N.men.includes(W.held)) W.held = -1;
+  patchHTML(
+    u2.who,
+    '<div class="u2-croptools">' +
+      (W.past.length
+        ? `<button type="button" class="u2-corner" data-hud="whoundo" aria-label="Undo" title="Undo">${ICON.undo}</button>`
+        : '') +
+      `</div><div class="u2-croppaper">${whoTabs(N)}${whoHeads(N)}<div class="u2-whorows">${N.men.map((m) => whoRow(N, m)).join('')}</div>` +
+      `<div class="u2-whofoot">${whoFoot(N)}</div></div>`,
+  );
+}
+// ---- a bar held: along its row, or to another person's ----
+u2.who.addEventListener('pointerdown', (e) => {
+  const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('.u2-whobar[data-k]')),
+    W = ui.who;
+  if (!W) return;
+  W.let = false;
+  if (b && !W.drag && !e.button)
+    W.drag = { k: b.dataset.k, m: +b.dataset.m, el: b, id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+});
+addEventListener('pointermove', (e) => {
+  const H = ui.who && ui.who.drag;
+  if (!H || e.pointerId !== H.id) return;
+  const [x, y] = [e.clientX - H.x, e.clientY - H.y];
+  if (!H.on) {
+    if (Math.hypot(x, y) < TAP_PX) return;
+    H.on = true;
+    H.el.classList.add('held');
+    u2.who.setPointerCapture(e.pointerId);
+  }
+  H.el.style.transform = `translate(${x}px, ${y}px)`;
+});
+function whoLetGo(e) {
+  const W = ui.who,
+    H = W && W.drag;
+  if (!H || e.pointerId !== H.id) return;
+  W.drag = null;
+  if (!H.on) return;
+  W.let = true;
+  const r = H.el.getBoundingClientRect(),
+    lanes = [.../** @type {NodeListOf<HTMLElement>} */ (u2.who.querySelectorAll('.u2-wholane'))],
+    far = (l) => Math.abs(l.getBoundingClientRect().top + l.offsetHeight / 2 - r.top - r.height / 2),
+    lane = lanes.reduce((a, l) => (far(l) < far(a) ? l : a)),
+    box = lane.getBoundingClientRect(),
+    x = whoNow().works.find((y) => whoRef(y) === H.k);
+  H.el.classList.remove('held');
+  H.el.style.transform = '';
+  if (x && e.type === 'pointerup') {
+    const h = Math.round(((r.left - box.left) / box.width) * WHO_WEEK);
+    W.sel = H.k;
+    W.held = W.at = -1;
+    whoDrop(x, H.m, +lane.dataset.lane, W.week * WHO_WEEK + Math.max(0, Math.min(WHO_WEEK - 1, h)));
+  }
+  redraw('who', 'marks');
+}
+addEventListener('pointerup', whoLetGo);
+addEventListener('pointercancel', whoLetGo);
+// the click a browser makes of a finger lifted off a bar let go is no tap
+u2.who.addEventListener(
+  'click',
+  (e) => {
+    if (ui.who && ui.who.let) e.stopPropagation();
+    if (ui.who) ui.who.let = false;
+  },
+  true,
+);

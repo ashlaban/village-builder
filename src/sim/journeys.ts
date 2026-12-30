@@ -165,6 +165,12 @@ function open(st: State, s: Stay) {
   st.agents[s.pawn].packing = undefined;
   emit(st, 'leftDay', { pawn: s.pawn, why: s.why }); // its tasks at home to the others (sim/day; VB-1758)
 }
+// The game hour by which pawn id, away now, is reckoned home, or null when it is at home: its stay's own end where it has one, else as long
+// as the food it took lasts, as its pack was measured for the trip.
+function homeBy(st: State, id: number) {
+  const s = st.agents[id].away === undefined ? undefined : st.away.find((x) => x.pawn === id);
+  return s ? Math.max(st.t + 1, s.until ?? st.t + Math.max(0.5, s.food) * DAY) : null;
+}
 // A new stay's id (st.awaySeq): ids are never reused.
 const nextStay = (st: State) => st.awaySeq++;
 // ---- consignments (Kim, 25 Dec 2026: heads may ask at any hour, "as long as the physical travel is done within the plan and within
@@ -2001,4 +2007,5 @@ export {
   lodgeWhy,
   open,
   nextStay,
+  homeBy,
 };

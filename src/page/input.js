@@ -267,8 +267,8 @@ $('genForm').addEventListener('submit', (e) => {
   }
   choice.lat = +$('genClimate').value; // VB-807
   const land = {
-    isles: genIsles().value === 'planned',
-    gap: +genGap().value,
+    isles: genIsles().value !== '',
+    gap: +genIsles().value,
     coast: genCoast().value,
     goods: genGoods().value,
   };

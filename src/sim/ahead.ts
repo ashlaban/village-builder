@@ -1168,4 +1168,17 @@ function buildMenu(st: State, id: number) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['buildMenu'] as const;
-export { agenda, after, past, walk, workBetween, buildMenu, deadlineOf, patchDays, hiredDays, X_PAGE as PAGE };
+export {
+  agenda,
+  after,
+  past,
+  walk,
+  workBetween,
+  buildMenu,
+  deadlineOf,
+  patchDays,
+  hiredDays,
+  goalParts,
+  keyTask,
+  X_PAGE as PAGE,
+};

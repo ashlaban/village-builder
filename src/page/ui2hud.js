@@ -32,6 +32,12 @@ const ui = {
    *   unfolded, the field picked (and its bin tapped once), what an undo lays again, the shown year that is of, what is said, the field just painted;
    *   season: the one new fields are cleared in (page/ui2cropplan cropSeasons), null until picked */
   crops: null,
+  // ---- who goes where (page/ui2who) ----
+  /** @type {{held: number, sel: string | null, off: number, at: number, week: number, day: number, past: object[][],
+   *   say: {text: string, until: number} | null, drag: {k: string, m: number, el: HTMLElement, id: number, x: number, y: number, on: boolean} | null,
+   *   let: boolean} | null} on: the person held, the work picked (its task) and off whose row, the tile whose works are listed, the week and
+   *   the day shown, what an undo lays again (a list an act), what is said, the bar held, and one just let go */
+  who: null,
   // ---- the animal planning mode (page/ui2herd) ----
   /** @type {{view: string, year: number, total: boolean, tool: boolean, sel: number, past: HerdPast[], at: number,
    *   say: {text: string, until: number} | null, hit: number, swipe: HerdSwipe | null} | null} on: the view, hay or grass; as the crops' (the tool: the
@@ -419,6 +425,7 @@ function drawHud() {
   renderBuild(f);
   renderTray();
   renderCrops();
+  renderWho();
   renderHerd();
   perfPiece('market, orders, build');
   landMarks(id, hh, f);
@@ -471,6 +478,11 @@ const OPEN_THINGS = [
   [() => !!ui.crops && ui.crops.open, () => UI_CLICKS.cropbrushes()],
   [() => !!ui.crops && ui.crops.sel >= 0, () => ((ui.crops.sel = -1), redraw('crops', 'marks'))],
   [() => !!ui.crops, () => cropsMode(false)],
+  [
+    () => !!ui.who && (ui.who.sel !== null || ui.who.held >= 0 || ui.who.at >= 0),
+    () => (Object.assign(ui.who, { sel: null, held: -1, at: -1, off: -1 }), redraw('who', 'marks')),
+  ],
+  [() => !!ui.who, () => whoMode(false)],
   [() => !!ui.herd && ui.herd.sel >= 0, () => ((ui.herd.sel = -1), redraw('herd', 'marks'))],
   [() => !!ui.herd, () => herdMode(false)],
   [() => !!ui.tab || ui.bmode, () => u2Open(null)],

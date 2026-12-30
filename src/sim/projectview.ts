@@ -881,39 +881,42 @@ function follow(v: { byHand: boolean; free: number }, s: Step) {
     return { ...x, start };
   });
 }
+// Task `task` of the plan, its step s at place i, whole: laid again after it was taken off it is as it was, its amount, days and hands,
+// whether the player keeps it, and whether it was cut from the one before
+function wasLaid(s: RecordStep, i: number, task: Laid['task']): Laid {
+  const dates = {
+    ...(s.from === undefined ? {} : { from: s.from }),
+    ...(s.by === undefined || s.byAuto ? {} : { by: s.by }),
+  };
+  return {
+    task: { ...task, ...amountOf(s), ...dates },
+    start: s.start ?? null,
+    hand: [...(s.who || [])],
+    at: i,
+    ...(s.kept ? { keep: true } : {}),
+    ...(s.cut ? { cut: true } : {}),
+  };
+}
+// What is still to do of a task counted in trees, trips or loads; a part of a field comes back with what is done of it (sim/parts)
+function amountOf(s: RecordStep): { n?: number; got?: number } {
+  const { n, got, part } = s.what.goal ?? {};
+  return n === undefined ? {} : part === undefined ? { n: Math.max(1, Math.ceil(n - (got ?? 0))) } : { n, got };
+}
 // Laid task x as the plan has it now
 function asItIs(steps: RecordStep[], x: Laid, all: Step[]): Laid {
   const step = all.find((s) => s.tasks.some((y) => y.task === x.task))!,
     i = step.tasks.find((y) => y.task === x.task)!.i,
     s = i === null ? null : steps[i];
   if (!s) return { task: x.task, out: true };
-  const { n, got, part } = s.what.goal ?? {},
-    // a part of a field comes back with what is done of it (sim/parts)
-    left = n === undefined ? {} : part === undefined ? { n: Math.max(1, Math.ceil(n - (got ?? 0))) } : { n, got };
-  if (x.out) {
-    // everything of a task taken off: its amount, days and hands, whether the player keeps it, and whether it was cut from the one before
-    const dates = {
-      ...(s.from === undefined ? {} : { from: s.from }),
-      ...(s.by === undefined || s.byAuto ? {} : { by: s.by }),
-    };
-    const task = { ...x.task, ...left, ...dates };
-    return {
-      task,
-      start: s.start ?? null,
-      hand: [...(s.who || [])],
-      at: i!,
-      ...(s.kept ? { keep: true } : {}),
-      ...(s.cut ? { cut: true } : {}),
-    };
-  }
+  if (x.out) return wasLaid(s, i!, x.task);
   return {
     task: x.task,
     start: s.start ?? null,
     ...(x.hand ? { hand: [...(s.who || [])] } : {}),
     ...(x.at !== undefined ? { at: i! } : {}),
-    ...(x.n !== undefined ? left : {}),
+    ...(x.n !== undefined ? amountOf(s) : {}),
   };
 }
 const X_PAGE = ['projectsView', 'layStep'] as const;
 export type { Move, Project, Step };
-export { PROJECT, projectsView, layStep, X_PAGE as PAGE };
+export { PROJECT, projectsView, layStep, wasLaid, X_PAGE as PAGE };
