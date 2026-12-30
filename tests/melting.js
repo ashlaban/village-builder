@@ -1,5 +1,5 @@
 // @suite integration
-// Melting down as a task of the plan (VB-2445; Kim, 30 Dec 2026: goods nobody ordered can be melted down): the head of a household with a
+// Melting down as a task of the plan (VB-2446; Kim, 30 Dec 2026: goods nobody ordered can be melted down): the head of a household with a
 // smithy of its own has n spare pieces of a ware worked back into metal; the poorest go first, most of the metal comes back, the charcoal
 // is burnt and the hours are practice. The last pot stays for the cooking, and it waits while the charcoal is short.
 const VB = require('../src/load.js'),

@@ -1,4 +1,4 @@
-// @sys sim/melting [material]: spare pieces of iron and copper worked back into metal at a household's own smithy (VB-2445), n of one ware
+// @sys sim/melting [material]: spare pieces of iron and copper worked back into metal at a household's own smithy (VB-2446), n of one ware
 // as a task of the plan. Kim, 30 Dec 2026: what nobody ordered is melted down first, sold second.
 // Only what is free goes: not the piece in use, nor one held for a buyer; the poorest grades first. It takes the smith's hours and
 // charcoal, gives back most of the metal, and is practice as any work at the forge is. No head but a player's plans it.
@@ -14,7 +14,7 @@ import { WARES } from './forging.ts';
 import { plansIn, taskAt, goalGot } from './steps.ts';
 import { goals, jobs, kind } from './tasks.ts';
 
-// @tunable MELT (VB-2445; Proposed): back, the part of a piece's metal that comes back (the rest burns off as scale); hours, the smith's
+// @tunable MELT (VB-2446; Proposed): back, the part of a piece's metal that comes back (the rest burns off as scale); hours, the smith's
 //   work on a bloom's or a bar's worth of old pieces (a forging anew takes 24); heat, the metal worked at one go; most, the pieces a
 //   task may name.
 const MELT = Object.freeze({ back: 0.8, hours: 4, heat: 0.5, most: 100 });

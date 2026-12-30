@@ -155,7 +155,7 @@ const MOVEMENTS = {
   smelt: 0, // a bloom smelted at the household's pit, out of bog ore and charcoal (sim/smelting, VB-701)
   mendtools: 0, // the iron a mending of its tools takes
   forge: 0, // the iron a forging takes, the tool made and the old ironwork's scrap (sim/ironwork, VB-762)
-  melt: 0, // spare ironwork melted down, and the metal and the charcoal of it (sim/melting, VB-2445)
+  melt: 0, // spare ironwork melted down, and the metal and the charcoal of it (sim/melting, VB-2446)
   toolinuse: 0, // a tool taken into use (sim/toolset)
   ironware: 0, // a lot of ironware made of a part of a bloom (sim/ironware, VB-2417)
   beatpot: 0, // an iron cooking pot made of a bloom (sim/ironpot, VB-2229)
