@@ -40,7 +40,7 @@ const U2_SOON = {
 const U2_LENSES = [
   { k: '', name: 'Plain', icon: 'minimap' },
   { k: 'land', name: 'Land', icon: 'land' },
-  { k: 'fertility', name: 'Fertility', icon: 'fertility', under: 'edsoil' },
+  { k: 'fertility', name: 'Fertility', icon: 'fertility', views: ['fertility', 'edsoil'] },
   { k: 'woodland', name: 'Woodland', icon: 'woodland' },
   { k: 'grazing', name: 'Grazing', icon: 'grazing' },
   { k: 'yields', name: 'Yield', icon: 'grazing', svg: () => goodIcon('hay') },
@@ -60,7 +60,7 @@ const U2_LENSES = [
   { k: 'edheight', name: 'Height', icon: 'ground', svg: () => goodIcon('mountain') },
   { k: 'edtemp', name: 'Temperature', icon: 'temp' },
   { k: 'edwarmth', name: 'Growing warmth', icon: 'temp', svg: () => goodIcon('seed') },
-  { k: 'edsoil', name: 'Soil', icon: 'ground', svg: () => goodIcon('soil'), views: ['edsoil', 'fertility'] },
+  { k: 'edsoil', name: 'Soil', icon: 'ground', svg: () => goodIcon('soil'), under: 'fertility' },
   { k: 'edwinter', name: 'Winter', icon: 'temp', svg: () => seasonIcon(3) },
   { k: 'edwind', name: 'Wind', icon: 'wind', views: ['edwind', 'edpress'] },
   { k: 'edpress', name: 'Air pressure', icon: 'wind', under: 'edwind' },
@@ -71,12 +71,12 @@ const U2_LENSES = [
 ];
 // The lens corner's groups (Kim, 20 Dec 2026): by the question the player asks of the map. A group's lenses unfold beside it, upright, a
 // name to each, and the list stays open while lenses are tried (Kim, 23 Dec 2026); a lens with `views` is one button whose other views
-// (`under` it) are chosen in its key (Paths and Walks, Wind and Air pressure, Soil and Fertility: Kim, 20 Dec 2026). The plain map
+// (`under` it) are chosen in its key (Paths and Walks, Wind and Air pressure, Fertility and Soil: Kim, 20 and 30 Dec 2026). The plain map
 // has no button: a tap on the lens on puts it away (Kim, 23 Dec 2026).
 const U2_LENS_GROUPS = [
   { k: 'settle', name: 'Settling', icon: () => actIcon('home'), lenses: ['land', 'sitescore', 'freshwater'] },
   { k: 'about', name: 'Getting about', icon: () => ICON.walks, lenses: ['reach', 'wear'] },
-  { k: 'grow', name: 'Growing', icon: () => goodIcon('grain'), lenses: ['edsoil', 'edwarmth', 'yields', 'grazing'] },
+  { k: 'grow', name: 'Growing', icon: () => goodIcon('grain'), lenses: ['fertility', 'edwarmth', 'yields', 'grazing'] },
   { k: 'gather', name: 'Gathering', icon: () => goodIcon('gathered'), lenses: ['woodland', 'wildfood', 'ground'] },
   { k: 'folk', name: 'People', icon: () => goodIcon('people'), lenses: ['isles'] },
   { k: 'trade', name: 'Trade', icon: () => actIcon('purse'), lenses: ['wanted'] },

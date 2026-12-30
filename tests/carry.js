@@ -44,6 +44,22 @@ assert(c.labour > c.hours, 'its labour covers the hours');
 }
 const lame = C.carryOf(st, { ...hh, members: [] });
 assert(lame === null || lame.perPerson === null, 'a household with no members is not carried');
+// the grown people a barley field feeds (the Fertility overlay): its net yield over a year of rations, none where the seed is not won back
+{
+  const { FIELDS, ECON, YEAR_DAYS } = VB['sim/rules'],
+    { barley } = VB['sim/crops'].CROPS;
+  assert(
+    Math.abs(K.feeds(1) * YEAR_DAYS * ECON.ration.adult - (barley.yield * FIELDS.expect - barley.seed)) < 1e-9,
+    'middling land feeds its net yield',
+  );
+  assert(
+    K.feeds(1.2) > K.feeds(1) && K.feeds(0.1) < 0,
+    'better land feeds more; land that does not give the seed back costs food',
+  );
+  // poor land feeds more in rye, the poor man's grain, than in barley, and fewer in wheat
+  const [rye, bar, wheat] = ['rye', 'barley', 'wheat'].map((k) => K.feeds(VB['sim/crops'].landFactor(k, 0.65, 0), k));
+  assert(rye > bar && bar > wheat, `poor land by crop: rye ${rye}, barley ${bar}, wheat ${wheat}`);
+}
 // a free site, and a tile in use
 const f = st.farmsteads[hh.farmstead];
 assert.strictEqual(C.siteCarried(st, f.house), null, 'a house stands there: no site');

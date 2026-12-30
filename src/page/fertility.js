@@ -1,96 +1,84 @@
-// @sys page/fertility: the Fertility overlay: each farmable tile banded by its fertility as a field (sim/crops), with a key of the bands
-// ---- the Fertility overlay (sim/crops): how good a tile is as a field ----
-// Each tile a field can be made on is tinted by `fertility(w, i)` of sim/crops, one band for each distinct value the map has; land no
-// field can be made on is left as it is. The value is read from sim/crops, never copied: its soil's GROUND.soil inherent (a wood's
-// times its forest type's), more by RIVER.irrigation with a river beside it. The tint is a place on one ramp (viridis, poor to good)
-// by the value's place between the poorest and the best a field can have under the rules, so that a band keeps its colour from one map
-// to the next. Fertility changes only with the land (a new world, the editor), so the tiles' kinds are looked at at most twice a second
-// and the overlay drawn again only when one changed.
-const FERTILITY_RAMP = [0x440154, 0x46327e, 0x365c8d, 0x277f8e, 0x1fa187, 0x4ac16d, 0xa0da39, 0xfde725]; // poor to good (viridis)
+// @sys page/fertility: the Fertility overlay: each farmable tile in one of six bands by the people a field of the crop chosen there feeds (sim/carry)
+// ---- the Fertility overlay: how good a tile is as a field ----
+// Each tile a field can be made on is tinted by the grown people a field of one crop on it feeds the year round (Kim, 30 Dec 2026: few entries,
+// said in what the game counts), in an ordinary year with its seed kept back: sim/carry's reckoning, never copied, by the tile's soil, its
+// wood, a river beside it, its wetness and its summers' warmth. Land no field can be made on is left as it is. It changes only with the
+// land (a new world, the editor), so the tiles are looked at at most twice a second and the overlay drawn again only when one changed.
+// The bands, best first: from: the fewest people fed in it; mark: on the key strip. Good
+// land runs down one ramp (viridis); at the foot, apart from it (Kim, 30 Dec 2026), gray where a field only breaks even and red where
+// it costs more seed than it gives.
+const FERTILITY_BANDS = [
+  { word: 'best', from: 2, mark: '2+', says: 'feeds 2 or more', c: 0xfde725 },
+  { word: 'good', from: 1.5, mark: '1½', says: 'feeds 1½ to 2', c: 0x4ac16d },
+  { word: 'fair', from: 1, mark: '1', says: 'feeds 1 to 1½', c: 0x277f8e },
+  { word: 'poor', from: 0.25, mark: '<1', says: 'feeds less than 1', c: 0x6a4bb0 },
+  { word: 'break even', from: 0, mark: '0', says: 'gives just its seed back', c: 0x7d7d7d },
+  { word: 'loss', from: -Infinity, mark: '<0', says: 'costs more than it gives', c: 0xc0392b },
+];
+const FERTILITY_RAMP = FERTILITY_BANDS.map((b) => b.c).reverse(); // worst to best, for the landing's key (page/ui2site)
+const NO_FIELD = 255;
+// the crops shown, one at a time, chosen on the key strip (Kim, 30 Dec 2026): every crop that is sown
+const FERTILITY_CROPS = Object.keys(VB['sim/crops'].CROPS).filter((k) => !VB['sim/crops'].CROPS[k].fallow);
+let fertilityCrop = 'barley';
 let fertilityG = null,
   fertilityOn = false,
   fertilityFor = null,
-  fertilityKind = null,
+  fertilityOf = '', // the crop drawn
+  fertilityBands = null, // per tile, its band, or NO_FIELD
   fertilityAt = -1;
-// A tile's kind as fertility sees it: its biome, its soil and whether a river waters it, or 255 where no field can be made.
-function fertilityKinds() {
-  const C = VB['sim/crops'],
-    kind = new Uint8Array(w.N);
-  for (let i = 0; i < w.N; i++)
-    kind[i] = C.farmable(w, i) ? (w.biome[i] * 8 + w.soil[i]) * 2 + (C.byRiver(w, i) ? 1 : 0) : 255;
-  return kind;
-}
-// The ramp's colour at t in 0..1, between its stops.
-function fertilityColour(t) {
-  const n = FERTILITY_RAMP.length - 1,
-    x = Math.max(0, Math.min(1, t)) * n,
-    k = Math.min(n - 1, Math.floor(x)),
-    f = x - k,
-    a = FERTILITY_RAMP[k],
-    b = FERTILITY_RAMP[k + 1],
-    mix = (s) => Math.round(((a >> s) & 255) * (1 - f) + ((b >> s) & 255) * f) << s;
-  return mix(16) | mix(8) | mix(0);
-}
-const fertilityNumber = (v) => Math.round(v * 100); // as the plan's tile line gives it: open meadow is 100
+// the grown people a field of the crop chosen feeds on tile i
+const tileFeeds = (i) => VB['sim/carry'].feeds(VB['sim/carry'].landOf(w, i, fertilityCrop), fertilityCrop);
+// the tile's panel and the soil's key: the people fed, or whose food a field there costs
+const feedsText = (n) => (n > -0.05 ? `feeds ${Math.abs(n).toFixed(1)}` : `costs ${(-n).toFixed(1)}`);
 function drawFertility() {
   if (!w) return;
-  const kind = fertilityKinds();
+  const C = VB['sim/crops'],
+    band = new Uint8Array(w.N);
+  for (let i = 0; i < w.N; i++) {
+    if (!C.farmable(w, i)) band[i] = NO_FIELD;
+    else {
+      const n = tileFeeds(i);
+      band[i] = FERTILITY_BANDS.findIndex((b) => n >= b.from);
+    }
+  }
   fertilityAt = time;
-  if (fertilityFor === w && fertilityKind && kind.every((k, i) => k === fertilityKind[i])) return;
+  if (
+    fertilityFor === w &&
+    fertilityOf === fertilityCrop &&
+    fertilityBands &&
+    band.every((k, i) => k === fertilityBands[i])
+  )
+    return;
   if (!fertilityG) {
     fertilityG = new PIXI.Graphics();
     L.fertility.addChild(fertilityG);
   }
-  const C = VB['sim/crops'],
-    g = fertilityG,
-    all = Object.values(C.GROUND.soil).map((g0) => g0.inherent),
-    lo = Math.min(...all) * Math.min(1, ...Object.values(C.GROUND.wood)),
-    hi = Math.max(...all) * (1 + C.RIVER.irrigation),
-    bands = new Map(); // fertility -> {tiles, kinds}
   fertilityFor = w;
-  fertilityKind = kind;
-  g.clear();
-  for (let i = 0; i < w.N; i++) {
-    if (kind[i] === 255) continue;
-    const v = C.fertility(w, i);
-    let b = bands.get(v);
-    if (!b) bands.set(v, (b = { tiles: [], kinds: new Set() }));
-    b.tiles.push(i);
-    b.kinds.add(kind[i]);
-  }
-  const order = [...bands.keys()].sort((a, b) => b - a),
-    colour = (v) => fertilityColour(hi > lo ? (v - lo) / (hi - lo) : 1);
-  for (const v of order) {
-    for (const i of bands.get(v).tiles) g.poly(hexPoly(i));
-    g.fill({ color: colour(v), alpha: 0.62 });
-  }
-  // the key: the bands present, best first, each with the biomes (and river) that give it
-  const T = VB['world/terrain'],
-    what = (k) =>
-      Biomes.BIOMES[k >> 4].name +
-      (C.GROUND.wood[k >> 4] && ((k >> 1) & 7) === T.SOIL.STONY ? ' on stony ground' : '') +
-      (k & 1 ? ' by a river' : ''),
-    row = (v, k) =>
-      `<li data-mark="${fertilityNumber(v)}"><i class="rock" style="background:${hex6(colour(v))}"></i>${fertilityNumber(v)}: ${[
-        ...bands.get(v).kinds,
-      ]
-        .sort((a, b) => a - b)
-        .map(what)
-        .join(
-          ', ',
-        )}${k === 0 && order.length > 1 ? ' (best)' : k === order.length - 1 && k > 0 ? ' (poorest)' : ''}</li>`,
-    unfarmed = Biomes.BIOMES.filter((b, k) => !b.water && !C.FIELD_BIOMES.includes(k)).map((b) => b.name);
-  $('fertilityKey').innerHTML =
-    '<h2 class="menu-label">Fertility as a field</h2>' +
-    (order.length
-      ? '<ul>' +
-        order.map(row).join('') +
-        // the catch-all at the right of the strip (Kim, 17 Dec 2026): below the poorest band, land no field can be made on, left uncoloured
-        `<li data-mark="&lt;${fertilityNumber(order[order.length - 1])}"><i class="rock" style="background:transparent;border-style:dashed"></i>` +
-        `Under ${fertilityNumber(order[order.length - 1])}: no field can be made, no colour</li></ul>`
-      : '<p>No land on this map can be farmed.</p>') +
-    `<p>What a field yields, open meadow 100. A river beside a field adds ${Math.round(C.RIVER.irrigation * 100)}%.</p>` +
-    `<p>No colour: no field can be made there (a river${unfarmed.length ? ', ' + unfarmed.join(', ').toLowerCase() : ''}).</p>`;
+  fertilityOf = fertilityCrop;
+  fertilityBands = band;
+  fertilityG.clear();
+  const rows = [];
+  FERTILITY_BANDS.forEach((b, k) => {
+    if (!band.includes(k)) return;
+    for (let i = 0; i < w.N; i++) if (band[i] === k) fertilityG.poly(hexPoly(i));
+    fertilityG.fill({ color: b.c, alpha: 0.62 });
+    rows.push(
+      `<li data-mark="${esc(b.mark)}"><i class="rock" style="background:${hex6(b.c)}"></i>` +
+        `<b>${cap(b.word)}</b> ${b.says}</li>`,
+    );
+  });
+  // the key: the bands present, best first; last, at the right of the strip (Kim, 17 Dec 2026), the land no field can be made on,
+  // left uncoloured
+  const unfarmed = Biomes.BIOMES.filter((b, k) => !b.water && !C.FIELD_BIOMES.includes(k)).map((b) =>
+    b.name.toLowerCase(),
+  );
+  $('fertilityKey').innerHTML = rows.length
+    ? `<h2 class="menu-label">Grown people a field of ${fertilityCrop} feeds</h2><ul>` +
+      rows.join('') +
+      '<li data-word="no field"><i class="rock" style="background:transparent;border-style:dashed"></i>' +
+      `<b>No field</b> ${['river', ...unfarmed].join(', ')}</li></ul>` +
+      '<p>All year, in an ordinary year, the seed kept back. A child eats half as much.</p>'
+    : '<p>No land on this map can be farmed.</p>';
 }
 function setFertility(on) {
   fertilityOn = on;
@@ -104,7 +92,7 @@ function refreshFertility() {
 // A new world: the old one's fertility is wiped, and drawn anew if the overlay is on.
 function resetFertility() {
   fertilityFor = null;
-  fertilityKind = null;
+  fertilityBands = null;
   if (fertilityG) fertilityG.clear();
   if (fertilityOn) drawFertility();
 }
@@ -118,4 +106,14 @@ registerOverlay({
   reset: resetFertility,
   layer: L.fertility,
   keyEl: $('fertilityKey'),
+  // the choice on the key strip (page/ui2key): what it is of, its icons, the one on
+  picks: {
+    name: 'The crop',
+    list: () => FERTILITY_CROPS.map((k) => ({ k, name: cap(k), icon: u2CropIcon(k) })),
+    on: () => fertilityCrop,
+    pick: (k) => {
+      fertilityCrop = k;
+      drawFertility();
+    },
+  },
 });

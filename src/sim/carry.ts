@@ -37,10 +37,19 @@ export type Carry = {
   short: string | null;
 };
 
-// A field on tile t, d steps from the house: barley's net rations at FIELDS.expect of its yield, over its work and walks.
+// A sown crop's net rations a year on a field whose land gives `land` of its full yield (1: middling meadow), at FIELDS.expect of it, its
+// seed taken off; and the grown people it feeds the year round (below 0 on land that does not give the seed back).
+const netOf = (land: number, crop = 'barley') => {
+    const C = CROPS[crop] as typeof REF;
+    return C.yield * land * FIELDS.expect - C.seed;
+  },
+  feeds = (land: number, crop = 'barley') => netOf(land, crop) / (YEAR_DAYS * ECON.ration.adult);
+// The share of its full yield tile t's land gives a crop: by the crop's answer to its fertility and wetness, and its summers' warmth.
+const landOf = (w: World, t: number, crop = 'barley') =>
+  landFactor(crop, fertility(w, t), wetLoss(w, t)) * warmthOf(w, t);
+// A field on tile t, d steps from the house: its net rations over its work and walks.
 function fieldOption(w: World, t: number, d: number, own = false): CarryOption | null {
-  const net =
-      REF.yield * landFactor('barley', fertility(w, t), wetLoss(w, t)) * warmthOf(w, t) * FIELDS.expect - REF.seed,
+  const net = netOf(landOf(w, t)),
     hours = fieldWork + (2 * CARRY.trips * d) / SPEED;
   return net > 0 ? { kind: 'field', tile: t, perHour: net / hours, hours, own } : null;
 }
@@ -202,4 +211,4 @@ function siteCarry(
 const carryRank = (c: Carry | null) =>
   !c ? -Infinity : c.perPerson !== null ? -c.perPerson : -1e6 * (1 + (c.need - c.rations) / Math.max(1, c.need));
 
-export { CARRY, fieldOption, fieldOptions, fishOptions, fill, carryFrom, siteCarry, carryRank };
+export { CARRY, feeds, landOf, fieldOption, fieldOptions, fishOptions, fill, carryFrom, siteCarry, carryRank };

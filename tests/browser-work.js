@@ -46,7 +46,6 @@ assert(html.includes('window.__work'), 'page hook exists');
     await at(`setSpeed(0); for (const k of VB['sim/works'].CHURCHES) VB['sim/works'].WORKS.flock[k] = 0; buildMode(); stopIntro(); cam.z = zt = 60 / w.HW;
       centreOn(playedHouse().f.house); redraw('all');`);
     await dismissLife(page);
-    await part('main');
     await pick('churches');
     assert.strictEqual(await at('ui.place'), 'chapel', 'a new church opens at its smallest size');
     // how well each marked hex suits it: the walk to it, on every one of them, and on the card of one that is tapped
