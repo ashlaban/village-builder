@@ -817,10 +817,37 @@ function marksOn(w: World, i: number, b: number, look: Looks, full: boolean, ite
     }
   }
 }
+// The trees and bushes among items that stand off the fields and meadows (w.dev 1) and reach over one, and the tiles they reach over. The
+// page draws the fields above the chunks, which would cut a crown off along the field's side (Kim, 30 Dec 2026).
+const REACH: Partial<Record<Mark['t'], number[]>> = { broad: [10, 19], pine: [7, 23], shrub: [6, 7] }; // to either side and up, at sc 1
+function overFields(w: World, items: Mark[]) {
+  const tall: Mark[] = [],
+    fields = new Set<number>();
+  if (!w.dev) return { tall, fields };
+  for (const it of items) {
+    const reach = REACH[it.t];
+    if (!reach) continue;
+    const foot = hexAt(w, it.x, it.y);
+    if (foot < 0 || w.dev[foot] === 1) continue;
+    const sc = it.t === 'broad' || it.t === 'pine' ? it.sc : 1,
+      side = reach[0] * sc,
+      up = reach[1] * sc,
+      had = tall.length;
+    for (const x of [it.x - side, it.x, it.x + side])
+      for (const y of [it.y, it.y - up / 2, it.y - up]) {
+        const j = hexAt(w, x, y);
+        if (j < 0 || w.dev[j] !== 1) continue;
+        fields.add(j);
+        if (tall.length === had) tall.push(it);
+      }
+  }
+  return { tall, fields };
+}
 // Decorations for one chunk. Items come from every tile near the chunk, so objects that straddle
 // a chunk edge are drawn identically on both sides.
 // look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
 // share: the share of the decorations drawn, 1 for all of them (fewer). roads: the network they are kept off, the world's now if not given.
+// over: asked, where trees reach over a field or meadow, for the canvas the page draws above those (draw/paths drawOver), to draw them there too.
 // Generator: yields between its steps, as bakeChunk does.
 function* decorateSteps(
   w: World,
@@ -832,6 +859,7 @@ function* decorateSteps(
   look: Looks = null,
   share = 1,
   roads?: Network,
+  over?: () => Ctx,
 ) {
   if (l >= 2) return;
   const { R, HW, AP, COLS, ROWS, hx, hy, biome } = w;
@@ -862,6 +890,16 @@ function* decorateSteps(
   yield;
   yield* M_draw_marks.draw(ctx, placed, S, R, full, mulberry32);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (!over) return;
+  const { tall, fields } = overFields(w, placed);
+  if (!tall.length) return;
+  const above = over();
+  above.save();
+  above.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
+  M_draw_paths.panes(above, w, fields);
+  above.clip();
+  yield* M_draw_marks.draw(above, tall, S, R, full, mulberry32);
+  above.restore();
 }
 // All of it at once.
 function decorateChunk(...args: Parameters<typeof decorateSteps>) {
