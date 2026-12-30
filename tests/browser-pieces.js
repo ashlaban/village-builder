@@ -36,8 +36,21 @@ onPhone('browser-pieces', process.argv[2] || null, async (page, { at, plan, tap,
   assert.ok(third !== null, 'three hands');
 
   // ---- cut ----
-  const x0 = await left(own(G.me));
-  await go(own(G.me));
+  const x0 = await left(own(G.me)),
+    bar = await page.locator(own(G.me)).boundingBox();
+  // a finger's tap slides a little, and opens the card all the same; the card stands before the alerts, which reach down to it
+  await slide(bar.x + 30, bar.y + 14, 11, 6);
+  assert.strictEqual(await page.locator(card('ledit')).count(), 1, 'a tap that slid opens the card');
+  assert.strictEqual((await crop())[0][2], null, 'and moves nothing');
+  const over = await page.evaluate(() => {
+    const [c, ...alerts] = ['#u2Lpop', '#u2Acol > *'].flatMap((q) => [...document.querySelectorAll(q)]),
+      r = c.getBoundingClientRect(),
+      on = alerts.map((x) => x.getBoundingClientRect()).filter((b) => b.right > r.left + 8 && b.bottom > r.top + 8);
+    return on.every((b) =>
+      c.contains(document.elementFromPoint((Math.max(b.left, r.left) + b.right) / 2, b.bottom - 4)),
+    );
+  });
+  assert.ok(over, 'the card before the alerts');
   await go(card('ledit'));
   assert.deepStrictEqual(await row(), [147]);
   assert.deepStrictEqual(await acts(), [73, 74], 'the scissors in the middle');
