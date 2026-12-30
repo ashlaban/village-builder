@@ -1255,3 +1255,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2451](backlog/VB-2451.md) | A crop's work is cut into pieces, joined and shared between people | - | 1 | M | Edit on the plan strip: cut, slide, join; a face shares the work half and half |
 | [VB-2450](backlog/VB-2450.md) | A parish that parts | ship | 2 | M | Differences between parishes grow with each generation, and a parish far from the rest keeps a faith of its own |
 | [VB-2449](backlog/VB-2449.md) | An unplayed household's planned cutting reserves its timber too | ship | 1 | S | A head's own cutting gets an amount that no building or sale draws on |
+| [VB-2452](backlog/VB-2452.md) | The played pawn stops at 18:00, and a bar of the plan strip says how long its work is | - | 1 | M | The plan's work stops at 18:00 for whoever is played; a bar keeps its length, moves on when its hour passes, has no stripes and no false red |
