@@ -132,7 +132,7 @@ function byHandStep(
   site: number,
   project?: unknown,
 ): true | RecordStep | typeof SUGGEST | null {
-  if (plotOf(st, hid, key)) return true;
+  if (KINDS[k].away || plotOf(st, hid, key)) return true;
   if (carried(k)) return taskStep(st, hid, key, k, site, carries, false);
   const s = taskStep(st, hid, key, k, site, carriesAny, false) || wholeGoal(st, hid, k) || stepOfGoal(st, hid, key);
   if (s) return s;

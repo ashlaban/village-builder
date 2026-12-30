@@ -186,6 +186,15 @@ function enqueue(st: State, id: number) {
   const hour = Math.floor(st.tick / TICKS);
   for (let k = 0; k < WINDOWED.length; k++) insert(st.plans.due, [opens(k, hour), id, k]);
 }
+// Household id is asked for its work of time-bound kind `kind` at the next hour, whatever its window: what it waited on has just happened.
+function askSoon(st: State, id: number, kind: string) {
+  const k = WINDOWED.indexOf(kind),
+    e = st.plans.due.find((x) => x[1] === id && x[2] === k);
+  if (!e) return;
+  st.plans.due.splice(st.plans.due.indexOf(e), 1);
+  e[0] = Math.floor(st.t) + 1;
+  insert(st.plans.due, e);
+}
 // A dissolved household's entries leave the due-queue.
 function dequeue(st: State, id: number) {
   st.plans.due = st.plans.due.filter((e: number[]) => e[1] !== id);
@@ -203,6 +212,7 @@ export {
   reviewWhy,
   WINDOWED,
   dueNow,
+  askSoon,
   again,
   enqueue,
   dequeue,
