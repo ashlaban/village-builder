@@ -343,6 +343,11 @@ body:not(.ui2) .u2 {
 .u2-bottom > * {
   pointer-events: auto;
 }
+/* a list unfolded from it stands over the paper of a planning mode */
+.u2 > .u2-bottom:has(.u2-fold:not([hidden])) {
+  position: relative;
+  z-index: 4;
+}
 .u2-cornerwrap {
   position: relative;
 }
@@ -440,131 +445,6 @@ body:not(.ui2) .u2 {
 }
 .u2-dock.off :is(.u2-pcard, .u2-days, .u2-ahead, .u2-proj, .u2-dockrow) {
   display: none !important;
-}
-/* Plan's animal mode (page/ui2herd): the herd over its winter's hay, on one scale, in the place of the plan's strip */
-.u2-dock.herd > :not(.u2-herd) {
-  display: none !important;
-}
-.u2-herd {
-  width: min(560px, calc(100vw - 16px));
-  height: auto;
-  max-height: min(43vh, 420px);
-}
-.u2-jrow.herd {
-  height: 44px;
-}
-.u2-jrow:is(.herd, .haxis) .u2-jtrk {
-  background-image: none;
-}
-.u2-jrow.haxis {
-  height: 24px;
-  border: 0;
-}
-.u2-jrow.haxis > b {
-  padding-left: 12px;
-  border-right: 1px solid #0003;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 14px;
-  white-space: nowrap;
-}
-.u2-jrow.haxis svg {
-  width: 17px;
-  height: 17px;
-}
-/* where the hay ends: its name on a flag, and a line down the rows */
-.u2-jrow.haxis em {
-  bottom: 0;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 7px 7px 0 0;
-  background: var(--ink);
-  color: var(--paper);
-  font: 700 13px/18px var(--body);
-  white-space: nowrap;
-}
-.u2-jrow.haxis em.late {
-  background: var(--red);
-}
-.u2-hend {
-  top: 0;
-  bottom: 0;
-  z-index: 3;
-  margin-left: -1px;
-  border-left: 2.5px solid var(--ink);
-}
-.u2-hend.late {
-  border-color: var(--red);
-}
-.u2-jrow.herd .u2-jbar {
-  top: 7px;
-  height: 30px;
-  justify-content: center;
-  gap: 3px;
-  overflow: hidden;
-}
-.u2-jrow.herd .u2-jbar b {
-  position: relative;
-  padding: 0 4px;
-  border-radius: 6px;
-  background: #fff9;
-  font-size: 14px;
-  line-height: 18px;
-}
-.u2-jbar.hay {
-  background: #e2b64c;
-}
-.u2-jbar.hay.corn {
-  background: #ead9a0;
-}
-.u2-jbar.hay.plan,
-.u2-jbar.spare {
-  border-style: dashed;
-  background: #e2b64c55;
-}
-.u2-hgoes {
-  top: 14px;
-  left: 8px;
-  color: var(--soft);
-  font-weight: 700;
-  font-size: 14px;
-}
-.u2-jrow.goes .u2-hend {
-  display: none;
-}
-.u2-hmore {
-  padding: 8px 14px 10px 50px;
-  background: var(--paper2);
-}
-/* the hay a hex gives, on it */
-.u2 .u2-mark.u2-round.u2-hlab {
-  width: auto;
-  height: auto;
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  padding: 2px 6px;
-  border: var(--line);
-  border-radius: 12px;
-  background: var(--glass);
-  color: var(--ink2);
-  font: 800 15px/1.1 var(--body);
-  pointer-events: none;
-}
-.u2 .u2-mark.u2-hlab svg {
-  width: 15px;
-  height: 15px;
-}
-.u2 .u2-mark.u2-hlab b {
-  position: static;
-  all: unset;
-}
-.u2 .u2-mark.u2-hlab.on {
-  background: #f2c14e;
-}
-.u2 .u2-mark.u2-hlab.new {
-  border-style: dashed;
 }
 /* the year, unfolded from the calendar: a row a crop, then hay and frost, over the twelve game weeks */
 .u2 > .u2-calsheet {
@@ -10430,4 +10310,150 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-croprow b {
   font-weight: 800;
+}
+
+/* the animal planning mode (page/ui2herd): the crop mode's paper, with the year's hay named over its numbers and the herd a cell an animal */
+#u2Herd .u2-cropbody {
+  height: var(--h);
+}
+.u2-hsum {
+  height: 38px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: center;
+  border-bottom: 1px solid rgba(31, 42, 38, 0.2);
+  color: var(--soft);
+  font-size: 13px;
+  text-align: center;
+  white-space: nowrap;
+}
+.u2-hsum b {
+  display: block;
+  color: var(--ink2);
+  font-size: 15px;
+  font-weight: 800;
+}
+.u2-crops .u2-hsum b.bad {
+  color: var(--red);
+}
+.u2-hrow {
+  height: 26px;
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) 34px 34px;
+  gap: 0 7px;
+  align-items: center;
+  border-bottom: 1px solid rgba(31, 42, 38, 0.13);
+  font: 600 13px/1 var(--body);
+}
+.u2-hrow:last-child {
+  border: 0;
+}
+.u2-hrow > b {
+  font-weight: 800;
+  text-align: right;
+}
+.u2-hrow.head {
+  height: 21px;
+  color: var(--soft);
+  font-size: 12px;
+}
+.u2-hrow.head > span {
+  text-align: right;
+}
+.u2-hrow.head > span:first-child {
+  text-align: left;
+}
+.u2-hrow.head > span:nth-child(2) {
+  text-align: center;
+}
+.u2-hcells {
+  height: 26px;
+  padding: 2px 0;
+  display: flex;
+  gap: 3px;
+  touch-action: none;
+}
+.u2 .u2-hcells button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  max-width: 38px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  overflow: hidden;
+  border: 1.5px solid var(--ink2);
+  border-radius: 6px;
+  background: #b5d1a5;
+  color: var(--ink2);
+  --ico-bg: #b5d1a5;
+  font: 800 12px/1 var(--body);
+  touch-action: none;
+}
+.u2 .u2-hcells button.many {
+  max-width: 46px;
+}
+.u2-hcells svg {
+  width: 16px;
+  height: 16px;
+  min-width: 0;
+  pointer-events: none;
+}
+.u2-hcells.num .many svg {
+  display: none;
+}
+/* no hay for it */
+.u2 .u2-hcells button.un {
+  background: #dd8475;
+  --ico-bg: #dd8475;
+}
+/* slaughtered in autumn */
+.u2 .u2-hcells button.go[aria-pressed='true'] {
+  color: var(--ink2);
+  border-style: dashed;
+  border-color: rgba(31, 42, 38, 0.5);
+  background: var(--paper);
+  --ico-bg: var(--paper);
+}
+.u2-hcells button.go > * {
+  opacity: 0.45;
+}
+.u2-hcells i {
+  font-style: normal;
+}
+.u2 .u2-croprow button {
+  position: relative;
+  width: calc(100% - 6px);
+  max-width: 46px;
+  height: 18px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0;
+  display: block;
+  border: 1px solid var(--ink2);
+  border-radius: 6px;
+  background: #e2b045;
+  font: 800 13px/16px var(--body);
+}
+.u2 .u2-croprow > span > button[aria-pressed='true'] {
+  background: #e2b045;
+  color: var(--ink2);
+}
+.u2 .u2-croprow button[aria-pressed='false'] {
+  border-style: dashed;
+  background: none;
+  color: var(--soft);
+}
+.u2-croprow button::after {
+  content: '';
+  position: absolute;
+  inset: -12px -4px;
+}
+@media (max-width: 374px) {
+  .u2-hcells .many svg {
+    display: none;
+  }
 }

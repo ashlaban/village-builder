@@ -716,6 +716,7 @@ function pinRow(marks, house) {
 function landMarks(id, hh, f) {
   notesTick();
   if (ui.crops) return cropMarks();
+  if (ui.herd) return herdMarks();
   if (!needsRead('marks')) return;
   const O = Sim.supplyOutlook(st, hh.id),
     V = Sim.headView(st, hh.id),
@@ -752,7 +753,6 @@ function landMarks(id, hh, f) {
       ui.lpop || '',
       ui.lfield || '', // the field picked in a crop's bar (page/ui2crop)
       ui.badge || '',
-      herdOn() ? JSON.stringify(ui.herdAt) : '',
       ui.cinfo || '', // the yield's reckoning in a crop mark's panel
       ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
@@ -962,8 +962,6 @@ function landMarks(id, hh, f) {
   marks.push(...islePins()); // the Villages lens's discs, and what its lines carry (page/ui2isles)
   marks.push(...occPins()); // a gathering's event mark, over its people (page/ui2occ)
   marks.push(...notePins(marks)); // zoomed out, what stands on the tiles by group (page/ui2notes)
-  // Plan's animal mode: the pins of the fields and the plan make room for the hay each hex gives (page/ui2herd)
-  if (herdOn()) marks.splice(0, marks.length, ...marks.filter((m) => !/\bu2-round\b/.test(m.cls)));
   // a mark that lies `still` takes no tap: the land under it does
   const taps = marks.filter((m) => !m.still);
   ui.pins = taps.map(({ id: mark, tile, cls, html, why, says, task, badge }) => ({
@@ -991,7 +989,7 @@ function landMarks(id, hh, f) {
       ),
   );
   marks.unshift(
-    ...[...yieldMarks(f), ...hsSiteMarks(f), ...suitMarks(), ...herdMarks()].map((m) =>
+    ...[...yieldMarks(f), ...hsSiteMarks(f), ...suitMarks()].map((m) =>
       m.cls === 'u2-ylab' && pinned.has(m.tile) ? { ...m, off: [0, 18] } : m,
     ),
   );
@@ -1055,6 +1053,7 @@ function mapTap(sx, sy) {
   if (ui.tpick) return trayTap(loc(...toWorld(sx, sy), [0, 0])); // the build menu's card is open
   if (projPicking()) return projTap(loc(...toWorld(sx, sy), [0, 0])); // a place for work being added
   if (ui.crops && ui.yinfo === null) return cropTap(loc(...toWorld(sx, sy), [0, 0])); // the crop planning mode
+  if (ui.herd && ui.yinfo === null) return herdTap(loc(...toWorld(sx, sy), [0, 0])); // the animals'
   // an alert's bubble or the season's open: a tap on the land shuts it, with the tile or panel under it, and opens nothing else (Kim, 30 Dec
   // 2026: the bubble stayed until its own mark was tapped again)
   if (ui.yinfo !== null) {
@@ -1090,7 +1089,6 @@ function mapTap(sx, sy) {
     closePlace();
     return true;
   }
-  if (herdTap(loc(...toWorld(sx, sy), [0, 0]))) return true; // a hex that gives hay (page/ui2herd)
   // a tap on a pin's badge unfolds what its number is, above the pin (Kim, 15 Dec)
   if (pin && pin.badge && onBadge(pin, sx, sy)) {
     ui.badge = pin.mark;

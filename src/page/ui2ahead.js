@@ -1033,8 +1033,8 @@ const loneHand = () => {
   return !!hh && hh.members.every((m) => m === id || st.pawns[m].died !== null);
 };
 UI_CLICKS.planstrip = () => {
-  if (herdOn()) return ((ui.tab = null), planOver()); // back from the animals (page/ui2herd)
   if (ui.crops) return ((ui.planOff = false), cropsMode(false)); // the crop planning mode stood in its place
+  if (ui.herd) return ((ui.planOff = false), herdMode(false)); // or the animals'
   if (ui.proj.on) return planOver(); // the Projects panel stood in its place (page/ui2proj)
   if (ui.planAside) return planAside(false); // asked for again while it stood aside
   ui.planOff = !ui.planOff;

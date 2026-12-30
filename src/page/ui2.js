@@ -226,10 +226,10 @@ function u2Init() {
       <div class="u2-ahead" id="u2Ahead" role="group" aria-label="The days ahead: the plan's tasks against their deadlines" hidden></div>
       <div class="u2-abody u2-lpop" id="u2Lpop" role="group" aria-label="The task" hidden></div>
       <div class="u2-proj" id="u2Proj" role="group" aria-label="Projects: the year's long work" hidden></div>
-      <div class="u2-proj u2-herd" id="u2Herd" role="group" aria-label="The animals and their winter’s hay" hidden></div>
       <div class="u2-jbub" id="u2Projbub" aria-hidden="true" hidden></div></div>
     <div class="u2-traybox" id="u2Tray" hidden></div>
     <div class="u2-crops" id="u2Crops" role="group" aria-label="Crop planning" hidden></div>
+    <div class="u2-crops" id="u2Herd" role="group" aria-label="Animal planning" hidden></div>
     <div class="u2-bottom" id="u2Bottom" hidden>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2Mode" aria-expanded="false"></button>
         <div class="u2-fold up left" id="u2Modes" role="group" aria-label="Modes" hidden></div></div>

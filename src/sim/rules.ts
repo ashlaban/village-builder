@@ -351,10 +351,10 @@ const BOOTH = { hours: 12, wood: 2, sleeps: 4, wear: 1 / 3, worth: 2, clear: 2 }
 // the farm; deaths of grown animals a year; the byre's room in cattle (a calf counts half); ages in years ----
 // The herds' tables by kind of animal, each kind's name a string.
 type ByKind = Record<string, number>;
-const HERD_HAY: ByKind = { cow: 1, bull: 1, ox: 1, heifer: 0.6, steer: 0.6, calf: 0.4, ewe: 0.2, ram: 0.2, lamb: 0.1 };
+const HERD_HAY: ByKind = { cow: 1, bull: 1, ox: 1, heifer: 0.5, steer: 0.5, calf: 0.5, ewe: 0.2, ram: 0.2, lamb: 0.1 };
 const HERD_MARGINS: ByKind = { hay: 1.1, herd: 0.8 };
 const HERD_OLD: ByKind = { cow: 12, ox: 12, bull: 10 };
-const HERD_MEAT: ByKind = { cow: 10, ox: 12, bull: 12, heifer: 7, steer: 7, calf: 3.5, ewe: 2, ram: 2, lamb: 1 };
+const HERD_MEAT: ByKind = { cow: 10, ox: 12, bull: 12, heifer: 6, steer: 6, calf: 6, ewe: 2, ram: 2, lamb: 1 };
 const HERD_SLAUGHTER: ByKind = { cattle: 3, sheep: 1 };
 const HERD = {
   // hay lost a year of all that is held (VB-159; Kim, 14 Dec 2026: one flat share, no tiers of need; was [0.05, 0.25, 0.5]). From

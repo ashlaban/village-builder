@@ -25,11 +25,10 @@ function halfDays(v) {
 }
 // The map as the mode opens: left where it is while the farm's fields can be read above the paper; else on the farm, near enough to read them.
 const CROP_Z = 1.25;
-function cropsView(f) {
+function cropsView(f, tiles = f.fields.length ? f.fields.map((q) => q.tile) : [f.house]) {
   const r = stage.getBoundingClientRect(),
     [top, foot] = [r.top + 130, r.bottom - 370], // under the top bar, above the paper and its tools
     at = (i) => [r.left + r.width / 2 + (w.hx[i] - cam.x) * cam.z, r.top + r.height / 2 + (w.hy[i] - cam.y) * cam.z],
-    tiles = f.fields.length ? f.fields.map((q) => q.tile) : [f.house],
     seen = tiles.every((i) => {
       const [x, y] = at(i);
       return x > r.left + 30 && x < r.right - 30 && y > top && y < foot;

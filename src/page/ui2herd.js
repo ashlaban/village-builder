@@ -1,347 +1,501 @@
-// @sys page/ui2herd: Plan's animal mode (Kim, 30 Dec 2026): the herd beside the hay it eats next winter, and the meadows mown for it
-// ======== the animals planned by their winter's hay ========
-// Kim, 30 Dec 2026 (thread "Design the husbandry planning mode"), on the mock: "This seems a good starting point". One question is
-// answered: which animals the farm can feed through the winter. The panel lays the herd and the hay on one scale: each animal is as wide
-// as the hay it eats in the winter to come (in the byre: in what is left of this one), over a bar of the hay the farm holds, the hay it
-// lies mown, the grain it can spare for them, and the hay of each meadow the plan is to mow. What stands past the end of the hay is red.
-// The animals stand as the autumn count keeps them, the least valuable last (sim/byre countOrder), then the reserve the count asks for
-// beyond their need, and behind it, with a joint of meat and no share of the hay, those the count sends off whatever the hay (the old, the
-// males not needed). In the byre no meadow is mown before the herd is out again, so the hay planned is left off this winter's bar and
-// told beside the work. On the map each meadow wears the hay it gives, and a tap plans its mowing or takes it back; a dashed hex can be
-// made a new meadow. The mode is the tab 'animals' (page/ui2modes).
-const herdOn = () => ui.tab === 'animals' && played() >= 0;
-const HERD_NEAR = 8; // steps from the house a new meadow is offered within, as the Projects panel's places
-
-// ---- the reckoning ----
-// The tasks of the plan that make hay: Map tile -> its task
-const herdMown = () =>
-  new Map((planNow() || { tasks: [] }).tasks.filter((t) => t.kind === 'hay').map((t) => [t.site, t]));
-// The hay the household's goal at tile i brings (sim/meadows' goal `hay`): a meadow's with its grass standing, a new meadow's once it is
-// cleared, or the wild grass's as it grows; 0 once it is mown (what lies mown is held already)
-function herdHayAt(hh, i) {
-  const M = VB['sim/meadows'],
-    at = VB['sim/kinds'].GOALS.hay.at(st, hh.id, i);
-  if (at && at.m) return at.m.stage === 'grass' ? M.HAY * at.m.inherent : 0;
-  return at && at.wild ? VB['sim/grazing'].grassCap(w, i) : M.HAY * M.meadowFert(w, i);
-}
-// The tiles offered: {tile, hay, own (a meadow of the farm), on (the plan mows it)}, those that can be planned now and those that are
-function herdPlaces(hh, f) {
-  const mown = herdMown(),
-    own = new Set(f.meadows.map((m) => m.tile)),
-    why = VB['sim/kinds'].goalWhy,
-    out = [];
-  const put = (tile) =>
-    out.push({ tile, hay: Math.round(herdHayAt(hh, tile)), own: own.has(tile), on: mown.has(tile) });
-  for (const i of new Set([...own, ...mown.keys()]))
-    if (herdHayAt(hh, i) >= 0.5 && (mown.has(i) || why(st, played(), 'hay', i) === null)) put(i);
-  const most = VB['sim/meadows'].MEADOW_MAX;
-  if (out.filter((p) => !p.own).length + own.size < most) for (const i of herdNew(hh, f, own, mown)) put(i);
-  return out;
-}
-// The tiles that can be made a new meadow, looked for once a game day and at each change of the farm's meadows and of the plan's
-let herdNewAt = { st: null, key: '', tiles: [] };
-function herdNew(hh, f, own, mown) {
-  const key = `${played()}|${Math.floor(st.t / 24)}|${[...own]}|${[...mown.keys()]}`;
-  if (herdNewAt.st === st && herdNewAt.key === key) return herdNewAt.tiles;
-  const fresh = VB['sim/meadows'].meadowWhys(st, f, hh),
-    tiles = [];
-  for (const [i] of VB['sim/hex'].bfs(w, f.house, HERD_NEAR, () => true).dist)
-    if (!own.has(i) && !mown.has(i) && fresh(i) === null && VB['sim/kinds'].goalWhy(st, played(), 'hay', i) === null)
-      tiles.push(i);
-  herdNewAt = { st, key, tiles };
-  return tiles;
-}
-// The herd and the hay: {days (in the byre, to come), herd: [{k, name, age, old, n, hay (what they eat), one (what one eats), meat}] in the order kept,
-// goes (sent off by the count whatever the hay),
-// need (of those that stay), spare (what the count wants beyond it), store, lying, grain (as hay), mown: [hay a planned meadow], soon (it is
-// mown before the winter reckoned), hours (of the mowing and the carting planned)}
-function herdView(hh, places) {
-  const R = VB['sim/rules'],
-    c = Sim.cal(st.t),
-    days = R.stallAhead(c),
-    before = !R.stalled(c) && c.doy <= R.HERD.countDay,
-    F = VB['sim/fodder'],
-    H = VB['sim/herds'],
-    store = VB['sim/stores'].heldOf(hh, 'hay'),
-    held = H.hayHeld(st, hh),
-    goal = VB['sim/kinds'].GOALS.hay,
-    herd = VB['sim/byre'].countOrder(st, hh).map((a) => {
-      const k = a.head ? a.head.kind : a.sheep,
-        label = CULL_KINDS[k][1];
-      return {
-        k,
-        goes: a.goes && before,
-        name: a.head ? a.head.name : label,
-        old: !!a.head && !!R.HERD.old[k] && H.years(st, a.head) >= R.HERD.old[k],
-        age: a.head ? Math.floor(H.years(st, a.head)) : null,
-        n: a.n,
-        hay: a.hay * a.n * days,
-        one: a.hay * days,
-        meat: R.HERD.meat[k],
-      };
-    }),
-    need = herd.reduce((s, a) => s + (a.goes ? 0 : a.hay), 0),
-    on = places.filter((p) => p.on);
-  let hours = 0;
-  for (const p of on) {
-    const at = goal.at(st, hh.id, p.tile);
-    for (const s of at ? goal.steps(st, hh.id, at) : []) hours += s.hours * s.n;
-  }
-  return {
-    days,
-    herd,
-    need,
-    spare: before ? Math.max(0, need * (VB['sim/byre'].countMargin(st, hh) - 1)) : 0,
-    store,
-    lying: held - store,
-    grain: Math.max(0, F.fodderHeld(st, hh) - held),
-    mown: on.map((p) => p.hay),
-    soon: !R.stalled(c) && !VB['sim/windows'].hayOver(c),
-    hours,
-  };
-}
-
-// ---- the panel ----
-// It is drawn as the Projects panel (page/ui2proj; its `u2-j` pieces): a head with what matters, then a row a kind of animal, its name
-// and how many of it are fed to the left, its hay as a bar on the track to the right. The bars stand one after another on one scale of
-// hay, so a line down the track, where the hay ends, parts the fed from the unfed (Kim, 30 Dec 2026, of the first panel, whose numbers
-// had no names: "the style is wrong and the information is unclear").
-const HERD_ONE = {
-  bull: 'Bull',
-  ox: 'Ox',
-  cow: 'Cow',
-  heifer: 'Heifer',
-  steer: 'Steer',
-  calf: 'Calf',
-  ewe: 'Ewe',
-  ram: 'Ram',
-  lamb: 'Lamb',
+// @sys page/ui2herd: the animal planning mode (Kim, 30 Dec 2026): the meadows mown year by year on the map, over the herd that eats their hay
+// ======== the animal planning mode ========
+// Plan's submode Animal planning, made as the crop planning mode is (page/ui2cropplan; Kim: "very similar in feel to the farm mode"): every
+// meadow of the played farm wears its hay of the year chosen, the hours of making it and the years it is mown in; the paper below has a
+// tab a year and all years together. With the scythe held, a tap or a stroke over the meadows not mown that year puts them in, from that
+// year on, and free ground becomes a new meadow; with the eye the map is only looked at. Below, each animal is a cell, whose tap or
+// swipe sends it to slaughter at that autumn's count or keeps it. All it shows is reckoned by the sim (sim/herdlook) and every change is
+// an act of the head (the verb herdPlan; project and dropProject for a meadow not made yet): nothing is kept here but what is open.
+/** @typedef {{plan: object[], made?: number, dropped?: number}} HerdPast what an undo lays again: `made`: a new meadow begun since, `dropped`:
+ *    one given up */
+/** @typedef {{row: string, from: number, on: boolean, plan: Parameters<typeof herdLay>[0], base: number[], last: number}} HerdSwipe the row and cell
+ *    a finger went down on, whether it culls or keeps, the plan before and that row's culls in it, the cell the finger is on */
+// The rows of the herd (sim/herdpicks): the icon, their name, the name of one
+const HERD_KINDS = {
+  cow: ['cow', 'Cows', 'cow'],
+  ox: ['cow', 'Oxen', 'ox'],
+  bull: ['cow', 'Bulls', 'bull'],
+  young: ['calf', 'Young', 'young beast'],
+  ewe: ['sheep', 'Ewes', 'ewe'],
+  ram: ['sheep', 'Rams', 'ram'],
+  lamb: ['lamb', 'Lambs', 'lamb'],
 };
-// The animals of one kind that stand together, in the order kept: {k, goes, n, hay, all: the entries}
-function herdRows(herd) {
-  const rows = [];
-  for (const a of herd) {
-    const last = rows[rows.length - 1],
-      key = `${a.k}${a.goes ? ' goes' : ''}`;
-    if (last && last.key === key) ((last.n += a.n), (last.hay += a.hay), last.all.push(a));
-    else rows.push({ key, k: a.k, goes: a.goes, n: a.n, hay: a.hay, all: [a] });
+const HAY_HUE = '#ecc65d',
+  REST_HUE = '#cfd8b4',
+  HERD_FREE = 8; // the most new meadows offered at once
+const herdSim = () => Sim.herdLook(st, playedHouse().hh.id);
+function herdMode(on = true) {
+  if (on === !!ui.herd) return;
+  ui.herd = on
+    ? { year: 0, total: false, tool: false, sel: -1, past: [], at: 0, say: null, hit: -1, swipe: null }
+    : null;
+  if (on) {
+    ui.tab = ui.msg = null;
+    projOpen(false);
+    closePlace();
+    const L = herdSim(),
+      { f } = playedHouse();
+    cropsView(f, L && L.meadows.length ? L.meadows.map((m) => m.tile) : [f.house]);
   }
-  return rows;
+  redraw('marks', 'modes', 'herd', 'plan', 'placing');
 }
-function herdHTML(V) {
-  const round = (n) => String(Math.round(n)),
-    parts = [
-      ['', goodIcon('hay'), V.store, 'In the barn'],
-      ['', goodIcon('hay'), V.lying, 'Mown, lying out'],
-      ['corn', goodIcon('grain'), V.grain, 'Grain to spare, as hay'],
-      ['plan', actIcon(KIND_ICON.mow), V.soon ? V.mown.reduce((s, n) => s + n, 0) : 0, 'To be mown'],
-    ].filter((p) => p[2] >= 0.5),
-    hay = parts.reduce((s, p) => s + p[2], 0),
-    need = V.need + V.spare,
-    short = need - hay,
-    lacks = short >= 0.5,
-    span = Math.max(need, hay, 1) * 1.04,
-    width = Math.min(innerWidth - 16, 560) - 132,
-    px = (n) => (n / span) * width,
-    at = (from, n) => `left:${((from / span) * 100).toFixed(2)}%;width:${((n / span) * 100).toFixed(2)}%`,
-    line = `<span class="u2-hend${lacks ? ' late' : ''}" style="left:${((hay / span) * 100).toFixed(2)}%"></span>`,
-    row = (cls, key, icon, n, name, tone, chip, trk, more = '') => {
-      const open = ui.herd === key,
-        tap = `data-hud="herdone" data-k="${key}"`;
-      return (
-        `<div class="u2-jrow herd${cls}${open ? ' open' : ''}" data-key="${key}">` +
-        `<button type="button" class="u2-jname" ${tap} aria-expanded="${open}"><i>${icon}${n > 1 ? `<s>×${n}</s>` : ''}</i>` +
-        `<span><b>${name}</b><span class="u2-jchip${tone}">${chip}</span></span></button><div class="u2-jtrk" ${tap}>${trk}${line}</div></div>` +
-        (open && more ? `<div class="u2-hmore" data-key="${key}more"><dl class="u2-jfacts">${more}</dl></div>` : '')
-      );
-    },
-    fact = (name, what) => `<dt>${name}</dt><dd>${what}</dd>`;
-  let y = 0;
-  const bar = parts
-      .map(([cls, icon, n]) => {
-        const from = y;
-        y += n;
-        return `<span class="u2-jbar hay ${cls}" style="${at(from, n)}">${px(n) >= 48 ? icon : ''}${px(n) >= 24 ? `<b>${round(n)}</b>` : ''}</span>`;
-      })
-      .join(''),
-    rows = [
-      row(
-        '',
-        'hay',
-        goodIcon('hay'),
-        0,
-        'Hay',
-        lacks ? ' red' : '',
-        `${round(hay)} of ${round(need)}`,
-        bar,
-        parts.map(([, icon, n, name]) => fact(name, `${icon}<b>${round(n)}</b>`)).join('') +
-          (V.hours ? fact('Work to mow and cart it', `<b>${fmtWork(V.hours)}</b>`) : '') +
-          (V.mown.length && !V.soon
-            ? fact(
-                'Planned for the winter after',
-                `${goodIcon('hay')}<b>${round(V.mown.reduce((s, n) => s + n, 0))}</b>`,
-              )
-            : ''),
-      ),
-    ];
-  let x = 0;
-  const goes = [];
-  for (const r of herdRows(V.herd)) {
-    const [icon, many] = CULL_KINDS[r.k],
-      one = r.all[0],
-      name = r.n > 1 ? many : HERD_ONE[r.k],
-      facts =
-        fact('Hay one eats', `${goodIcon('hay')}<b>${Math.round(one.one * 10) / 10}</b>`) +
-        fact('Meat of one', `${goodIcon('meat')}<b>${plural(one.meat, 'meal')}</b>`) +
-        r.all
-          .filter((a) => a.age !== null)
-          .map((a) => fact(esc(a.name), a.age ? plural(a.age, 'year') : 'born this year'))
-          .join('');
-    if (r.goes) {
-      const why = r.all.every((a) => a.old) ? 'too old' : 'not needed';
-      goes.push(
-        row(
-          ' goes',
-          r.key,
-          goodIcon(icon),
-          r.n,
-          name,
-          ' no',
-          why,
-          '<span class="u2-hgoes">Slaughter in autumn</span>',
-          facts,
-        ),
-      );
-      continue;
-    }
-    const lack = Math.max(0, Math.min(r.hay, x + r.hay - hay)),
-      fed = lack < 0.05 ? r.n : Math.max(0, Math.floor((r.n * (r.hay - lack)) / r.hay + 0.01)),
-      chip = fed === r.n ? ['', 'fed'] : fed ? [' tight', `${fed} of ${r.n} fed`] : [' red', 'not fed'];
-    rows.push(
-      row(
-        '',
-        r.key,
-        goodIcon(icon),
-        r.n,
-        name,
-        ...chip,
-        `<span class="u2-jbar${lack > r.hay - 0.05 ? ' clash' : ''}" style="${at(x, r.hay)}">` +
-          `${lack >= 0.05 ? `<u style="right:0;width:${((lack / r.hay) * 100).toFixed(1)}%"></u>` : ''}<b>${round(r.hay)}</b></span>`,
-        facts,
-      ),
-    );
-    x += r.hay;
-  }
-  if (V.spare >= 0.5)
-    rows.push(
-      row(
-        '',
-        'spare',
-        goodIcon('cold'),
-        0,
-        'Reserve',
-        hay >= need - 0.5 ? '' : ' tight',
-        hay >= need - 0.5 ? 'kept' : 'short',
-        `<span class="u2-jbar spare" style="${at(x, V.spare)}"><b>${round(V.spare)}</b></span>`,
-        fact('Kept back at the autumn count', `${goodIcon('hay')}<b>${round(V.spare)}</b>`),
-      ),
-    );
-  const end = (hay / span) * 100, // the flag stands on the side of its line with room for it
-    flag = end > 50 ? `right:${(100 - end).toFixed(2)}%` : `left:${end.toFixed(2)}%`;
-  return (
-    `<div class="u2-jhead">${goodIcon('beast')}<b>Animals</b>` +
-    `<span class="u2-jchip${lacks ? ' red' : ''} u2-hsum">${lacks ? `${round(short)} hay short` : 'enough hay'}</span>` +
-    `<button type="button" class="u2-jclose" data-hud="herdoff" aria-label="Close the animals"><i>${actIcon('no')}</i></button></div>` +
-    `<div class="u2-jscroll"><div class="u2-jrow haxis"><b>${seasonIcon(3)}Winter, ${V.days}d</b><div class="u2-jtrk">` +
-    `<em class="${lacks ? 'late' : ''}" style="${flag}">Hay ends</em></div></div>` +
-    `${rows.concat(goes).join('')}${V.herd.length ? '' : '<p class="u2-anone">No animals</p>'}</div>`
-  );
+// Whether the mode is on still, as the crops' (cropsOn)
+function herdOn() {
+  if (ui.herd && (ui.tab || ui.bmode || ui.place || ui.at >= 0 || ui.panel || ui.proj.on)) herdMode(false);
+  return !!ui.herd;
 }
-function renderHerd() {
-  const on = herdOn();
-  u2.dock.classList.toggle('herd', on);
-  u2.herd.hidden = !on;
-  // the alerts' column ends above the panel, drawn again as the panel's height changes
-  const tall = () => needsDraw('herdtall', on ? String(u2.herd.offsetHeight) : '') && redraw('year');
-  if (!on) {
-    tall();
-    return herdMark([]);
-  }
-  if (!needsRead('herd')) return herdMark(ui.herdAt || []);
-  const { hh, f } = playedHouse(),
-    places = herdPlaces(hh, f);
-  ui.herdAt = places;
-  patchHTML(u2.herd, herdHTML(herdView(hh, places)));
-  tall();
-  herdMark(places);
-}
-UI_CLICKS.herdone = (d) => {
-  ui.herd = ui.herd === d.k ? null : d.k; // a row's own numbers unfold under it
+const herdAct = (verb, args) => Sim.head(st, st.player.pawn, verb, args);
+function herdSay(text) {
+  ui.herd.say = { text, until: performance.now() + 3500 };
   redraw('herd');
-};
-UI_CLICKS.herdoff = () => {
-  ui.tab = null;
+}
+const herdRefused = (r) => herdSay(`${cap(plainWords(String(r)))}.`);
+// The head's plan laid out as `plan`; the one before is kept for the undo. True when done.
+function herdLay(plan, was = Sim.herdLists(herdSim()), more = {}) {
+  const r = herdAct('herdPlan', { years: plan });
+  if (r !== true) return (herdRefused(r), false);
+  ui.herd.say = null;
+  if (was) ui.herd.past.push({ plan: was, ...more });
   redraw('herd', 'marks', 'plan');
-};
+  return true;
+}
+const herdProject = (i) =>
+  VB['sim/projects']
+    .projectsOf(st, 'household', playedHouse().hh.id)
+    .find((p) => p.what === 'meadow' && p.steps[0].place === i);
+// The meadow on tile i mown in the year chosen and those after it. True when something changed.
+function herdMow(i) {
+  const C = ui.herd,
+    L = herdSim(),
+    m = L && L.meadows.find((x) => x.tile === i);
+  if (!m || m.mow[C.year]) return false;
+  if (!C.year && !L.open) return (herdSay('The haymaking is over for this year. Mow it from next year.'), false);
+  const plan = Sim.herdLists(L);
+  for (let y = C.year; y < plan.length; y++) if (!plan[y].mow.includes(i)) plan[y].mow.push(i);
+  C.hit = i;
+  return herdLay(plan);
+}
+// A new meadow begun on tile i, mown from the year chosen
+function herdBegin(i) {
+  const C = ui.herd,
+    was = Sim.herdLists(herdSim()),
+    r = herdAct('project', { what: 'meadow', tile: i });
+  if (r !== true) return herdRefused(r);
+  const L = herdSim();
+  if (!L.meadows.some((m) => m.tile === i)) return herdSay('The ground is another’s to mow.');
+  const plan = was.map((y) => ({ ...y, mow: [...y.mow] }));
+  for (let y = L.open ? C.year : Math.max(1, C.year); y < plan.length; y++) plan[y].mow.push(i);
+  C.past.push({ plan: was, made: i });
+  herdAct('herdPlan', { years: plan });
+  C.hit = i;
+  herdSay('A new meadow: its clearing is in Projects now.');
+  redraw('marks', 'plan');
+}
+// The last change taken back
+function herdUndo() {
+  const C = ui.herd,
+    was = C.past.pop();
+  if (!was) return;
+  C.say = null;
+  if (was.dropped !== undefined) herdAct('project', { what: 'meadow', tile: was.dropped });
+  herdLay(was.plan, null);
+  if (was.made !== undefined) {
+    const p = herdProject(was.made);
+    if (p) herdAct('dropProject', { id: p.id });
+    if (C.sel === was.made) C.sel = -1;
+  }
+  C.year = Math.min(C.year, was.plan.length - 1);
+  redraw('herd', 'marks');
+}
+// The meadow picked taken out of the plan: mown in no year still open; one not made yet is given up. The scythe can put it back.
+function herdBin() {
+  const C = ui.herd,
+    L = herdSim(),
+    i = C.sel,
+    p = herdProject(i),
+    was = Sim.herdLists(L),
+    plan = was.map((y, n) => (n || L.open ? { ...y, mow: y.mow.filter((t) => t !== i) } : y));
+  C.sel = -1;
+  if (!herdLay(plan, was, p ? { dropped: i } : {})) return;
+  if (p) herdAct('dropProject', { id: p.id });
+  herdSay(p ? 'The new meadow is given up.' : 'The meadow is out of the plan.');
+  redraw('marks');
+}
+// One year more, as the last with the culls by the count's own rule, or one fewer
+function herdYears(by) {
+  const C = ui.herd,
+    was = Sim.herdLists(herdSim()),
+    n = was.length + by;
+  if (n < 1 || n > Sim.HERD_YEARS) return;
+  const plan = by < 0 ? was.slice(0, n) : [...was, { mow: [...was[was.length - 1].mow], cull: {} }];
+  if (!herdLay(plan, was)) return;
+  C.year = by > 0 ? n - 1 : Math.min(C.year, n - 1);
+  C.total = false;
+}
+Object.assign(UI_CLICKS, {
+  herdyear: (d) => {
+    const C = ui.herd;
+    C.total = d.k === 'total';
+    if (C.total) C.tool = false;
+    else C.year = +d.k;
+    redraw('herd', 'marks');
+  },
+  herdyears: (d) => herdYears(+d.by),
+  herdscythe: () => {
+    const C = ui.herd;
+    C.tool = !C.tool;
+    C.total = false;
+    C.sel = -1;
+    redraw('herd', 'marks');
+  },
+  herdlook: () => {
+    ui.herd.tool = false;
+    redraw('herd', 'marks');
+  },
+  herdundo: () => herdUndo(),
+  herdbin: () => herdBin(),
+  herdmow: (d) => {
+    const i = ui.herd.sel,
+      y = +d.y,
+      L = herdSim(),
+      plan = Sim.herdLists(L);
+    if (!y && !L.open) return herdSay('The haymaking is over for this year.');
+    plan[y].mow = plan[y].mow.includes(i) ? plan[y].mow.filter((t) => t !== i) : [...plan[y].mow, i];
+    herdLay(plan);
+  },
+});
 
-// ---- the map ----
-const herdG = new PIXI.Graphics();
-L.hover.addChild(herdG);
-function herdMark(places) {
+// ---- on the map ----
+// The marks of the mode, in place of the map's others (page/ui2land landMarks)
+function herdMarks() {
+  if (!needsRead('marks')) return;
+  const C = ui.herd,
+    L = herdSim();
   if (
-    !needsDraw(
-      'herdmark',
-      places.length ? `${places.map((p) => p.tile + (p.on ? '+' : '')).join()}|${cam.z.toFixed(3)}` : '',
-    )
+    !needsDraw('marks', `herd|${Math.floor(st.t)}|${JSON.stringify([L && L.meadows, C.year, C.total, C.tool, C.sel])}`)
   )
     return;
-  herdG.clear();
-  if (!places.length) return;
-  const lay = (ps) => ps.forEach((p) => herdG.poly(hexPoly(p.tile, 0.86)));
-  const on = places.filter((p) => p.on),
-    own = places.filter((p) => p.own && !p.on);
-  if (on.length) {
-    lay(on);
-    herdG.fill({ color: 0xf2c14e, alpha: 0.5 });
-    lay(on);
-    herdG.stroke({ width: 4 / cam.z, color: 0x2c201c });
+  const marks = [];
+  if (L) {
+    herdYearIn(L);
+    const y = C.year,
+      size = Math.min(17, Math.floor(58 / L.years)),
+      scythe = actIcon(KIND_ICON.mow),
+      strip = (m) =>
+        `<span class="u2-cropyr" style="--s:${size}px">${m.mow
+          .map((on, n) => `<i class="${C.total || n === y ? 'on' : ''}">${on ? scythe : ''}</i>`)
+          .join('')}</span>`;
+    for (const m of L.meadows) {
+      const cls = `${C.sel === m.tile ? 'sel ' : ''}${C.hit === m.tile ? 'pop ' : ''}`;
+      if (C.total) {
+        const n = m.mow.filter(Boolean).length;
+        marks.push(cropMark(m.tile, cls, `<em>${n ? `${n * m.hours} h` : ''}</em>${n * m.hay || 'rest'}${strip(m)}`));
+      } else if (m.mow[y]) {
+        const over = !y && m.done;
+        marks.push(
+          cropMark(
+            m.tile,
+            cls,
+            `<em>${over ? '' : `${m.hours} h`}</em>${over ? `<u>${actIcon('vok')}</u>` : m.hay}${strip(m)}`,
+            HAY_HUE,
+          ),
+        );
+      } else if (C.tool && (y || L.open)) marks.push(cropMark(m.tile, 'free', `+${m.hay}<em>${m.hours} h</em>`));
+      else marks.push(cropMark(m.tile, cls, `<em></em>rest${strip(m)}`, REST_HUE));
+    }
+    if (C.tool)
+      for (const g of Sim.newMeadows(st, playedHouse().hh.id, HERD_FREE))
+        marks.push(cropMark(g.tile, 'free', `+${g.hay}<em>${g.hours} h</em>`));
   }
-  if (own.length) {
-    lay(own);
-    herdG.fill({ color: 0xfff7e4, alpha: 0.16 });
-    lay(own);
-    herdG.stroke({ width: 3.5 / cam.z, color: 0xfff7e4 });
-  }
-  // a hex that can be made a meadow: its corners alone, so that it reads as not there yet
-  for (const p of places)
-    if (!p.own && !p.on)
-      for (let d = 0; d < 6; d++) {
-        const c = hexPoly(p.tile, 0.86),
-          [x0, y0, x1, y1] = [c[d * 2], c[d * 2 + 1], c[(d * 2 + 2) % 12], c[(d * 2 + 3) % 12]],
-          a = 0.24;
-        herdG.moveTo(x0, y0).lineTo(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a);
-        herdG.moveTo(x1, y1).lineTo(x1 + (x0 - x1) * a, y1 + (y0 - y1) * a);
-      }
-  if (places.some((p) => !p.own && !p.on)) herdG.stroke({ width: 3 / cam.z, color: 0xfff7e4 });
+  C.hit = -1;
+  ui.pins = [];
+  u2Marks(marks);
 }
-// The hay each hex gives, on it (page/ui2land landMarks)
-const herdMarks = () =>
-  herdOn()
-    ? (ui.herdAt || []).map((p) => ({
-        id: `hay${p.tile}`,
-        tile: p.tile,
-        cls: `u2-round u2-hlab${p.on ? ' on' : ''}${p.own ? '' : ' new'}`,
-        html: `${p.on ? actIcon(KIND_ICON.mow) : goodIcon('hay')}<b>${p.own || p.on ? '' : '+'}${p.hay}</b>`,
-      }))
-    : [];
-// A tap on a marked hex, true when it was one: its haymaking joins the plan, on the days its hands are free (page/ui2projadd projLand),
-// or leaves it
+// The year chosen, kept among those shown; the turn of the year forgets what could be undone
+function herdYearIn(L) {
+  const C = ui.herd;
+  if (C.at && C.at !== L.from) C.past = [];
+  C.at = L.from;
+  C.year = Math.max(0, Math.min(L.years - 1, C.year));
+}
+// A tap on the map in the mode: tile i
 function herdTap(i) {
-  const p = herdOn() && (ui.herdAt || []).find((x) => x.tile === i);
-  if (!p) return false;
-  const r = playerPlan('lay', { tasks: [{ task: { hay: i }, ...(p.on ? { out: true } : {}) }] });
-  if (r === true && !p.on) projLand('hay', i);
-  sayResult(r, p.on ? 'The haymaking here is off the plan.' : 'Added to the plan: the haymaking here.');
-  redraw('herd', 'marks', 'plan', 'proj');
+  const C = ui.herd,
+    L = herdSim(),
+    own = L && L.meadows.find((m) => m.tile === i);
+  C.say = null;
+  if (own && (!C.tool || own.mow[C.year])) C.sel = C.sel === i ? -1 : i;
+  else {
+    C.sel = -1;
+    if (own) herdMow(i);
+    else if (C.tool && u2Anchor.has(`crop${i}`)) herdBegin(i);
+  }
+  redraw('herd', 'marks');
   return true;
+}
+// With the scythe held, a press on a meadow not mown is a stroke that mows those it goes over, as one change; elsewhere the map moves
+const herdEdGrab = mapGrab;
+mapGrab = (sx, sy) => {
+  if (!ui.herd || !u2Live()) return herdEdGrab(sx, sy);
+  const C = ui.herd,
+    L = C.tool && !C.total && herdSim(),
+    under = (x, y) => loc(...toWorld(x, y), [0, 0]),
+    from = under(sx, sy);
+  if (!L || !L.meadows.some((m) => m.tile === from && !m.mow[C.year])) return null;
+  const done = new Set(),
+    before = C.past.length;
+  return (x, y, first) => {
+    if (first === true || first === 'cancel') return;
+    for (const i of [from, under(x, y)]) {
+      if (done.has(i)) continue;
+      done.add(i);
+      herdMow(i);
+      C.past.length = Math.min(C.past.length, before + 1); // one stroke, one undo
+    }
+    C.sel = -1;
+    renderHud();
+  };
+};
+
+// ---- the herd, a cell an animal ----
+// The cells of a row of n animals, [the first's place, how many]: one each while they fit, HERD_CELLS of them; beyond that two and two put
+// together from the left, then fours, eights (Kim, 30 Dec 2026: "in batches, first of two, then of four, but do it adaptively"). The last stay
+// single, so that any number can be picked.
+const HERD_CELLS = 8;
+function herdCells(n) {
+  const count = [n], // of cells of 1, 2, 4... animals
+    of = (i) => count[i] || 0;
+  for (let k = n; k > HERD_CELLS; k--) {
+    const i = [4, 3, 2].map((most) => count.findIndex((q) => q >= most)).find((q) => q >= 0);
+    count[i] -= 2;
+    count[i + 1] = of(i + 1) + 1;
+  }
+  const out = [];
+  let at = 0;
+  for (let i = count.length - 1; i >= 0; i--)
+    for (let q = 0; q < of(i); q++) {
+      out.push([at, 2 ** i]);
+      at += 2 ** i;
+    }
+  return out;
+}
+// Whether a cell goes: half its animals or more
+const herdGoes = (r, [from, n]) => r.goes.filter((i) => i >= from && i < from + n).length * 2 >= n;
+// The cells of row k from the one the finger went down on to cell j sent to slaughter, or kept, as the first was set
+function herdSwipe(j) {
+  const C = ui.herd,
+    s = C.swipe,
+    r = herdSim().look[C.year].rows.find((q) => q.k === s.row);
+  if (!r) return;
+  const cells = herdCells(r.n).slice(Math.min(s.from, j), Math.max(s.from, j) + 1),
+    go = new Set(s.base);
+  for (const [from, n] of cells) for (let i = from; i < from + n; i++) s.on ? go.add(i) : go.delete(i);
+  const plan = s.plan.map((y, n) =>
+      n === C.year ? { ...y, cull: { ...y.cull, [s.row]: [...go].sort((a, b) => a - b) } } : y,
+    ),
+    done = herdLay(plan, C.past.at(-1)?.plan === s.plan ? null : s.plan),
+    now = done && herdSim().look[C.year].rows.find((q) => q.k === s.row);
+  if (now && !s.on && now.forced.some((i) => cells.some(([from, n]) => i >= from && i < from + n)))
+    herdSay('The byre has no room for more cattle.');
+}
+const herdCell = (e) => e.target.closest?.('.u2-hcells button');
+u2.herd.addEventListener('pointerdown', (e) => {
+  const b = herdCell(e);
+  if (!b || !ui.herd) return;
+  e.preventDefault();
+  const C = ui.herd,
+    L = herdSim(),
+    row = b.parentNode.dataset.row,
+    r = L.look[C.year].rows.find((q) => q.k === row),
+    from = [...b.parentNode.children].indexOf(b);
+  if (!r) return;
+  C.swipe = { row, from, on: !herdGoes(r, herdCells(r.n)[from]), plan: Sim.herdLists(L), base: r.goes, last: from };
+  herdSwipe(from);
+  renderHud();
+});
+addEventListener('pointermove', (e) => {
+  const s = ui.herd && ui.herd.swipe,
+    row = s && u2.herd.querySelector(`.u2-hcells[data-row="${s.row}"]`);
+  if (!row) return;
+  const cells = [...row.children];
+  let j = cells.findIndex((c) => e.clientX <= c.getBoundingClientRect().right);
+  if (j < 0) j = cells.length - 1;
+  if (j === s.last) return;
+  s.last = j;
+  herdSwipe(j);
+  renderHud();
+});
+for (const name of ['pointerup', 'pointercancel']) addEventListener(name, () => ui.herd && (ui.herd.swipe = null));
+// by the keyboard: a click no finger made
+u2.herd.addEventListener('click', (e) => {
+  const b = herdCell(e);
+  if (!b || e.detail || !ui.herd) return;
+  b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+  ui.herd.swipe = null;
+});
+
+// ---- the paper below ----
+const hayNet = (v) => (v < 0 ? minus(-v) : String(v)),
+  netOf = (v) => `<b class="${v < 0 ? 'bad' : 'good'}">${hayNet(v)}</b>`;
+function herdYearBody(L) {
+  const q = L.look[ui.herd.year],
+    hay = q.barn + q.mown - q.spoils,
+    sums = [
+      [L.spring && !ui.herd.year ? 'In spring' : 'In barn', q.barn],
+      ['Mown', q.mown],
+      ['Spoils', minus(q.spoils)],
+      ['Eaten', minus(q.eaten)],
+      [q.left < 0 ? 'Missing' : 'Left over', Math.abs(q.left), q.left < 0 ? 'bad' : ''],
+    ];
+  let eaten = 0;
+  const rows = q.rows.map((r) => {
+    const [icon, name, one] = HERD_KINDS[r.k],
+      kept = r.n - r.goes.length,
+      cells = herdCells(r.n).map((c) => {
+        const [from, n] = c,
+          go = herdGoes(r, c),
+          stay = n - r.goes.filter((i) => i >= from && i < from + n).length;
+        eaten += stay * r.each;
+        const none = !go && eaten > hay + stay * r.each * 0.5,
+          who = n > 1 ? `${n} ${name.toLowerCase()}` : (r.who[from] && r.who[from].name) || `1 ${one}`;
+        const wide = (1 + 0.35 * Math.log2(n)).toFixed(2),
+          says = `${esc(who)}: ${go ? 'slaughtered in autumn' : none ? 'no hay' : 'kept'}`;
+        return (
+          `<button type="button" class="${n > 1 ? 'many ' : ''}${go ? 'go' : none ? 'un' : ''}" style="flex-grow:${wide}"` +
+          ` aria-pressed="${go}" aria-label="${says}">${goodIcon(icon)}${n > 1 ? `<i>${n}</i>` : ''}</button>`
+        );
+      });
+    return (
+      `<div class="u2-hrow" data-key="${r.k}"><span>${name}</span>` +
+      `<div class="u2-hcells${r.n > 2 * HERD_CELLS ? ' num' : ''}" data-row="${r.k}">${cells.join('')}</div>` +
+      `<b>${kept}</b><b>${Math.round(kept * r.each)}</b></div>`
+    );
+  });
+  return (
+    `<div class="u2-hsum">${sums.map(([name, v, cls = '']) => `<span>${name}<b class="${cls}">${v}</b></span>`).join('')}</div>` +
+    `<div class="u2-hrow head"><span>Herd</span><span>${rows.length ? 'Tap or swipe to cull' : 'No animals'}</span><span>Kept</span><span>Hay</span></div>` +
+    rows.join('')
+  );
+}
+function herdMeadowBody(L, m) {
+  const C = ui.herd,
+    many = (g) => m.mow.map((on, y) => (on ? g(y) : '–')),
+    n = m.mow.filter(Boolean).length,
+    line = (name, cells, sum) => cropLine(name, cells, sum);
+  return [
+    line(
+      m.making ? 'New meadow' : 'Meadow',
+      m.mow.map((_, y) => (y === C.year && !C.total ? `<b>${y + 1}</b>` : y + 1)),
+      'All years',
+    ),
+    line(
+      'Mow',
+      m.mow.map(
+        (on, y) =>
+          `<button type="button" data-hud="herdmow" data-y="${y}" aria-pressed="${on}" aria-label="Mow it, year ${y + 1}">${on ? 'on' : 'off'}</button>`,
+      ),
+      n,
+    ),
+    line(
+      'Hay',
+      many(() => `<b>${m.hay}</b>`),
+      `<b>${n * m.hay}</b>`,
+    ),
+    line(
+      'Hours',
+      many(() => m.hours),
+      n * m.hours,
+    ),
+  ].join('');
+}
+function herdAllBody(L) {
+  const by = (g) => L.look.map(g),
+    row = (name, g, total, show = (v) => v) => {
+      const list = by(g);
+      return cropLine(name, list.map(show), total ? show(addUp(list)) : '');
+    };
+  return [
+    cropLine(
+      'Hay',
+      by((_, y) => y + 1),
+      'All years',
+      'head',
+    ),
+    row('In barn', (q) => q.barn),
+    row('Mown', (q) => q.mown, true),
+    row('Spoils', (q) => q.spoils, true, minus),
+    row('Eaten', (q) => q.eaten, true, minus),
+    row('Left over', (q) => q.left, false, netOf),
+    row('Culled', (q) => q.goes, true),
+    row('Meals', (q) => q.meals, true),
+  ].join('');
+}
+function herdTabs(L) {
+  const C = ui.herd,
+    many = L.years > 3,
+    lack = addUp(L.look.map((q) => Math.min(0, q.left)));
+  let out = '';
+  L.look.forEach((q, y) => {
+    const on = !C.total && y === C.year;
+    out +=
+      `<span><button type="button" data-hud="herdyear" data-k="${y}" aria-pressed="${on}">${yearName(y, many)}` +
+      `<b class="${q.left < 0 ? 'bad' : ''}">${hayNet(q.left)}</b></button>` +
+      (on && y === L.years - 1 && L.years > 1
+        ? '<button type="button" class="u2-cropdel" data-hud="herdyears" data-by="-1" aria-label="Remove this year">×</button>'
+        : '') +
+      '</span>';
+  });
+  const more = L.years < Sim.HERD_YEARS;
+  if (more)
+    out +=
+      '<button type="button" class="u2-cropadd" data-hud="herdyears" data-by="1" aria-label="Add a year">+</button>';
+  return (
+    `<div class="u2-croptabs" style="grid-template-columns:repeat(${L.years},minmax(0,1fr)) ${more ? '38px ' : ''}84px">${out}` +
+    `<button type="button" data-hud="herdyear" data-k="total" aria-pressed="${C.total}">All years` +
+    `<b class="${lack ? 'bad' : ''}">${hayNet(lack || L.look[L.years - 1].left)}</b></button></div>`
+  );
+}
+function herdTools() {
+  const C = ui.herd,
+    corner = (hud, label, icon, more = '') =>
+      `<button type="button" class="u2-corner" data-hud="${hud}" data-key="${hud}" aria-label="${label}" title="${label}"${more}>${icon}</button>`;
+  return (
+    `<div class="u2-croptools">${C.say ? `<p role="status">${esc(C.say.text)}</p>` : ''}` +
+    (C.past.length ? corner('herdundo', 'Undo', ICON.undo) : '') +
+    '<span></span>' +
+    (C.sel >= 0 ? corner('herdbin', 'Take this meadow out', ICON.trash) : '') +
+    corner('herdlook', 'Look around', ICON.eye, ` aria-pressed="${!C.tool}"`) +
+    corner(
+      'herdscythe',
+      'Mow meadows',
+      actIcon(KIND_ICON.mow),
+      ` aria-pressed="${C.tool}"${C.tool ? ` style="--c:${HAY_HUE}"` : ''}`,
+    ) +
+    '</div>'
+  );
+}
+// Each frame in play (renderHud): the paper and the map's tools while the mode is on
+function renderHerd() {
+  const on = herdOn();
+  u2.herd.hidden = !on;
+  if (!on) return;
+  const C = ui.herd;
+  if (C.say && performance.now() > C.say.until) {
+    C.say = null;
+    redraw('herd');
+  }
+  if (!needsRead('herd')) return;
+  const L = herdSim();
+  if (!L) return patchHTML(u2.herd, '');
+  herdYearIn(L);
+  const m = L.meadows.find((q) => q.tile === C.sel);
+  if (!m) C.sel = -1;
+  // as tall as the year with the most rows, so that the paper does not jump from one to the next
+  const tall = Math.max(190, 21 + 38 + 21 + 26 * Math.max(...L.look.map((q) => q.rows.length)));
+  patchHTML(
+    u2.herd,
+    herdTools() +
+      `<div class="u2-croppaper">${herdTabs(L)}<div class="u2-cropbody" style="--n:${L.years};--h:${tall}px">` +
+      `${m ? herdMeadowBody(L, m) : C.total ? herdAllBody(L) : herdYearBody(L)}</div></div>`,
+  );
 }

@@ -363,11 +363,12 @@ The review of 31 October (`docs/review-animals.md`) set starting values for the 
 
 | Point | Starting value | Task |
 | --- | --- | --- |
-| Hay a stall day | Cow, bull, ox 1; heifer, steer 0.6; calf 0.4; ewe, ram 0.2; lamb 0.1; 21 stall days, autumn day 9 to spring day 5 | VB-131, VB-134 |
+| Hay a stall day | Cow, bull, ox 1; the young, calf to heifer or steer, 0.5 (one kind in all the player reads; Decided, Kim, 30 Dec 2026; the numbers Proposed); ewe, ram 0.2; lamb 0.1; 21 stall days, autumn day 9 to spring day 5 | VB-131, VB-134 |
 | Breeding | On spring day 3 a cow of 3 or more calves with chance 0.85 if a bull of 2 or more lives within 12 steps of her farm; a ewe lambs (0.3 chance of twins) with a ram within reach; 15% of calves and 20% of lambs die. Taking the cow to another farm's bull is remembered as a favour ("Lent us the bull") | VB-131 |
 | Meadows | 30 hay a tile × site (meadow 1, marsh 0.8, heath 0.6; × 1.3 by a river or water) × weather; claimed and cleared (4 h + stones), within 6 steps; households with animals want 1.2 times their winter need | VB-132 |
 | Haymaking | No spring raking (Kim, 30 Nov); mow 16 h a tile from summer day 1 to autumn day 3 (men); dry a day; carry 4 h | VB-133 |
 | The byre | The animals feed by themselves (Household work that needs no hand); the autumn count on autumn day 8 keeps what the hay × 1.1 and the byre's 6 cattle allow, the least valuable going first, oxen last; meat is salted within 3 days or spoils | VB-134 |
+| The head's plan | The head may lay out its animals over 1 to 5 years: the meadows mown each year, and the animals that go at each autumn count. The count and the haymaking then follow the plan in place of the rules, each meadow once a year and no other grass; what the hay cannot carry, or the byre has no room for, goes still. A kind the plan does not name goes by the count's rule (Decided, Kim, 30 Dec 2026, on the demo; the last two Proposed) | VB-2454 |
 | Milk | 0.5 rations a cow in milk a day, half without a herder; 40% churned to butter | VB-135 |
 | Herding | One herder from 8 years for a household's herds, 9 hours a day to a pasture within 8 steps; an unherded herd may get into a crop through a broken fence, and the field's holder blames the fence's keeper, as the provincial laws did | VB-136 |
 | Soil | −0.08 a harvest to a floor of 0.75; a load of manure +0.04 to 1.15; 0.2 loads a head of cattle a stall day. Each load also adds 0.0011 to the field's tilth, and dung beyond the cap is spread for tilth alone (Goods and the farming year, Yield over time) | VB-137; VB-717, VB-718 |
