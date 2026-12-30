@@ -290,7 +290,7 @@ function yearGo(chain, hh, f) {
   const near = nearestSite(chain === 'plant' ? 'field' : 'meadow', hh);
   return near < 0 ? null : { chain, tile: near };
 }
-const YEAR_GO = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
+const YEAR_GO = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest', carryhome: 'Carry home' };
 // The alert column's height: from under the portrait to above the plan strip (or the bottom corners), in steps of 10 px
 function alertRoom() {
   const top = u2.facewrap.getBoundingClientRect().top + 62,

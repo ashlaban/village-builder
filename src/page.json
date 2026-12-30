@@ -80,6 +80,7 @@
   "page/ui2chron.js",
   "page/ui2plan.js",
   "page/ui2land.js",
+  "page/ui2lying.js",
   "page/ui2anchor.js",
   "page/ui2pawn.js",
   "page/ui2dynasty.js",
