@@ -202,6 +202,20 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   assert.strictEqual(await tasks(), before, 'each act undone');
   await put(a, 'fire', near[0]);
   await put(a, 'timber', near[1]);
+  // what is planned at a place says alike what is left of it, trees or trips
+  const facts = JSON.parse(
+    await at(`{ const out = [], { f } = playedHouse(), i = ${near[0]},
+      j = [...VB['sim/hex'].bfs(w, f.house, 12, () => true).dist.keys()].find((x) => whoOffers(x).includes('fish'));
+      woodActs(i, f, out);
+      playerPlan('add', { fishing: j, n: 2 });
+      tripActs('fish', j, out);
+      playerPlan('lay', { tasks: [{ task: { fishing: j }, out: true }] });
+      JSON.stringify(out.map((x) => [x.n, x.why.replace(/.*here: /, '')])); }`),
+  );
+  assert.deepStrictEqual(facts, [
+    ['3', '3 loads still to bring home.'],
+    ['2', '2 trips still to do.'],
+  ]);
   assert.strictEqual(await more(near[1]), cutting, 'the timber is not cut');
   assert.strictEqual(await more(near[0]), cutting + per, 'its own felling is');
   await at(`{ whoPick(whoNow().works.find((x) => x.kind === 'firewood'), ${a}); redraw('who'); 1; }`);

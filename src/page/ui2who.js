@@ -139,7 +139,8 @@ function whoWaits(x) {
   );
 }
 // ---- new work, from a tap on a place that has none (Kim, 30 Dec 2026: "continue") ----
-// What the Projects panel adds with a place (page/ui2projadd), stone, and at the house brewing and the cutting of timber at home; what is built has its own menu
+// What the Projects panel adds with a place (page/ui2projadd), stone, and at the house brewing and the cutting of timber at home;
+// what is built has its own menu
 const WHO_CUT = {
   name: 'Cut firewood',
   icon: () => goodIcon('wood'),
@@ -173,7 +174,9 @@ function whoNew(k, i) {
         st,
         played(),
         old ? old.task : x.task,
-        old ? { hand: [...new Set([...old.who, ...held])], at: planNow().tasks.length, n: x.n } : { hand: held },
+        old
+          ? { hand: [...new Set([...old.who, ...held])], at: planNow().tasks.length, n: 'n' in x ? x.n : undefined }
+          : { hand: held },
       );
     lay.push(...L.lay.tasks);
     undo.push(...L.undo.tasks);
@@ -208,7 +211,7 @@ function whoCount(x, n) {
   if (n < 1 || n > whoMost(x)) return;
   const cut = x.kind === 'wood' ? whoCut(x) : null,
     lay = [{ task: x.task, n }],
-    back = [{ task: x.task, n: x.n }];
+    back = [{ task: x.task, n: 'n' in x ? x.n : undefined }];
   if (cut) {
     const task = { firewood: cut.site };
     lay.push({ task, n: cutTo(cut, (n - x.n) * Sim.ECON.woodPerTrip) });
