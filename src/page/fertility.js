@@ -5,14 +5,14 @@
 // wood, a river beside it, its wetness and its summers' warmth. Land no field can be made on is left as it is. It changes only with the
 // land (a new world, the editor), so the tiles are looked at at most twice a second and the overlay drawn again only when one changed.
 // The bands, best first: from: the fewest people fed in it; mark: on the key strip. Good
-// land runs down one ramp (viridis); at the foot, apart from it (Kim, 30 Dec 2026), near black where a field only breaks even and red where
+// land runs down one ramp (viridis); at the foot, apart from it (Kim, 30 Dec 2026), gray where a field only breaks even and red where
 // it costs more seed than it gives.
 const FERTILITY_BANDS = [
   { word: 'best', from: 2, mark: '2+', says: 'feeds 2 or more', c: 0xfde725 },
   { word: 'good', from: 1.5, mark: '1½', says: 'feeds 1½ to 2', c: 0x4ac16d },
   { word: 'fair', from: 1, mark: '1', says: 'feeds 1 to 1½', c: 0x277f8e },
   { word: 'poor', from: 0.25, mark: '<1', says: 'feeds less than 1', c: 0x6a4bb0 },
-  { word: 'break even', from: 0, mark: '0', says: 'gives little but its seed back', c: 0x17101f },
+  { word: 'break even', from: 0, mark: '0', says: 'gives little but its seed back', c: 0x7d7d7d },
   { word: 'loss', from: -Infinity, mark: '<0', says: 'costs more seed than it gives', c: 0xc0392b },
 ];
 const FERTILITY_RAMP = FERTILITY_BANDS.map((b) => b.c).reverse(); // worst to best, for the landing's key (page/ui2site)
