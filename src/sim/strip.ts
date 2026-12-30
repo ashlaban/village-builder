@@ -518,6 +518,4 @@ function taskStop(st: State, from: TaskCursor) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['strip', 'agenda', 'callCost', 'taskFrom', 'taskStop'] as const;
-// the hour work begun at one is spent, the nights left out: for a view that lays work in the strip's hours (sim/projectview)
-const { after } = Ahead;
-export { ZOOMS, strip, mayRead, agenda, after, callCost, taskFrom, taskStop, X_PAGE as PAGE };
+export { ZOOMS, strip, mayRead, agenda, callCost, taskFrom, taskStop, X_PAGE as PAGE };

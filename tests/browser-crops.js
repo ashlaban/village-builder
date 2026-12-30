@@ -46,6 +46,20 @@ async function strip(page, { at, plan, tap, drag, frames, shot, G }) {
   assert.strictEqual(await page.locator('.u2-ahead .u2-lover').count(), 0, 'one after another: no overlap');
   assert.match(await page.locator(RUN).getAttribute('aria-label'), /^Plant barley, 3 fields: /);
   await shot('strip.png');
+  // the felling let go behind the line stands after all three, not after the first; and the line let go before it stands first
+  const kinds = async () => (await plan()).map((t) => t[0]).join(' '),
+    wood = '.u2-ahead .u2-lbar.mine:not([data-is*=" "])';
+  await drag(wood, G.me, 3.1);
+  assert.strictEqual(await kinds(), 'plant plant plant wood');
+  assert.strictEqual(await page.locator(`${RUN} .u2-lcount`).textContent(), '×3', 'still one bar');
+  await drag(wood, G.me, 0);
+  assert.strictEqual(await kinds(), 'wood plant plant plant');
+  await drag(RUN, G.me, 1.1);
+  await drag(wood, G.me, 2.1);
+  await drag(RUN, G.me, 0);
+  assert.strictEqual(await kinds(), 'plant plant plant wood', 'by the hour the line begins at, not its middle');
+  await drag(wood, G.me, 0);
+  assert.strictEqual(await kinds(), 'wood plant plant plant');
   // the whole line, to the next morning: the first has the hour, the others follow it, all in their order
   await drag(RUN, G.me, 1.1);
   assert.deepStrictEqual(await starts(), [

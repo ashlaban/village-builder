@@ -18,7 +18,7 @@ import { sowSpan, hoursOf, lastDay, HAYING } from './windows.ts';
 import { stepEstimate } from './estimate.ts';
 import { isHand } from './ages.ts';
 import { taskPlan, headOf, byHand } from './steps.ts';
-import { agenda, after } from './strip.ts';
+import { agenda } from './strip.ts';
 import { projectsOf, lacks } from './projects.ts';
 import { SHOPS } from './workshops.ts';
 import { FACILITY } from './facilityrecords.ts';
@@ -195,14 +195,24 @@ function context(st: State, id: number, move: Move | null): Ctx | null {
       ).mid,
   };
 }
+// Whether task x of a step has the hour the one before it ends at, not the one the agenda, which knows of no hours, lays it at: by hand, with
+// no hour of its own, right behind a task of the step given to the same people that has one or follows one (page/ui2crop laneCropsHand)
+function follows(c: Ctx, x: Planned, pls: Planned[]): boolean {
+  if (!c.byHand || x.set !== null) return false;
+  const was = c.planned.filter(
+    (y) => y.i < x.i && (x.who.length ? y.who.some((m) => x.who.includes(m)) : !y.who.length),
+  );
+  // the last before it of each of its people's is one and the same
+  const y = was.at(-1);
+  if (!y || !pls.includes(y) || [...y.who].sort().join() !== [...x.who].sort().join()) return false;
+  return y.set !== null || follows(c, y, pls);
+}
 // Where a step stands: from the hour it is moved to, the player gave it or the agenda lays it, else as soon as it may begin (`from`), and
 // never before that; its hand-hours over its crew's free hours from there. pls: the plan's tasks for it, all: every task it stands for
 function lay(c: Ctx, id: string, from: number, hours: number, pls: Planned[], tasks: StepTask[]) {
   const mv = c.move && c.move.id === id ? c.move : null,
-    // a task with no hour of its own after one with one follows it (layMine): where the agenda, which knows no hours, has it says nothing
-    led = pls.findIndex((x) => x.set !== null),
-    starts = pls.flatMap((x, k) =>
-      x.set !== null ? [x.set] : (led < 0 || k < led) && x.e && x.e.starts !== null ? [x.e.starts] : [],
+    starts = pls.flatMap((x) =>
+      x.set !== null ? [x.set] : x.e && x.e.starts !== null && !follows(c, x, pls) ? [x.e.starts] : [],
     ),
     crew = mv && mv.crew ? mv.crew : (pls.find((x) => x.who.length)?.who ?? c.crew0),
     first = starts.length ? Math.min(...starts) : from,
@@ -782,7 +792,7 @@ function layStep(st: State, id: number, step: string | string[], to: To) {
   return { lay: { tasks: lay }, undo: { tasks: lay.map((x) => asItIs(pp ? pp.steps : [], x, all)) } };
 }
 // The tasks of step s itself laid as `to` asks
-function layMine(v: { byHand: boolean; starts: (number | null)[] }, s: Step, to: To): Laid[] {
+function layMine(v: { byHand: boolean; free: number; starts: (number | null)[] }, s: Step, to: To): Laid[] {
   const mine = follow(v, s),
     own = new Set(mine.map((x) => x.i)),
     others = v.starts.filter((_, i) => !own.has(i)),
@@ -795,11 +805,11 @@ function layMine(v: { byHand: boolean; starts: (number | null)[] }, s: Step, to:
 }
 // A step's tasks, each from the hour the one before it is done: by hand none of its own, as it follows; an automatic household's timetable
 // lays a task with no hour of its own in the first free ones, so there each is given its hour
-function follow(v: { byHand: boolean }, s: Step) {
+function follow(v: { byHand: boolean; free: number }, s: Step) {
   let t = s.start;
   return s.tasks.map((x, k) => {
     const start = k > 0 && v.byHand ? null : t;
-    t = after(t, x.hours / Math.max(1, s.crew.length));
+    t = spanEnd(t, x.hours, s.crew.length, v.free);
     return { ...x, start };
   });
 }

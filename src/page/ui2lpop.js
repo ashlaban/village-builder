@@ -445,27 +445,12 @@ addEventListener('pointerup', () => {
     return;
   }
   const from = +b.dataset.i,
-    mid = (r) => r.left + r.width / 2,
-    x = mid(b.getBoundingClientRect()),
+    { left, width } = b.getBoundingClientRect(),
     // where it was let go: the hour under its left edge, the hour it is planned to begin at (Kim, 17 Dec: "I should be able to specify
     // the precise time it should start"); the pawn still begins it early when free, or late when the work before it runs over
     start = ui.laneS ? laneLetGo(b, lane) : null,
     // its place among the plan's tasks in its own lane: before the first it was dropped ahead of, else after the last
-    row = [...b.closest('.u2-lane').querySelectorAll('.u2-lbar.mine')]
-      .filter((o) => o !== b)
-      .map((o) => ({ i: +o.dataset.i, x: mid(o.getBoundingClientRect()) }))
-      .sort((p, q) => p.x - q.x),
-    k = row.filter((o) => o.x < x).length,
-    to =
-      k < row.length
-        ? row[k].i > from
-          ? row[k].i - 1
-          : row[k].i
-        : row.length
-          ? row[k - 1].i > from
-            ? row[k - 1].i
-            : row[k - 1].i + 1
-          : from;
+    to = lanePlaceAt(lane, left + width / 2, [from]);
   b.style.transform = '';
   b.classList.remove('drag');
   if (start !== null) {

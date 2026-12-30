@@ -179,11 +179,11 @@ function lanePatches(fields) {
 }
 // What the bar shows beside its icon, drawn from a to c (%): how many fields it stands for, a mark where each but the last ends, and the
 // field picked in its card.
-function laneCropInside({ S, pop }, a, c) {
+function laneCropInside({ S, pc, pop }, a, c) {
   const w = Math.max(0.01, c - a),
     at = (t) => ((S.x(t) - a) / w) * 100,
     n = pop.fields.length,
-    on = LANE_POPS[ui.lpop] && LANE_POPS[ui.lpop].is ? pop.fields.find((f) => f.id === ui.lfield) : null;
+    on = ui.lpop && ui.lpop.split('@')[0] === pc ? pop.fields.find((f) => f.id === ui.lfield) : null; // laneKey
   let h = `<b class="u2-lcount">×${n}</b>`;
   if (pop.t0 === undefined) return h;
   pop.fields.forEach((f, k) => {
@@ -278,8 +278,8 @@ const lanePicked = (X) => {
   const f = X.fields.find((y) => y.id === ui.lfield);
   return f ? [f] : X.fields;
 };
-// The place in the plan, among the tasks not in `is`, of what is let go with its middle at x on `lane`: before the first bar it stands ahead
-// of, else behind the last; `is` where it was with no other bar there
+// The place in the plan, among the tasks not in `is`, of what is let go at x on `lane`: before the first bar whose middle lies beyond x, else
+// behind the last; `is` where it was with no other bar there. A crop's bar counts as one: nothing is put between its fields
 function lanePlaceAt(lane, x, is) {
   const mid = (r) => r.left + r.width / 2,
     row = [...lane.querySelectorAll('.u2-lbar.mine[data-is]:not(.drag)')]
@@ -304,9 +304,10 @@ function laneCropDrop(b, lane, onto) {
     card = !onto && ui.lpop === b.dataset.lp ? fields[0].id : null, // its card, while open, goes with it along its lane
     start = ui.laneS ? laneLetGo(b, onto || lane) : X.start,
     laid = laneLayFields(X, fields, start),
-    r = b.getBoundingClientRect(),
+    box = lane.getBoundingClientRect(),
     is = fields.map((f) => f.i),
-    to = lanePlaceAt(lane, r.left + r.width / 2, is);
+    // by the hour it begins at, not the middle of a bar that may be days long
+    to = start === null ? is[0] : lanePlaceAt(lane, box.left + (ui.laneS.x(start) / 100) * box.width, is);
   if (onto) {
     const of = (o) => (o.dataset.m === 'u' ? [] : [+o.dataset.m]),
       [was, now] = [of(lane), of(onto)];

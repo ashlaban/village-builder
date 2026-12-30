@@ -159,4 +159,31 @@ assert.strictEqual(Sim.layStep(st, id, 'no such step', {}), null);
     'the felling another took up is still shown',
   );
 }
+// one field of a crop given to other hands on a later day: the step begins where the agenda has the others, by hand as in an automatic household
+{
+  const sites = st.farmsteads[hh.farmstead].fields.map((f) => f.tile),
+    later = (Math.floor(st.t / DAY) + 5) * DAY + 6,
+    mate = hh.members.find((m) => m !== id && st.pawns[m].age >= 16);
+  assert.ok(sites.length > 1);
+  for (const harvest of sites) assert.strictEqual(Sim.plan(st, id, 'add', { harvest }), true);
+  for (const auto of [false, true]) {
+    Sim.setAuto(st, id, auto);
+    assert.strictEqual(Steps.byHand(st, hh.id), !auto);
+    const tasks = sites.map((harvest, k) => ({ task: { harvest }, start: k ? null : later, hand: [k ? id : mate] }));
+    assert.strictEqual(Sim.plan(st, id, 'lay', { tasks }), true);
+    const s = steps(view()).get(crop),
+      rest = Sim.agenda(st, id).plan.filter((e) => e.kind === 'harvest' && e.site !== sites[0]),
+      first = Math.min(...rest.map((e) => e.starts));
+    assert.ok(Math.abs(s.start - first) < 1e-6 && s.start < later - DAY, `it begins with them (auto: ${auto})`);
+  }
+  // an automatic household's timetable lays each field at an hour of its own: the last ends where the bar does
+  const at = st.t + DAY,
+    held = steps(view({ id: crop, start: at })).get(crop),
+    end = Sim.layStep(st, id, crop, { start: at })
+      .lay.tasks.filter((x) => x.task.harvest !== undefined)
+      .at(-1),
+    { hours } = held.tasks.find((x) => x.task.harvest === end.task.harvest),
+    [a, b] = Sim.WORK;
+  assert.ok(Math.abs(end.start + (hours / held.crew.length / (b - a)) * DAY - held.end) < 1e-6, "to the bar's end");
+}
 console.log('laying: ok');
