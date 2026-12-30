@@ -166,7 +166,8 @@ async function anew(page, { at, tap, frames, G }) {
   await at(out);
   await at(add);
   await frames();
-  for (let k = 0; k < 6; k++) await at(`Sim.advance(st, 10); redraw('all'); 1`);
+  // until two are posted, none of them sown whole yet
+  for (let k = 0; k < 4; k++) await at(`Sim.advance(st, 10); redraw('all'); 1`);
   await frames();
   const posted = `planNow().tasks.filter((t) => t.kind === 'plant' && st.jobs.has(t.key)).length`;
   assert.ok((await at(posted)) > 1, 'their jobs are posted');
