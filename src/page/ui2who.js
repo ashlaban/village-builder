@@ -458,7 +458,7 @@ function whoPicked(N, x) {
             : `Done ${laneDate(x.ends - 0.1)}`,
     late = x.late && x.due ? `, too late: ${esc(x.due.what)} is ${laneDate(x.due.t - 0.1)}` : '';
   return (
-    `<p>${esc(whoName(x))}, ${whoDays(x.hours)} days<small class="${late ? 'bad' : ''}">${done}${late}` +
+    `<p>${esc(whoName(x))}, ${whoDays(x.hours)} ${x.hours < 3 * LANE_HALF ? 'day' : 'days'}<small class="${late ? 'bad' : ''}">${done}${late}` +
     `${x.way >= 0.5 && !late ? `. Walk ${halfHours(x.way)} h` : ''}</small></p>` +
     (k >= 0 && list.length > 1
       ? btn('whoshift', 'Earlier', '◂', ` data-by="-1"${k ? '' : ' disabled'}`) +
