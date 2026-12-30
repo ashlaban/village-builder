@@ -35,7 +35,7 @@ const LIFE_KINDS = {
 };
 // The record's kinds of each new group.
 const LIFE_GROUP = {
-  meeting: ['custom', 'split', 'meetingFailed', 'millVote', 'cause'],
+  meeting: ['custom', 'split', 'parted', 'meetingFailed', 'millVote', 'cause'],
   land: [
     'claim',
     'empty',

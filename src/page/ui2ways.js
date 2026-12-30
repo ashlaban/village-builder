@@ -40,7 +40,9 @@ function waysBeliefs(v, id) {
   const F = VB['sim/faith'],
     taught = F.teachings(st, v);
   if (!taught.length) return waysNote('The parish settles what it teaches as the season turns.');
-  const all = waysAllParishes().map((p) => p.teaching),
+  const all = waysAllParishes()
+      .filter((p) => p.faith === waysFaith(v))
+      .map((p) => p.teaching),
     [loose, strict] = F.FAITH.strict,
     rows = taught.map((b, k) =>
       faceRow(
@@ -50,7 +52,11 @@ function waysBeliefs(v, id) {
         faceVal(`way-${b.key}`, waysPct(b.x), '', [
           [actIcon('church'), 'Your parish', waysPct(b.x), 'sum'],
           [actIcon('me'), 'You', waysPct(st.pawns[id].creed?.[k] ?? b.x)],
-          [goodIcon('people'), 'All parishes', waysPct(all.reduce((s, t) => s + t[k], 0) / all.length)],
+          [
+            goodIcon('people'),
+            st.faiths.length > 1 ? 'All of its faith' : 'All parishes',
+            waysPct(all.reduce((s, t) => s + t[k], 0) / all.length),
+          ],
         ]),
       ),
     ),
@@ -60,13 +66,18 @@ function waysBeliefs(v, id) {
     (open ? waysNote(`${open.about} Loosely held under ${waysPct(loose)}, strictly from ${waysPct(strict)}.`) : '')
   );
 }
+// The faith the people of village v keep (sim/faith)
+const waysFaith = (v) => VB['sim/faith'].faithAt(st, v);
 // The parishes, each by the village whose people keep its rites: the villages in it and what it teaches
 const waysAllParishes = () => {
   const by = new Map();
   for (const v of st.villages) {
     if (!v.teaching) continue;
     const seat = waysSeat(v.id);
-    if (!by.has(seat)) by.set(seat, { seat, teaching: st.villages[seat].teaching ?? v.teaching, villages: [] });
+    if (!by.has(seat)) {
+      const { teaching = v.teaching, apart = 0 } = st.villages[seat];
+      by.set(seat, { seat, faith: waysFaith(seat), teaching, apart, villages: [] });
+    }
     by.get(seat).villages.push(v.id);
   }
   return [...by.values()];
@@ -82,23 +93,40 @@ const waysWho = (v, mine, more = '') =>
   `${waysName(v)}${mine ? yoursMark() : ''}${more ? `<small>${more}</small>` : ''}`;
 function waysParishes(v) {
   const mine = waysSeat(v),
+    faith = waysFaith(v),
     all = waysAllParishes().sort(
-      (a, b) => +(b.seat === mine) - +(a.seat === mine) || b.villages.length - a.villages.length,
-    );
-  if (!all.length) return waysNote('The parishes settle what they teach as the season turns.');
-  return waysTable(
-    VB['sim/faith'].BELIEFS.map((b) => `<span title="${b.label}">${traitIcon(b.bent)}</span>`),
-    all.map((p) => [
-      waysWho(
-        p.seat,
-        p.seat === mine,
+      (a, b) =>
+        +(b.seat === mine) - +(a.seat === mine) ||
+        +(b.faith === faith) - +(a.faith === faith) ||
+        a.faith - b.faith ||
+        b.villages.length - a.villages.length,
+    ),
+    own = st.faiths?.[faith],
+    // a parish's other villages; where there is more than one faith, whose it is; and that it is drifting from its own
+    more = (p) =>
+      [
         p.villages
           .filter((x) => x !== p.seat)
           .map(waysName)
           .join(', '),
-      ),
-      ...p.teaching.map(waysPct),
-    ]),
+        st.faiths.length > 1 ? esc(st.faiths[p.faith].name) : '',
+        p.apart ? 'drifting away' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+  if (!all.length) return waysNote('The parishes settle what they teach as the season turns.');
+  const parted =
+    own && own.from !== null
+      ? waysNote(
+          `Parted from ${esc(st.faiths[own.from].name.replace(/^The/, 'the'))} in year ${Sim.cal(own.since).year}.`,
+        )
+      : '';
+  return (
+    parted +
+    waysTable(
+      VB['sim/faith'].BELIEFS.map((b) => `<span title="${b.label}">${traitIcon(b.bent)}</span>`),
+      all.map((p) => [waysWho(p.seat, p.seat === mine, more(p)), ...p.teaching.map(waysPct)]),
+    )
   );
 }
 // Where and when the village next gathers: the week's evening, and the season's rite where its parish keeps it

@@ -60,6 +60,20 @@ assert(html.includes('window.__ways'), 'page hook exists');
     assert.strictEqual(await page.locator('#u2Waysp [data-hud="waysask"]').count(), 0);
     await page.click('#u2Waysp [data-hud="wtab"][data-k="parishes"]');
     assert.ok((await text('td')).includes(want.village), 'your own parish is the first');
+    // your parish has parted: the panel bears its faith's name, tells what it parted from, and names each parish's faith
+    await at(`{
+      const v = Sim.settlementIdOf(st, st.pawns[played()]);
+      st.faiths.push({ id: 1, name: 'The way of ' + st.villages[v].name, from: 0, since: st.t });
+      st.villages[v].faith = 1;
+      for (const p of VB['sim/records'].membersOf(st, v)) p.faith = 1;
+      redraw('all'); }`);
+    await page.waitForFunction(
+      (n) => document.querySelector('#u2Waysp h2').textContent === `The way of ${n}`,
+      want.village,
+    );
+    assert.match(await text('.u2-fbody'), /Parted from the common faith in year \d+/);
+    assert.ok((await text('td')).includes(`The way of ${want.village}`));
+    if (process.env.VB_SHOT) await page.screenshot({ path: process.env.VB_SHOT });
     await page.click('#u2Waysp [data-hud="waysof"][data-k="culture"]');
     assert.strictEqual(await page.locator('#u2Waysp .u2-fpawn > li').count(), want.customs);
     const first = await page.locator('#u2Waysp .u2-fpawn > li').first().innerText();
