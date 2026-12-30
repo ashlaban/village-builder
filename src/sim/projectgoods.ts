@@ -4,7 +4,8 @@
 // when it is wanted (its deadline is the store running out), and about who takes the timber: the store as rows on the projects' timeline,
 // the order of the bars deciding who gets the goods.
 // The rules are the game's: felled timber comes home as it is felled; a building takes what is home as it begins (sim/building drawHome)
-// and its people fell the rest themselves, in its own hours; the cutting takes all the timber that no building under way holds back,
+// and its people fell the rest themselves, in its own hours; the cutting takes its amount, which no building draws on (Kim, 30 Dec 2026),
+// or with none all the timber that no building under way holds back,
 // and goes on while a planned felling still brings some (sim/wood, the goal firewood).
 import type { State, Household } from '../types.ts';
 import { DAY, SEASON_DAYS, cal } from './rules.ts';
@@ -16,7 +17,8 @@ import { onOrder } from './woodsale.ts';
 // step: the hours between two readings of a level; winter: the season the firewood must last to the end of
 const GOODS = { step: DAY / 4, winter: 3 };
 // Work of the plan that brings or takes timber: a felling brings its `n` as it is done; a building takes up to `n` as it begins (held:
-// it is under way, and what it still wants is kept for it); the cutting makes firewood of what is left, done at `end`
+// it is under way, and what it still wants is kept for it); the cutting makes firewood of its `n`, reserved for it, or with n 0 (no amount)
+// of what is left, done at `end`
 type Work = { id: string; does: 'fell' | 'build' | 'cut'; start: number; end: number; n: number; held?: boolean };
 // A building's timber: what it needs, what is home for it as it begins
 type Take = { need: number; home: number };
@@ -38,16 +40,18 @@ function timberAhead(home: number, kept: number, works: Work[], times: number[])
     levels: number[] = [];
   let n = home,
     cut = 0,
+    owed = works.reduce((a, x) => a + (x.does === 'cut' ? x.n : 0), 0), // reserved for the cutting
     k = 0;
   const step = (x: Work) => {
     if (x.does === 'fell') n += x.n;
     else if (x.does === 'build') {
-      const got = Math.min(n, x.n);
+      const got = Math.max(0, Math.min(n - owed, x.n));
       takes[x.id] = { need: x.n, home: got };
       held.delete(x.id);
       n -= got;
     } else {
-      const free = Math.max(0, n - [...held.values()].reduce((a, b) => a + b, kept));
+      const free = x.n ? Math.min(n, x.n) : Math.max(0, n - [...held.values()].reduce((a, b) => a + b, kept));
+      owed = 0;
       cut += free;
       n -= free;
     }

@@ -76,7 +76,7 @@ import * as M_sim_levies from './levies.ts';
 import * as M_sim_voice from './voice.ts';
 import { takeDay, startDay, abed, dutyRound, eveningCall, getAhead } from './day.ts';
 import { refreshSteps, morningReview } from './jobs.ts';
-import { MORNING } from './plandays.ts';
+import { MORNING, SETOUT } from './plandays.ts';
 import { ownRung } from './upgrade.ts';
 import { journeysDue } from './journeyplan.ts';
 import { takeIn } from './service.ts';
@@ -953,14 +953,15 @@ function* stepSteps(st: State): Rests {
   yield* stepEnds(st);
   playerStep(st); // the player's queue goes before the pawn's own logic (VB-169)
   const c = cal(st.t);
-  if (st.tick % (DAY * TICKS) === WORK[0] * TICKS) yield* startDay(st, c); // work starts: the days planned in the night begin
+  const turn = (st.tick % (DAY * TICKS)) - WORK[0] * TICKS;
+  if (turn >= 0 && turn < SETOUT.steps) yield* startDay(st, c, turn); // work starts: the days planned in the night begin
   if (watcher !== null) watcher(OWN);
   const all = stepAgents(st, c);
   if (watcher !== null) watcher(OWN + 1);
   yield;
   const own = st.controlled && st.controlled.length ? all.filter((a) => !unplanned(st, a.id)) : all, // any controller's pawn (VB-1745)
     sited = st.sites.length ? siteLodgers(st, own, c) : own, // a site's workers set out to lodge there (VB-787)
-    mine = saltTrips(st, sited, c), // a salt trip to a far spring sets out (sim/saltpan; Kim, 6 Dec)
+    mine = yield* saltTrips(st, sited, c), // a salt trip to a far spring sets out (sim/saltpan; Kim, 6 Dec)
     idle = abed(st, st.away.length ? dayAway(st, mine) : mine); // a lodger works only what its stay names (VB-783); the ill keep to bed
   // each free pawn decides in turn, by the one decision the feeder makes for a pawn on its own plan (step 5c-2): a day owed or lent
   // (VB-462, VB-470), the next task of its household's day (VB-466); an automatic pawn with neither goes to its own time (it no longer

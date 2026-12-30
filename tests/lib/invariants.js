@@ -418,7 +418,9 @@ function checkState(st) {
                   a.hand.from.cart &&
                   a.hand.from.cart.kind === c.kind &&
                   a.hand.from.cart.built === c.built &&
-                  st.pawns[a.id].household === h.id,
+                  // (it leads it home for that household's task, even one that moved out to a booth of its own on the way)
+                  (st.pawns[a.id].household === h.id ||
+                    (a.job && a.job.owner.type === 'household' && a.job.owner.id === h.id)),
               ) ||
               // or a hand has taken it up and leads it home (the fetch's way back: the lying load is gone, the cart is home at the delivery; VB-1552 found the gap)
               [...st.jobs.values()].some(

@@ -80,6 +80,26 @@ assert.strictEqual(steps().get(cut).cuts, 0, 'none is left to cut');
 lay(fell, { start: day(12) });
 assert.strictEqual(steps().get(build).takes.home, 0, 'felled after it began: its people fell their own');
 assert.strictEqual(steps().get(cut).cuts, 9, 'and the cutting has it');
+// the cutting's amount set: reserved, so the building that begins first leaves it (Kim, 30 Dec 2026)
+{
+  const was = plan();
+  Sim.plan(st, id, 'remove', { i: Steps.householdTasks(st, hh.id).tasks.findIndex((t) => t.kind === 'firewood') });
+  assert.strictEqual(Sim.plan(st, id, 'add', { firewood: f.house, n: 5, hand: id }), true);
+  lay(cut, { start: day(20) });
+  lay(fell, { start: day(1) });
+  assert.strictEqual(steps().get(build).takes.home, 4, 'nine felled, five of them reserved');
+  assert.strictEqual(steps().get(cut).cuts, 5);
+  assert.deepStrictEqual(steps().get(cut).count, { n: 5, most: 9 });
+  const back = lay(cut, { n: 8 });
+  assert.strictEqual(steps().get(build).takes.home, 1, 'more reserved, less for the building');
+  assert.strictEqual(Sim.plan(st, id, 'lay', back), true);
+  assert.strictEqual(steps().get(cut).cuts, 5, 'undone');
+  Sim.plan(st, id, 'remove', { i: Steps.householdTasks(st, hh.id).tasks.findIndex((t) => t.kind === 'firewood') });
+  assert.strictEqual(Sim.plan(st, id, 'add', { firewood: f.house, hand: id }), true);
+  lay(cut, { start: day(20) });
+  lay(fell, { start: day(12) });
+  assert.strictEqual(JSON.parse(plan()).length, JSON.parse(was).length);
+}
 // never more trees than stand, whatever the task asks for
 {
   const had = st.w.trees[wood];

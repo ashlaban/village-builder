@@ -1,10 +1,10 @@
 // @sys page/ui2offer: a proposal that waits for the played pawn's answer: its proposer's face in the alert column, its line, Yes and No (Kim, 26 Dec 2026)
 // ======== proposals: trades and marriages, shown without a pause (Kim, 26 Dec 2026) ========
 // Every open offer the played pawn has still to answer (Sim.offersTo; sim/offers) is an entry of the alert column (page/ui2alerts), a face
-// in a ring that runs down with the time it stands and its kind's icon at the corner; red in its last day. As it arrives a line slides out
-// beside it for OFFER_SLIP: who, what is given and what is asked; several take turns. A tap on either unfolds the panel, with No and Yes.
+// in a ring that runs down with the time it stands and its kind's icon at the corner; red in its last day. A tap on it unfolds the panel:
+// who, what is given and what is asked, with No and Yes; what came of the answer is said beside it for OFFER_SLIP.
 // The game runs on through it all. One left unanswered lapses (sim/offers PROPOSAL).
-const OFFER_SLIP = 7000; // ms the line stays out beside the face
+const OFFER_SLIP = 7000; // ms the line of what came of an answer stays out
 const OFFER_SWAP = svgIcon(24, 24, '<path d="M4 9h15l-4-4M20 15H5l4 4"/>', ICON_STROKE);
 // The proposals open now, read with the alerts (each game hour or player act)
 /** @returns {any[]} */
@@ -153,18 +153,12 @@ conditionAlert('offer', {
     };
   },
 });
-// The line beside a face just arrived; a tap unfolds the panel, as a tap on the face does. What came of an answer is said the same way.
+// The line that says what came of the player's answer. A proposal itself never opens anything: a tap on its face does (Kim, 30 Dec 2026)
 const offerSlip = (a) =>
-  !ui.slip || ui.slip.k !== a.k
-    ? ''
-    : a.offer.said
-      ? `<div class="u2-abody u2-ypanel side u2-oslip" role="status"><span>${esc(a.line)}</span></div>`
-      : `<button type="button" class="u2-abody u2-ypanel side u2-oslip" ` +
-        `${offerOpens(a.offer)} data-slot="yinfo" data-k="alert-${esc(a.k)}">` +
-        `<span>${esc(offerLine(a.offer))}</span>${offerTrade(a.offer)}</button>`;
+  a.offer.said ? `<div class="u2-abody u2-ypanel side u2-oslip" role="status"><span>${esc(a.line)}</span></div>` : '';
 // What came of the last answer, an entry of the column while its line is out: its proposal has left the column
 const offerSaid = () =>
-  ui.slip && ui.slip.said
+  ui.slip
     ? [
         {
           k: ui.slip.k,
@@ -176,22 +170,14 @@ const offerSaid = () =>
         },
       ]
     : [];
-// Each frame: the next proposal not yet told has its line out, one at a time, for its time
-const offerTold = new Set();
+// Each frame: the line goes when its time is up, or another game is open
 let offerGame = null;
 function offerSlipTick(now) {
-  if (offerGame !== st) {
-    offerGame = st;
-    offerTold.clear();
+  if (ui.slip && (offerGame !== st || now >= ui.slip.until)) {
     ui.slip = null;
+    redraw('year');
   }
-  if (ui.slip && now < ui.slip.until) return;
-  const { hh, f } = playedHouse(),
-    next = alertsNow(hh, f).find((a) => a.offer && !offerTold.has(a.k));
-  if (!next && !ui.slip) return;
-  ui.slip = next ? { k: next.k, until: now + OFFER_SLIP } : null;
-  if (next) offerTold.add(next.k);
-  redraw('year');
+  offerGame = st;
 }
 function offerPanel(a) {
   const o = a.offer,

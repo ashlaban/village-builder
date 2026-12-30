@@ -183,8 +183,14 @@ const VIEW = {
   storeOf,
   cap: (st: State, a: Agent, good: string) => cap(st, a, good),
   stage: () => false,
-  stray: (st: State, g: Goal, good: string, x: number, y: number) =>
-    Lying.strayOf(st, titleOf(g.job, g.owner), goodOf(good).lying, x, y),
+  // a fetching held to one tile (sim/carryhome) finds its pile there or nowhere
+  stray: (st: State, g: Goal, good: string, x: number, y: number) => {
+    const title = titleOf(g.job, g.owner),
+      kind = goodOf(good).lying,
+      at = g.job.pile;
+    if (at === undefined) return Lying.strayOf(st, title, kind, x, y);
+    return Lying.strayAt(st, title, kind, at) ? at : null;
+  },
 };
 VB.counter(
   'methodAsk',

@@ -17,7 +17,7 @@ const ui = {
   /** a tile's panel shows the engine's data of the tile behind a bug in its bar (the debug menu's tick; page/ui2place engineFact) */
   engine: false,
   /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'market' | 'want' | 'isle' | 'note' | 'hall' | 'crop', tile: number, over: string | null,
-   *   down?: boolean, id?: number, good?: string | null, more?: number, rows?: number} | null}
+   *   down?: boolean, sided?: boolean, id?: number, good?: string | null, more?: number, rows?: number} | null}
    * the panel anchored in the world (page/ui2anchor); the market's lists show `rows` goods at a time (0: as many as it may), `more` the taps for the next */
   panel: null,
   /** @type {string | null} the good the Wanted lens shows (page/ui2want), null until one is chosen */
@@ -65,6 +65,8 @@ const ui = {
   fellAt: null,
   /** @type {number | null} the amount Fell offers next, the one last chosen */
   fellN: null,
+  /** @type {number | null} the timber chosen on Cut firewood's number; null: all there is to cut */
+  cutN: null,
   /** @type {{of: string, tile: number, n: number} | null} the trips chosen on a Fish or Hunt number (page/ui2wood) */
   tripAt: null,
   /** @type {Record<string, number>} the trips Fish and Hunt offer next, the ones last chosen */
@@ -77,7 +79,7 @@ const ui = {
   loanPick: null, // a line of that list taken: {side, tile, good, n}, the act its tile's ring offers (page/ui2give borrowView, lendView)
   /** @type {{cut: Record<string, number>} | null} the cull's panel open on the house, how many of each kind go (page/ui2cull) */
   cull: null,
-  /** @type {{what: string, n: number, who: number | null} | null} the forge's panel open on the house (page/ui2forge) */
+  /** @type {{what: string, n: number, who: number | null, melt?: boolean, crew?: boolean} | null} the forge's panel open on the house (page/ui2forge) */
   forge: null,
   /** @type {{tile: number, side: string, pick: string | null, n: number, rent: number, years: number} | null}
    *  the trade in animals placed out, open at another farm (page/ui2keeper) */
@@ -104,7 +106,7 @@ const ui = {
    *  the bar held, what a move did (page/ui2projdrag), and whether the last touch let a bar go;
    *  what can be added shown, and the work whose place is being chosen, with the tiles that take it (page/ui2projadd)
    * @type {{on: boolean, sel: string | null, shown: {key: string, tiles: number[]} | null, order: string[] | null, to: 'now' | 'row' | null,
-   *   held: ProjHeld | null, said: ProjSaid | null, let: boolean, adding: boolean, pick: {k: string, tiles: Set<number>} | null}} */
+   *   held: ProjHeld | null, said: ProjSaid | null, let: boolean, adding: boolean, pick: {k: string, tiles: Set<number>, map?: boolean} | null}} */
   proj: {
     on: false,
     sel: null,
@@ -138,7 +140,7 @@ const ui = {
   /** @type {Map<string, number>} when each alert now shown first showed, in order (page/ui2alerts alertOrder) */
   alertSeen: new Map(),
   alertSeq: 0,
-  /** @type {{k: string, until: number, said?: string} | null} the proposal whose line is out beside its face, or what came of an answer (page/ui2offer) */
+  /** @type {{k: string, until: number, said: string} | null} what came of an answer to a proposal, while its line is out (page/ui2offer) */
   slip: null,
   /** @type {Map<string, number>} an event alert's ms of running play on screen (page/ui2alerts alertTick, ALERT_SHOW) */
   alertAge: new Map(),
@@ -290,7 +292,7 @@ function yearGo(chain, hh, f) {
   const near = nearestSite(chain === 'plant' ? 'field' : 'meadow', hh);
   return near < 0 ? null : { chain, tile: near };
 }
-const YEAR_GO = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest' };
+const YEAR_GO = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest', carryhome: 'Carry home' };
 // The alert column's height: from under the portrait to above the plan strip (or the bottom corners), in steps of 10 px
 function alertRoom() {
   const top = u2.facewrap.getBoundingClientRect().top + 62,
@@ -304,7 +306,7 @@ function renderYear() {
   const Y = seasonView(hh, f),
     A = alertsShown(hh, f), // the alerts at three levels and the life events' badges (page/ui2alerts)
     room = alertRoom(),
-    slip = ui.slip ? ui.slip.k + (ui.slip.said || '') : '',
+    slip = ui.slip ? ui.slip.said : '',
     key =
       `${room}|` +
       `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${ui.yinfo}|${slip}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}|` +
@@ -616,8 +618,14 @@ const UI_CLICKS = {
       playerPlan('add', { [TRIPS[d.of].goal]: +d.tile, n: +d.n }),
       `Added to the plan: ${TRIPS[d.of].noun.toLowerCase()}, ${plural(+d.n, TRIPS[d.of].unit)}.`,
     ),
-  cutwood: () =>
-    sayResult(playerPlan('add', { firewood: playedHouse().f.house }), 'Added to the plan: cutting firewood.'),
+  cutwood: (d) => {
+    const n = d.n ? +d.n : cutMost(Sim.fireView(st, played())); // from a goal's step (page/ui2goal): all there is to cut
+    ui.cutN = null;
+    sayResult(
+      playerPlan('add', { firewood: playedHouse().f.house, n }),
+      `Added to the plan: cutting firewood, ${n} timber reserved.`,
+    );
+  },
   planadd: (d) => sayResult(playerPlan('add', { key: d.target }), 'Added to the plan.'),
   // the house's Ale evening (page/ui2land aleAct): called for tonight; nobody may wish to come, and then none is held
   aleevening: (d, b, id) => {

@@ -533,6 +533,7 @@ UI_CLICKS.projshow = (d) => {
   centreOn(P.tiles[0], false);
 };
 UI_CLICKS.projback = () => {
+  if (ui.proj.pick && ui.proj.pick.map) return projOpen(false); // the picking began on the map (page/ui2projadd cutpick)
   ui.proj.shown = ui.proj.pick = null;
   ui.proj.to = 'now';
 };

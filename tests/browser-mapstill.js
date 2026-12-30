@@ -107,6 +107,43 @@ const WAIT = 700; // ms: longer than a panel takes to be laid and measured (page
       await page.waitForTimeout(WAIT);
       assert.strictEqual(await cam(), was, 'another tab of the notice board: the map stands still');
     }
+    // near an edge a panel unfolds to the side with more room, and keeps it as the map is dragged; elsewhere to its usual side
+    const side = () =>
+      page.evaluate(() => {
+        const e = document.querySelector('.u2-anch:is(.stores, .green)'),
+          b = e.getBoundingClientRect();
+        return { down: e.classList.contains('down'), top: b.top, foot: b.bottom };
+      });
+    await look(green, 195, 330);
+    await tapAt(green);
+    await page.waitForTimeout(WAIT);
+    assert.strictEqual((await side()).down, false, 'a green with room above: upward');
+    await look(green, 195, 130);
+    await tapAt(green);
+    await page.waitForTimeout(WAIT);
+    const under = await side();
+    assert(
+      under.down && under.top > 130 && under.foot < 640,
+      `a green under the top bar: downward, whole ${JSON.stringify(under)}`,
+    );
+    await run('{ cam.y -= 200 / cam.z; }');
+    await page.waitForTimeout(WAIT);
+    assert.strictEqual((await side()).down, true, 'dragged, it keeps its side');
+    await look(house, 195, 560);
+    await tapMark('house');
+    await page.waitForTimeout(WAIT);
+    const over = await side();
+    if (shots) await page.screenshot({ path: path.join(shots, 'stores-up.png') });
+    assert(!over.down && over.top >= 0, `the stores low on the screen: upward ${JSON.stringify(over)}`);
+    // an alert's bubble: a tap on the land shuts it and opens nothing else; the next opens the tile
+    await look(green, 195, 330);
+    await page.locator('#u2Acol .u2-yalert[data-hud="pinfo"]').last().tap();
+    await page.waitForSelector('#u2Acol .u2-ypanel');
+    await page.waitForTimeout(WAIT);
+    if (shots) await page.screenshot({ path: path.join(shots, 'bubble.png') });
+    await page.touchscreen.tap(300, 300);
+    await page.waitForFunction(() => !document.querySelector('#u2Acol .u2-ypanel:not(.u2-oslip)'));
+    assert(await run('ui.at < 0 && !ui.panel'), 'the tap that shut the bubble opened nothing');
     // the market of a gathering
     assert(host >= 0, 'a gathering to come');
     await look(await run(`st.villages[${host}].center`), 300, 230, 0.6);

@@ -101,7 +101,10 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
       hh.stitching = { done: 9, skill: 4, order: false };
       return VB['sim/hangings'].MOTIFS;
     });
-    for (const kind of ['food-amount', 'food-amount']) await page.locator(`.u2-astore [data-k="${kind}"]`).click(); // paused, drawn again
+    for (const kind of ['food-amount', 'food-amount']) {
+      await drag(); // the kinds unfolded make the panel taller
+      await page.locator(`.u2-astore [data-k="${kind}"]`).click(); // paused, drawn again
+    }
     await page.waitForFunction(() => document.querySelectorAll('.u2-astore [data-hanging]').length === 6);
     const hung = page.locator('.u2-astore [data-hanging]');
     assert.deepStrictEqual(

@@ -842,16 +842,13 @@ function placeWild(i) {
 const PULL_ALL = 200,
   PULL_STEP = [4, 14]; // the least and the most px of a unit
 // The number of act `a` at `at` on the ring, on its right: the target of the carrying lies on its lower left (carryTo).
-function pullHTML(a, [x, y]) {
-  const { tile, max, of = 'fell', unit = 1 } = a.amount,
-    n = +a.data.n;
-  return (
-    `<div class="u2-pull${pull ? ' on' : ''}" role="spinbutton" tabindex="0" aria-label="${esc(a.label)}: how many" title="Pull up or down" ` +
-    `aria-valuenow="${n}" aria-valuemin="${unit}" aria-valuemax="${max}" data-tile="${tile}" data-of="${of}" data-unit="${unit}" ` +
-    `style="${ringAtCSS([x, y])}">` +
-    `<i class="${n < max ? '' : 'end'}">${ICON.chevron}</i><b>${n}</b><i class="${n > unit ? '' : 'end'}">${ICON.chevron}</i></div>`
-  );
-}
+const pullHTML = (a, at) => pullNumber({ ...a.amount, n: +a.data.n, label: a.label }, ringAtCSS(at));
+// The number itself, wherever it stands (the forge's: page/ui2forge)
+const pullNumber = ({ tile, max, of = 'fell', unit = 1, n, label }, style = '') =>
+  `<div class="u2-pull${pull ? ' on' : ''}" role="spinbutton" tabindex="0" aria-label="${esc(label)}: how many" title="Pull up or down" ` +
+  `aria-valuenow="${n}" aria-valuemin="${unit}" aria-valuemax="${max}" data-tile="${tile}" data-of="${of}" data-unit="${unit}" ` +
+  `style="${style}">` +
+  `<i class="${n < max ? '' : 'end'}">${ICON.chevron}</i><b>${n}</b><i class="${n > unit ? '' : 'end'}">${ICON.chevron}</i></div>`;
 // The amount of act `of` at tile `tile` set to n; where each act reads it.
 function amountSet(of, tile, n) {
   if (of === 'borrow')
@@ -860,6 +857,10 @@ function amountSet(of, tile, n) {
     ui.lendAt = { tile, n }; // the units Lend offers there (page/ui2give lendView)
   else if (of === 'give')
     ui.giveAt = { tile, n }; // the rations Give offers there (page/ui2give)
+  else if (of === 'forge')
+    ui.forge.n = n; // the pieces the forge's panel plans (page/ui2forge)
+  else if (of === 'cut')
+    ui.cutN = n; // the timber Cut firewood takes (page/ui2wood)
   else if (TRIPS[of]) {
     ui.tripAt = { of, tile, n };
     ui.tripN = { ...ui.tripN, [of]: n }; // the trips Fish or Hunt offers next (page/ui2wood)

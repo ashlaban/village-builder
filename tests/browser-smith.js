@@ -14,7 +14,7 @@ const html = browserHTML(
   builtPage().replace(
     HOOK,
     'window.__smithTest = { get st() { return st; }, get Sim() { return Sim; }, pause: () => setSpeed(0), stale: () => alertsStale(), ' +
-      'farm: () => playedHouse().f, hh: () => playedHouse().hh, open: () => { ui.at = -1; buildMode(); redraw("all"); }, ' +
+      'settled: () => !intro && performance.now() - (ui.tapAt || 0) > 450, farm: () => playedHouse().f, hh: () => playedHouse().hh, open: () => { ui.at = -1; buildMode(); redraw("all"); }, ' +
       'forge: (house) => { u2Open(null); jumpToAlert({ tile: house }); UI_CLICKS.forge(); redraw("all"); }, VB };\n' +
       HOOK,
   ),
@@ -177,10 +177,11 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
       T.forge(house);
     }, farm);
     await page.waitForSelector('.u2-forge', { timeout: 15000 });
+    await page.waitForFunction(() => window.__smithTest.settled()); // a tap on a panel just opened, or while the camera flies there, presses nothing
     await page.waitForTimeout(400);
-    await press('.u2-forge [data-what="sickle"]');
-    await page.waitForSelector('.u2-forge [data-what="sickle"][aria-pressed="true"]', { timeout: 5000 });
-    await press('.u2-forge [data-hud="forgestep"][data-d="1"]');
+    await press('.u2-forge [data-k="sickle"]');
+    await page.waitForSelector('.u2-forge [data-k="sickle"][aria-pressed="true"]', { timeout: 5000 });
+    await page.locator('.u2-forge .u2-pull').press('ArrowUp'); // the number, one up from three
     if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-forge.png` });
     await press('.u2-forge [data-hud="forgeplan"]');
     const order = await page.evaluate(() => {
@@ -190,6 +191,23 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     });
     assert.deepStrictEqual(order, ['sickle', 4, 0], 'four sickles in the plan');
     assert.match(await page.locator('.u2-forge').textContent(), /0\/4/, 'and the panel says so');
+    // the same panel melting down what is spare (page/ui2melt), its tab at the panel's foot
+    await page.evaluate(() => {
+      const T = window.__smithTest;
+      T.VB['sim/stores'].put(T.st, T.hh(), 'tool/axe', 30, { kind: 'plot', grade: 1 });
+    });
+    await press('.u2-anch.place [data-hud="forgemode"][data-k="melt"]');
+    await press('.u2-forge [data-k="axe"]');
+    await page.waitForSelector('.u2-forge [data-hud="meltplan"]', { timeout: 5000 });
+    await page.locator('.u2-forge .u2-pull').press('ArrowUp');
+    if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-melt.png` });
+    await press('.u2-forge [data-hud="meltplan"]');
+    const melt = await page.evaluate(() => {
+      const T = window.__smithTest,
+        t = T.Sim.planView(T.st, T.st.player.pawn).tasks.find((x) => x.kind === 'melting');
+      return t && [t.what, t.n, t.got];
+    });
+    assert.deepStrictEqual(melt, ['axe', 11, 0], 'eleven axes to melt down in the plan');
     assert.deepStrictEqual(errors, [], 'no page error');
     console.log('browser-smith ok: the four workshops begun from the build menu, dimmed with what is lacking');
   } finally {

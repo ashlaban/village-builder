@@ -74,8 +74,13 @@ assert(html.includes('window.__offerTest'), 'page hook exists');
     }, cast);
     assert.strictEqual(made, true);
     await page.waitForSelector(FACE);
-    await page.waitForSelector('#u2Acol .u2-oslip');
-    assert.ok((await page.textContent('#u2Acol .u2-oslip')).includes(`${cast.name} asks to buy`), 'its line is out');
+    await page.waitForTimeout(700);
+    assert.strictEqual(
+      await page.locator('#u2Acol .u2-ypanel').count(),
+      0,
+      'nothing opens by itself (Kim, 30 Dec 2026)',
+    );
+    assert.ok((await page.getAttribute(FACE, 'aria-label')).includes(`${cast.name} asks to buy`), 'its face says who');
     assert.strictEqual(await page.evaluate(() => __offerTest.speed), 1, 'the game runs on');
     await shot('offer-arrives');
     await page.click(FACE);
@@ -122,12 +127,12 @@ assert(html.includes('window.__offerTest'), 'page hook exists');
     });
     assert.strictEqual(match, true);
     await page.waitForFunction(() =>
-      /would marry you/.test(document.querySelector('#u2Acol .u2-oslip')?.textContent || ''),
+      [...document.querySelectorAll('#u2Acol .u2-yalert')].some((b) => /would marry you/.test(b.ariaLabel)),
     );
     assert.ok(!(await page.locator('#u2Life .u2-lifecard').isVisible()), 'no card');
     assert.strictEqual(await page.evaluate(() => __offerTest.speed), 1, 'no pause');
     await shot('match-arrives');
-    await page.click('#u2Acol .u2-oslip');
+    await page.click('#u2Acol .u2-yalert[aria-label*="would marry you"]');
     await page.waitForSelector('.u2-opanel');
     assert.ok(/12 days to answer/.test(await page.textContent('.u2-opanel')), await page.textContent('.u2-opanel'));
     await shot('match-open');

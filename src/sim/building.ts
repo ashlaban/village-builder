@@ -59,6 +59,7 @@ import { heldFarms } from './ownership.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, goals, sharedRule } from './tasks.ts';
+import { cutHeld } from './cutting.ts';
 import type { GoalKind } from './kinds.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -182,7 +183,7 @@ function homeSites(st: State, hh: Household): TimberSite[] {
 // The timber household hh holds at home taken into a building site while it lacks some of its need (through sim/stores, the reason 'build',
 // what a project's step spends); the loads taken.
 function fillFromHome(st: State, hh: Household, { site, need }: Pick<TimberSite, 'site' | 'need'>) {
-  const n = Math.min(Stores.heldOf(hh, 'timber'), Projects.lacks(site, need));
+  const n = Math.min(Stores.heldOf(hh, 'timber') - cutHeld(st, hh), Projects.lacks(site, need)); // not what a cutting reserved
   if (!(n > 0)) return 0;
   const took = Stores.take(st, hh, 'timber', n, 'build');
   site.wood = (site.wood || 0) + took;
@@ -1376,7 +1377,10 @@ Methods.trip(KINDS.quarry, 'stone', {
 // the timber and the grain left lying, brought home on a cart where one is free and the pile is more than a back load (VB-1814)
 // the timber of the owner's left lying, in loads: the plan's reckoning of its trips (sim/estimate tripsOf)
 KINDS.leftTimber.carried = (st: State, j: Job) =>
-  (Lying.ownedPiles(st, j.owner) || []).reduce((n, l) => n + (l.kind === 'leftTimber' ? l.n : 0), 0);
+  (Lying.ownedPiles(st, j.owner) || []).reduce(
+    (n, l) => n + (l.kind === 'leftTimber' && (j.pile ?? l.tile) === l.tile ? l.n : 0),
+    0,
+  );
 Methods.bring(KINDS.leftTimber, 'leftTimber', {
   cart: true,
   back: TRAVEL.load,
