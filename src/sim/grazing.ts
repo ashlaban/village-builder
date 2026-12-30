@@ -601,7 +601,7 @@ const unshorn = (hd: Herd, c: Cal) => {
 // @state herd.afield @open: absent for a herd by its farm, with its herder or away; true while it stays on its household's pasture
 //   (household.pasture.tile), where a herder left it. Written here only.
 // From the turning out to the stall the herds stay on their pasture. Once a game week a herder goes out to them, tends them and carries home the
-// milk of those days; the milk of a week gone by untended is lost to the calves. The herds drift by themselves within the pasture they stand
+// milk of those days; the milk of a week gone by untended is lost to the calves. The herds wander by themselves within the pasture they stand
 // on; to another of the farm's pastures the herder moves them. A flock with its fleece grown is brought home to be shorn.
 // Whether the herd is out on its household's pasture (else by the farm, or with a herder).
 const onPasture = (hd: Herd) => !!hd.afield;
@@ -648,6 +648,20 @@ function grazeDay(st: State, hh: Household) {
     left -= got;
   }
   p.fed = { day, n: load - left };
+  wander(st, hh, p, day + 1);
+}
+// The herds wander on by themselves within their pasture (Kim, 30 Dec 2026: "they should move within the same pasture"): each day to the hex
+// beside theirs with the most grass, where it holds more than the one they have grazed.
+function wander(st: State, hh: Household, p: NonNullable<Household['pasture']>, day: number) {
+  const land = landOf(hh);
+  let best = p.tile;
+  for (let k = 0; k < 6; k++) {
+    const j = st.w.nb[p.tile * 6 + k];
+    if (j >= 0 && land.includes(j) && grassOf(st, j) > grassOf(st, best) && grazable(st, hh, j)) best = j;
+  }
+  if (best === p.tile) return;
+  p.tile = best;
+  p.since = day;
 }
 // n rations milked today of herds on the pasture: kept there until fetched.
 function milkOut(hh: Household, n: number) {
@@ -668,7 +682,9 @@ const homing = (c: Cal) => stalled(c) || c.doy >= HERD.stall[0] - 2;
 // The herds tended on the pasture by pawn `id`: those it brought stay there, and it takes the milk; one to be shorn, and all of them before the
 // stall or to be moved to another pasture, it leads home.
 function tended(st: State, hh: Household, site: number, id: number, c: Cal) {
-  if (hh.pasture && hh.pasture.tile !== site) hh.pasture = { tile: site, since: c.day, fed: hh.pasture.fed };
+  // brought to the hex it was sent to; those out already are where they have wandered
+  if (hh.pasture && hh.pasture.tile !== site && !herdsOut(st, hh).length)
+    hh.pasture = { tile: site, since: c.day, fed: hh.pasture.fed };
   const all = homing(c) || movedOn(st, hh, c);
   for (const hid of hh.herds) {
     const hd = st.herds[hid];

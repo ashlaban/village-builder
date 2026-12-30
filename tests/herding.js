@@ -238,6 +238,7 @@ check(!st.herds.some((hd) => hd.afield), `herds still out: ${st.herds.filter((hd
     return got.includes(b);
   };
   let spilt = false;
+  const wandered = new Set();
   const was = new Map(),
     end = (Sim.HERD.stall[0] + 3) * Sim.DAY;
   while (s.t < end) {
@@ -252,6 +253,7 @@ check(!st.herds.some((hd) => hd.afield), `herds still out: ${st.herds.filter((hd
             joined(hh, a.tile, hh.pasture.tile),
             `herd ${hid} from ${a.tile} to ${hh.pasture.tile} by itself, hour ${s.t}`,
           );
+        if (a && a.out && hd.afield && a.tile !== hh.pasture.tile) wandered.add(hid);
         if (
           a &&
           a.out &&
@@ -272,6 +274,8 @@ check(!st.herds.some((hd) => hd.afield), `herds still out: ${st.herds.filter((hd
     }
   }
   check(spilt, 'no herder carried milk');
+  // Kim, 30 Dec 2026: "they should move within the same pasture"
+  check(wandered.size > was.size / 2, `${wandered.size} of ${was.size} herds wandered within their pasture`);
 }
 
 // --- the milk of the pastures and the land they lie on are watched (tests/lib/invariants.js): a state broken by hand is reported
