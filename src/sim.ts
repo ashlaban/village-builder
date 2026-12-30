@@ -61,6 +61,7 @@ import * as M_sim_toolset from './sim/toolset.ts';
 import * as M_sim_workshops from './sim/workshops.ts';
 import * as M_sim_goal from './sim/goal.ts';
 import * as M_sim_forging from './sim/forging.ts';
+import * as M_sim_melting from './sim/melting.ts';
 import * as M_sim_potter from './sim/potter.ts';
 import * as M_sim_drying from './sim/drying.ts';
 import * as M_sim_memorial from './sim/memorial.ts';
@@ -169,6 +170,7 @@ const PAGE_MODULES = [
   ['sim/workshops', M_sim_workshops],
   ['sim/goal', M_sim_goal],
   ['sim/forging', M_sim_forging],
+  ['sim/melting', M_sim_melting],
   ['sim/potter', M_sim_potter],
   ['sim/drying', M_sim_drying],
   ['sim/memorial', M_sim_memorial],

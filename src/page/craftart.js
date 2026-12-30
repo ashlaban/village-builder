@@ -357,7 +357,7 @@ const CRAFT = {
     sc: 0.13,
     foot: 0.91,
     hole: [58, 3],
-    jobs: ['forge', 'mendtools', 'ironpot', 'ironware', 'kettle'],
+    jobs: ['forge', 'mendtools', 'ironpot', 'ironware', 'kettle', 'melt'],
   },
   pottery: { canvas: potteryCanvas, yard: true, sc: 0.11, foot: 0.93, hole: [106, 40], jobs: ['kilnfire'] },
   tilekiln: { canvas: tilekilnCanvas, yard: true, sc: 0.11, foot: 0.93, hole: [47, 14], jobs: ['tilefire'] },
