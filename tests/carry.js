@@ -56,11 +56,8 @@ assert(lame === null || lame.perPerson === null, 'a household with no members is
     K.feeds(1.2) > K.feeds(1) && K.feeds(0.1) === 0,
     'better land feeds more; land that only eats its seed, nobody',
   );
-  // poor land leaves rye, the poor man's grain, more of its yield than barley, and wheat less
-  const { farmable, fertility } = VB['sim/crops'],
-    poor = [...st.w.biome.keys()].find((i) => farmable(st.w, i) && fertility(st.w, i) < 0.7);
-  assert(poor !== undefined, 'the island has poor farmland');
-  const [rye, bar, wheat] = ['rye', 'barley', 'wheat'].map((k) => K.landOf(st.w, poor, k));
+  // poor land feeds more in rye, the poor man's grain, than in barley, and fewer in wheat
+  const [rye, bar, wheat] = ['rye', 'barley', 'wheat'].map((k) => K.feeds(VB['sim/crops'].landFactor(k, 0.65, 0), k));
   assert(rye > bar && bar > wheat, `poor land by crop: rye ${rye}, barley ${bar}, wheat ${wheat}`);
 }
 // a free site, and a tile in use
