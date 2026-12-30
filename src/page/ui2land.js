@@ -547,6 +547,8 @@ function placeView(i, id, hh, f) {
     const water = waterLines(i)[0];
     if (water) say('water', goodIcon('water'), `${water}.`, { label: water });
   }
+  const lie = lyingTiles(hh).get(i); // what of the household's lies on the tile (page/ui2lying)
+  if (lie) say('lying', actIcon('sack'), `${lyingWords(lie)}.`, { label: lyingWords(lie) });
   const P = planNow();
   /** @type {Act[]} */
   const jobActs = [];
@@ -752,6 +754,7 @@ function landMarks(id, hh, f) {
       overlayOn ? overlayOn.id : '',
       wantMarksKey(),
       isleMarksKey(),
+      lyingKey(hh),
       groupLevel(),
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
       occOn()
@@ -949,6 +952,7 @@ function landMarks(id, hh, f) {
       })(),
     });
   pinRow(marks, f.house);
+  marks.push(...lyingPins(hh, mv ? mv.tile : -1)); // the household's things on the ground (page/ui2lying)
   marks.push(...marketPins()); // the gatherings ahead (page/ui2market)
   marks.push(...wantPins()); // the Wanted lens's villages and houses (page/ui2want)
   marks.push(...islePins()); // the Villages lens's discs, and what its lines carry (page/ui2isles)

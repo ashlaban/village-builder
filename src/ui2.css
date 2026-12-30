@@ -4874,6 +4874,24 @@ p.u2-pinfo {
   font: 800 15px/1 var(--body);
   font-style: normal;
 }
+/* the household's things lying on the ground (page/ui2lying): a small red triangle pointing at them */
+.u2-round.u2-lying {
+  width: 20px;
+  height: 18px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.u2-round.u2-lying svg {
+  display: block;
+  width: 20px;
+  height: 18px;
+  fill: var(--red);
+  stroke: var(--paper);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
 /* the line's life events (page/ui2life, Kim 5 Dec): a card over the dimmed map that pauses the game; a death and the succession stacked */
 .u2-life {
   position: fixed;

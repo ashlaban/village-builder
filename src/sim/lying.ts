@@ -458,6 +458,7 @@ export {
   BRING,
   bringWork,
   ownedBy as ownedPiles,
+  whatOf,
   pilesAt,
   keep,
   takeFrom,
