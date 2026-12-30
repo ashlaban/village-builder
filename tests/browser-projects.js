@@ -220,6 +220,16 @@ async function added(page, { at, tap, box, frames, shot }) {
   assert.strictEqual(await reserved(), 60, 'more trees, more reserved');
   await shot('enough.png');
   const twenty = await plan();
+  // timber home beside what is felled is not the cutting's, and does not keep its amount from following the trees
+  await at(`playedHouse().hh.goods.timber = 5; redraw('all'); 1`);
+  await tap('.u2-jamt button');
+  await frames();
+  assert.strictEqual(await reserved(), 57, 'a tree fewer, three fewer reserved');
+  await tap('.u2-jundo');
+  await frames();
+  await at(`playedHouse().hh.goods.timber = 0; redraw('all'); 1`);
+  await frames();
+  assert.strictEqual(await plan(), twenty, 'undone');
   // a field sown on new ground is laid too, clear of the work of those who sow it, and leaves with its undoing
   const field = JSON.parse(
     await at(`{ const was = projTroubles(Sim.projectsView(st, played())).size, [i] = projPlaces('field'); projPut('field', i);

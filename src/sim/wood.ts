@@ -20,6 +20,7 @@ import * as M_sim_cottageplan from './cottageplan.ts';
 import * as M_sim_expansion from './expansion.ts';
 import * as Value from './value.ts';
 import { roofless } from './building.ts';
+import { cutLeft, cutHeld } from './cutting.ts';
 import { kind, jobs, goals } from './tasks.ts';
 //   carry it home (wood; the goal fell), cut it into firewood at the house (firewood) or where it lies (cutpile; the goal firewood, VB-1931),
 //   with the woodpile's reads the other modules take (fuelFree, timberOf, pileOf, fireAmount) and the hours of a load (WOOD_HOURS)
@@ -128,20 +129,6 @@ const timberKept = (st: State, hh: Household) => {
 // The timber its buildings count on is the household plan's reservation `timber:walls`, its count read here when asked (Kim, 17 Dec
 // 2026: one reservation, no timber booked twice; sim/stores follow).
 Stores.follow('walls', (st: State, hh: Household) => timberKept(st, hh));
-// ---- a cutting of an amount (Kim, 30 Dec 2026: "if you cut 5 logs, then 5 should be reserved") ----
-// The timber the cutting planned at household hh's house has still to cut: its amount less what it has cut; Infinity for one without an
-// amount (a head's own: all the timber that no building holds back), 0 with none planned.
-function cutLeft(st: State, hh: Household) {
-  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
-    t = f && taskAt(st, hh.id, 'firewood', f.house);
-  return !t ? 0 : t.n === undefined ? Infinity : Math.max(0, t.n - (t.got ?? 0));
-}
-// The timber home that a cutting of an amount has reserved: no building draws on it (sim/building fillFromHome) and no sale takes it.
-const cutHeld = (st: State, hh: Household) => {
-  const home = timberOf(hh),
-    left = home > 0 ? cutLeft(st, hh) : 0;
-  return left === Infinity ? 0 : Math.min(home, left);
-};
 // The timber home that may be cut, whatever the pile holds: what no building holds back (VB-1932; its reservation timber:walls), and
 // never less than a cutting has reserved.
 const timberFree = (st: State, hh: Household) =>
@@ -716,8 +703,6 @@ export {
   fuelFree,
   timberOf,
   timberKept,
-  cutLeft,
-  cutHeld,
   cutTakes,
   timberFree,
   timberSpare,

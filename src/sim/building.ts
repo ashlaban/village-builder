@@ -59,7 +59,7 @@ import { heldFarms } from './ownership.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, goals, sharedRule } from './tasks.ts';
-import { cutHeld } from './wood.ts';
+import { cutHeld } from './cutting.ts';
 import type { GoalKind } from './kinds.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {

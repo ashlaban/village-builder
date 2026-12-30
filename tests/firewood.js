@@ -505,6 +505,7 @@ assert.deepStrictEqual(
 {
   const st = make(),
     W = VB['sim/wood'],
+    { cutHeld } = VB['sim/cutting'],
     f = st.farmsteads[0],
     hh = st.households[f.household],
     me = hh.holder;
@@ -513,7 +514,7 @@ assert.deepStrictEqual(
   Stores.put(st, hh, 'timber', 12, 'felling');
   assert.match(String(Sim.plan(st, me, 'add', { firewood: f.house, n: 0 })), /cannot plan 0 timber/);
   assert.strictEqual(Sim.plan(st, me, 'add', { firewood: f.house, n: 5 }), true);
-  assert.strictEqual(W.cutHeld(st, hh), 5, 'five reserved');
+  assert.strictEqual(cutHeld(st, hh), 5, 'five reserved');
   assert.strictEqual(W.timberSpare(st, hh), 7, 'the rest may be sold');
   const site = { wood: 0 };
   assert.strictEqual(VB['sim/building'].fillFromHome(st, hh, { site, need: 18 }), 7, 'a building takes the rest');
@@ -528,7 +529,7 @@ assert.deepStrictEqual(
   }
   assert.strictEqual(tasks().length, 0, 'the cutting is done');
   assert.strictEqual(cut, 5, 'five cut, and no more');
-  assert.strictEqual(W.cutHeld(st, hh), 0, 'and nothing reserved');
+  assert.strictEqual(cutHeld(st, hh), 0, 'and nothing reserved');
   sound(st, 'a cutting of an amount');
 }
 console.log(

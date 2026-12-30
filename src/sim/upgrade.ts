@@ -9,7 +9,7 @@ import { taskAt, householdTasks, startsAt } from './steps.ts';
 import { register, issue } from './commands.ts';
 import { notLivingWhy } from './records.ts';
 import { fillFromHome } from './building.ts';
-import { cutHeld } from './wood.ts';
+import { cutHeld } from './cutting.ts';
 import * as Projects from './projects.ts';
 import { stoneKey } from './churchstone.ts';
 import { makingOf } from './makings.ts';
@@ -515,7 +515,7 @@ function beginSteps(st: State, hh: Household, f: Farmstead, what: string): PlanS
   if (!plan) throw new Error(`sim/upgrade: the making ${what} gives no steps`);
   return plan.steps;
 }
-// The timber at home that a building may draw on: not what a planned cutting has reserved (sim/wood)
+// The timber at home that a building may draw on: not what a planned cutting has reserved (sim/cutting)
 const timberHome = (st: State, hh: Household) => Stores.heldOf(hh, 'timber') - cutHeld(st, hh);
 // The stages left of making `what`'s project p at farm f (all of them before it is begun, as its making would begin it), each that
 // carries timber after the trips it lacks: before it opens, what the timber at home will not cover (an outbuilding's; the timber house's).
