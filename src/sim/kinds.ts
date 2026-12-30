@@ -242,6 +242,11 @@ const carriedOn = (st: State, j: Job) => {
   const v = KINDS[j.kind].rhythm?.vital;
   return v === true || (!!v && v(st, j));
 };
+// The kinds of a trip a goal carries whole (`whole`: the farmstead goal's droving and fetching from the landing, sim/camp), read from the
+// goal kinds once: sim/agents onTrip.
+let WHOLE: Set<string> | null = null;
+const wholeTrip = (k: string) =>
+  (WHOLE || (WHOLE = new Set(Object.values(TASK_GOALS).flatMap((g) => g.whole || [])))).has(k);
 // Whether task j is daily work a household lives by now (VB-1755): a kind of `every` 1, while its `vital` rule, if it has one, holds (the
 // fire: while the house is cold or the pile short, not the woodpile's stocking).
 const dailyNow = (st: State, j: Job) => {
@@ -525,6 +530,7 @@ export {
   ASK,
   isOpen,
   carriedOn,
+  wholeTrip,
   dailyNow,
   PLACES,
   THINGS,

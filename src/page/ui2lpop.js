@@ -210,6 +210,11 @@ function laneToolsHTML(X, at, off, { before = '', after = '' } = {}) {
       '</div>';
   return h;
 }
+// A task's hours of work in short, on to those it takes if it goes slowly where these read otherwise: "1d", "1–2d", "7h–1d"
+function laneHours(mid, most = mid) {
+  const [a, b] = [mid, Math.max(mid, most || 0)].map((h) => fmtWork(Math.max(1, Math.round(h)), 'short'));
+  return a === b ? a : `${a.at(-1) === b.at(-1) ? a.slice(0, -1) : a}–${b}`;
+}
 function lanePopHTML(key) {
   const X = LANE_POPS[key];
   if (!X) return '';
@@ -220,7 +225,7 @@ function lanePopHTML(key) {
   // its share done, as the ring says: a ring of its own, the number beside it
   if (X.frac > 0.005)
     f += fact(`<span class="u2-lpicon">${progRing(X.frac)}</span>`, `${Math.round(Math.min(1, X.frac) * 100)}%`);
-  if (hours) f += fact(actIcon('clock'), fmtWork(Math.max(1, Math.round(hours)), 'short'));
+  if (hours) f += fact(actIcon('clock'), laneHours(hours, X.most));
   if (W) f += fact(actIcon(W.days ? 'day' : 'clock'), W.when);
   // field work by the patch, a patch one of the field's 49 small hexes: how many the plan has done on the first day it stands on
   if (X.patches && X.patches.days.length) {

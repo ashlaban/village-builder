@@ -233,22 +233,48 @@ const nextAt = (t: number, h: number) => {
   const u = Math.floor(t / DAY) * DAY + h;
   return u >= t ? u : u + DAY;
 };
-// The game hour h awake hours begun at t are spent, the sleeping hours s skipped (any 24 hours hold the same awake hours).
+// The hours of a day a pawn of sleeping hours s works its plan in: the working day (Kim, 30 Dec 2026: the played pawn stops at 18:00 like
+// everyone else, sim/controller offHours), what it sleeps of it left out: [[from, to]], in order.
+function workHours(s: Sleep): [number, number][] {
+  const [a, b] = WORK;
+  if (!s) return [[a, b]];
+  const up: [number, number][] =
+    s.from > s.until
+      ? [[Math.max(a, s.until), Math.min(b, s.from)]]
+      : [
+          [a, Math.min(b, s.from)],
+          [Math.max(a, s.until), b],
+        ];
+  return up.filter(([x, y]) => y > x);
+}
+// The game hour h hours of work begun at t are spent, by the working hours of a pawn of sleeping hours s; Infinity where it has none.
 function past(t: number, h: number, s: Sleep) {
   if (!Number.isFinite(h) || !Number.isFinite(t)) return Infinity;
-  if (!s) return t + h;
-  const A = 24 - ((s.until - s.from + 24) % 24),
-    full = Math.floor(h / A);
-  t += full * DAY;
-  h -= full * A;
-  for (let i = 0; i < 4 && h > 1e-9; i++) {
-    if (asleepAt(s, t - Math.floor(t / DAY) * DAY)) t = nextAt(t, s.until);
-    const room = nextAt(t + 1e-9, s.from) - t;
-    if (h <= room) return t + h;
-    h -= room;
-    t += room;
-  }
-  return t + h;
+  if (!(h > 1e-9)) return t;
+  const up = workHours(s),
+    each = up.reduce((n, [a, b]) => n + b - a, 0);
+  if (!(each > 0)) return Infinity;
+  const whole = Math.max(0, Math.floor(h / each) - 1); // days as long as any other, passed over
+  h -= whole * each;
+  for (let d = Math.floor(t / DAY); ; d++)
+    for (const [a, b] of up) {
+      const from = Math.max(t, d * DAY + a),
+        room = d * DAY + b - from;
+      if (room <= 0) continue;
+      if (h <= room + 1e-9) return from + h + whole * DAY;
+      h -= room;
+    }
+}
+// The hours of work a pawn of sleeping hours s has between game hours a and b (past, the other way round).
+function worked(a: number, b: number, s: Sleep) {
+  const up = workHours(s),
+    each = up.reduce((n, [x, y]) => n + y - x, 0),
+    upTo = (t: number) => {
+      const d = Math.floor(t / DAY),
+        h = t - d * DAY;
+      return d * each + up.reduce((n, [x, y]) => n + Math.min(y - x, Math.max(0, h - x)), 0);
+    };
+  return Math.max(0, upTo(b) - upTo(a));
 }
 // A piece of work at job j begun at tile `at` (null: under way, already there), for a pawn of home `home`: its walk there, its work at
 // the pawn's own estimate (e), the walk home of a kind that carries home, and the tile
@@ -759,10 +785,10 @@ function onFarm(st: State, hid: number | null, tile: number) {
 // hours of sleep owed at each day's end), routine ([{kind, hours}]: a day's work of each routine kind, from home)}.
 // Hand-queued commands first, end to end; then, the plan followed (automatic behaviour off), the sleeping hours, the routine once a day
 // in order (a kind with no job posted now waits for its window; on the days after, a kind with a window is taken from its opening, one
-// without from the day's start if a job of it is posted now), the tasks in order, broken off at the sleeping hour; else free.
+// without from the day's start if a job of it is posted now), the tasks in order, broken off at the work day's end; else free.
 // Bounded by the queue, the plan's length and the days laid (at most NDAYS + BEYOND).
-// What member's time at t is already set to, sleep or one of its household's tasks for it, each laid whole ({what, from, to, kind, key,
-// site}; at), and when its own work begun at t must stop (stop: bedtime or the next such task). The household's tasks are those of its
+// What member's time at t is already set to, sleep, one of its household's tasks for it or the evening its own, each laid whole ({what, from, to, kind, key,
+// site}; at), and when its own work begun at t must stop (stop: the work day's end, bedtime or the next such task). The household's tasks are those of its
 // list of the household's day (Kim, 4 Dec: the household's plan sets them; the member's own plan fills the time between); blocks in order.
 function fixedAt(sl: Sleep | null, blocks: ReturnType<typeof dayBlocks>, home: number) {
   let bi = 0;
@@ -775,14 +801,25 @@ function fixedAt(sl: Sleep | null, blocks: ReturnType<typeof dayBlocks>, home: n
     if (sl && asleepAt(sl, h))
       return { what: 'sleep' as const, to: nextAt(t, sl.until), kind: null, key: null, site: home };
     const B = next(t);
-    return B && B.from <= t + 1e-9 ? { what: 'day' as const, ...B } : null;
+    if (B && B.from <= t + 1e-9) return { what: 'day' as const, ...B };
+    const dawn = after(t, 0); // the work day over, or not begun: its own time, at home (sim/controller offHours)
+    return dawn > t + 1e-9
+      ? { what: 'free' as const, to: Math.min(stop(t), dawn), kind: null, key: null, site: home }
+      : null;
   };
   const stop = (t: number) => {
     const B = next(t);
-    return Math.min(sl ? nextAt(t + 1e-9, sl.from) : Infinity, B ? B.from : Infinity);
+    return Math.min(nextAt(t + 1e-9, WORK[1]), sl ? nextAt(t + 1e-9, sl.from) : Infinity, B ? B.from : Infinity);
   };
   return { at, stop };
 }
+// The hour the plan's command under way at t, `from` its routine or a daily task lived by, is broken off: the work day's end for its
+// routine, and bedtime.
+const brokenOff = (from: string, t: number, sl: Sleep | null) =>
+  Math.min(
+    from === 'vital' ? Infinity : nextAt(t, WORK[1]),
+    !sl ? Infinity : asleepAt(sl, t - Math.floor(t / DAY) * DAY) ? t : nextAt(t, sl.from),
+  );
 // The blocks of member id's list of its household's day laid from now (sim/daylist listOf), as pawn `who` reckons them: {from, to (game
 // hours), kind, key, site}, in order, for a member who plans for itself and is not its household's head; the entries that are its own
 // plan's tasks or routine kinds are its own and left out ([] for a head, or with no list); and after them its days' work for others and its own wedding day.
@@ -850,8 +887,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     sl = followed ? pp.sleep : null,
     { named, away } = givenTo(st, pp, id),
     barred = followed ? waitsOf(st, id).tasks.map((w, i) => !!w && w.why === 'refused' && !away(i)) : [], // VB-1651; others' laid apart
-    c = cal(st.t),
-    hourOf = (t: number) => t - Math.floor(t / DAY) * DAY;
+    c = cal(st.t);
   const days = Array.from({ length: NDAYS }, (): Segment[] => []);
   // a segment, cut at midnight, joined to the one before when it goes on
   const put = (
@@ -893,7 +929,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
       const j = st.jobs.get(q.target),
         p = j ? piece(st, id, j, q.begun !== null && j === a.job ? null : at, home, who) : null;
       to = p ? t + p.hours : t;
-      if (sl) to = Math.min(to, asleepAt(sl, hourOf(t)) ? t : nextAt(t, sl.from));
+      to = Math.min(to, brokenOff(q.plan.from, t, sl));
       if (p) at = p.ends;
     } else to = t + e.walk + (e.hours ? e.hours.mid : 0);
     const what = q.verb === 'sleep' ? 'sleep' : q.plan ? 'routine' : 'queue';
@@ -990,7 +1026,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
         j = P.key === null || P.key === undefined ? null : st.jobs.get(P.key),
         site = j ? (j.site ?? tk.site) : tk.site,
         w = (underWayAt(tk) && plan[i].starts === null) || at === site || P.trip ? 0 : (walk(st, at, site) ?? 0),
-        // a trip of the move goes on through the sleeping hours to its end (sim/player onTrip), one trip at a time
+        // a trip of the move goes on through the evening and the sleeping hours to its end (sim/player onTrip), one trip at a time
         to = P.trip ? Math.min(t + Math.min(pleft[i], P.trip), far) : Math.min(t + w + pleft[i], bed, far),
         did = Math.max(0, to - t - w);
       if (plan[i].starts === null) plan[i].starts = t;
@@ -1168,4 +1204,4 @@ function buildMenu(st: State, id: number) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['buildMenu'] as const;
-export { agenda, after, past, walk, workBetween, buildMenu, deadlineOf, patchDays, hiredDays, X_PAGE as PAGE };
+export { agenda, after, past, worked, walk, workBetween, buildMenu, deadlineOf, patchDays, hiredDays, X_PAGE as PAGE };

@@ -79,8 +79,10 @@ function waitsWords(x) {
   if (x.why === 'unposted') return `Cannot go on now: there is no work open for “${kindName(x.kind)}” at present.`;
   return `Cannot go on: ${x.text}.`;
 }
+// Task t's entry in the agenda A: by its kind and tile for every goal, whether or not a tile's ring offers it (a fishing has none, and
+// read the hours of whatever other task had no job yet), else by its job
 const taskEntry = (A, t) =>
-  TILE_CHAINS[t.kind]
+  VB['sim/kinds'].GOALS[t.kind]
     ? (A && (A.plan || []).find((x) => x.kind === t.kind && x.site === t.site && x.part === t.part)) || null
     : agendaEntry(A, t.key);
 const taskIcon = (t) =>

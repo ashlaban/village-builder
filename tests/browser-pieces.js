@@ -124,7 +124,11 @@ onPhone('browser-pieces', process.argv[2] || null, async (page, { at, plan, tap,
   assert.deepStrictEqual(await people(), all([G.me, G.other]), 'both at all of it: one bar');
   assert.strictEqual(await pressed(), 2, 'the card is open still, both faces ticked');
   assert.deepStrictEqual([await page.locator(own(G.me)).count(), await ghost(G.me), await ghost(G.other)], [1, 0, 1]);
-  assert.ok(Math.abs((await left(own(G.me))) - (await left(own(G.other)))) < 1, 'the same bar on the lane of each');
+  const [his, hers] = await Promise.all([own(G.me), own(G.other)].map((x) => page.locator(x).first().boundingBox()));
+  assert.ok(
+    hers.x > his.x - 1 && hers.x < his.x + 30 && Math.abs(hers.x + hers.width - his.x - his.width) < 1,
+    'the same bar on the lane of each, on hers from when the rite is over',
+  );
   await shot('shared.png');
   await go(face(third));
   assert.deepStrictEqual(await people(), all([G.me, G.other, third]));

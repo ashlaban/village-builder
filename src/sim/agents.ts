@@ -21,7 +21,7 @@ import * as M_sim_ironwork from './ironwork.ts';
 import { workTick } from './progress.ts';
 import { SETOUT, setOutStep } from './plandays.ts';
 import * as Carts from './carts.ts';
-import { isOpen, KINDS, carriedOn } from './kinds.ts';
+import { isOpen, KINDS, carriedOn, wholeTrip } from './kinds.ts';
 import type { JobKind } from './kinds.ts';
 import * as Days from './days.ts';
 import { eligible } from './eligibility.ts';
@@ -473,12 +473,28 @@ const spotFor = (st: State, a: Agent, to: number, j: Job) =>
 // A pawn on a day owed whose hours are booked (sim/days given: no longer on duty) has given its working day: as at the day's end, only a
 // load in hand goes on, to the creditor's store, and the pawn then goes home (VB-1749; design.md section 7, A load in hand).
 const dayGiven = (st: State, a: Agent) => Days.given(st, a.id);
-// The hours a pawn may work now: the working day, or past it a task lived by (VB-1547) or the player's command, and never a day owed
+// Whether pawn id is out on a trip of a kind its plan's goal carries whole (sim/kinds wholeTrip): it is not left for the evening or the
+// sleeping hours but goes on until the pawn is home, and the next trip waits for the morning (VB-1670: on a way of 7 hours each way, the
+// walk out left at bedtime every evening had the move undone for 50 days, and the frost took the loads).
+const onTrip = (st: State, id: number) => {
+  const a = st.agents[id],
+    c = st.pawns[id].control;
+  if (!c || !c.queue.length || !a.job || !wholeTrip(a.job.kind)) return false;
+  const q = c.queue[0];
+  return q.begun !== null && q.plan?.from === 'task' && (!!a.path || tileHere(st, a) !== bed(st, a));
+};
+// Whether pawn id's controller has it go on past the work day's end (Kim, 30 Dec 2026: the played pawn stops at 18:00 like everyone
+// else, so what its plan has it do does not): a command queued by hand, its plan's sleep, or a trip carried whole.
+const ordered = (st: State, id: number) => {
+  const c = st.pawns[id].control;
+  return (!!c && c.queue.some((q) => !q.plan || q.plan.from === 'sleep')) || onTrip(st, id);
+};
+// The hours a pawn may work now: the working day, or past it a task lived by (VB-1547) or the player's own command, and never a day owed
 // already given (VB-1813: one rule for the day's end and the day given).
 const mayWork = (st: State, a: Agent, j: Job) => {
   if (dayGiven(st, a) || a.sentHome || a.calledTo) return false;
   const h = cal(st.t).hour;
-  return (h >= WORK[0] && h < WORK[1]) || carriedOn(st, j) || commanded(st, a.id);
+  return (h >= WORK[0] && h < WORK[1]) || carriedOn(st, j) || ordered(st, a.id);
 };
 // A call answered (VB-1926; design.md, A load in hand): pawn a, called while it had a load in hand and the call not urgent, has brought
 // the load in and let its task go; it now sets out for the task it was called to, if that is still open to it and the hours allow. Whether
@@ -1051,4 +1067,6 @@ export {
   stop,
   waitIndoors,
   standBy,
+  onTrip,
+  ordered,
 };

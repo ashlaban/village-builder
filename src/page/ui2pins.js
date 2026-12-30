@@ -53,29 +53,23 @@ function laneForget() {
   const now = new Set(P.tasks.map(lanePinId));
   for (const x of ui.lanePins.ids) if (!now.has(x)) ui.lanePins.map.delete(x);
 }
-// The hours awake between game hours a and b, for sleeping hours s (sim/ahead past, the other way round).
-function laneAwake(a, b, s) {
-  if (!s) return b - a;
-  const day = 24 - ((s.until - s.from + 24) % 24),
-    upTo = (t) => {
-      const d = Math.floor(t / 24),
-        h = t - d * 24,
-        up = Math.max(0, h - s.until);
-      return d * day + (s.from > s.until ? Math.min(up, day) : Math.min(h, s.from) + up);
-    };
-  return Math.max(0, upTo(b) - upTo(a));
-}
-// The end of the work laid from t0 to t1 when it is begun at hour `at` instead: as many hours awake, the nights where they then fall.
-const laneShift = (t0, t1, at, s) => VB['sim/ahead'].past(at, laneAwake(t0, t1, s), s);
+// The end of the work laid from t0 to t1 when it is begun at hour `at` instead: as many hours of work, the evenings and nights where they
+// then fall (Kim, 30 Dec 2026: "depending on where I put the ploughing job the length of the bar changes": it kept its hours awake, of
+// which the week's columns show the working day's alone).
+const laneShift = (t0, t1, at, s) => VB['sim/ahead'].past(at, VB['sim/ahead'].worked(t0, t1, s), s);
 // The pin of bar `id`, laid now from the estimate (start t0, end t1, `left` hours of work left) if it has none, its end extended if it
 // takes longer, its share done read from the work left against its whole. A task not begun yet (laid to start later than now) takes
 // longer only by its own hours, from its pinned start: the work before it running late shows as an overlap, and does not stretch every
 // bar after it to the estimate's end (Kim, 2 Dec: "don't move the second task, extend the first").
 // `start`: the hour the player set it to begin at (step.start): its pin laid there afresh when it stands elsewhere.
-function lanePin(pins, id, t0, t1, left, key = null, start = undefined) {
+// One whose hour has passed unbegun, and that does not begin now, is laid again where it will begin, as an automatic household's is
+// (laneSettle; `job`: the key of the work it stands for now): it stood from its old hour to its new end, the wait and all (Kim, 30 Dec
+// 2026: "What is the striped bar?").
+function lanePin(pins, id, t0, t1, left, key = null, start = undefined, job = key) {
   let p = pins.map.get(id),
     moved = null;
-  if (start !== undefined && p && Math.abs(p.t0 - start) > 1e-6) ((moved = p), pins.map.delete(id), (p = undefined));
+  if (start !== undefined && p && p.late !== start && Math.abs(p.t0 - start) > 1e-6)
+    ((moved = p), pins.map.delete(id), (p = undefined));
   const { sleep } = planNow() || {};
   if (start !== undefined && !p) ((t1 = laneShift(t0, t1, start, sleep)), (t0 = start));
   if (!p) {
@@ -88,10 +82,17 @@ function lanePin(pins, id, t0, t1, left, key = null, start = undefined) {
     pins.map.set(id, p);
   }
   if (pins.drawn) pins.drawn.add(id);
-  const end = t0 > st.t + 1e-6 ? laneShift(t0, t1, p.t0, sleep) : t1;
+  const waits = t0 > st.t + 1e-6;
+  if (waits && p.t0 < st.t + 1e-6 && !laneBegun(p, job)) Object.assign(p, { t0, t1, long: 0, late: start });
+  const end = waits && p.t0 > st.t ? laneShift(t0, t1, p.t0, sleep) : t1;
   if (end > p.t1) p.t1 = end;
   lanePinDone(p, left);
   return p;
+}
+// Whether work has been done on pin p's task: on job `key`, which it stands for now, or on one before it
+function laneBegun(p, key) {
+  const j = key ? st.jobs.get(key) : null;
+  return p.frac > 0.05 || (!!j && (j.claims.length > 0 || j.done > 0));
 }
 // Whether the task of pin `id` has been given to others (`by`) than when it was laid: it then takes the hours they need, not those the hands
 // it had did. Its share done is of the work, whoever does it, and stays what it was.
@@ -199,6 +200,38 @@ function laneTableOthers(S, m, row, iv) {
       );
     })
     .join('');
+}
+// The hours a task's bar from t0 to t1 stands for work in, by its entry e's steps left (sim/ahead stepOfPart): the whole of it but the
+// waits between them, a harvest's while its sheaves dry and a hay's while it does. Its people have other work then: the next field, begun
+// meanwhile, is no overlap (Kim, 30 Dec 2026, a week of red: "This is just confusing"). [[from, to]], in order.
+function laneWorks(e, t0, t1, sleep) {
+  const out = [[t0, t0]];
+  let u = Math.max(t0, st.t);
+  for (const s of (e && e.steps) || []) {
+    if (s.from > u + 0.5) out.push([s.from, (u = s.from)]);
+    out.at(-1)[1] = u = VB['sim/ahead'].past(u, s.hours.mid, sleep);
+  }
+  out.at(-1)[1] = Math.max(out.at(-1)[1], t1); // the bar's end only extends
+  const held = out.filter(([a, b]) => b > a && a < t1).map(([a, b]) => [a, Math.min(b, t1)]);
+  return held.length ? held : [[t0, t1]]; // put where its work cannot begin yet
+}
+// The hours a task's bar holds its people, field by field for a crop's (page/ui2crop)
+const laneHolds = (x, sleep) =>
+  (x.pop.fields || [{ x, t0: x.pin.t0, t1: x.pin.t1 }]).flatMap((f) => laneWorks(f.x.e, f.t0, f.t1, sleep));
+// The hours of a shared task (holds) that member m, who helps at it, has free of the lane's earlier bars (iv): it comes when it can and
+// leaves when its own work wants it, while the others go on. All of them when none are free, and the lane shows the overlap.
+function laneHelps(holds, iv) {
+  let out = holds;
+  for (const q of iv)
+    out = out.flatMap(([a, b]) =>
+      q.b <= a || q.a >= b
+        ? [[a, b]]
+        : [
+            [a, Math.min(b, q.a)],
+            [Math.max(a, q.b), b],
+          ].filter(([x, y]) => y - x > 0.25),
+    );
+  return out.length ? out : holds;
 }
 // Where the bars of one lane overlap, a later task pinned to start before an earlier one ends (Kim, 2 Dec: "show the overlap coloured
 // red; don't move the second task, extend the first"): a red band over the hours both hold. [{a, b, names: [the earlier's, the
