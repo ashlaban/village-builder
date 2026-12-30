@@ -5,7 +5,7 @@
 // as the hay it eats in the winter to come (in the byre: in what is left of this one), over a bar of the hay the farm holds, the hay it
 // lies mown, the grain it can spare for them, and the hay of each meadow the plan is to mow. What stands past the end of the hay is red.
 // The animals stand as the autumn count keeps them, the least valuable last (sim/byre countOrder), then the reserve the count asks for
-// beyond their need, and behind it, with a cleaver and no share of the hay, those the count sends off whatever the hay (the old, the
+// beyond their need, and behind it, with a joint of meat and no share of the hay, those the count sends off whatever the hay (the old, the
 // males not needed). In the byre no meadow is mown before the herd is out again, so the hay planned is left off this winter's bar and
 // told beside the work. On the map each meadow wears the hay it gives, and a tap plans its mowing or takes it back; a dashed hex can be
 // made a new meadow. The mode is the tab 'animals' (page/ui2modes).
@@ -53,7 +53,8 @@ function herdNew(hh, f, own, mown) {
   return tiles;
 }
 // The herd and the hay: {days (in the byre, to come), herd: [{id, icon, name, age, n, hay (what they eat), meat}] in the order kept,
-// goes (sent off by the count whatever the hay), need (of those that stay), spare (what the count wants beyond it), store, lying, grain (as hay), mown: [hay a planned meadow], soon (it is
+// goes (sent off by the count whatever the hay),
+// need (of those that stay), spare (what the count wants beyond it), store, lying, grain (as hay), mown: [hay a planned meadow], soon (it is
 // mown before the winter reckoned), hours (of the mowing and the carting planned)}
 function herdView(hh, places) {
   const R = VB['sim/rules'],
@@ -125,7 +126,9 @@ function herdHTML(V) {
       wide = px(a.hay),
       many = a.n > 1 ? `<small>×${a.n}</small>` : '',
       eats = a.goes ? actIcon(KIND_ICON.slaughter) : `<b>${round(a.hay)}</b>`,
-      words = `${a.n > 1 ? `${a.n} ` : ''}${a.name}: ${a.goes ? 'to slaughter at the autumn count' : `${round(a.hay)} hay`}${lack < 0.05 ? '' : all ? ', none for them' : `, ${round(lack)} short`}`,
+      fate = a.goes ? 'to slaughter at the autumn count' : `${round(a.hay)} hay`,
+      want = lack < 0.05 ? '' : all ? ', none for them' : `, ${round(lack)} short`,
+      words = `${a.n > 1 ? `${a.n} ` : ''}${a.name}: ${fate}${want}`,
       html =
         `<button type="button" class="u2-hbeast${all ? ' out' : ''}${a.goes ? ' goes' : ''}${ui.herd === a.id ? ' on' : ''}" data-key="${a.id}" ` +
         `data-hud="herdone" data-k="${a.id}" style="${box(x, a.hay)}" aria-label="${esc(words)}" aria-pressed="${ui.herd === a.id}">` +
@@ -140,7 +143,8 @@ function herdHTML(V) {
   const herd = V.herd.filter((a) => !a.goes).map(draw);
   if (V.spare >= 0.5) {
     herd.push(
-      `<span class="u2-hspare" data-key="spare" style="${box(x, V.spare)}" title="${round(V.spare)} hay in reserve at the autumn count">+${round(V.spare)}</span>`,
+      `<span class="u2-hspare" data-key="spare" style="${box(x, V.spare)}" ` +
+        `title="${round(V.spare)} hay in reserve at the autumn count">+${round(V.spare)}</span>`,
     );
     x += V.spare;
   }
