@@ -343,7 +343,8 @@ function laneLandOff() {
 function laneLand(b, lane) {
   const S = ui.laneS;
   if (!S) return laneLandOff();
-  const t = laneLetGo(b, lane),
+  const slot = laneFieldSlot(b, lane), // a field over its own crop's line (page/ui2crop)
+    t = slot ? slot.t : laneLetGo(b, lane),
     h = t - Math.floor(t / Sim.DAY) * Sim.DAY,
     hm = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`,
     // named as the strip's head names days: the hour on a day's span, the day and hour on a week's, the day on the season's

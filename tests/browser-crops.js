@@ -91,6 +91,19 @@ async function strip(page, { at, plan, tap, drag, frames, shot, G }) {
     [B, null],
   ]);
   assert.ok(await page.locator('.u2-lpop [data-by="-1"]').isDisabled(), 'none before the first');
+  // the field picked, dragged along its own line: let go near its place it stays, past the next one's it changes places with it
+  const was = await plan();
+  await drag('.u2-ahead .u2-lfsel', G.me, 1.2);
+  assert.deepStrictEqual(await plan(), was);
+  assert.strictEqual(await page.locator(`${RUN} .u2-lfsel`).count(), 1, 'still picked');
+  await drag('.u2-ahead .u2-lfsel', G.me, 1.7);
+  assert.deepStrictEqual(await starts(), [
+    [A, 30],
+    [C, null],
+    [B, null],
+  ]);
+  await drag('.u2-ahead .u2-lfsel', G.me, 1.1);
+  assert.deepStrictEqual(await plan(), was, 'and back');
   // the field picked, dragged off the bar to another member: it alone; the rest keeps the line's hour
   await drag('.u2-ahead .u2-lfsel', G.other, 1.1, 'off.png');
   assert.deepStrictEqual(

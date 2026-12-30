@@ -19,7 +19,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 
 | ID | Name | Arch | Pri | Size | Summary |
 |----|------|------|-----|------|---------|
-| [VB-2442](backlog/VB-2442.md)<a id="VB-2442"></a> | The fields of one crop are one line of the plan | - | 1 | M | One bar in the week view for the fields of a crop, a mark where each ends; moved, given and removed as one; same marks and order in Projects |
 | [VB-1472](backlog/VB-1472.md)<a id="VB-1472"></a> | Design: how a holder's parallel projects are limited and ranked | - | 2 | M | What replaces 'at most one project': the limit and the ranking of a holder's parallel projects |
 | [VB-1738](backlog/VB-1738.md)<a id="VB-1738"></a> | Tuning and design review of Stories | talk | 2 | L | With Kim: why old stories sharpen to ±1 and never fade (VB-1681's measure), the Stories model and numbers reviewed, the fix chosen, built and measured |
 | [VB-1765](backlog/VB-1765.md)<a id="VB-1765"></a> | The page: the strip coloured by whose the hours are, and sovereignty on the pawn's card | plans | 2 | M | One presentation for every plan of every body: the day strip, the agenda and the Plan tab's views drawn from Sim.strip at four zooms, each hour in the colour of whose it is (a breach hatched), the levy's line across each day to come, and the pawn's sovereignty on its card. |

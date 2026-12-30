@@ -296,11 +296,41 @@ function lanePlaceAt(lane, x, is) {
     before = k < row.length ? Math.min(...row[k].is) : row.length ? Math.max(...row[k - 1].is) + 1 : Math.min(...is);
   return before - is.filter((i) => i < before).length;
 }
+// The fields of a crop in another order: their places in the plan, and the hour the player gave the line, stay
+function laneReorder(X, order) {
+  const places = [...X.is].sort((a, b) => a - b);
+  return laneLay(
+    laneLayFields(X, order, X.start).map((l, n) => ({ ...l, at: places[n] })),
+    ui.lfield,
+    true,
+  );
+}
+// The place among its crop's fields the piece b of one hangs over on their own lane, by its left edge: {order, t (the hour it would begin
+// at there)}; null off their line: ahead of it, or half a working day or more behind what is left of it
+function laneFieldSlot(b, lane) {
+  const X = LANE_POPS[b.dataset.lp],
+    S = ui.laneS;
+  if (!b.dataset.f || !X || !X.fields || X.t0 === undefined || !S || b.closest('.u2-lane') !== lane) return null;
+  const { after } = VB['sim/ahead'],
+    box = lane.getBoundingClientRect(),
+    x = ((b.getBoundingClientRect().left - box.left) / box.width) * 100,
+    f = X.fields.find((y) => y.id === b.dataset.f),
+    rest = X.fields.filter((y) => y !== f),
+    slots = [X.t0];
+  for (const o of rest) slots.push(after(slots.at(-1), o.work));
+  if (x < S.x(X.t0) - 1 || x >= S.x(after(slots.at(-1), LANE_HALF))) return null;
+  const off = slots.map((t) => Math.abs(S.x(t) - x)),
+    k = off.indexOf(Math.min(...off));
+  return { order: [...rest.slice(0, k), f, ...rest.slice(k)], t: slots[k] };
+}
 // The crop's bar b, or the piece of one field dragged off it, let go: on its own lane at the hour under its left edge and at its place among
-// the others there; `onto` another lane: given to that member in place of the one it came from, or to nobody
+// the others there; a field over its own line: at its place among the crop's; `onto` another lane: given to that member in place of the
+// one it came from, or to nobody
 function laneCropDrop(b, lane, onto) {
   const X = LANE_POPS[b.dataset.lp],
-    fields = b.dataset.f ? X.fields.filter((f) => f.id === b.dataset.f) : X.fields,
+    slot = onto ? null : laneFieldSlot(b, lane);
+  if (slot) return void (slot.order.every((f, k) => f === X.fields[k]) || laneReorder(X, slot.order));
+  const fields = b.dataset.f ? X.fields.filter((f) => f.id === b.dataset.f) : X.fields,
     card = !onto && ui.lpop === b.dataset.lp ? fields[0].id : null, // its card, while open, goes with it along its lane
     start = ui.laneS ? laneLetGo(b, onto || lane) : X.start,
     laid = laneLayFields(X, fields, start),
@@ -338,7 +368,7 @@ function laneFieldPiece(b, x) {
     r = on.getBoundingClientRect(),
     el = document.createElement('button');
   el.className = 'u2-lbar mine drag';
-  Object.assign(el.dataset, { lp: b.dataset.lp, i: '-1', is: String(f.i), f: f.id });
+  Object.assign(el.dataset, { lp: b.dataset.lp, i: b.dataset.i, is: String(f.i), f: f.id });
   Object.assign(el.style, { left: `${r.left - box.left}px`, width: `${r.width}px`, top: `${b.offsetTop}px` });
   el.innerHTML = X.icon;
   lane.appendChild(el);
@@ -356,15 +386,10 @@ Object.assign(UI_CLICKS, {
     const X = LANE_POPS[d.k],
       k = X.fields.findIndex((f) => f.id === ui.lfield),
       to = k + +d.by,
-      order = [...X.fields],
-      places = [...X.is].sort((a, b) => a - b);
+      order = [...X.fields];
     if (k < 0 || !order[to]) return;
     [order[k], order[to]] = [order[to], order[k]];
-    laneLay(
-      laneLayFields(X, order, X.start).map((l, n) => ({ ...l, at: places[n] })),
-      ui.lfield,
-      true,
-    );
+    laneReorder(X, order);
   },
   lcropoff: (d) => {
     const X = LANE_POPS[d.k],
