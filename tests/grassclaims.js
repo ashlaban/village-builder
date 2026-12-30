@@ -119,7 +119,12 @@ const sideIds = (side) => side.map((h) => h.id).sort((x, y) => x - y);
   assert(st.record.some((e) => e.kind === 'pastureSettled'));
   assert.match(String(lay(st, b, ground)), /autumn meeting/, 'not to be claimed again');
   assert.deepStrictEqual(C.barredTiles(st, b, ground), ground.slice(0, 2));
-  assert.deepStrictEqual(C.barredTiles(st, b, ground, 3), [], 'but in three years');
+  assert.deepStrictEqual(
+    C.barredTiles(st, b, ground, 3),
+    ground.slice(0, 2),
+    'the plan turns before three years are over',
+  );
+  assert.deepStrictEqual(C.barredTiles(st, b, ground, 4), [], 'but after them');
   assert.strictEqual(lay(st, a, []), true);
   assert.strictEqual(lay(st, b, ground), true, 'nor while nobody has it');
   assert.deepStrictEqual(checkState(st), []);

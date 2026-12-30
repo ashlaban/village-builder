@@ -1407,6 +1407,8 @@ console.log(
     'newGround',
     'herdLook',
     'pastureLook',
+    'grassClaims',
+    'barredTiles',
     'herdLists',
     'newMeadows',
     'plotProgress',

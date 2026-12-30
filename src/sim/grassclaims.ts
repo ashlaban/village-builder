@@ -2,7 +2,8 @@
 import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { DAY, YEAR_DAYS, cal } from './rules.ts';
+import { SHOWN_DOY, YEAR_DAYS, cal } from './rules.ts';
+import { doyOf } from './windows.ts';
 import { SOCIAL } from './ties.ts';
 import { hexSteps } from './hex.ts';
 import { emit } from './events.ts';
@@ -28,6 +29,8 @@ declare module '../types.ts' {
 // @state household.grassClaims: absent while it claims nothing. Each a claim on hexes of household `on`'s pastures since the game day `since`; it stands
 //   only while both graze the hex (standing), and all end at the autumn meeting. Written here only.
 // @state household.grassLost: absent, or what a meeting gave another of its land or claims, dropped once run out. Written here only.
+// @notstock household.grassClaims: a claim on land, which hexes of whom and since when, no goods
+// @notstock household.grassLost: a memory of a meeting's word, which hexes and until when, no goods
 export interface GrassClaim {
   on: number;
   since: number;
@@ -48,6 +51,10 @@ declare module './events.ts' {
 // year, when it weighs a claim; nearer, the steps its pasture must come nearer on the average for it.
 const GRASSCLAIM = { lean: 0.03, years: 3, day: 12, nearer: 1 };
 VB.counter('grassClaims', "Claims made on hexes of another farm's pasture (sim/grassclaims)");
+VB.counter(
+  'grassHolders',
+  "Farms walked to find who has each hex of pasture: once where a head draws or claims, and once a year for the farms' own claims (sim/grassclaims)",
+);
 VB.counter('grassClaimsWon', 'Claims on pasture the autumn meeting gave the claimant (sim/grassclaims)');
 VB.counter('grassClaimsLost', 'Claims on pasture the autumn meeting left with the farm that had it (sim/grassclaims)');
 
@@ -74,14 +81,15 @@ function claimsNow(st: State) {
   }
   return out.sort((a, b) => a.claim.since - b.claim.since || a.by.id - b.by.id);
 }
-// The household that has each hex other farms than hh graze: of those that graze it, one that claims it of nobody
-function holders(st: State, hh: Household) {
+// The household that has each hex farms (other than hh, if given) graze: of those that graze it, one that claims it of nobody
+function holders(st: State, hh: Household | null = null) {
   const claimed = new Set<string>(),
     had = new Map<number, Household>();
   for (const { by, claim } of claimsNow(st)) for (const t of claim.tiles) claimed.add(`${by.id}:${t}`);
   for (const id of st.liveHouseholds ?? []) {
     const o = st.households[id];
     if (o === hh || !grazes(o)) continue;
+    VB.count.grassHolders++;
     for (const t of landOf(o)) if (!had.has(t) && !claimed.has(`${id}:${t}`)) had.set(t, o);
   }
   return had;
@@ -89,9 +97,12 @@ function holders(st: State, hh: Household) {
 // The game day before which household hh may not claim tile t again, or 0
 const barredUntil = (hh: Household, t: number) =>
   Math.max(0, ...(hh.grassLost ?? []).filter((l) => l.tiles.includes(t)).map((l) => l.until));
-// Of `tiles`, those household hh may not take into its pastures in `years` years: another farm's, given it by a meeting not long ago
+// Of `tiles`, those household hh may not take into its pastures in the year `years` on of its plan, which begins as the shown year turns (sim/herdplan):
+// another farm's, given it by a meeting not long ago
 function barredTiles(st: State, hh: Household, tiles: number[], years = 0) {
-  const day = cal(st.t).day + years * YEAR_DAYS,
+  const c = cal(st.t),
+    turn = (SHOWN_DOY - doyOf(c) + YEAR_DAYS) % YEAR_DAYS || YEAR_DAYS,
+    day = c.day + (years ? turn + (years - 1) * YEAR_DAYS : 0),
     barred = tiles.filter((t) => barredUntil(hh, t) > day);
   if (!barred.length) return barred;
   const had = holders(st, hh);
@@ -216,6 +227,7 @@ function settlePastures(st: State) {
 // Once a year, the herds out: each head that is not played, and has no claim, weighs one on the neighbour that grazes most of the land it would
 // have were it first. It claims where its pasture comes notably nearer, the neighbour is no friend, and as the heads stand now they would side with it.
 function farmsClaim(st: State) {
+  let had = holders(st);
   for (const id of [...(st.liveHouseholds ?? [])]) {
     const hh = st.households[id];
     if (!landOf(hh).length || !grazes(hh) || hh.holder === null || played(st, hh.holder)) continue;
@@ -224,8 +236,7 @@ function farmsClaim(st: State) {
       far = (tiles: number[]) => tiles.reduce((s, t) => s + hexSteps(st.w, house, t), 0) / Math.max(1, tiles.length),
       now = far(landOf(hh));
     if (now < 1 + GRASSCLAIM.nearer) continue;
-    const had = holders(st, hh),
-      wish = layOver(st, hh, new Set(had.keys())),
+    const wish = layOver(st, hh, new Set(had.keys())),
       of = new Map<Household, number[]>();
     for (const t of wish) {
       const o = had.get(t);
@@ -241,6 +252,7 @@ function farmsClaim(st: State) {
     if (!pastureSides(st, hh, on).won) continue;
     reshapeGrazing(hh, () => land);
     claimPastures(st, hh);
+    had = holders(st);
   }
 }
 // ---- for the page ----
