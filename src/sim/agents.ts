@@ -19,6 +19,7 @@ import * as Hand from './hand.ts';
 import * as Lying from './lying.ts';
 import * as M_sim_ironwork from './ironwork.ts';
 import { workTick } from './progress.ts';
+import { SETOUT, setOutStep } from './plandays.ts';
 import * as Carts from './carts.ts';
 import { isOpen, KINDS, carriedOn } from './kinds.ts';
 import type { JobKind } from './kinds.ts';
@@ -621,14 +622,21 @@ VB.counter(
 // ---- the step (VB-205, VB-473): the legs due end, and nothing else is touched ----
 // @state st.stepAt @cache: {moving, walked}, a cache owned here; null until the first step; derived, not saved (`sim/saves` DERIVED): the
 //   tick whose legs have begun to be taken, and the tick whose legs have all been taken. Between steps both are the tick (a loaded run).
+// The steps until pawn a's household sets out this morning (sim/plandays setOutStep), 0 or less once it has.
+function turnLeft(st: State, a: Agent) {
+  const since = (st.tick % (DAY * TICKS)) - WORK[0] * TICKS;
+  return since < 0 || since >= SETOUT.steps ? 0 : setOutStep(st, st.pawns[a.id].household) - since;
+}
 // The working day's start (WORK[0]) is one event for those waiting for it: the free pawns with no leg look for work, or wait for their
-// pause to end. Once a day over the living, where the awake list walked them every hour.
+// pause to end, or for their household's turn to set out (turnLeft). Once a day over the living, where the awake list walked them every hour.
 function dayStart(st: State, c: Cal, offer: (a: Agent) => void) {
   for (const id of st.living ?? []) {
     VB.count.walkAwake++;
     const a = st.agents[id];
     if (a.leg || a.path || !unbound(a)) continue;
-    if (wantsWork(st, a, c)) offer(a);
+    const left = turnLeft(st, a);
+    if (left > 0) waitLeg(st, a, st.tick + left);
+    else if (wantsWork(st, a, c)) offer(a);
     else waitLeg(st, a, st.tick);
   }
 }
@@ -653,6 +661,7 @@ function stepAgents(st: State, c: Cal) {
     if (l.kind === 'walk') walkEnd(st, a, l);
     else if (a.journey === 'rest')
       emit(st, 'legDue', a); // a journey's rest on the road is over (sim/journeys)
+    else if (turnLeft(st, a) > 0) waitLeg(st, a, st.tick + turnLeft(st, a));
     else if (wantsWork(st, a, c)) offer(a);
     else waitLeg(st, a, st.tick + 1);
   });

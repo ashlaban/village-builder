@@ -17,6 +17,7 @@ A game year has 4 game seasons of 12 game days, so one game day stands for a rea
 | Running in the background | An option lets the simulation keep running while the game's tab or window is not in focus (backlog VB-084) | Decided, 30 Oct |
 | Short nights | The dark part of the day is shorter than a real night, and pawns need less sleep, so more of each day is active; nights are not interesting to watch, and this speeds up play | Decided, 30 Oct |
 | Daily rhythm | Work from 6:00 to 18:00, home by evening, indoors at night. Kim kept this over a fixed night with work from sunrise to sunset, when merging the two lines of design (30 Oct) | Decided, 30 Oct |
+| Setting out | The households set out to work between 6:00 and 6:24, a fifth of them every 6 minutes, so that the whole archipelago does not leave home in one step; a played household sets out at 6:00 | Decided, 30 Dec |
 | Night and sleep | Dark for about 6 hours at the equinoxes (22:00 to 4:00), from about 4 hours at midsummer to 8 at midwinter; pawns sleep in the dark (backlog VB-105) | Decided, 30 Oct |
 | Twilight | Dusk and dawn of 2 hours each; pawns sleep about 6 hours. The dark lasts 6 − 2 × cos(2π (doy − 15) / 48) hours, centred on 1:00 (backlog VB-105) | Built, 30 Oct |
 | Yearly round | Sowing in spring; haymaking in summer; harvest in early autumn; village meetings and the year's reckoning on autumn day 10; the gathering of villages and its fair after the harvest (Decided, 10 Nov), on winter days 1 to 3 (see The gathering) | Built |

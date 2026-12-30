@@ -76,7 +76,7 @@ import * as M_sim_levies from './levies.ts';
 import * as M_sim_voice from './voice.ts';
 import { takeDay, startDay, abed, dutyRound, eveningCall, getAhead } from './day.ts';
 import { refreshSteps, morningReview } from './jobs.ts';
-import { MORNING } from './plandays.ts';
+import { MORNING, SETOUT } from './plandays.ts';
 import { ownRung } from './upgrade.ts';
 import { journeysDue } from './journeyplan.ts';
 import { takeIn } from './service.ts';
@@ -953,7 +953,8 @@ function* stepSteps(st: State): Rests {
   yield* stepEnds(st);
   playerStep(st); // the player's queue goes before the pawn's own logic (VB-169)
   const c = cal(st.t);
-  if (st.tick % (DAY * TICKS) === WORK[0] * TICKS) yield* startDay(st, c); // work starts: the days planned in the night begin
+  const turn = (st.tick % (DAY * TICKS)) - WORK[0] * TICKS;
+  if (turn >= 0 && turn < SETOUT.steps) yield* startDay(st, c, turn); // work starts: the days planned in the night begin
   if (watcher !== null) watcher(OWN);
   const all = stepAgents(st, c);
   if (watcher !== null) watcher(OWN + 1);
