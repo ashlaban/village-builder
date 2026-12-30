@@ -174,7 +174,7 @@ function leadHome(st, buyer) {
     begun = (s, h) => VB['sim/projects'].ownOf(s, h.id);
   const plan = st.plans.households.get(hh.id);
   TG(plan).fields = f.fields.length;
-  check(M.wantsCowMeadow(st, f, hh), 'two hands, no herd, no meadow: a first meadow is wanted');
+  check(M.needsMeadow(st, f, hh), 'two hands, no herd, no meadow: a first meadow is wanted');
   P.landStep(st, plan, f, hh, VB['sim/fieldplans'].builtTiles(st));
   check(begun(st, hh) && begun(st, hh).what === 'meadow', 'the land step starts the first meadow');
   const lone = state(),
@@ -183,7 +183,7 @@ function leadHome(st, buyer) {
     lplan = lone.plans.households.get(lh.id);
   for (const id of lh.members) if (id !== lh.holder) lone.pawns[id].retired = true;
   TG(lplan).fields = lf.fields.length;
-  check(!M.wantsCowMeadow(lone, lf, lh), 'one hand: no first meadow is wanted');
+  check(!M.needsMeadow(lone, lf, lh), 'one hand: no first meadow is wanted');
   P.landStep(lone, lplan, lf, lh, VB['sim/fieldplans'].builtTiles(lone));
   check(!begun(lone, lh), 'one hand: the land step starts none');
 }
@@ -239,12 +239,12 @@ function leadHome(st, buyer) {
   f.meadows.length = 1;
   f.meadows[0].inherent = 0.1;
   check(
-    M.wantsCowMeadow(st, f, buyer) && !X.cowWanted(st, buyer),
+    M.needsMeadow(st, f, buyer) && !X.cowWanted(st, buyer),
     'a meadow too poor for two: a meadow first, no cow yet',
   );
   f.meadows[0].inherent = 10;
   check(
-    !M.wantsCowMeadow(st, f, buyer) && X.cowWanted(st, buyer),
+    !M.needsMeadow(st, f, buyer) && X.cowWanted(st, buyer),
     'meadow enough for two: a second cow wanted, no meadow',
   );
   // a full byre: none, nor a meadow or hay for one

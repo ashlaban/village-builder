@@ -1182,6 +1182,7 @@ export interface PawnTask {
   from?: number;
   by?: number;
   sowBy?: number; // a plant task planned after its year's sowing shut: the end of the next sowing it waits for (game hours; sim/fieldwork)
+  inTime?: boolean; // a plant task laid by the crop plan: its field is sown in its crop's window, not as soon as the ground is open (sim/fieldwork)
   on?: number; // an upgrade task to a great house: the tile its head chose for it (sim/court)
   mown?: number; // a hay task at a tile of wild grass mown before this year: the mowings done there when it was planned (sim/meadows)
 }

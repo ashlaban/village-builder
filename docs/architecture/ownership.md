@@ -719,7 +719,7 @@ Each domain and process of `target-architecture.md` (sections 3 and 4, and the i
 | Society: skills, knowledge | Roles only; all is known to all (Decided, 30 October) | Future, not to build yet |
 | Households: membership | `moveTo` in `sim/heirs`, `joinHousehold` in `sim/records` | Present, ownership unclear: 5 writers |
 | Households: formation, division, dissolution | Founded in three places (cottage, settle, farmclaims), dissolved in `sim/heirs` (extinct) | Present, tightly coupled: three copies, two dependency cycles |
-| Households: needs | Computed where used (`dailyNeed`, `seedReserve`, `cookWanted`, `wantsMeadow`, `fieldsWanted`) | Present; adequate until plans need them in one place |
+| Households: needs | Computed where used (`dailyNeed`, `seedReserve`, `cookWanted`, `needsMeadow`, `fieldsWanted`) | Present; adequate until plans need them in one place |
 | Households: goals, plans, commitments | None; households answer the jobs of the moment | Missing, needed soon (VB-164) |
 | Households: heads | `household.holder`, one writer (`sim/heirs`) | Well represented |
 | Settlements: identity, collective affairs | `st.villages`, `sim/names`; the meeting and customs in `culture`, `sim/lifecycle`, the `decide` verb | Well represented |

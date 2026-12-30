@@ -230,6 +230,8 @@ const wantsMeadow = (st: State, f: Farmstead, hh: Household) =>
 // while its meadows would not feed its animals and one cow more: the first cow's before it has any. Not at generation.
 const wantsCowMeadow = (st: State, f: Farmstead, hh: Household) =>
   f.meadows.length < MAX && !feedsOneMore(st, f, hh) && wantsMore(st, hh);
+// Whether the head makes another meadow: only for the hay of its animals, or of the next cow (Kim, 30 Dec 2026), never for a surplus.
+const needsMeadow = (st: State, f: Farmstead, hh: Household) => wantsMeadow(st, f, hh) || wantsCowMeadow(st, f, hh);
 // Whether the hay of f's meadows in an ordinary year feeds the household's animals through the winter and one cow more
 const feedsOneMore = (st: State, f: Farmstead, hh: Household) =>
   expectedHay(f) >= WANT * (winterNeed(st, hh) + cowWinter());
@@ -943,8 +945,7 @@ export {
   meadowWhys,
   pickMeadow,
   beginMeadow,
-  wantsMeadow,
-  wantsCowMeadow,
+  needsMeadow,
   feedsOneMore,
   addMeadow,
   meadowProject,

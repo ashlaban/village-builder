@@ -36,7 +36,7 @@ import { rotationWhy, turnWhy, swapWhy, fieldsChoice, rotationChoice } from './r
 import { fieldsWanted, fieldWhy, pickField, beginField, letGoWhy, fieldToLetGo } from './fieldplans.ts';
 import { takeRotation, outOfTurn, swapSteps, cropPlanWhy, layCrops } from './courses.ts';
 import { letGo } from './fields.ts';
-import { meadowWhy, pickMeadow, beginMeadow, wantsMeadow, wantsCowMeadow } from './meadows.ts';
+import { meadowWhy, pickMeadow, beginMeadow, needsMeadow } from './meadows.ts';
 import { buildStep } from './building.ts';
 import { makeProject, drop as dropProject, dropAll, dropWords } from './projectplans.ts';
 import { PLAN_OPS, HOUSEHOLD_TASK_OPS, reviewHome } from './controller.ts';
@@ -324,8 +324,7 @@ function landStep(st: State, plan: HouseholdPlan | VillagePlan, f: Farmstead, hh
     // the head's prudence, its own choice and not a refusal (VB-1668): it begins a field or a meadow only with no large project under way
     if (!Projects.ownOf(st, hh.id) && f.fields.length < targetOf(plan, 'fields').level)
       landBy(st, plan, f, hh, 'field', built);
-    if (!Projects.ownOf(st, hh.id) && (wantsMeadow(st, f, hh) || wantsCowMeadow(st, f, hh)))
-      landBy(st, plan, f, hh, 'meadow', built);
+    if (!Projects.ownOf(st, hh.id) && needsMeadow(st, f, hh)) landBy(st, plan, f, hh, 'meadow', built);
   }
   reserveSeed(st, hh, plan); // a project begun holds its seed from now
 }
@@ -614,7 +613,9 @@ const making = (what: string) => makingOf(what) || `there is no project ${what}`
 declare module '../types.ts' {
   interface VerbArgs {
     courses: { a?: any; b?: any };
-    cropPlan: { fields: { tile: number; courses: string[]; bare?: boolean[] }[] };
+    cropPlan: {
+      fields: { tile: number; courses: string[]; bare?: boolean[]; clear?: { year: number; season: number } | null }[];
+    };
     dropProject: { hold?: any; id?: any };
     letField: { field?: any };
     plan: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any; routine?: any; on?: any };
