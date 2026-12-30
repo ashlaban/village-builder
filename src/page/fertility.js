@@ -1,17 +1,21 @@
-// @sys page/fertility: the Fertility overlay: each farmable tile in one of four bands by the people a field of the crop chosen there feeds (sim/carry)
+// @sys page/fertility: the Fertility overlay: each farmable tile in one of six bands by the people a field of the crop chosen there feeds (sim/carry)
 // ---- the Fertility overlay: how good a tile is as a field ----
 // Each tile a field can be made on is tinted by the grown people a field of one crop on it feeds the year round (Kim, 30 Dec 2026: few entries,
 // said in what the game counts), in an ordinary year with its seed kept back: sim/carry's reckoning, never copied, by the tile's soil, its
 // wood, a river beside it, its wetness and its summers' warmth. Land no field can be made on is left as it is. It changes only with the
 // land (a new world, the editor), so the tiles are looked at at most twice a second and the overlay drawn again only when one changed.
-// The bands, best first: from: the fewest people fed in it; mark: on the key strip; colours far apart on one ramp (viridis).
+// The bands, best first: from: the fewest people fed in it; mark: on the key strip. Good
+// land runs down one ramp (viridis); at the foot, apart from it (Kim, 30 Dec 2026), near black where a field only breaks even and red where
+// it costs more seed than it gives.
 const FERTILITY_BANDS = [
-  { word: 'best', from: 2, mark: '2+', feeds: '2 or more', c: 0xfde725 },
-  { word: 'good', from: 1.5, mark: '1½', feeds: '1½ to 2', c: 0x4ac16d },
-  { word: 'fair', from: 1, mark: '1', feeds: '1 to 1½', c: 0x277f8e },
-  { word: 'poor', from: 0, mark: '<1', feeds: 'less than 1', c: 0x440154 },
+  { word: 'best', from: 2, mark: '2+', says: 'feeds 2 or more', c: 0xfde725 },
+  { word: 'good', from: 1.5, mark: '1½', says: 'feeds 1½ to 2', c: 0x4ac16d },
+  { word: 'fair', from: 1, mark: '1', says: 'feeds 1 to 1½', c: 0x277f8e },
+  { word: 'poor', from: 0.25, mark: '<1', says: 'feeds less than 1', c: 0x6a4bb0 },
+  { word: 'break even', from: 0, mark: '0', says: 'gives little but its seed back', c: 0x17101f },
+  { word: 'loss', from: -Infinity, mark: '<0', says: 'costs more seed than it gives', c: 0xc0392b },
 ];
-const FERTILITY_RAMP = FERTILITY_BANDS.map((b) => b.c).reverse(); // poor to best, for the landing's key (page/ui2site)
+const FERTILITY_RAMP = FERTILITY_BANDS.map((b) => b.c).reverse(); // worst to best, for the landing's key (page/ui2site)
 const NO_FIELD = 255;
 // the crops shown, one at a time, chosen on the key strip (Kim, 30 Dec 2026): every crop that is sown
 const FERTILITY_CROPS = Object.keys(VB['sim/crops'].CROPS).filter((k) => !VB['sim/crops'].CROPS[k].fallow);
@@ -24,14 +28,18 @@ let fertilityG = null,
   fertilityAt = -1;
 // the grown people a field of the crop chosen feeds on tile i
 const tileFeeds = (i) => VB['sim/carry'].feeds(VB['sim/carry'].landOf(w, i, fertilityCrop), fertilityCrop);
-const feedsText = (n) => `feeds ${n.toFixed(1)}`; // the tile's panel and the soil's key
+// the tile's panel and the soil's key: the people fed, or whose food a field there costs
+const feedsText = (n) => (n > -0.05 ? `feeds ${Math.abs(n).toFixed(1)}` : `costs ${(-n).toFixed(1)}`);
 function drawFertility() {
   if (!w) return;
   const C = VB['sim/crops'],
     band = new Uint8Array(w.N);
   for (let i = 0; i < w.N; i++) {
-    const n = C.farmable(w, i) ? tileFeeds(i) : -1;
-    band[i] = n < 0 ? NO_FIELD : FERTILITY_BANDS.findIndex((b) => n >= b.from);
+    if (!C.farmable(w, i)) band[i] = NO_FIELD;
+    else {
+      const n = tileFeeds(i);
+      band[i] = FERTILITY_BANDS.findIndex((b) => n >= b.from);
+    }
   }
   fertilityAt = time;
   if (
@@ -56,7 +64,7 @@ function drawFertility() {
     fertilityG.fill({ color: b.c, alpha: 0.62 });
     rows.push(
       `<li data-mark="${esc(b.mark)}"><i class="rock" style="background:${hex6(b.c)}"></i>` +
-        `<span><b>${cap(b.word)}</b> feeds ${b.feeds}</span></li>`,
+        `<span><b>${cap(b.word)}</b> ${b.says}</span></li>`,
     );
   });
   // the key: the bands present, best first; last, at the right of the strip (Kim, 17 Dec 2026), the land no field can be made on,

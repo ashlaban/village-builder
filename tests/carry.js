@@ -53,8 +53,8 @@ assert(lame === null || lame.perPerson === null, 'a household with no members is
     'middling land feeds its net yield',
   );
   assert(
-    K.feeds(1.2) > K.feeds(1) && K.feeds(0.1) === 0,
-    'better land feeds more; land that only eats its seed, nobody',
+    K.feeds(1.2) > K.feeds(1) && K.feeds(0.1) < 0,
+    'better land feeds more; land that does not give the seed back costs food',
   );
   // poor land feeds more in rye, the poor man's grain, than in barley, and fewer in wheat
   const [rye, bar, wheat] = ['rye', 'barley', 'wheat'].map((k) => K.feeds(VB['sim/crops'].landFactor(k, 0.65, 0), k));

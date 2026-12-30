@@ -38,12 +38,12 @@ export type Carry = {
 };
 
 // A sown crop's net rations a year on a field whose land gives `land` of its full yield (1: middling meadow), at FIELDS.expect of it, its
-// seed taken off; and the grown people it feeds the year round (none on land that does not give the seed back).
+// seed taken off; and the grown people it feeds the year round (below 0 on land that does not give the seed back).
 const netOf = (land: number, crop = 'barley') => {
     const C = CROPS[crop] as typeof REF;
     return C.yield * land * FIELDS.expect - C.seed;
   },
-  feeds = (land: number, crop = 'barley') => Math.max(0, netOf(land, crop)) / (YEAR_DAYS * ECON.ration.adult);
+  feeds = (land: number, crop = 'barley') => netOf(land, crop) / (YEAR_DAYS * ECON.ration.adult);
 // The share of its full yield tile t's land gives a crop: by the crop's answer to its fertility and wetness, and its summers' warmth.
 const landOf = (w: World, t: number, crop = 'barley') =>
   landFactor(crop, fertility(w, t), wetLoss(w, t)) * warmthOf(w, t);

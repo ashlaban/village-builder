@@ -216,7 +216,7 @@ const shot = async (page, name) => {
     await showing('fertility', 'the view chosen on the strip');
     const strip = await page.$$eval('#u2KeyBtn .u2-ksw', (s) => s.map((e) => e.textContent));
     assert(
-      strip.length >= 2 && strip.length <= 5 && strip.some((t) => t === '1½' || t === '2+'),
+      strip.length >= 2 && strip.length <= 7 && strip.some((t) => t === '1½' || t === '2+'),
       `the strip has fertility's few colours, by the people a field feeds: ${strip}`,
     );
     assert.strictEqual(strip[strip.length - 1], 'no field', 'the strip ends in the land no field can be made on');
