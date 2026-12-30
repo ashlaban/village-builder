@@ -166,10 +166,11 @@ async function anew(page, { at, tap, frames, G }) {
   await at(out);
   await at(add);
   await frames();
-  // until two are posted, none of them sown whole yet
-  for (let k = 0; k < 4; k++) await at(`Sim.advance(st, 10); redraw('all'); 1`);
+  // on until two are posted; one sown whole meanwhile is not planned again
+  const posted = `planNow().tasks.filter((t) => t.kind === 'plant' && st.jobs.has(t.key)).length`,
+    unsown = `${JSON.stringify(G.fields)}.filter((x) => playedHouse().f.fields.find((f) => f.tile === x).stage !== 'sown').length`;
+  for (let k = 0; k < 20 && (await at(posted)) < 2; k++) await at(`Sim.advance(st, 3); redraw('all'); 1`);
   await frames();
-  const posted = `planNow().tasks.filter((t) => t.kind === 'plant' && st.jobs.has(t.key)).length`;
   assert.ok((await at(posted)) > 1, 'their jobs are posted');
   await tap(RUN);
   await tap('.u2-lpop [data-hud="lcropoff"]');
@@ -178,7 +179,7 @@ async function anew(page, { at, tap, frames, G }) {
   await at(add);
   await frames();
   const done = JSON.parse(await at(`JSON.stringify([...ui.lanePins.map.values()].map((p) => p.frac))`));
-  assert.ok(done.length === 3 && done.every((x) => x < 0.5), `none of them is done: ${done}`);
+  assert.ok(done.length === (await at(unsown)) && done.every((x) => x < 0.5), `none of them is done: ${done}`);
 }
 onPhone('browser-crops', process.argv[2] || null, async (page, T) => {
   const G = JSON.parse(await T.at(SPRING));
