@@ -746,6 +746,7 @@ function landMarks(id, hh, f) {
       ui.planOff ? 'off' : 'on', // the plan's pins follow the plan strip's button (Kim, 14 Dec)
       ui.lpop || '',
       ui.badge || '',
+      herdOn() ? JSON.stringify(ui.herdAt) : '',
       ui.cinfo || '', // the yield's reckoning in a crop mark's panel
       ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
@@ -950,6 +951,8 @@ function landMarks(id, hh, f) {
   marks.push(...islePins()); // the Villages lens's discs, and what its lines carry (page/ui2isles)
   marks.push(...occPins()); // a gathering's event mark, over its people (page/ui2occ)
   marks.push(...notePins(marks)); // zoomed out, what stands on the tiles by group (page/ui2notes)
+  // Plan's animal mode: the pins of the fields and the plan make room for the hay each hex gives (page/ui2herd)
+  if (herdOn()) marks.splice(0, marks.length, ...marks.filter((m) => !/\bu2-round\b/.test(m.cls)));
   // a mark that lies `still` takes no tap: the land under it does
   const taps = marks.filter((m) => !m.still);
   ui.pins = taps.map(({ id: mark, tile, cls, html, why, says, task, badge }) => ({
@@ -977,7 +980,7 @@ function landMarks(id, hh, f) {
       ),
   );
   marks.unshift(
-    ...[...yieldMarks(f), ...hsSiteMarks(f), ...suitMarks()].map((m) =>
+    ...[...yieldMarks(f), ...hsSiteMarks(f), ...suitMarks(), ...herdMarks()].map((m) =>
       m.cls === 'u2-ylab' && pinned.has(m.tile) ? { ...m, off: [0, 18] } : m,
     ),
   );
@@ -1064,6 +1067,7 @@ function mapTap(sx, sy) {
     closePlace();
     return true;
   }
+  if (herdTap(loc(...toWorld(sx, sy), [0, 0]))) return true; // a hex that gives hay (page/ui2herd)
   // a tap on a pin's badge unfolds what its number is, above the pin (Kim, 15 Dec)
   if (pin && pin.badge && onBadge(pin, sx, sy)) {
     ui.badge = pin.mark;

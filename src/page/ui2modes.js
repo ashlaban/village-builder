@@ -4,7 +4,7 @@
 // (population, culture); the submodes of the mode on unfold beside it in the list when it is tapped. Bottom right, what the map shows:
 // the plain map or one lens (an overlay of page/overlays). Each unfolds upwards, one fold at a time (page/ui2 u2Fold). The mode is read
 // off what is open (ui.tab, ui.place), so a tab opened from a callout moves it too.
-// Info, animal planning, the village, population and culture are placeholders for now (Kim).
+// Info, the village, population and culture are placeholders for now (Kim).
 const U2_MODES = [
   { k: 'plan', name: 'Plan', icon: () => goodIcon('plan') },
   { k: 'build', name: 'Build', icon: () => actIcon('build') },
@@ -29,7 +29,6 @@ const U2_SUBS = {
 };
 // the modes and submodes not built yet: chosen, they show as pressed and open nothing
 const U2_SOON = {
-  animals: { name: 'Animal planning', icon: () => goodIcon('beast') },
   village: { name: 'Village', icon: () => actIcon('village') },
   culture: { name: 'Culture', icon: () => ICON.customs },
   population: { name: 'Population', icon: () => goodIcon('people') },
@@ -199,6 +198,10 @@ function u2Open(tab) {
   if (ui.tpick) trayPick(null);
   if (ui.place) buildPick(null);
   ui.bmode = false;
+  if (tab === 'animals') {
+    projOpen(false); // its own panel in the place of the plan's (page/ui2herd)
+    ui.at = -1;
+  }
   if (panelTab(tab)) return;
   if (tab === 'build') buildMode();
   else {

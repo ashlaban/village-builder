@@ -416,6 +416,159 @@ body:not(.ui2) .u2 {
 .u2-dock.off :is(.u2-pcard, .u2-days, .u2-ahead, .u2-proj, .u2-dockrow) {
   display: none !important;
 }
+/* Plan's animal mode (page/ui2herd): the herd over its winter's hay, on one scale, in the place of the plan's strip */
+.u2-dock.herd > :not(.u2-herd) {
+  display: none !important;
+}
+.u2-herd {
+  width: min(560px, calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 8px 12px;
+  background: var(--paper);
+}
+.u2-herd svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.u2-herd header,
+.u2-herd footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+.u2-herd header b {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.u2-hsum {
+  margin-left: auto;
+  font-size: 18px;
+}
+.u2-hsum.v2 {
+  color: var(--red);
+}
+.u2-hsum.v0 {
+  color: var(--good);
+}
+.u2-hrow {
+  position: relative;
+  height: 56px;
+}
+.u2 .u2-hbeast {
+  position: absolute;
+  top: 0;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: var(--line);
+  border-radius: 9px;
+  background: #fffaf0;
+  line-height: 1.1;
+}
+.u2-hbeast > span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.u2-hbeast > * {
+  position: relative;
+  text-shadow: 0 0 3px #fffaf0, 0 0 3px #fffaf0;
+}
+.u2-hbeast > i {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px dashed var(--red);
+  background: repeating-linear-gradient(135deg, rgba(168, 57, 43, 0.3) 0 5px, rgba(168, 57, 43, 0.08) 5px 10px);
+}
+.u2 .u2-hbeast.out {
+  color: var(--red);
+  border-color: var(--red);
+  background: repeating-linear-gradient(135deg, #f6ddd3 0 5px, #fbeee6 5px 10px);
+}
+.u2-hbeast.on {
+  box-shadow: inset 0 0 0 2px var(--ink2);
+}
+.u2-hbeast small {
+  font-weight: 700;
+}
+.u2-hbar {
+  position: relative;
+  height: 30px;
+  margin-top: 3px;
+  border-radius: 7px;
+  background: rgba(31, 42, 38, 0.09);
+}
+.u2-hhay {
+  position: absolute;
+  top: 0;
+  height: 30px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  overflow: hidden;
+  border: var(--line);
+  border-radius: 7px;
+  background: #d9a93a;
+  font-weight: 800;
+}
+.u2-hhay.lie {
+  background: #e6c36f;
+}
+.u2-hhay.corn {
+  background: #e8dcae;
+}
+.u2-hhay.plan {
+  border-style: dashed;
+  background: repeating-linear-gradient(135deg, #ecd08a 0 6px, #f5e3b4 6px 12px);
+}
+.u2-hhay.none {
+  color: var(--red);
+  background: none;
+  border: 1.5px dashed var(--red);
+}
+.u2-herd footer {
+  margin-top: 6px;
+}
+/* the hay a hex gives, on it */
+.u2 .u2-mark.u2-round.u2-hlab {
+  width: auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 6px;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--glass);
+  color: var(--ink2);
+  font: 800 15px/1.1 var(--body);
+  pointer-events: none;
+}
+.u2 .u2-mark.u2-hlab svg {
+  width: 15px;
+  height: 15px;
+}
+.u2 .u2-mark.u2-hlab b {
+  position: static;
+  all: unset;
+}
+.u2 .u2-mark.u2-hlab.on {
+  background: #f2c14e;
+}
+.u2 .u2-mark.u2-hlab.new {
+  border-style: dashed;
+}
 /* the year, unfolded from the calendar: a row a crop, then hay and frost, over the twelve game weeks */
 .u2 > .u2-calsheet {
   flex: none;

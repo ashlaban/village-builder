@@ -511,7 +511,10 @@ function planOver() {
   ui.planOff = ui.planAside = false;
   projOpen(false);
 }
-UI_CLICKS.projects = () => projOpen(!ui.proj.on);
+UI_CLICKS.projects = () => {
+  if (herdOn()) ui.tab = null; // back from the animals (page/ui2herd)
+  projOpen(!ui.proj.on);
+};
 UI_CLICKS.projsel = (d) => {
   ui.proj.sel = ui.proj.sel === d.k ? null : d.k;
   ui.proj.to = ui.proj.sel ? 'row' : null;
