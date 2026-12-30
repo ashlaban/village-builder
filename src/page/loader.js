@@ -137,7 +137,8 @@ const sizeOpt = (size, { isles = false, gap = 0, coast = '', goods = '' }) => ({
   ...(coast ? { coast } : {}),
   ...(goods ? { goods } : {}),
 });
-// save: a save of this build to go on from (Sim.save's data; page/saves), on the world regenerated from its seed and size.
+// save: a save to go on from (Sim.save's data; page/saves), on the world regenerated from its seed and size; sum: the sum of the land it
+// was made on (page/saves landSum), where it says: a build that raises another land from the seed refuses it.
 // size: one of SIZES, or the editor's generation options {cols, rows, landFrac, regionRadius, ..., apply, byHand, places} (page/editor),
 // `apply(wd)` laying what was changed by hand on the land raised and `places` what was placed, for the manual scenario. A game on land
 // changed by hand (byHand) is `unsaved`.
@@ -145,7 +146,7 @@ const sizeOpt = (size, { isles = false, gap = 0, coast = '', goods = '' }) => ({
 // (IslesShape), coast: 'fine' for the finer coast (src/coast), goods: 'own' for islands rich in a good each (gen/geology RICH;
 // Kim, 25 Dec 2026: a setting for now)}. A save
 // of an editor's world, or of one with any of them, has its land's options in it (`made`).
-async function build(seed, scenario, size, save = null, quick = false, land = {}) {
+async function build(seed, scenario, size, save = null, quick = false, land = {}, sum = undefined) {
   const custom = typeof size === 'object' ? size : null,
     // a new world in the climate chosen (the editor's world in its own centre latitude); a loaded one takes its own from the save (sim/saves)
     lat = save ? undefined : custom && typeof custom.lat === 'number' ? custom.lat : choice.lat,
@@ -192,6 +193,7 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
   const landFirst = scenario === 'solo' && !save && !custom && !quick;
   let sim = null;
   try {
+    if (save && sum !== undefined && landSum(wd) !== sum) throw new Error('the save lies on another land');
     if (!landFirst)
       sim = save
         ? Sim.load(wd, save)
@@ -209,7 +211,7 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
   if (!sim && !landFirst) {
     building = false;
     const msg = save
-      ? 'That save could not be loaded.'
+      ? 'That save could not be loaded: it was made by another version of the game.'
       : 'This map has no room for that scenario. Pick another seed, size or scenario.';
     if (custom) openEditor('This land has no room for those settlers. Change the land, or who settles it.');
     else openStart(msg); // the game kept aside, and the start's island, are as they were
