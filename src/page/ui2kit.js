@@ -321,11 +321,12 @@ function patchNodes(old, now) {
 // A fact: {k, icon (HTML), n (a number or '' beside it), cls, label (its name to a screen reader), why (its sentence), chip (false: a
 // sentence behind "i" with no chip of its own)}. slot: the key of ui that holds which fact's words are open, its k, or 'all' under "i"
 // (a slot's facts share one list of keys). open: a tab that stands open while the slot has no other open (page/ui2place placeTabs).
+// on, hud: a tab with a tap of its own (page/ui2forge forgeTabs): whether it stands open, and the act its tap is.
 // Every chip has its why: missing information on expansion is a bug.
 const factNum = (f) => (f.n === '' || f.n === undefined || f.n === null ? '' : `<b>${esc(f.n)}</b>`);
-const factOpen = (f, slot) => ui[slot] === f.k || (!!f.open && !ui[slot]);
+const factOpen = (f, slot) => f.on ?? (ui[slot] === f.k || (!!f.open && !ui[slot]));
 const factChip = (f, slot) =>
-  `<button type="button" class="u2-fact ${f.cls || ''}" data-hud="pinfo" data-slot="${slot}" data-k="${esc(f.k)}" ` +
+  `<button type="button" class="u2-fact ${f.cls || ''}" data-hud="${f.hud || 'pinfo'}" data-slot="${slot}" data-k="${esc(f.k)}" ` +
   `aria-pressed="${factOpen(f, slot)}" aria-label="${esc(f.label || f.why)}" title="${esc(f.label || f.why)}">${f.icon}${factNum(f)}</button>`;
 const factChips = (facts, slot) =>
   facts
