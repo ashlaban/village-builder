@@ -3849,8 +3849,10 @@ p.u2-pinfo {
   border-radius: 10px;
   background: var(--paper);
   color: var(--ink2);
-  font: 700 12.5px/1.15 var(--body);
-  text-align: center;
+}
+.u2-tpart svg {
+  width: 25px;
+  height: 25px;
 }
 .u2-tsizes {
   display: flex;

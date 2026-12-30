@@ -53,7 +53,6 @@ assert(html.includes('window.__work'), 'page hook exists');
     assert.ok(await at(`ui.torpSeen.has('kid${kid}')`), 'the alert is answered');
     await at(`trayPick(null); buildMode(); redraw('all');`);
     assert.strictEqual(await at('overlayOn'), null, 'the overlay is put away');
-    await tap('[data-hud="traypart"][data-k="main"]');
     await tap('.u2-ttile[data-k="farm"]');
     assert.strictEqual(await at('ui.place'), 'torp', 'a site is being chosen');
     assert.strictEqual(await at('ui.torpFor'), null, 'for anyone, unless a child is chosen (Kim, 28 Dec 2026)');
