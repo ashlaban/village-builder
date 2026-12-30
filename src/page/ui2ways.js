@@ -60,9 +60,17 @@ function waysBeliefs(v, id) {
         ]),
       ),
     ),
+    preachers = Sim.preachersAt(st, v).map((p) =>
+      faceRow(
+        decFace(p.id),
+        waysLabel(esc(Sim.fullName(st.pawns[p.id])), `Preaches: ${esc(p.word.toLowerCase())}`),
+        '<span></span>',
+        `<b>${Math.ceil(p.left / Sim.DAY)}d</b>`,
+      ),
+    ),
     open = taught.find((b) => ui.finfo === `way-${b.key}`);
   return (
-    faceList(rows, 'ways') +
+    faceList([...rows, ...preachers], 'ways') +
     (open ? waysNote(`${open.about} Loosely held under ${waysPct(loose)}, strictly from ${waysPct(strict)}.`) : '')
   );
 }
@@ -115,12 +123,13 @@ function waysParishes(v) {
         .filter(Boolean)
         .join(' · ');
   if (!all.length) return waysNote('The parishes settle what they teach as the season turns.');
-  const parted =
-    own && own.from !== null
-      ? waysNote(
-          `Parted from ${esc(st.faiths[own.from].name.replace(/^The/, 'the'))} in year ${Sim.cal(own.since).year}.`,
-        )
-      : '';
+  const led = own?.by === undefined ? '' : `, led by ${esc(Sim.fullName(st.pawns[own.by]))}`,
+    parted =
+      own && own.from !== null
+        ? waysNote(
+            `Parted from ${esc(st.faiths[own.from].name.replace(/^The/, 'the'))} in year ${Sim.cal(own.since).year}${led}.`,
+          )
+        : '';
   return (
     parted +
     waysTable(

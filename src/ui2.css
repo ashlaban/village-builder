@@ -2532,7 +2532,11 @@ p.u2-pinfo {
   border-left: 1px solid color-mix(in srgb, var(--ink2) 25%, transparent);
 }
 .u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > :is(.v0, .v1, .v2, [aria-pressed='true'])::after,
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > :is(.v0, .v1, .v2, [aria-pressed='true']) + .u2-fact::after {
+.u2
+  :is(.u2-abody, .u2-keystrip, .u2-forgebar)
+  > .u2-facts
+  > :is(.v0, .v1, .v2, [aria-pressed='true'])
+  + .u2-fact::after {
   display: none;
 }
 .u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact.v0 {
@@ -3068,6 +3072,23 @@ p.u2-pinfo {
 }
 .u2-fpawn.ways li {
   min-height: 42px;
+}
+.u2-fpawn.ways .u2-dface {
+  display: block;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+.u2-fpawn.ways .u2-dface img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
 }
 .u2-fpawn.ways li > span > b,
 .u2-fpawn.ways li > span > small,

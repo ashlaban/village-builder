@@ -85,6 +85,7 @@ import { leviesOf } from './sim/levies.ts';
 import * as M_sim_fit from './sim/fit.ts';
 import * as M_sim_fosterlings from './sim/fosterlings.ts';
 import * as M_sim_dynasty from './sim/dynasty.ts';
+import * as M_sim_preaching from './sim/preaching.ts';
 import * as M_sim_heirranking from './sim/heirranking.ts';
 import * as M_sim_heirs from './sim/heirs.ts';
 import * as M_sim_ladder from './sim/ladder.ts';
@@ -197,6 +198,7 @@ const PAGE_MODULES = [
   ['sim/fit', M_sim_fit],
   ['sim/fosterlings', M_sim_fosterlings],
   ['sim/dynasty', M_sim_dynasty],
+  ['sim/preaching', M_sim_preaching],
   ['sim/heirranking', M_sim_heirranking],
   ['sim/heirs', M_sim_heirs],
   ['sim/ladder', M_sim_ladder],
