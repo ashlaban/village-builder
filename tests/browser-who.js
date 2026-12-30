@@ -1,0 +1,213 @@
+// @suite extended
+// Who goes where (page/ui2who; Kim, 30 Dec 2026), in real Chromium by touch on a phone's screen: it opens from Plan and closes again; a face,
+// then places in order; a place, then faces; a stroke is one undo; a bar goes along its row and to another's; the days and weeks; the bin;
+// several works at one place; and the sim's plan holds what the map shows. `node tests/browser-who.js OUTDIR` also leaves screenshots there.
+const { builtPage, routeAssets, dismissLife } = require('./lib/page');
+const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path');
+const { chromium } = require('playwright');
+const { browserHTML } = require('./lib/browser');
+const pixi = fs.readFileSync(path.join(__dirname, '..', 'node_modules/pixi.js/dist/pixi.min.js')),
+  out = process.argv[2] || null;
+const HOOK = 'let st = null,\n';
+const html = browserHTML(builtPage().replace(HOOK, 'window.__work = (s) => eval(s);\n' + HOOK));
+assert(html.includes('window.__work'), 'page hook exists');
+// Early summer on the page: the meadows to mow soon, then the barley, and nothing in the plan
+const SUMMER = `{ const { hh } = playedHouse(), id = played();
+  Sim.setAuto(st, id, true); // its own rules sow the fields and mark the meadows
+  while (Sim.cal(st.t).season !== 1 || Sim.cal(st.t).sday < 1) Sim.advance(st, Sim.DAY);
+  Sim.setAuto(st, id, false);
+  const pp = planNow();
+  for (let i = pp ? pp.tasks.length - 1 : -1; i >= 0; i--) playerPlan('remove', { i });
+  const N = Sim.whoGoes(st, id, hh.members);
+  redraw('all');
+  JSON.stringify({ home: N.home, men: whoNow().men, works: N.works.map((x) => ({ kind: x.kind, site: x.site, i: x.i })), cal: Sim.cal(st.t) }); }`;
+
+async function mode(page, { at, tap, frames, shot, touch, G }) {
+  const text = (sel) => page.locator(sel).first().textContent(),
+    // the works as the sim has them, by the tile of each
+    works = async () => JSON.parse(await at('JSON.stringify(whoNow().works)')),
+    work = async (tile) => (await works()).find((x) => x.site === tile),
+    lane = async (m) =>
+      JSON.parse(await at(`JSON.stringify(whoNow().lanes[${m}].map((c) => c.on.map((j) => whoNow().works[j].site)))`)),
+    spot = async (i) =>
+      JSON.parse(
+        await at(
+          `{ const r = stage.getBoundingClientRect(); JSON.stringify([r.left + r.width / 2 + (w.hx[${i}] - cam.x) * cam.z, r.top + r.height / 2 + (w.hy[${i}] - cam.y) * cam.z]); }`,
+        ),
+      ),
+    on = async (i) => {
+      await page.touchscreen.tap(...(await spot(i)));
+      await frames();
+    },
+    press = async (sel) => {
+      await tap(`#u2Who ${sel}`);
+      await frames();
+    },
+    face = (m) => press(`[data-hud="whoface"][data-k="${m}"]`),
+    undo = () => press('[data-hud="whoundo"]'),
+    drag = async (p, q) => {
+      await touch('touchStart', ...p);
+      for (let k = 1; k <= 8; k++)
+        await touch('touchMove', p[0] + ((q[0] - p[0]) * k) / 8, p[1] + ((q[1] - p[1]) * k) / 8);
+      await touch('touchEnd');
+      await frames();
+      await page.waitForTimeout(400);
+    },
+    mid = async (sel) => {
+      const b = await page.locator(sel).first().boundingBox();
+      return [b.x + b.width / 2, b.y + b.height / 2];
+    };
+  // in: from the mode button, Plan, Who goes where
+  await tap('#u2Mode');
+  await tap('#u2Modes [data-mode="plan"]');
+  await tap('#u2Modes [data-sub="who"]');
+  await frames();
+  assert.ok(await page.locator('#u2Who').isVisible(), 'the paper is there');
+  assert.strictEqual(await page.locator('#u2Ahead').isVisible(), false, 'the plan strip gives way');
+  assert.strictEqual(await page.locator('.u2-whop.none').count(), G.works.length, 'every place white: nobody goes yet');
+  assert.match(await text('.u2-whofoot'), /Nobody goes here yet/);
+  await shot('open.png');
+  const hay = G.works.filter((x) => x.kind === 'hay').map((x) => x.site),
+    corn = G.works.filter((x) => x.kind === 'harvest').map((x) => x.site),
+    [a, b] = G.men;
+  // a face, then places in order
+  await face(a);
+  assert.match(await text('.u2-whofoot'), /Tap places on the map, in order/);
+  await on(hay[1]);
+  await on(hay[0]);
+  await on(corn[0]);
+  assert.deepStrictEqual((await work(hay[1])).who, [a]);
+  assert.match(await text('.u2-whofoot'), /Ripe summer day/);
+  assert.ok((await work(hay[1])).i < (await work(hay[0])).i, 'the order tapped is the order of the plan');
+  assert.deepStrictEqual(
+    [...new Set((await lane(a)).flat())],
+    [hay[1], hay[0], corn[0]],
+    'and of the days, one place after another',
+  );
+  assert.strictEqual(await page.locator('.u2-whop > i').count(), 3, 'the way is numbered');
+  await shot('face-places.png');
+  // one tapped again: off the list, and undone
+  await on(hay[0]);
+  assert.deepStrictEqual((await work(hay[0])).who, []);
+  await undo();
+  assert.deepStrictEqual((await work(hay[0])).who, [a]);
+  // a stroke over two places, and one undo for both
+  await face(a);
+  await face(b);
+  await drag(await spot(hay[2]), await spot(hay[3]));
+  assert.deepStrictEqual([(await work(hay[2])).who, (await work(hay[3])).who], [[b], [b]]);
+  await undo();
+  assert.deepStrictEqual([(await work(hay[2])).i, (await work(hay[3])).i], [null, null], 'both out of the plan again');
+  await face(b);
+  // a place, then faces: two share it, and it is done sooner
+  await on(corn[0]);
+  const alone = (await work(corn[0])).ends;
+  await face(b);
+  const both = await work(corn[0]);
+  assert.deepStrictEqual(both.who.sort(), [a, b].sort());
+  assert.ok(alone === null || both.ends < alone, 'two are done sooner');
+  await shot('place-faces.png');
+  // its bar dragged to the other person's row, and along its own
+  await press('[data-hud="whoweek"][data-k="0"]');
+  const bar = (m, i) => `.u2-whobar[data-m="${m}"][data-k*="${i}"]`,
+    row = await page.locator(`.u2-wholane[data-lane="${b}"]`).boundingBox(),
+    from = await mid(bar(a, hay[0]));
+  await drag(from, [from[0], row.y + row.height / 2]);
+  assert.deepStrictEqual((await work(hay[0])).who, [b], 'given to the other');
+  await undo();
+  assert.deepStrictEqual((await work(hay[0])).who, [a]);
+  const [p, q] = [await mid(bar(a, hay[0])), await mid(bar(a, hay[1]))];
+  await drag(p, [q[0] - 60, q[1]]);
+  assert.ok((await work(hay[0])).i < (await work(hay[1])).i, 'first now');
+  await shot('week.png');
+  // a day picked: who is where that day; the weeks
+  await press('[data-hud="whoday"][data-k="2"]');
+  await shot('day.png');
+  await press('[data-hud="whoweek"][data-k="2"]');
+  await shot('week3.png');
+  // the bin takes work off the plan; undo lays it as it was
+  await press('[data-hud="whoweek"][data-k="0"]');
+  await press(bar(a, hay[1]));
+  if (!(await page.locator('[data-hud="whobin"]').count())) await press(bar(a, hay[1]));
+  await shot('picked.png');
+  const was = await work(hay[1]);
+  await press('[data-hud="whobin"]');
+  assert.strictEqual((await work(hay[1])).i, null);
+  await undo();
+  assert.deepStrictEqual([(await work(hay[1])).i, (await work(hay[1])).who], [was.i, was.who]);
+  // several works at one place: which one is asked below, and a place far off is brought into sight by its name
+  await press(bar(a, hay[1]));
+  assert.strictEqual(await at(`playerPlan('add', { firewood: ${G.home} })`), true);
+  const other = await at(`{ const N = Sim.whoGoes(st, played(), whoNow().men), t = planNow().tasks.length;
+    ['stonebase', 'tileroof', 'stonewalls', 'upgrade', 'raise', 'drain'].find((k) => playerPlan('add', { [k]: ${G.home} }) === true) || ''; }`);
+  await at(`redraw('all'); 1`);
+  await frames();
+  assert.ok(other, 'more than one work at the house');
+  await on(G.home);
+  assert.match(await text('.u2-whofoot'), /Which work/);
+  assert.ok((await page.locator('.u2-whochip').count()) >= 2);
+  await shot('house.png');
+  await press('.u2-whochip');
+  assert.strictEqual(await page.locator('[data-hud="whobin"]').count(), 1, 'one of them picked');
+  // no wider than the phone
+  assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  // what the view says is what comes to pass: the first place's hay is mown by the one sent there
+  const first = (await works()).filter((x) => x.who.length && x.kind === 'hay').sort((x, y) => x.i - y.i)[0];
+  const gone = await at(
+    `{ let t = null; while (t === null && st.t < ${first.ends} + 96) { Sim.advance(st, 1); if (!planNow().tasks.some((x) => x.kind === 'hay' && x.site === ${first.site})) t = st.t; } t; }`,
+  );
+  assert.ok(gone !== null, 'mown and home within days of the hour shown (rain and the drying put it off)');
+  await tap('#u2PlanBtn');
+  await frames();
+  assert.strictEqual(await page.locator('#u2Who').isVisible(), false);
+  assert.strictEqual(await page.locator('.u2-whop').count(), 0, "the map's own marks again");
+}
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 664 },
+        deviceScaleFactor: out ? 2 : 1,
+        isMobile: true,
+        hasTouch: true,
+      }),
+      errors = [];
+    page.setDefaultTimeout(30000);
+    page.on('pageerror', (e) => errors.push(e.stack || e.message));
+    await routeAssets(page);
+    await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+    await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
+      /pixi(\.min)?\.js/.test(r.request().url())
+        ? r.fulfill({ contentType: 'application/javascript', body: pixi })
+        : r.fulfill({ contentType: 'text/css', body: '' }),
+    );
+    await page.goto('https://village.test/#t11');
+    await page.waitForSelector('#choose:not([hidden])');
+    await page.locator('button', { hasText: 'Play as' }).first().click();
+    await page.waitForFunction(() => !document.getElementById('u2').hidden);
+    const at = (js) => page.evaluate((s) => window.__work(s), js),
+      frames = async () => {
+        await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+        await page.waitForTimeout(350); // a tap within 300 ms of a drag is the drag's own click
+      },
+      tap = (sel) => page.locator(sel).first().tap(),
+      shot = async (name) => out && page.screenshot({ path: path.join(out, name) });
+    await at('setSpeed(0); stopIntro(); 1');
+    await dismissLife(page);
+    const G = JSON.parse(await at(SUMMER));
+    await frames();
+    const cdp = await page.context().newCDPSession(page),
+      touch = (type, x, y) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await mode(page, { at, tap, frames, shot, touch, G });
+    assert.deepStrictEqual(errors, [], 'no page errors');
+    console.log('browser-who: ok');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

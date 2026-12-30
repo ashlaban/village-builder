@@ -10469,3 +10469,354 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   background: var(--paper);
   color: var(--soft);
 }
+
+/* who goes where (Kim, 30 Dec 2026; page/ui2who): each place a hexagon with its work and who goes, white while nobody is named; the paper of
+   the weeks below, a row a person */
+.u2-mark.u2-whop {
+  z-index: 1;
+  width: 66px;
+  height: 76px;
+  pointer-events: none;
+  font: 800 14px/1 var(--body);
+  color: #1f2a26;
+  --ico-bg: transparent;
+}
+.u2-whop > div,
+.u2-whop > div > div {
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.u2-whop > div {
+  position: absolute;
+  inset: 0;
+  background: #1f2a26;
+}
+.u2-whop > div > div {
+  position: absolute;
+  inset: 2.5px;
+  padding-top: 3px;
+  background: var(--c);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.u2-whop.none > div {
+  background: #fff;
+}
+.u2-whop.none > div > div {
+  padding: 0;
+  background: #f7f0df;
+  opacity: 0.88;
+}
+.u2-whop.late > div {
+  background: var(--red);
+}
+.u2-whop.sel > div {
+  background: #c08a1e;
+}
+.u2-whop.late > div > div,
+.u2-whop.sel > div > div {
+  inset: 4.5px;
+}
+.u2-whop .w {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.u2-whop svg {
+  width: 17px;
+  height: 17px;
+}
+.u2-whop.none .w {
+  flex-direction: column;
+  gap: 3px;
+}
+.u2-whop.none .w svg {
+  width: 21px;
+  height: 21px;
+}
+.u2-whop.none .w:has(svg + svg) {
+  flex-direction: row;
+}
+.u2-whop .w b {
+  font-weight: 800;
+  white-space: nowrap;
+}
+.u2-whop > i {
+  position: absolute;
+  left: -10px;
+  top: 27px;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #f7f0df;
+  border-radius: 12px;
+  background: #1f2a26;
+  color: #f7f0df;
+  font: 800 13px/1 var(--body);
+}
+.u2-whop .who {
+  display: flex;
+}
+.u2 .u2-whof {
+  box-sizing: border-box;
+  display: block;
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 50%;
+  background: var(--paper);
+  object-fit: cover;
+}
+.u2 .u2-whop .u2-whof {
+  width: 27px;
+  height: 27px;
+}
+.u2 .u2-whop .n2 .u2-whof {
+  width: 25px;
+  height: 25px;
+  margin: 0 -1.5px;
+}
+.u2 .u2-whop .n3 .u2-whof,
+.u2 .u2-whop .n4 .u2-whof {
+  width: 21px;
+  height: 21px;
+  margin: 0 -3px;
+}
+.u2 .u2-whop .u2-whof.off {
+  opacity: 0.35;
+}
+.u2-mark.u2-whoway {
+  z-index: 0;
+  pointer-events: none;
+}
+.u2-whoway svg {
+  display: block;
+  overflow: visible;
+}
+.u2-whoway polyline {
+  fill: none;
+  stroke: #1f2a26;
+  stroke-width: 7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.u2-whoway polyline.d {
+  stroke: #f7f0df;
+  stroke-width: 3.5;
+  stroke-dasharray: 1 8;
+}
+.u2-whotabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.u2-whotabs b {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.u2-whorow {
+  height: 48px;
+  padding: 0 10px 0 6px;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  align-items: center;
+  border-top: 1px solid rgba(31, 42, 38, 0.13);
+}
+.u2-whorow.heads {
+  height: 36px;
+  border: 0;
+}
+.u2-whorow.heads > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.u2 .u2-whorow.heads button {
+  min-width: 0;
+  min-height: 0;
+  height: 36px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font: 700 13px/1 var(--body);
+}
+.u2-whorow.heads svg {
+  width: 16px;
+  height: 16px;
+}
+.u2-whorow.heads b {
+  padding: 4px 10px;
+  border-radius: 10px;
+}
+.u2-whorow.heads button[aria-pressed='true'] b {
+  background: var(--ink2);
+  color: var(--paper);
+}
+/* many people: the rows scroll */
+.u2-whorows {
+  max-height: 240px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.u2 .u2-whoface {
+  width: 44px;
+  min-width: 0;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+.u2 .u2-whoface[aria-pressed='true'] {
+  background: var(--ink2);
+}
+.u2 .u2-whoface[aria-pressed='true'] .u2-whof {
+  border-color: var(--paper);
+}
+.u2 .u2-whoface.ask .u2-whof {
+  box-shadow: 0 0 0 2.5px #c08a1e;
+}
+.u2-wholane {
+  position: relative;
+  height: 38px;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(25% - 1px),
+    rgba(31, 42, 38, 0.2) calc(25% - 1px) 25%
+  );
+}
+.u2-wholane > s {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(31, 42, 38, 0.1);
+}
+.u2 .u2-whobar {
+  position: absolute;
+  top: 1px;
+  box-sizing: border-box;
+  height: 36px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  overflow: hidden;
+  border: 1.5px solid var(--ink2);
+  border-radius: 9px;
+  background: var(--c);
+  color: var(--ink2);
+  font: 800 13px/1 var(--body);
+  touch-action: none;
+  --ico-bg: transparent;
+}
+.u2-whobar svg {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.u2-whobar b {
+  position: relative;
+}
+.u2-whobar u {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #a9a493;
+}
+.u2 .u2-whobar.any {
+  border-style: dashed;
+  background: #fffaf0;
+}
+.u2 .u2-whobar.hired {
+  background: #c9c2ae;
+}
+.u2 .u2-whobar.late {
+  border: 3px solid var(--red);
+}
+.u2 .u2-whobar.sel {
+  z-index: 2;
+  box-shadow: 0 0 0 3px #c08a1e;
+}
+.u2 .u2-whobar.held {
+  z-index: 5;
+  opacity: 0.9;
+  box-shadow: var(--lift);
+}
+.u2-whofoot {
+  height: 60px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-top: 1.5px solid var(--ink2);
+}
+.u2-whofoot > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: 700 14px/1.25 var(--body);
+}
+.u2-whofoot small {
+  display: block;
+  color: var(--soft);
+  font: 600 13px/1.25 var(--body);
+}
+.u2-whofoot > .lead {
+  flex: none;
+  max-width: 84px;
+  color: var(--soft);
+  font: 600 13px/1.2 var(--body);
+}
+.u2-whofoot > .many {
+  min-width: 0;
+  display: flex;
+  gap: 7px;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.u2 .u2-whochip,
+.u2 .u2-whobtn {
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: var(--line);
+  border-radius: 11px;
+  background: var(--c, var(--paper));
+  color: var(--ink2);
+  font: 800 13px/1 var(--body);
+  white-space: nowrap;
+  --ico-bg: transparent;
+}
+.u2 .u2-whochip.none {
+  border-style: dashed;
+  background: #fffaf0;
+}
+.u2 .u2-whochip[aria-pressed='true'] {
+  box-shadow: 0 0 0 2.5px var(--ink2);
+}
+.u2-whochip svg,
+.u2-whobtn svg {
+  width: 20px;
+  height: 20px;
+}
+.u2 .u2-whobtn[disabled] {
+  opacity: 0.3;
+}

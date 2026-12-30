@@ -128,7 +128,8 @@ function u2Place() {
         ? far
         : a.el.classList.contains('u2-round') ||
             a.el.classList.contains('u2-ylab') ||
-            a.el.classList.contains('u2-cropf')
+            a.el.classList.contains('u2-cropf') ||
+            a.el.classList.contains('u2-whop')
           ? pin // a pin (or a yield label, page/yields), scaled with the map about its centre
           : '';
     // a mark set off its tile's centre (the gauges under the house) is set off by a distance on the
@@ -229,6 +230,7 @@ function u2Init() {
       <div class="u2-jbub" id="u2Projbub" aria-hidden="true" hidden></div></div>
     <div class="u2-traybox" id="u2Tray" hidden></div>
     <div class="u2-crops" id="u2Crops" role="group" aria-label="Crop planning" hidden></div>
+    <div class="u2-crops u2-who" id="u2Who" role="group" aria-label="Who goes where" hidden></div>
     <div class="u2-bottom" id="u2Bottom" hidden>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2Mode" aria-expanded="false"></button>
         <div class="u2-fold up left" id="u2Modes" role="group" aria-label="Modes" hidden></div></div>
