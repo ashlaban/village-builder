@@ -107,10 +107,10 @@ function fieldPin(fd) {
     open = c.doy >= span[0] && c.doy <= span[1],
     left = span[1] - c.doy + 1;
   return [
-    actIcon('hoe'),
+    actIcon('sow'),
     open ? left : '',
     open ? (left <= 3 ? 2 : 1) : 0,
-    `${fd.patches ? 'Being' : 'Waits to be'} hoed and sown with ${fd.crop}` +
+    `${fd.patches ? 'Being' : 'Waits to be'} ploughed and sown with ${fd.crop}` +
       (open
         ? `: ${fmtDays(left)} of the sowing ${left === 1 ? 'is' : 'are'} left (the number).`
         : ': the sowing is not open now.'),

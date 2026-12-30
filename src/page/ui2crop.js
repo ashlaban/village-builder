@@ -22,7 +22,10 @@ function laneCropOf(t) {
 // ---- which tasks are one line ----
 // The strip's tasks (page/ui2ahead laneTask) with those of one crop's work put together.
 function laneCrops(A, tasks, table, sleep) {
-  for (const x of tasks) x.crop = laneCropOf(x.t);
+  for (const x of tasks) {
+    x.crop = laneCropOf(x.t);
+    if (x.t.kind === 'plant' && x.crop) x.pop.sown = laneSownWords(x.crop.split(':')[1]);
+  }
   return table ? laneCropsTable(tasks, table) : laneCropsHand(tasks, sleep);
 }
 // A household planned by hand: along the plan's order, a field after another of its crop and its people. One with no hour of its own is
@@ -109,6 +112,12 @@ function laneCropsTable(tasks, table) {
   }
   return out.sort((a, b) => a.i - b.i);
 }
+// Why a field turns up sown with no sowing of its own in the plan, for the card: the one job does both; and how many of the crop's are sown
+function laneSownWords(crop) {
+  const fields = playedHouse().f.fields.filter((fd) => fd.crop === crop),
+    n = fields.filter((fd) => ['sown', 'growing', 'ripe'].includes(fd.stage)).length;
+  return `Each field is sown as it is ploughed.${n ? ` ${n} of your ${fields.length} ${crop} fields ${n === 1 ? 'is' : 'are'} sown.` : ''}`;
+}
 // Several fields of a crop as one of the strip's tasks: `parts` their stretches {x, t0, t1, b} in order, on lane m of a timetable (null: by
 // hand). What the bar says of them all: the worst verdict, the first deadline, the work and the share done of the whole.
 function laneCrop(parts, m) {
@@ -180,6 +189,7 @@ function laneCrop(parts, m) {
     t1: pin ? t1 : undefined,
     frac,
     say: head.pop.say,
+    sown: head.pop.sown,
   };
   x.inside = (a, c) => laneCropInside(x, a, c);
   return x;

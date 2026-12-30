@@ -449,7 +449,7 @@ function cropTotal(N) {
     cropLine('Left over', left.map(net), net(addUp(left))),
   ].join('');
 }
-const CROP_JOBS = { clear: 'Clear', sow: 'Sow', plough: 'Plough', reap: 'Reap' };
+const CROP_JOBS = { clear: 'Clear', sow: 'Plough and sow', plough: 'Plough', reap: 'Reap' };
 function cropWork(N, y) {
   const { hands, heap, dung, work } = N.L;
   return (
