@@ -38,9 +38,8 @@ function anchorTap(pin, i, f) {
   ui.ainfo = null;
   if (ui.panel && ui.panel.kind === 'market') {
     ui.ainfo = 'want'; // its first tab open
-    ui.sell.fit = performance.now(); // the map slides to show it whole (page/ui2sell sellFit)
+    ui.sell.fit = performance.now(); // its lists as long as there is room for (page/ui2sell sellFit)
   }
-  if (ui.panel && ['want', 'isle', 'stores', 'hall'].includes(ui.panel.kind)) ui.sell.fit = performance.now();
   ui.at = -1; // one thing open on the map at a time
   ui.band = null;
   ui.tapAt = performance.now();

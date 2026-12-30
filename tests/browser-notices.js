@@ -2,7 +2,7 @@
 // The notice board (sim/notices) in the interface: the green's panel of the played settler's village lists the paid work it could take today;
 // a tap takes a job, the board then shows where it works and lets it leave. Its other tabs list the goods for sale, one of which it buys, and
 // those wanted.
-const { builtPage, routeAssets, dismissLife } = require('./lib/page');
+const { builtPage, routeAssets, dismissLife, dragTo, PAN } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -62,28 +62,27 @@ assert(html.includes('window.__keep'), 'page hook exists');
     await shot('1-green');
     await chip.click();
     await take.waitFor();
-    // once the panel has unfolded and the map slid to it
-    let box = await take.boundingBox();
-    for (let was = null; !was || was.x !== box.x || was.y !== box.y || was.height !== box.height;) {
-      was = box;
-      await page.waitForTimeout(700);
-      box = await take.boundingBox();
-    }
+    const drag = () => dragTo(page, '.u2-anch.green', (x, y) => run(`(${PAN})(${x}, ${y})`));
+    await drag();
+    const box = await take.boundingBox();
     await shot('2-board');
     assert(box.x >= 0 && box.x + box.width <= 390 && box.height >= 30, 'Take is on the screen, and a finger wide');
     // the goods: a tab for those for sale, where one is bought, and one for those wanted
     const tab = (k) => page.locator(`[data-hud="boardtab"][data-k="${k}"]`),
       ordered = "VB['sim/woodsale'].purchaseOf(st, st.households[st.pawns[played()].household])";
     await tab('buy').click();
+    await drag();
     await shot('5-for-sale');
     await page.locator('[data-hud="buygood"]').first().click();
     await page.waitForFunction((x) => window.__keep(`!!${x}`), ordered);
     await page.locator('.u2-notices small', { hasText: /ordered of/i }).waitFor();
     await shot('5b-ordered');
     await tab('sell').click();
+    await drag();
     await page.locator('[data-hud="sellwanted"]').first().waitFor();
     await shot('6-wanted');
     await tab('work').click();
+    await drag();
     await take.waitFor();
     await take.click();
     await page.locator('[data-hud="leavehire"]').waitFor();
