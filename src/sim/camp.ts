@@ -211,7 +211,8 @@ const SPOILING = ['leftGrain', 'leftHay'];
 // the end of its sleep if that is later (sim/controller offHours; Kim, 30 Dec 2026: the played pawn stops at 18:00 like everyone else).
 const bedOf = (st: State, id: number | null): [number, number] => {
   const s = id === null ? null : planOf(st, id)?.sleep;
-  return s && s.from > s.until ? [Math.min(WORK[1], s.from), Math.max(WORK[0], s.until)] : [WORK[1], WORK[0]];
+  if (!s || (s.from < s.until && s.from >= WORK[0])) return [WORK[1], WORK[0]]; // none, or a nap by day
+  return [s.from > s.until ? Math.min(WORK[1], s.from) : WORK[1], Math.max(WORK[0], s.until)];
 };
 // Hour `t` on the move's clock, or the end of the hours `bed` it falls in.
 function afterSleep(t: number, [from, until]: [number, number]) {
@@ -599,5 +600,6 @@ export {
   leftAt,
   moveCost,
   moveTrips,
+  bedOf,
   carrierOf,
 };

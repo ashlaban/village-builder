@@ -208,7 +208,8 @@ function laneWorks(e, t0, t1, sleep) {
   const out = [[t0, t0]];
   let u = Math.max(t0, st.t);
   for (const s of (e && e.steps) || []) {
-    if (s.from > u + 0.5) out.push([s.from, (u = s.from)]);
+    const at = VB['sim/ahead'].opensAfter(s, u);
+    if (at > u + 0.5) out.push([at, (u = at)]);
     out.at(-1)[1] = u = VB['sim/ahead'].past(u, s.hours.mid, sleep);
   }
   out.at(-1)[1] = Math.max(out.at(-1)[1], t1); // the bar's end only extends

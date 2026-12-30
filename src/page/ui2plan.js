@@ -181,7 +181,7 @@ function planCard(P, A, S) {
             icon: actIcon('no'),
             n: '',
             label: 'No hours for sleep',
-            why: 'No hours for sleep: the plan’s work goes on through the night.',
+            why: 'No hours for sleep. The plan’s work stops at 18:00 all the same and is taken up at 6:00.',
           },
     );
     const h = Math.round(owed);

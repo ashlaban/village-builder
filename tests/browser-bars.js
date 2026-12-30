@@ -85,6 +85,64 @@ onPhone('browser-bars', process.argv[2], async (page, { at, drag, frames, shot }
     'the rite is on her lane',
   );
   assert.strictEqual(await reds(), 0, 'her work is laid round the rite');
+
+  // a helper who comes later: the shared work stands on her lane from when her own is done
+  const clear = `st.holyToday = null; for (let i = VB['sim/steps'].taskPlan(st, played()).tasks.length; i--; ) playerPlan('remove', { i });`, // lint-allow: owner the test's rite is over
+    // the nearest tile a felling can be given at, for member m
+    fell = (
+      m,
+      n,
+    ) => `{ const { f } = playedHouse(), far = (t) => Math.hypot(w.hx[t] - w.hx[f.house], w.hy[t] - w.hy[f.house]);
+      [...Array(w.N).keys()].sort((a, b) => far(a) - far(b)).some((t) => playerPlan('add', { wood: t, n: ${n}, hand: [${m}] }) === true); }`,
+    start = async (...hs) => {
+      for (const [i, h] of hs.entries())
+        assert.strictEqual(
+          await at(`playerPlan('start', { i: ${i}, start: Math.floor(st.t / 24) * 24 + ${h} })`),
+          true,
+        );
+      await drawn();
+    };
+  await at(
+    `{ ${clear} Sim.advance(st, 30 - (st.t % 24)); ${fell(G.other, 3)} playerPlan('add', { plant: ${G.fields[2]}, hand: [played(), ${G.other}] }); 1; }`,
+  );
+  await start(30, 30);
+  const lane = await page
+    .locator(`.u2-lane[data-m="${G.other}"] .u2-lbar`)
+    .evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect()).map((r) => [r.left, r.right]));
+  assert.strictEqual(lane.length, 2, 'her felling, and the field she helps at');
+  lane.sort((p, q) => p[0] - q[0]);
+  assert.ok(lane[1][0] >= lane[0][1] - 1.5, `she helps once her felling is done: ${JSON.stringify(lane)}`);
+  assert.strictEqual(await reds(), 0, 'no overlap');
+
+  // hay and sheaves drying: other work the afternoon they were cut is no overlap, whichever day the task is put on
+  const cut = async (what, n) => {
+    await at(`{ ${clear} Sim.advance(st, 30 - (st.t % 24)); ${what} ${fell(G.me, 1)} 1; }`);
+    await drawn();
+    assert.strictEqual(await reds(), 0, `${n}: none as the agenda lays them`);
+    for (const d of [0, 24, 48]) {
+      const e = JSON.parse(
+        await at(
+          `{ const e = taskEntry(agendaNow(), VB['sim/steps'].taskPlan(st, played()).tasks[0]); JSON.stringify(e.steps.map((s) => s.hours.mid)); }`,
+        ),
+      );
+      assert.ok(e.length === 2 && e[0] < 9, `${n}: cut in a morning, then carried: ${e}`);
+      await start(d + 6, d + 14);
+      assert.strictEqual(await reds(), 0, `${n}: none ${d} hours on`);
+    }
+    await start(6, 9);
+    assert.ok((await reds()) > 0, `${n}: other work while it is cut is one`);
+  };
+  await at(`{ while (Sim.cal(st.t).season !== 1 || Sim.cal(st.t).sday < 2) Sim.advance(st, 24); 1; }`);
+  await cut(
+    `{ const { f } = playedHouse(), far = (t) => Math.hypot(w.hx[t] - w.hx[f.house], w.hy[t] - w.hy[f.house]);
+      [...Array(w.N).keys()].sort((a, b) => far(a) - far(b)).some((t) => playerPlan('add', { hay: t, hand: [played(), ${G.other}] }) === true); }`,
+    'hay',
+  );
+  await at(
+    `{ while (Sim.cal(st.t).season !== 2) Sim.advance(st, 24); for (const x of playedHouse().f.fields) Object.assign(x, { crop: 'barley', stage: 'ripe' }); 1; }`,
+  );
+  await cut(`playerPlan('add', { harvest: ${G.fields[0]}, n: 4, hand: [played()] });`, 'sheaves');
+  await shot('drying.png');
 }).catch((e) => {
   console.error(e);
   process.exit(1);

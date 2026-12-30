@@ -291,6 +291,7 @@ export type GoalStep = {
   hours?: number; // of one piece; absent: its kind's
   n: number; // pieces: a carrying's loads, else 1
   from: number; // the game hour it may begin while its job is not posted
+  dries?: number; // days after the one the step before it ends on that it may begin, in the morning: the sheaves or the hay dry first
   what?: string; // what `from` waits for
   keys?: string[]; // its jobs, found by key and not at the tile
   posted?: boolean; // listed only while posted
@@ -436,7 +437,8 @@ function goalSteps(st: State, hid: number | null, name: string, tile: number, ta
     else if (js && !where.mark) for (const j of js) if (j.kind === s.kind && j.site === tile) job = j;
     if (!job && s.posted) continue;
     const hours = s.hours ?? KINDS[s.kind].hours;
-    steps.push({ kind: s.kind, job, hours, n: s.n, from: s.from, what: s.what, trip: s.trip, keys: s.keys, share });
+    const { kind, n, from, dries, what, trip, keys } = s;
+    steps.push({ kind, job, hours, n, from, dries, what, trip, keys, share });
   }
   return { where, steps };
 }

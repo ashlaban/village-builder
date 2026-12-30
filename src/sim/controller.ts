@@ -12,10 +12,11 @@ import * as Hand from './hand.ts';
 import { cal, WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
+import { MATCH } from './roles.ts';
 import { turns } from './parts.ts';
 import { issue, perform, active, VERBS, register } from './commands.ts';
 import { isLiving, notLivingWhy, fullName } from './records.ts';
-import { KINDS, dailyNow, carriedOn, GOALS, goalOf, goalWhy, goalGone, goalSteps, headCmd } from './kinds.ts';
+import { KINDS, dailyNow, GOALS, goalOf, goalWhy, goalGone, goalSteps, headCmd } from './kinds.ts';
 import { eligible } from './eligibility.ts';
 import { unbound } from './pose.ts';
 import { release, onTrip } from './agents.ts';
@@ -777,6 +778,13 @@ VB.counter(
   'vitalAsk',
   'Open tasks of its household passed by a pawn on its own plan, for a daily one the day leaves unmanned (sim/controller, VB-1755)',
 );
+// Whether task j may be begun now that the work day is over, as an automatic household's (sim/day eveningCall): a cold house's wood, until
+// MATCH.day.evening. One begun by day is carried to its end (sim/agents mayWork).
+const eveningTask = (st: State, j: Job) => {
+  const ev = KINDS[j.kind].rhythm?.evening,
+    h = cal(st.t).hour;
+  return h >= WORK[1] && h < MATCH.day.evening && (ev === true || (!!ev && ev(st, j)));
+};
 // A task of a kind its household lives by each day (sim/kinds rhythm: the firewood) that stands
 // open, unmanned and not the next task of another member by the household's day (givenTo), and that pawn id
 // may take now, unless its routine is to take that kind today; or null. Due and vital kinds are slotted in before anything authored
@@ -791,14 +799,14 @@ function vitalJob(st: State, id: number, pp: PawnPlan) {
     late = offHours(st);
   for (const j of js) {
     VB.count.vitalAsk++;
-    if (late && !carriedOn(st, j)) continue;
+    if (late && !eveningTask(st, j)) continue;
     if (!dailyNow(st, j) || j.claims.length || givenTo(st, day, j.key, id)) continue;
     if (pp.routine.includes(j.kind) && !pp.done.includes(j.kind)) continue; // its routine takes it, in its order
     if (VERBS.work.check(st, workCmd(id, j.key)) === null) return j;
   }
   return null;
 }
-// Whether the work day is over, or not begun: nothing of a plan is begun but its sleep and a task lived by (sim/kinds carriedOn; Kim,
+// Whether the work day is over, or not begun: nothing of a plan is begun but its sleep and a cold house's wood (eveningTask; Kim,
 // 30 Dec 2026: the played pawn stops at 18:00 like everyone else). A command by hand is not the plan's, and is done at any hour.
 const offHours = (st: State) => {
   const h = cal(st.t).hour;
@@ -819,7 +827,7 @@ function givenTo(st: State, day: { lists: Record<string, string[]> } | null | un
 // else a daily task the household's day leaves unmanned (vitalJob); else the first routine kind not begun today with a job of its
 // household it may take; else the first task that may be taken now (taskCmd), of its own and then of its household's (those named
 // for it or for no one). A command queued by hand goes first: with one
-// queued, null; past the work day's end only the sleep and a daily task lived by (offHours). Reads only; writes nothing.
+// queued, null; past the work day's end only the sleep and a cold house's wood (offHours, eveningTask). Reads only; writes nothing.
 function nextOf(st: State, id: number) {
   const pp = planOf(st, id) || (Steps.householdTasks(st, st.pawns[id].household, false) ? NO_PLAN : null);
   if (!pp || !isLiving(st, id) || handOf(st, id)) return null;

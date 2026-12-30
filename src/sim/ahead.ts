@@ -103,7 +103,7 @@ type PlanEntry = Omit<Entry, 'walk' | 'starts' | 'ends' | 'key' | 'kind'> & {
   toil?: number; // its own hours of work left, by one hand at the norm: they fall only as it is worked, whoever is given it (the strip's share done)
   part?: number; // which part of its field (sim/parts)
   rough?: boolean;
-  steps?: { kind: string; key: string | null | undefined; hours: Range; rough: boolean; from: number; what?: string }[];
+  steps?: ReturnType<typeof stepOfPart>[];
   who?: number[]; // the members it is laid on, by an automatic household's timetable or given by name
   laid?: Laid[]; // where
   spare?: boolean; // done when there is time: laid on nobody's days to come (spareWork)
@@ -305,13 +305,14 @@ type Segment = {
   site: number;
 };
 // A part of a task's work as the agenda lays it (goalParts): its kind, its job's key (null while not posted), the estimate, rough (not
-// posted), the hour it may begin, and a trip of the move's hours.
+// posted), the hour it may begin, the days its load dries first (opensAfter), and a trip of the move's hours.
 type Part = {
   kind: string;
   key: string | null | undefined;
   e: { lo: number; mid: number; hi: number; toil: number };
   rough: boolean;
   from: number;
+  dries?: number;
   trip?: number;
   what?: string;
 };
@@ -364,6 +365,7 @@ function goalParts(
       e,
       rough: !x.job,
       from: x.job ? -Infinity : x.from,
+      dries: x.job ? undefined : x.dries,
       what: x.what,
     };
   });
@@ -405,8 +407,13 @@ const stepOfPart = (x: Part) => ({
   hours: { lo: x.e.lo, mid: x.e.mid, hi: x.e.hi },
   rough: x.rough,
   from: x.from,
+  dries: x.dries,
   what: x.what,
 });
+// The hour step `x` of a task may begin when the one before it ends at hour u: its own opening, and for a carrying the morning its sheaves
+// or its hay are dry, counted from the day they were cut, whichever day the task is put on.
+const opensAfter = (x: { from: number; dries?: number }, u: number) =>
+  Math.max(u, x.from, x.dries === undefined ? u : (Math.floor(u / DAY) + x.dries) * DAY + WORK[0]);
 // Whom pawn id's plan pp gives task i to (its step's who, empty for none), and whether to others only: a task given to members is
 // reckoned with their hands; one given to others only is theirs, laid beside the pawn's own days, not in them (Kim, 2 Dec: a lane each):
 // refused to the pawn (sim/controller ownCmd), yet not barred from the layout as a task its verb refuses is (VB-1651). One given to nobody
@@ -638,7 +645,7 @@ function layTask(E: PlanEntry, i: number, parts: Part[], on: Row[]) {
         left = today.length ? (part ? P.e.mid - did : 0) : P.e.mid;
       u = Math.max(u, ...today.map((x) => x.to));
       if (today.length && !(left > OPENING)) continue;
-      const from = Math.max(u, P.from, row.now);
+      const from = Math.max(opensAfter(P, u), row.now);
       if (!Number.isFinite(from) || !Number.isFinite(left)) {
         u = Infinity;
         break;
@@ -873,6 +880,8 @@ function opensOf(st: State, hid: number | null, daily: string[]) {
     return w ? d * DAY + w.from : posted.has(k) ? d * DAY : Infinity;
   };
 }
+// Part k of a task's parts ps, the one before it done at hour u: from when it may begin.
+const opened = (ps: Part[], k: number, u: number) => (ps[k] = { ...ps[k], from: opensAfter(ps[k], u) });
 function layout(st: State, id: number, entries: Entry[], who: number | null = id) {
   const a = st.agents[id],
     pp = planOf(st, id),
@@ -1026,14 +1035,14 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
         j = P.key === null || P.key === undefined ? null : st.jobs.get(P.key),
         site = j ? (j.site ?? tk.site) : tk.site,
         w = (underWayAt(tk) && plan[i].starts === null) || at === site || P.trip ? 0 : (walk(st, at, site) ?? 0),
-        // a trip of the move goes on through the evening and the sleeping hours to its end (sim/player onTrip), one trip at a time
+        // a trip of the move goes on through the evening and the sleeping hours to its end (sim/agents onTrip), one trip at a time
         to = P.trip ? Math.min(t + Math.min(pleft[i], P.trip), far) : Math.min(t + w + pleft[i], bed, far),
         did = Math.max(0, to - t - w);
       if (plan[i].starts === null) plan[i].starts = t;
       put(t, to, 'task', P.kind, P.key, tk.site);
       left[i] = Math.max(0, left[i] - did);
       pleft[i] = Math.max(0, pleft[i] - did);
-      if (!(pleft[i] > 1e-9) && part[i] + 1 < parts[i].length) pleft[i] = parts[i][++part[i]].e.mid;
+      if (!(pleft[i] > 1e-9) && part[i] + 1 < parts[i].length) pleft[i] = opened(parts[i], ++part[i], to).e.mid;
       if (!(left[i] > 1e-9)) plan[i].ends = to;
       t = to;
       at = site ?? at;
@@ -1062,7 +1071,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
         let u = Math.max(t, parts[i][part[i]].from); // the loop stops at far, or earlier with nothing to begin before this part's opening
         if (e.starts === null) e.starts = u;
         u = past(u, pleft[i], sl);
-        for (const P of parts[i].slice(part[i] + 1)) u = past(Math.max(u, P.from), P.e.mid, sl);
+        for (const P of parts[i].slice(part[i] + 1)) u = past(opensAfter(P, u), P.e.mid, sl);
         e.ends = u;
       }
       e.verdict = verdict(e.deadline, e.ends, past(e.ends, e.hours.hi - e.hours.mid, sl));
@@ -1204,4 +1213,17 @@ function buildMenu(st: State, id: number) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['buildMenu'] as const;
-export { agenda, after, past, worked, walk, workBetween, buildMenu, deadlineOf, patchDays, hiredDays, X_PAGE as PAGE };
+export {
+  agenda,
+  after,
+  past,
+  worked,
+  opensAfter,
+  walk,
+  workBetween,
+  buildMenu,
+  deadlineOf,
+  patchDays,
+  hiredDays,
+  X_PAGE as PAGE,
+};
