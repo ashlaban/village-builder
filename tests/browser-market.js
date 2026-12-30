@@ -3,7 +3,7 @@
 // over its green, the days until it at its shoulder, with the map far out too; a tap unfolds what its farms want, a good a row, whose tap
 // shows the buyers; the bar's next tab what they have to spare; the catchment is outlined while it is open, and gone with it; what is
 // ready leads on to the round. VB_SHOTS=folder keeps a picture of each step.
-const { builtPage, dismissLife, routeAssets } = require('./lib/page');
+const { builtPage, dismissLife, routeAssets, dragTo, PAN } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -90,15 +90,15 @@ assert(html.includes('window.__mkt'), 'page hook exists');
     const panel = page.locator('.u2-anch.market .u2-abody');
     await panel.waitFor();
     await page.waitForFunction(() => window.__mkt('ui.sell.fit === 0'));
-    await page.waitForFunction(
-      () => document.querySelector('.u2-anch.market .u2-abody').getBoundingClientRect().top >= 76,
-    );
+    const drag = () => dragTo(page, '.u2-anch.market .u2-abody', (x, y) => run(`(${PAN})(${x}, ${y})`));
+    await drag();
     const whole = async (what) => {
       await page.waitForFunction(
         () =>
           window.__mkt('ui.sell.fit === 0') &&
           !document.querySelector('.u2-anch.market .u2-abody').getAnimations().length,
       );
+      await drag();
       const b = await panel.boundingBox(),
         foot = await run('u2.ahead.getBoundingClientRect().top');
       assert(
