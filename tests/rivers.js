@@ -276,7 +276,7 @@ for (const seed of EXT ? [7, 42] : [10, 15]) {
   for (const scenario of ['founders', 'heirs']) {
     const st = Sim.seed(world(seed), seed, scenario);
     const n0 = st.farmsteads.reduce((n, f) => n + f.fields.length, 0);
-    Sim.advance(st, EXT ? Sim.YEAR : Sim.SEASON_DAYS * Sim.DAY);
+    Sim.advance(st, EXT ? Sim.YEAR : 2 * Sim.SEASON_DAYS * Sim.DAY); // the first of them in frozen ground
     made += st.farmsteads.reduce((n, f) => n + f.fields.length, 0) - n0;
     for (const v of st.villages)
       check(!st.w.river[v.center], `seed ${seed} ${scenario}: village ${v.name} has its green on a river`);

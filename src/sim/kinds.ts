@@ -22,7 +22,7 @@ import { pawnPlan, householdTasks, villagePlan, holdsRoutine } from './steps.ts'
 import { VERBS } from './commands.ts';
 import { afterLoad } from './registry.ts';
 import { joinJobs, sharedRule, GOALS as TASK_GOALS } from './tasks.ts';
-import { landProject, projectsOf } from './projects.ts';
+import { landProject, projectsOf, stepFrom } from './projects.ts';
 import * as M_sim_fieldwork from './fieldwork.ts';
 import * as Fieldwork from './fieldwork.ts';
 import { doneOf } from './progress.ts';
@@ -425,7 +425,7 @@ function goalSteps(st: State, hid: number | null, name: string, tile: number, ta
     first: GoalStep[] = p
       ? p.steps
           .slice(where.plan ? p.open : 0)
-          .map((s: PlanStep) => ({ kind: s.kind, hours: s.hours, n: 1, from: -Infinity }))
+          .map((s: PlanStep) => ({ kind: s.kind, hours: s.hours, n: 1, from: stepFrom(st, p!, s) }))
       : [];
   const js = st.jobsBy.get(`household:${hid}`),
     steps = [];

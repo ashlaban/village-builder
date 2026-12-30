@@ -1406,6 +1406,7 @@ console.log(
     'whoLay', // and the lay of the plan, with its undo, that a change on that view is
     'whoOffer', // the hours of work a place is asked for on it
     'newGround',
+    'winterDays',
     'herdLook',
     'pastureLook',
     'herdLists',

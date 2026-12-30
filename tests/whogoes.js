@@ -7,11 +7,11 @@ const assert = require('assert'),
 const Sim = VB.sim,
   { whoGoes, whoLay, whoOffer, HIRED, AWAY } = VB['sim/whogoes'],
   Steps = VB['sim/steps'],
-  { DAY } = VB['sim/rules'];
+  { DAY, YEAR_DAYS } = VB['sim/rules'];
 const { generated } = require('./lib/worlds.js');
 const st = Sim.seed(generated(11, { cols: 120, rows: 85 }), 11, 'founders');
 st.naturalDeaths = false;
-Sim.advance(st, 14 * DAY); // early summer: hay to mow within days, the barley ripe in week 3
+Sim.advance(st, (YEAR_DAYS + 14) * DAY); // the second year's early summer (in the first the frost leaves few fields): hay to mow within days, the barley ripe in week 3
 const hh = st.households.find((h) => !h.dissolved && h.farmstead !== null),
   id = hh.holder,
   men = hh.members.filter((m) => VB['sim/ages'].isHand(st, st.pawns[m])),
