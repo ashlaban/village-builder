@@ -54,8 +54,8 @@ declare module '../types.ts' {
 //   its rites; absent before the first season and for a village without people
 // @state village.faith, village.apart: the id of the faith most of its people belong to, absent for the shared one's before its first season;
 //   and for how many seasons running its parish has stood far from the rest of its faith (part)
-// @notstock st.faiths, pawn.faith, pawn.creed, pawn.cause, pawn.taught, village.teaching, village.seat, village.faith,
-//   village.apart: identity, links and membership
+// @notstock st.faiths, pawn.faith, pawn.creed, pawn.cause, pawn.taught: identity, links and membership
+// @notstock village.teaching, village.seat, village.faith, village.apart: identity, links and membership
 
 // The beliefs, in the order of the arrays: a new one goes last. `bent`: the trait that inclines a person to hold it strictly. `words`: what a
 // parish teaches when it holds it loosely, as all do from the start, and strictly.

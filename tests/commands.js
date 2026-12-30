@@ -1299,6 +1299,7 @@ console.log(
     'courtLots', // the land a household could buy for its great house (sim/courtsale; page/ui2court)
     'save',
     'villageNameOf', // a village's standing in its parts, its renown and its place among the villages (sim/villagename)
+    'preachersAt', // who preaches in a village's parish, for what and how long yet (sim/preaching, VB-2451)
     'dynastyView', // a pawn's dynasty, its legacy and its place among the others (sim/dynasty, VB-2271)
     'fosterOf', // a child living in another house (sim/fosterlings, VB-2259)
     ...['saleTrip', 'buyersOf', 'sellersOf', 'sellWhy', 'salePlanOf', 'saleOutOf'], // a round with ordered goods (sim/selling, VB-2224)
