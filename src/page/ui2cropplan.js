@@ -451,7 +451,8 @@ function cropTap(i) {
   else if (own && cropShift(N, own)) C.sel = -1;
   else if (own && (!C.brush || C.total || own.courses[C.year % N.P.years] === C.brush)) C.sel = C.sel === i ? -1 : i;
   else if (own) ((C.sel = -1), cropPaint(i));
-  else if (C.brush && C.brush !== 'fallow' && !C.total && u2Anchor.has(`crop${i}`)) cropBegin(i);
+  else if (C.brush && C.brush !== 'fallow' && !C.total)
+    cropBegin(i); // marked or not: farther ground may be made too, and what may not says why
   else C.sel = -1;
   redraw('crops', 'marks');
   return true;

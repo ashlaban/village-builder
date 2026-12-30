@@ -280,6 +280,32 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   await press('cropundo');
   await press('cropundo');
   assert.ok(!(await plan()).fields.some((x) => x.tile === free), 'taken back');
+  // ground beyond the marks is taken by a tap too, and ground that may not be says why (Kim, 30 Dec 2026: "it wasn't possible in the mode")
+  const [far, no] = JSON.parse(
+    await at(`{ const { f, hh } = playedHouse(), { fieldWhy, builtTiles } = VB['sim/fieldplans'], B = builtTiles(st),
+      marked = new Set([...u2Anchor.values()].map((x) => x.tile)), r = stage.getBoundingClientRect(), D = { ok: -1, no: -1 };
+      for (let i = 0; i < w.N; i++) {
+        const x = r.left + r.width / 2 + (w.hx[i] - cam.x) * cam.z, y = r.top + r.height / 2 + (w.hy[i] - cam.y) * cam.z;
+        if (marked.has(i) || x < 90 || x > 300 || y < 0 || y > 660) continue;
+        const k = fieldWhy(st, f, hh, i, B) === null ? 'ok' : 'no';
+        if (D[k] < 0) D[k] = i;
+      }
+      if (D.ok < 0) for (let i = 0; i < w.N; i++) if (!marked.has(i) && fieldWhy(st, f, hh, i, B) === null) { D.ok = i; break; }
+      JSON.stringify([D.ok, D.no]); }`),
+  );
+  assert.ok(far >= 0 && no >= 0, 'unmarked ground of both kinds');
+  await hold('barley');
+  const count = async () => (await plan()).fields.length,
+    had = await count();
+  await at(`cropTap(${no}); 1`);
+  await frames();
+  assert.strictEqual(await count(), had);
+  assert.ok((await text('.u2-croptools p')).length > 5, 'why not');
+  await at(`cropTap(${far}); 1`);
+  await frames();
+  assert.strictEqual(await count(), had + 1, 'made beyond the marks');
+  await press('cropundo');
+  assert.strictEqual(await count(), had);
   await seasons(page, { at, frames, shot, G, plan, text, on, press, hold, year, adds, freeSpots });
   // a field already made is let go only at the bin's second tap
   await on(c);
