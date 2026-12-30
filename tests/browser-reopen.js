@@ -1,0 +1,102 @@
+// @suite extended
+// A phone's page thrown away while another app is open (page/saves reopen; Kim, 30 Dec 2026): loaded anew, it goes back into the game,
+// at the same moment and place, paused; so too when a new build came out meanwhile. There is one auto
+// slot, the last game's. Left on the main menu, or on a computer, it opens on
+// the main menu; a save that is gone opens the main menu and says so. No page error.
+const { builtPage, routeAssets, dismissLife } = require('./lib/page');
+const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path');
+const { chromium } = require('playwright');
+const { browserHTML } = require('./lib/browser');
+const pixi = fs.readFileSync(path.join(__dirname, '../node_modules/pixi.js/dist/pixi.min.js'));
+const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
+const html = browserHTML(
+  builtPage().replace(
+    HOOK,
+    HOOK +
+      ' window.__ro = { build: (seed = 7) => build(seed, "founders", "t", null, true), open: () => !!st && !demo && !building, menu: () => showLanding(), ' +
+      'look: () => { intro = null; vel.x = vel.y = 0; cam.x += 700; cam.z = zt = 0.9; }, autos: async () => (await listSaves()).filter((l) => l.slot === "auto").map((l) => `${l.scenario}-${l.seed}`), ' +
+      'gone: async () => deleteSaves((await listSaves()).map((l) => l.key)), ' +
+      'at: () => ({ t: st.t, pawn: st.player && st.player.pawn, speed, x: Math.round(cam.x), y: Math.round(cam.y), z: +cam.z.toFixed(3) }) };',
+  ),
+);
+const id = /const BUILD = '([^']+)'/.exec(html)[1];
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
+  const errors = [];
+  const run = async (phone) => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 699 }, isMobile: phone, hasTouch: phone });
+    let body = html;
+    page.setDefaultTimeout(60000);
+    page.on('pageerror', (e) => errors.push(e.message));
+    await routeAssets(page);
+    await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body }));
+    await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
+      /pixi(\.min)?\.js/.test(r.request().url())
+        ? r.fulfill({ contentType: 'application/javascript', body: pixi })
+        : r.fulfill({ contentType: 'text/css', body: '' }),
+    );
+    const open = () => page.waitForFunction(() => window.__ro && window.__ro.open()),
+      menu = () => page.waitForFunction(() => window.__ro && !document.getElementById('landing').hidden),
+      at = () => page.evaluate(() => window.__ro.at());
+    // the page hidden, its save written, and the page loaded anew as after it was thrown away
+    const thrown = async (gone = false) => {
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await page.waitForTimeout(700);
+      if (gone) await page.evaluate(() => window.__ro.gone());
+      await page.goto('about:blank');
+      await page.goto('https://village.test/');
+    };
+    await page.goto('https://village.test/');
+    await menu();
+    await page.evaluate(() => window.__ro.build());
+    await dismissLife(page);
+    await page.evaluate(() => window.__ro.look());
+    await page.waitForTimeout(300);
+    const was = await at();
+    await thrown();
+    if (!phone) {
+      await menu();
+      return page.close();
+    }
+    await open();
+    assert.deepStrictEqual(await at(), was, 'back at the same moment and place, paused');
+    assert(await page.locator('#landing').isHidden(), 'the main menu is not shown');
+    body = html.split(id).join('0'.repeat(id.length)); // a new build came out meanwhile
+    await thrown();
+    await open();
+    assert.deepStrictEqual(await at(), was, 'back in the game in a newer build');
+    // a page that stopped while the game opened is not sent there again: nothing is kept until the page is left once more
+    assert.strictEqual(await page.evaluate(() => localStorage.getItem('vb.left')), null, 'the mark is taken away');
+    await page.evaluate(() => window.__ro.menu());
+    await thrown();
+    await menu();
+    assert.strictEqual(await page.evaluate(() => window.__ro.open()), false, 'left on the main menu, it opens there');
+    // another game: its auto save takes the place of the first's, and with the saves deleted there is none to go back to
+    const autos = () => page.evaluate(() => window.__ro.autos());
+    assert.deepStrictEqual(await autos(), ['founders-7'], 'the first game has the auto slot');
+    await page.evaluate(() => window.__ro.build(11));
+    await dismissLife(page);
+    await thrown();
+    await open();
+    assert.deepStrictEqual(await autos(), ['founders-11'], 'one auto slot, the last game played');
+    await thrown(true);
+    await page.waitForSelector('#savesBody [role=status]');
+    assert(/gone/.test(await page.locator('#savesBody [role=status]').innerText()), 'a save that is gone is said');
+    await page.close();
+  };
+  try {
+    await Promise.all([run(true), run(false)]);
+    assert.deepStrictEqual(errors, [], 'no page errors');
+    console.log('browser-reopen: ok (back in the game, a newer build, the main menu, a save gone, a computer)');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

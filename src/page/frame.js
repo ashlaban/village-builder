@@ -130,6 +130,10 @@ app.ticker.add(
 const hm = location.hash.match(/^#([sohp]?)([tsml]?)(\d{1,9})$/);
 if (hm) build(+hm[3], { s: 'founders', o: 'solo', h: 'heirs', p: 'populous', '': 'founders' }[hm[1]], hm[2] || 'm');
 else {
-  showLanding();
-  startDemo();
+  const left = takeLeft(); // a game a phone's page was left with (page/saves)
+  if (left) reopen(left);
+  else {
+    showLanding();
+    startDemo();
+  }
 }
