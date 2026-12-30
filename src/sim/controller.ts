@@ -671,6 +671,7 @@ const HOLDS: Record<string, (...a: any[]) => string> = {
   brewgrain: (n: number) => `the grain above the household's need is short of the ${n} a barrel takes`,
   court: () => 'the crop or the hay on the land chosen for the great house is not in yet',
   carving: () => 'no load of stone is home to carve yet',
+  melting: (need: string) => `the melting waits for charcoal: the next heat takes ${need}`,
   forging: (short: string, need: string) => `the forge waits for ${short}: one piece takes ${need}`,
 
   review: () => "waits for the household's next planning day",

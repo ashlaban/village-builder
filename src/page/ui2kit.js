@@ -105,7 +105,7 @@ const roundIcon = (icon, badge = '', square = '') =>
  * second; `amount` adds to the unfold a number pulled up and down (Fell, Give, Borrow: up to `max`, by `unit`, 1 unless given).
  * @typedef {{data: Record<string, string | number>, icon: string, label: string, say?: string, go?: boolean, plan?: boolean,
  *   walk?: boolean, days?: string, keep?: boolean, dim?: boolean, group?: string, aria?: Record<string, string>, recipe?: Recipe | null,
- *   amount?: {tile: number, max: number, unit?: number, of?: 'fell' | 'give' | 'borrow' | 'lend' | 'fish' | 'hunt' | 'brew'}}} Act
+ *   amount?: {tile: number, max: number, unit?: number, of?: 'fell' | 'give' | 'borrow' | 'lend' | 'fish' | 'hunt' | 'brew' | 'cut'}}} Act
  */
 /**
  * What an act takes and gives, as icons with an amount (n: absent for a place or a thing without a count), its work in hours, and
@@ -321,11 +321,12 @@ function patchNodes(old, now) {
 // A fact: {k, icon (HTML), n (a number or '' beside it), cls, label (its name to a screen reader), why (its sentence), chip (false: a
 // sentence behind "i" with no chip of its own)}. slot: the key of ui that holds which fact's words are open, its k, or 'all' under "i"
 // (a slot's facts share one list of keys). open: a tab that stands open while the slot has no other open (page/ui2place placeTabs).
+// on, hud: a tab with a tap of its own (page/ui2forge forgeTabs): whether it stands open, and the act its tap is.
 // Every chip has its why: missing information on expansion is a bug.
 const factNum = (f) => (f.n === '' || f.n === undefined || f.n === null ? '' : `<b>${esc(f.n)}</b>`);
-const factOpen = (f, slot) => ui[slot] === f.k || (!!f.open && !ui[slot]);
+const factOpen = (f, slot) => f.on ?? (ui[slot] === f.k || (!!f.open && !ui[slot]));
 const factChip = (f, slot) =>
-  `<button type="button" class="u2-fact ${f.cls || ''}" data-hud="pinfo" data-slot="${slot}" data-k="${esc(f.k)}" ` +
+  `<button type="button" class="u2-fact ${f.cls || ''}" data-hud="${f.hud || 'pinfo'}" data-slot="${slot}" data-k="${esc(f.k)}" ` +
   `aria-pressed="${factOpen(f, slot)}" aria-label="${esc(f.label || f.why)}" title="${esc(f.label || f.why)}">${f.icon}${factNum(f)}</button>`;
 const factChips = (facts, slot) =>
   facts

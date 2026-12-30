@@ -69,6 +69,30 @@ const BAR = () =>
       { u2Cal: true, u2Season: true, u2Pace: true, u2Menu: true },
       `the top bar shows its calendar with the season, the speed and the menu: ${JSON.stringify(bar)}`,
     );
+    // the paces' arrows keep their size (another rule of the same class name had squeezed them to 5 px; Kim, 30 Dec 2026)
+    const paces = await page.evaluate(() => {
+      const fold = document.getElementById('u2Paces');
+      fold.hidden = false;
+      const seen = [...fold.querySelectorAll('.u2-pacechev path')].map((e) => e.getBoundingClientRect().height),
+        size = [...fold.querySelectorAll('b')].map((e) => e.getBoundingClientRect().height);
+      fold.hidden = true;
+      return { arrows: Math.min(...seen), size: Math.min(...size) };
+    });
+    assert(paces.arrows > 10 && paces.size >= 56, `the speed's buttons are large: ${JSON.stringify(paces)}`);
+    // on a phone on its side they unfold downwards too, all on the screen (Kim, 30 Dec 2026)
+    await page.setViewportSize({ width: 750, height: 330 });
+    const side = await page.evaluate(() => {
+      const fold = document.getElementById('u2Paces');
+      fold.hidden = false;
+      const at = [...fold.querySelectorAll('b')].map((e) => e.getBoundingClientRect());
+      fold.hidden = true;
+      return {
+        down: at.every((r, k) => !k || (r.top >= at[k - 1].bottom && r.left === at[0].left)),
+        end: at.at(-1).bottom,
+      };
+    });
+    assert(side.down && side.end <= 330, `the speeds unfold downwards within a low screen: ${JSON.stringify(side)}`);
+    await page.setViewportSize({ width: 390, height: 664 });
     const calm = await page.evaluate(() => document.querySelector('#u2Season .u2-yline').title);
     assert(/winter/i.test(calm), `the game opens in a calm winter, and the line says so: "${calm}"`);
     // the calendar's harvest bars: a spring crop's ends at the frost expected, not at the year's end (sim/windows lastDay)

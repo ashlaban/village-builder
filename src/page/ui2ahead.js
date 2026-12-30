@@ -34,6 +34,7 @@ const laneDeadIcon = (d) =>
         : actIcon('target');
 // The task's name as the subject of a sentence ("The harvest becomes late for the frost").
 const LANE_NOUN = {
+  melting: 'The melting',
   plant: 'The planting',
   hay: 'The haymaking',
   harvest: 'The harvest',
@@ -720,6 +721,7 @@ function laneNow() {
 // on expansion is a bug.
 // A task's short name, a label: "Harvest", "Cottage".
 const LANE_SHORT = {
+  melting: 'Melt down',
   plant: 'Plant',
   hay: 'Hay',
   harvest: 'Harvest',

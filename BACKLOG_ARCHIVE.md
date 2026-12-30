@@ -1249,3 +1249,7 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2442](backlog/VB-2442.md) | The fields of one crop are one line of the plan | - | 1 | M | One bar in the week view for the fields of a crop, a mark where each ends; moved, given and removed as one; same marks and order in Projects |
 | [VB-2181](backlog/VB-2181.md) | The church gathering's card | ship | 3 | S | After a rite the played household went to, an alert opens a card: who came, the couples read out, the story told, whom one met |
 | [VB-2445](backlog/VB-2445.md) | A master barely within three generations | - | 1 | S | Being taught counts more slowly, so that a line practising on purpose has its first master in the third generation |
+| [VB-2447](backlog/VB-2447.md) | Cut firewood is always on the house's ring | ship | 1 | S | With no timber home, Cut firewood marks the trees to fell and plans both |
+| [VB-2446](backlog/VB-2446.md) | Spare ironwork is melted down at the farm's own smithy | - | 1 | S | Kim, 30 Dec: iron goods nobody ordered are melted down first, sold second; the forge's panel turns to melting |
+| [VB-2444](backlog/VB-2444.md) | The head is asked for the hand of anyone who grew up in the house | - | 1 | S | Playtest, 29 Dec: a stepdaughter married away without the head being asked; one who came to the house before 18 now counts as a child of it |
+| [VB-2448](backlog/VB-2448.md) | A planned cutting reserves the timber it cuts | ship | 1 | M | Cut firewood takes an amount, and no building or sale draws on that timber |

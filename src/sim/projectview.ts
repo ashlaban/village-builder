@@ -24,7 +24,8 @@ import { SHOPS } from './workshops.ts';
 import { FACILITY } from './facilityrecords.ts';
 import { farmTimber } from './cottageplan.ts';
 import { RUNGS, OUTBUILDINGS } from './ladder.ts';
-import { FELL_MAX, timberFree } from './wood.ts';
+import { FELL_MAX, timberFree, timberOf as timberHome } from './wood.ts';
+import { cutLeft } from './cutting.ts';
 import { rolesOf, needsOf } from './projectroles.ts';
 import { goodsAhead, type Goods, type Work } from './projectgoods.ts';
 import { finished, clearingLeft } from './expansion.ts';
@@ -464,13 +465,17 @@ function otherStep(c: Ctx, pl: Planned, hours: number, from: number) {
     count: COUNTED.has(pl.kind) && n !== undefined ? { n: Math.min(left, most), most } : null,
   });
 }
-// The cutting at the house (the task firewood): all the timber no building holds back, what the plan's fellings still bring with it, so its
-// hours are those trees'; begun once some is home, not done before the last of it is. Its deadline is the store running out (Kim, 28 Dec 2026)
+// The cutting at the house (the task firewood): its amount, or all the timber no building holds back, what the plan's fellings still bring
+// with it, so its hours are those trees'; begun once some is home, not done before the last of it is. Its deadline is the store running out (Kim, 28 Dec 2026)
 function cutting(c: Ctx, pl: Planned, works: Work[]) {
-  const felled = Math.max(0, ...works.filter((x) => x.does === 'fell').map((x) => x.end)),
-    from = timberFree(c.st, c.hh) > 0 ? c.st.t : felled,
+  const asked = cutLeft(c.st, c.hh),
+    n = asked === Infinity ? 0 : Math.ceil(asked),
+    fells = works.filter((x) => x.does === 'fell'),
+    home = timberFree(c.st, c.hh),
+    felled = n && home >= asked ? 0 : Math.max(0, ...fells.map((x) => x.end)), // its amount is home: no felling to wait for
+    from = home > 0 ? c.st.t : felled,
     P = c.st.ECON.woodPerTrip,
-    done = (end: number) => goodsAhead(c.st, c.hh, [...works, { id: 'cut', does: 'cut', start: 0, end, n: 0 }], c.yEnd),
+    done = (end: number) => goodsAhead(c.st, c.hh, [...works, { id: 'cut', does: 'cut', start: 0, end, n }], c.yEnd),
     est = (n: number) => c.est(pl.site, { kind: 'firewood', n: Math.max(1, Math.ceil(n / P - 1e-9)) }, null),
     hours = est(done(Math.max(from, felled, pl.set ?? 0)).timber.cut),
     s = otherStep(c, pl, hours, from);
@@ -478,6 +483,7 @@ function cutting(c: Ctx, pl: Planned, works: Work[]) {
   const goods = done(s.end),
     close = goods.fuel.uncut;
   s.cuts = goods.timber.cut;
+  if (n) s.count = { n, most: Math.max(n, Math.floor(timberHome(c.hh) + fells.reduce((a, x) => a + x.n, 0))) };
   if (close !== null) s.win = { open: c.st.t, close, what: 'fuel' };
   return { s, goods };
 }

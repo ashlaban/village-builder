@@ -333,9 +333,8 @@ conditionAlert('gap', {
 });
 // warning: loads or a cart of the household lying out while the frost takes a share of them each day, or may come within a few days
 // (the playtest of 2 Dec: timber left in the woods was lost to the frost in winter, unwarned). The fix: the work that fetches a load
-// home, where it is posted (a cart left standing, timber, grain, hay: page/ui2plan MOVE_STEPS' kinds), at a tile where a load lies;
-// fetching already in the plan needs no fix (the playtest of 2 Dec: Show went to a load with no act, and the fetching sat in Upkeep
-// unmarked)
+// home, on each tile where some lies that is not in the plan yet (sim/carryhome); one in the plan needs no fix (the playtest of 2 Dec: Show
+// went to a load with no act, and the fetching sat in Upkeep unmarked)
 conditionAlert('lying', {
   level: 'warning',
   icon: goodIcon('cold') + actIcon('sack'),
@@ -346,21 +345,26 @@ conditionAlert('lying', {
     if (!seen && !(c.season === 2 && n <= ALERT_FROST_DAYS)) return null;
     const out = (VB['sim/lying'].ownedPiles(st, { type: 'household', id: hh.id }) || []).filter((l) => l.n > 0);
     if (!out.length) return null;
-    const tiles = new Set(out.map((l) => l.tile)),
-      P = planNow(),
-      fetch = Sim.opportunities(st, played()).filter(
-        (o) => o.verb === 'work' && o.why === null && MOVE_STEPS[o.kind] && tiles.has(o.site),
-      ),
-      open = fetch.filter((o) => !(P && P.tasks.some((t) => t.key === o.target)));
-    return { out, seen, fetch, open };
+    const L = VB['sim/lying'],
+      tasks = (planNow() || { tasks: [] }).tasks,
+      kindsAt = (i) => L.fetchable(st, { type: 'household', id: hh.id }, i).map((k) => L.BRING[k]),
+      tiles = [...new Set(out.map((l) => l.tile))].filter((i) => kindsAt(i).length),
+      // in the plan: the tile's own carrying, the farmstead's move, or a fetching of every load of each kind there
+      seenTo = (i) =>
+        alertPlanned('carryhome', i) ||
+        tasks.some((t) => t.kind === 'farmstead') ||
+        kindsAt(i).every((k) => tasks.some((t) => t.kind === k)),
+      planned = tiles.filter(seenTo),
+      open = tiles.filter((i) => !planned.includes(i));
+    return { out, seen, planned, open };
   },
-  look: ({ out, seen, fetch, open }) => ({
+  look: ({ out, seen, planned, open }) => ({
     n: String(out.length),
     line:
       `${plural(out.length, 'load')} lying out ${seen ? 'spoil a little each day in the frost' : 'may be lost to the frost'}` +
-      (fetch.length && !open.length ? ': fetching is in the plan' : ''),
+      (planned.length && !open.length ? ': fetching is in the plan' : ''),
     go: { tile: out[0].tile, chain: null },
-    fix: open.map((o) => ({ tile: o.site, hud: 'planadd', target: o.target })),
+    fix: open.map((i) => chainFix(i, 'carryhome')),
   }),
 });
 // warning: a task of the plan held back by a household rule that will not lift by waiting (sim/controller HOLDS: the sowing

@@ -126,7 +126,11 @@ assert(html.includes('window.__landTest'), 'page hook exists');
       return { id: s.id, name: st.pawns[s.holder].given };
     }, cast);
     await page.waitForSelector('#u2Acol .u2-yalert:has(.u2-oface)');
-    assert.ok((await page.textContent('#u2Acol .u2-oslip')).includes(`${seller.name} would sell you a field`));
+    assert.ok(
+      (await page.getAttribute('#u2Acol .u2-yalert:has(.u2-oface)', 'aria-label')).includes(
+        `${seller.name} would sell you a field`,
+      ),
+    );
     await shot('buy-arrives');
     await page.click('#u2Acol .u2-yalert:has(.u2-oface)');
     await page.waitForSelector('.u2-opanel');

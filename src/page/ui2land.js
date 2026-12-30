@@ -426,7 +426,7 @@ function othersLand(i, f) {
   return null;
 }
 // The goals the tile ring offers as chains of the plan, in this order (the others have acts of their own: Fell, Give, Build).
-const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
+const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain', 'carryhome'];
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
   const torp = torpPlotView(i, hh);
@@ -444,7 +444,7 @@ function placeView(i, id, hh, f) {
         o.site === i &&
         o.kind &&
         o.kind !== 'firewood' && // the house offers its cutting as a task of its own (page/ui2wood)
-        !(MOVE_STEPS[o.kind] && P0move) && // the move's loads are the farmstead task's to fetch
+        !(MOVE_STEPS[o.kind] && (P0move || lyingTiles(hh).has(i))) && // the farmstead task's to fetch, else Carry home's (sim/carryhome)
         !(o.kind === 'raiseStone' && stones.length) && // the house's own act (page/ui2stone)
         !seen.has(jobName(o.kind, o.target)) && // one of a kind; of the mendings, one of each building
         seen.add(jobName(o.kind, o.target)),
@@ -547,6 +547,8 @@ function placeView(i, id, hh, f) {
     const water = waterLines(i)[0];
     if (water) say('water', goodIcon('water'), `${water}.`, { label: water });
   }
+  const lie = lyingTiles(hh).get(i); // what of the household's lies on the tile (page/ui2lying)
+  if (lie) say('lying', actIcon('sack'), `${lyingWords(lie)}.`, { label: lyingWords(lie) });
   const P = planNow();
   /** @type {Act[]} */
   const jobActs = [];
@@ -622,7 +624,9 @@ function placeView(i, id, hh, f) {
   // the chains of the ring: each where the sim takes it now (sim/kinds goalWhy, the check a press makes); one that applies to what
   // stands here but is refused now says why behind the tile's "i" (a field lying fallow, or sown)
   const gap = planGapsShown().find((g) => g.tile === i),
-    open = RING_CHAINS.filter((c) => P && !P.tasks.some((t) => t.kind === c && t.site === i)),
+    open = RING_CHAINS.filter(
+      (c) => P && !P.tasks.some((t) => t.kind === c && t.site === i) && !(c === 'carryhome' && P0move),
+    ),
     why = new Map(open.map((c) => [c, K.goalWhy(st, id, c, i)])),
     chains = open
       .filter((c) => why.get(c) === null)
@@ -753,6 +757,7 @@ function landMarks(id, hh, f) {
       overlayOn ? overlayOn.id : '',
       wantMarksKey(),
       isleMarksKey(),
+      lyingKey(hh),
       groupLevel(),
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
       occOn()
@@ -950,6 +955,7 @@ function landMarks(id, hh, f) {
       })(),
     });
   pinRow(marks, f.house);
+  marks.push(...lyingPins(hh, mv ? mv.tile : -1)); // the household's things on the ground (page/ui2lying)
   marks.push(...marketPins()); // the gatherings ahead (page/ui2market)
   marks.push(...wantPins()); // the Wanted lens's villages and houses (page/ui2want)
   marks.push(...islePins()); // the Villages lens's discs, and what its lines carry (page/ui2isles)
@@ -1047,6 +1053,14 @@ function mapTap(sx, sy) {
   if (id < 0 || !f) return false;
   if (ui.tpick) return trayTap(loc(...toWorld(sx, sy), [0, 0])); // the build menu's card is open
   if (projPicking()) return projTap(loc(...toWorld(sx, sy), [0, 0])); // a place for work being added
+  // an alert's bubble or the season's open: a tap on the land shuts it, with the tile or panel under it, and opens nothing else (Kim, 30 Dec
+  // 2026: the bubble stayed until its own mark was tapped again)
+  if (ui.yinfo !== null) {
+    ui.yinfo = null;
+    closePlace();
+    redraw('year');
+    return true;
+  }
   // a mark under the finger is its tile's (it stands above the tile, often over another): its callout opens with the mark's words
   // the pin whose box (its badges with it, which stand out over its rim) holds the finger, the nearest by its centre where pins overlap
   // (Kim, 15 Dec: the badge of a pin, and a pin beside the farmstead, did not take the tap)

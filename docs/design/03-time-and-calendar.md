@@ -12,7 +12,7 @@ A game year has 4 game seasons of 12 game days, so one game day stands for a rea
 | The year as shown | The calendar the player sees starts at winter II, and so does a run unless the map editor sets another week. That is the fifth game day of winter: the year opens in the slack before the spring sowing | Decided, 29 Nov (Kim) |
 | Game weeks | A game week is 4 game days, a third of a game season, and stands for a real month (Two scales of time, above). It is the grain at which a plan's fit is judged (The levy and own hours, The labour budget); the game day is the grain at which hours are allotted | Decided, 27 Nov (Kim) |
 | Day length | 48 s at 1×, slow enough that walking reads as walking (at 8 tiles an hour a pawn crosses 4 tiles a second at 1×, a game hour lasting 2 s: brisk; Kim, 12 Nov) | Built |
-| Speeds | Pause, 1×, 3×, 10×, 30×, uncapped (backlog VB-084) | Agreed (to 10×), Decided (30× and uncapped, 30 Oct) |
+| Speeds | Pause, 1×, 5×, 10×, 30×, uncapped (backlog VB-084) | Agreed (to 10×), Decided (30× and uncapped, 30 Oct; 5×, 30 Dec) |
 | Uncapped speed | "Uncapped" runs the simulation as fast as the computer allows | Decided, 30 Oct |
 | Running in the background | An option lets the simulation keep running while the game's tab or window is not in focus (backlog VB-084) | Decided, 30 Oct |
 | Short nights | The dark part of the day is shorter than a real night, and pawns need less sleep, so more of each day is active; nights are not interesting to watch, and this speeds up play | Decided, 30 Oct |

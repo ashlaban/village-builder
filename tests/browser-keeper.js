@@ -98,7 +98,7 @@ assert(html.includes('window.__keep'), 'page hook exists');
         args: { basis: 'placing', gives: { good: 'sheep', n: 4 }, wants: { rent: 0.1, years: 10 } }, source: 'planner' });
       if (r !== true) throw new Error(r);
       u2Epoch++; alertsStale(); redraw('all'); }`);
-    const face = page.locator('.u2-oslip');
+    const face = page.locator('#u2Acol .u2-yalert:has(.u2-oface)');
     await face.waitFor();
     await shot('5-face');
     await face.click();
