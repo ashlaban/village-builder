@@ -401,6 +401,8 @@ const WORLD_DERIVED: Partial<Record<keyof World, string>> = {
 // is another build's, and refused.
 // Format 21: feeding the animals is no task: no household.fodderDay, and no fodder in st.plans.due, which names kinds by their index; a
 // save of format 20 is another build's, and refused.
+// A save of another build is loaded where the format is the same (Kim, 30 Dec 2026): give a new number whenever a save of before would not
+// play on. Another land from the same seed needs none: the page refuses a save whose land differs (page/saves landSum).
 const FORMAT = 21,
   READS = [21];
 function packRel(rel: Map<number, { mem: Record<string, { v: number; t: number }> }>) {
