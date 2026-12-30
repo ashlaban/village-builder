@@ -145,6 +145,13 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
             return `${Math.round(r.left)} ${Math.round(r.right)}`;
           }),
         ).size,
+        // every choice's words fit beside the arrow
+        cut: [...document.querySelectorAll('.start .ed-row select')].flatMap((e) => {
+          const c = document.createElement('canvas').getContext('2d'),
+            css = getComputedStyle(e);
+          c.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+          return [...e.options].map((o) => o.textContent).filter((x) => c.measureText(x).width > e.clientWidth - 44);
+        }),
         go: go.bottom <= innerHeight && go.right <= innerWidth,
         wide: ['.start-body', '#genScreen'].some((q) => {
           const e = document.querySelector(q);
@@ -152,7 +159,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         }),
       };
     });
-    if (!at.apart || !at.room || !at.go || at.wide || at.ragged !== 1)
+    if (!at.apart || !at.room || !at.go || at.wide || at.ragged !== 1 || at.cut.length)
       fail(`the start at ${width} by ${height}: ${JSON.stringify(at)}`);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -168,15 +175,11 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     const lat = sc === 'populous' ? 62 : 59; // VB-807: the climate offered beside size, seed and scenario
     await page.click(`[data-sc="${sc}"]`);
     await page.selectOption('#genClimate', String(lat));
-    // the islands planned, as the start offers them (Kim, 25 Dec 2026); the heirs' as they fall
-    if (sc === 'founders' && (await page.locator('#genIsles').inputValue()) !== 'planned')
+    // the islands planned, as the start offers them (Kim, 25 Dec 2026); the heirs' as one relief leaves them
+    if (sc === 'founders' && (await page.locator('#genIsles').inputValue()) !== '0')
       fail('the start does not offer planned islands first');
-    await page.selectOption('#genIsles', sc === 'heirs' ? '' : 'planned');
-    // the sea between planned islands, offered only with them
-    if ((await page.locator('#genIsleGap').isVisible()) !== (sc !== 'heirs'))
-      fail(`${sc}: Distance between is out of step`);
     const gap = sc === 'founders' ? 2 : 0;
-    if (sc !== 'heirs') await page.selectOption('#genIsleGap', String(gap));
+    await page.selectOption('#genIsles', sc === 'heirs' ? '' : String(gap));
     const coast = sc === 'heirs' || sc === 'solo' ? 'fine' : ''; // the finer coast's trial, with the islands as they fall and planned
     await page.selectOption('#genCoast', coast);
     const goods = sc === 'founders' ? 'own' : ''; // each island rich in a good of its own (gen/geology RICH)
