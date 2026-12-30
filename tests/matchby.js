@@ -81,6 +81,20 @@ for (const [opt, who] of [
 ])
   assert.strictEqual(R.spokesmanOf(world(opt, { 2: 21 }), 2), who, `${opt}: her spokesman`);
 {
+  // one of other parents: spoken for by the head of the house it came to as a child, not where it came grown (VB-2442)
+  const st = world('consent', { 2: 21, 14: 24 });
+  st.pawns[2].father = st.pawns[2].mother = null;
+  const lives = st.edges.find((e) => e.role === 'resides' && e.from === 2 && e.until === null),
+    of = (years) => ((lives.since = st.pawns[2].born + years * YEAR), R.spokesmanOf(st, 2));
+  assert.strictEqual(of(18), 2, 'come of age: a guest, who speaks for herself');
+  assert.strictEqual(of(6), 0, 'grown up in the house: its head speaks for her');
+  assert.strictEqual(offer(st, 14, 2, 2), true);
+  assert.ok(
+    st.offers.some((o) => o.basis === 'match' && o.answers.some((x) => x.key === 'womanSide' && x.by === 0)),
+    'the head is asked for her hand',
+  );
+}
+{
   // under the couple no spokesman is asked: a head's offer is no offer, the two's own is
   const st = world('couple', { 2: 21, 14: 24 });
   assert.notStrictEqual(
