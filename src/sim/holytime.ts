@@ -8,7 +8,7 @@ import * as Traits from './traits.ts';
 import { ofAge } from './ages.ts';
 import { unplanned } from './records.ts';
 import { churchRule } from './customs.ts';
-import { faithOf, faithAt } from './faith.ts';
+import { causeOf, faithOf, faithAt } from './faith.ts';
 import { handsOf, seasonKey } from './grants.ts';
 
 // A holy day of a parish's season as its villages' plans hold it: its game day, what it is, in whose village, and the working hours it
@@ -38,14 +38,16 @@ type HolyClaim = {
 //   here: laid as it is called (sim/venues), a pawn's cut to the hours it spends there as it joins and leaves (sim/occasions).
 
 // The chance that pawn id of village vid comes to a gathering of its faith: to the rite by its piety, or whatever its piety where the
-// village has voted it a duty (sim/customs churchRule); to the village evening by its sociability.
+// village has voted it a duty (sim/customs churchRule); to the village evening by its sociability. Who preaches a cause misses neither.
 const isBound = (st: State, vid: number) => churchRule(st, vid) === 'bound';
 const comes = (st: State, id: number, kind: HolyDay['kind'], vid: number) =>
-  kind === 'rite' && isBound(st, vid)
-    ? RITE.bound
-    : kind === 'rite'
-      ? RITE.come + RITE.piety * Traits.of(st, id, 'piety')
-      : EVENING.come * (0.5 + Traits.of(st, id, 'sociability'));
+  causeOf(st, st.pawns[id])
+    ? 1
+    : kind === 'rite' && isBound(st, vid)
+      ? RITE.bound
+      : kind === 'rite'
+        ? RITE.come + RITE.piety * Traits.of(st, id, 'piety')
+        : EVENING.come * (0.5 + Traits.of(st, id, 'sociability'));
 // The hours of the working day of game hour `at` that lie in [from, to].
 function working(from: number, to: number, at = from) {
   const d = Math.floor(at / DAY) * DAY;

@@ -231,6 +231,7 @@ const pawn: Record<keyof Pawn, 0> = {
   wish: 0,
   workdays: 0,
   creed: 0,
+  cause: 0,
   faith: 0,
   taught: 0,
 };

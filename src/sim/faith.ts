@@ -4,8 +4,9 @@ import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { on } from './events.ts';
 import { drawer } from './rng.ts';
-import { log, membersOf } from './records.ts';
+import { fullName, log, membersOf } from './records.ts';
 import { AGES } from './ages.ts';
+import { YEAR } from './rules.ts';
 import { WEIGH } from './attitudes.ts';
 import * as Traits from './traits.ts';
 // ===== Religion (Kim, 27 and 28 Dec 2026): separate from culture and alike in its working. Everyone belongs to a faith of st.faiths; there is
@@ -20,6 +21,13 @@ export interface Faith {
   name: string;
   from: number | null;
   since: number;
+  by?: number;
+}
+// What a preacher speaks for (Kim, 30 Dec 2026): a belief held wholly (1) or not at all (0), since a game hour
+export interface Cause {
+  belief: Belief;
+  to: 0 | 1;
+  since: number;
 }
 declare module '../types.ts' {
   interface State {
@@ -28,6 +36,7 @@ declare module '../types.ts' {
   interface Pawn {
     faith?: number;
     creed?: number[];
+    cause?: Cause;
     taught?: number[];
   }
   interface Village {
@@ -37,14 +46,16 @@ declare module '../types.ts' {
     apart?: number;
   }
 }
-// @state st.faiths: the faiths, by id; the shared one from the first season
+// @state st.faiths: the faiths, by id; the shared one from the first season; `by`: the preacher who led its people out, where one did
+// @state pawn.cause: what it preaches, or preached once: a person takes up one cause in its life (sim/preaching); absent before
 // @state pawn.faith, pawn.creed, pawn.taught: the id of its faith; how strictly it holds each belief now, and as it learned them young (0 to 1, in
 //   the order of BELIEFS); absent until its first season, when it holds what its character inclines it to (startOf)
 // @state village.teaching, village.seat: what its parish teaches of each belief (as a pawn's creed), and the village where that parish keeps
 //   its rites; absent before the first season and for a village without people
 // @state village.faith, village.apart: the id of the faith most of its people belong to, absent for the shared one's before its first season;
 //   and for how many seasons running its parish has stood far from the rest of its faith (part)
-// @notstock st.faiths, pawn.faith, pawn.creed, pawn.taught, village.teaching, village.seat, village.faith, village.apart: identity, links and membership
+// @notstock st.faiths, pawn.faith, pawn.creed, pawn.cause, pawn.taught: identity, links and membership
+// @notstock village.teaching, village.seat, village.faith, village.apart: identity, links and membership
 
 // The beliefs, in the order of the arrays: a new one goes last. `bent`: the trait that inclines a person to hold it strictly. `words`: what a
 // parish teaches when it holds it loosely, as all do from the start, and strictly.
@@ -77,7 +88,9 @@ const N = BELIEFS.length,
 // one who hears it at a gathering moves, times (0.5 + its piety); `child`: the part of a newborn's belief that is its parish's teaching;
 // `school`: the pull a year on a child's beliefs, from AGES.child until it is grown, towards the lesson of its parish; `sharpen`: how much
 // further from the rest of its faith than its people stand a parish's lesson lies (Kim, 30 Dec 2026: differences grow with each generation).
-// `part`: a parish that stands `far` from the rest (the distance over all beliefs) `years` running parts, with `least` grown people at least.
+// `part`: a parish that stands `far` from the rest (the distance over all beliefs) `years` running parts, with `least` grown people at least; `led` years
+// are enough where someone preaches what sets it apart. `cause`: for how long a preacher preaches, and the share of the way to its cause that
+// one who hears it at a gathering moves, times (0.5 + its piety).
 // `strict`: the marks on the teaching between BELIEFS' words, passed by `margin` before the word changes.
 const FAITH = {
   inclined: 0.6,
@@ -89,7 +102,8 @@ const FAITH = {
   child: 0.3,
   school: 0.25,
   sharpen: 3,
-  part: { far: 0.2, years: 3, least: 10 },
+  part: { far: 0.2, years: 3, least: 10, led: 1 },
+  cause: { years: 4, pull: 0.06 },
   strict: [0.4, 0.6],
   margin: 0.02,
 };
@@ -132,6 +146,33 @@ function born(st: State, id: number, mother: number, father: number, village: nu
   });
   p.taught = [...p.creed];
 }
+// ---- a preacher with a cause (Kim, 30 Dec 2026; who may take one up: sim/preaching) ----
+// What pawn p preaches now, or null
+const causeOf = (st: State, p: Pawn) =>
+  p.alive && p.cause && st.t < p.cause.since + FAITH.cause.years * YEAR ? p.cause : null;
+const hadCause = (p: Pawn) => p.cause !== undefined; // now or once
+// Pawn id takes up a cause: it holds that belief so from now on
+function takeUp(st: State, id: number, belief: Belief, to: 0 | 1) {
+  const p = st.pawns[id],
+    own = believe(st, p),
+    taught = p.taught as number[];
+  p.cause = { belief, to, since: st.t };
+  own[AT[belief]] = taught[AT[belief]] = to;
+}
+// Where people have gathered, each preacher among them speaks for its cause to those of its faith
+function preach(st: State, there: number[]) {
+  for (const by of there) {
+    const cause = causeOf(st, st.pawns[by]);
+    if (!cause) continue;
+    const k = AT[cause.belief];
+    for (const id of there) {
+      const p = st.pawns[id];
+      if (id === by || !p.alive || faithOf(p) !== faithOf(st.pawns[by])) continue;
+      const own = believe(st, p);
+      own[k] += FAITH.cause.pull * (0.5 + Traits.of(st, id, 'piety')) * (cause.to - own[k]);
+    }
+  }
+}
 // Whoever leads a gathering is heard: each listener of its faith moves a little towards what it holds
 on('spoke', 'sim/faith', (st: State, { by, heard }) => {
   const lead = st.pawns[by],
@@ -143,6 +184,7 @@ on('spoke', 'sim/faith', (st: State, { by, heard }) => {
       pull = FAITH.heard * (0.5 + Traits.of(st, id, 'piety'));
     for (let k = 0; k < N; k++) own[k] += pull * (creed[k] - own[k]);
   }
+  preach(st, [by, ...heard]);
 });
 VB.counter('faithTies', "Ties read for the season's drift of beliefs (sim/faith season)");
 // A season's drift of pawn p, from what everyone held as the season began (`was`, by pawn id)
@@ -234,8 +276,22 @@ function convert(st: State, all: Parish[]) {
       }
 }
 VB.counter('faithParted', 'Parishes that parted from their faith (sim/faith part)');
-// Each parish's standing against the rest of its faith, once a season: one that has stood far from it for FAITH.part.years, and is the
-// smaller part of it, keeps a faith of its own from then on, and everyone of its people with it.
+// The grown people of parish P
+const grownOf = (st: State, P: Parish) =>
+  P.villages.flatMap((v) => membersOf(st, v.id).filter((p) => p.alive && p.age >= AGES.youth));
+// Who of parish P preaches what sets it apart from the rest of its faith, or null
+function leaderOf(st: State, P: Parish, rest: number[]) {
+  return (
+    grownOf(st, P).find((p) => {
+      const c = causeOf(st, p);
+      if (!c || faithOf(p) !== P.faith) return false;
+      const k = AT[c.belief];
+      return (c.to - 0.5) * (P.teaching[k] - rest[k]) > 0;
+    }) ?? null
+  );
+}
+// Each parish's standing against the rest of its faith, once a season: one that has stood far from it for FAITH.part.years (or `led`, by a
+// preacher), and is the smaller part of it, keeps a faith of its own from then on, and everyone of its people with it.
 function part(st: State, all: Parish[]) {
   for (const P of all) {
     const rest = restOf(all, P),
@@ -245,30 +301,31 @@ function part(st: State, all: Parish[]) {
         P.n >= FAITH.part.least &&
         P.n <= rest.n &&
         distance(P.teaching, rest.teaching) >= FAITH.part.far,
-      n = far ? (seat.apart ?? 0) + 1 : 0;
-    for (const v of P.villages) v.apart = n < 4 * FAITH.part.years ? n : 0;
-    if (n >= 4 * FAITH.part.years) found(st, P);
+      by = far ? leaderOf(st, P, rest.teaching) : null,
+      n = far ? (seat.apart ?? 0) + 1 : 0,
+      parts = n >= 4 * (by ? FAITH.part.led : FAITH.part.years);
+    for (const v of P.villages) v.apart = parts ? 0 : n;
+    if (parts) found(st, P, by);
   }
 }
-function found(st: State, P: Parish) {
+function found(st: State, P: Parish, by: Pawn | null) {
   const faiths = st.faiths as Faith[],
     from = faiths[P.faith],
     name = `The way of ${st.villages[P.seat].name}`,
     id = faiths.length;
-  faiths.push({ id, name, from: from.id, since: st.t });
+  faiths.push({ id, name, from: from.id, since: st.t, ...(by ? { by: by.id } : {}) });
   VB.count.faithParted++;
   for (const v of P.villages) {
     v.faith = id;
     for (const p of membersOf(st, v.id)) if (p.alive && faithOf(p) === from.id) p.faith = id;
   }
-  log(
-    st,
-    `The parish of ${st.villages[P.seat].name} has parted from ${lower(from.name)}. It keeps a faith of its own: ${lower(name)}.`,
-    {
-      kind: 'parted',
-      village: P.seat,
-    },
-  );
+  const led = by ? `, led by ${fullName(by)}` : '';
+  const parted = `The parish of ${st.villages[P.seat].name} has parted from ${lower(from.name)}${led}.`;
+  log(st, `${parted} It keeps a faith of its own: ${lower(name)}.`, {
+    kind: 'parted',
+    village: P.seat,
+    ...(by ? { pawn: by.id } : {}),
+  });
 }
 const lower = (name: string) => name[0].toLowerCase() + name.slice(1);
 // Most of each village's people decide which faith it keeps; with as many of two, it stays as it was
@@ -360,4 +417,19 @@ const taughtAt = (st: State, v: number, belief: Belief) => {
   const x = st.villages[v].teaching?.[AT[belief]];
   return x === undefined ? 1 : stepOf(x);
 };
-export { taughtAt, faithOf, faithAt, BELIEFS, FAITH, holds, born, season, teachings };
+export {
+  settled,
+  grownOf,
+  causeOf,
+  hadCause,
+  takeUp,
+  taughtAt,
+  faithOf,
+  faithAt,
+  BELIEFS,
+  FAITH,
+  holds,
+  born,
+  season,
+  teachings,
+};

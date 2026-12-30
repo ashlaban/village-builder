@@ -3073,6 +3073,23 @@ p.u2-pinfo {
 .u2-fpawn.ways li {
   min-height: 42px;
 }
+.u2-fpawn.ways .u2-dface {
+  display: block;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+.u2-fpawn.ways .u2-dface img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
 .u2-fpawn.ways li > span > b,
 .u2-fpawn.ways li > span > small,
 .u2-wtab td > small {

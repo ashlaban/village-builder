@@ -60,9 +60,15 @@ function decEffect(e) {
                         ]
                       : e.k === 'trip'
                         ? [null, ''] // told in icons under the title, before Decide (decTrip)
-                        : e.k === 'frowned'
-                          ? ['people', `${e.n} in the village hold by the custom, and will think less of you`]
-                          : [null, ''];
+                        : e.k === 'preaches'
+                          ? [
+                              'church',
+                              `${who} speaks for it at every gathering for ${e.years} years, and lives by it. ` +
+                                'Those who hear it come nearer to it, and a parish won over may part',
+                            ]
+                          : e.k === 'frowned'
+                            ? ['people', `${e.n} in the village hold by the custom, and will think less of you`]
+                            : [null, ''];
   return words ? `<p class="u2-dwords u2-deff">${decIcon(icon)}<span>${esc(words)}.</span></p>` : '';
 }
 // Whom a Decision is about, as faces: an Ask's partner with its age and the traits it is known for as icons, their words once the row is

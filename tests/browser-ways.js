@@ -73,6 +73,12 @@ assert(html.includes('window.__ways'), 'page hook exists');
     );
     assert.match(await text('.u2-fbody'), /Parted from the common faith in year \d+/);
     assert.ok((await text('td')).includes(`The way of ${want.village}`));
+    // who preaches in the parish stands among its beliefs, with its cause
+    await at("(VB['sim/faith'].takeUp(st, played(), 'alms', 1), redraw('all'))");
+    await page.click('#u2Waysp [data-hud="wtab"][data-k="beliefs"]');
+    await page.waitForFunction(() =>
+      /Preaches: turn nobody/.test(document.querySelector('#u2Waysp .u2-fbody').textContent),
+    );
     if (process.env.VB_SHOT) await page.screenshot({ path: process.env.VB_SHOT });
     await page.click('#u2Waysp [data-hud="waysof"][data-k="culture"]');
     assert.strictEqual(await page.locator('#u2Waysp .u2-fpawn > li').count(), want.customs);
