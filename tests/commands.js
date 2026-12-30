@@ -1401,6 +1401,8 @@ console.log(
     'fieldsWanted',
     'fieldView',
     'cropPlan',
+    'cropLook',
+    'newGround',
     'plotProgress',
     'placeOf',
     'poseOf',

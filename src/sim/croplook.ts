@@ -1,0 +1,219 @@
+// @sys sim/croplook [derived]: what a farm's crops laid out by year would bring (Kim, 30 Dec 2026: the crop planning mode): food, dung, soil and field work
+import type { Field, Household, State } from '../types.ts';
+import type { Cal } from './rules.ts';
+import { WEATHER, frostExpected } from './weather.ts';
+import { cal, WORK, SEASON_DAYS, YEAR_DAYS, HERD, stallAhead, shownYearOf } from './rules.ts';
+import { CROPS, SOIL, landFactor, soilFactor, warmthOf, wetLoss, fertility } from './crops.ts';
+import { wetNow, tilthOf, soilNow, heapNow } from './soil.ts';
+import { standing } from './fields.ts';
+import { wasBroken } from './fieldrec.ts';
+import { projectsOf } from './projects.ts';
+import { sowSpan, lostOf } from './windows.ts';
+import { herdsOf } from './herds.ts';
+import { dungOf } from './byre.ts';
+import { handsOf, yearlyRations, fieldProject } from './fieldplans.ts';
+import { cropPlan } from './courses.ts';
+
+// A head's own reckoning on paper, at the normal weather and the rules as they stand; nothing here is stored or drawn, and no rule reads it.
+// Every amount is in whole rations, so that the fields of a year add up to it and the years to the farm's.
+type Laid = { tile: number; courses: string[]; from?: number; taken?: boolean; making?: boolean };
+type Row = {
+  crop: string;
+  over: boolean; // in before now: nothing of it is still to come
+  soil: number; // the soil it grows in, its dung among it
+  dung: number; // loads
+  rich: boolean; // the soil takes no more dung
+  again: boolean; // the same crop on its own stubble
+  got: number;
+  seed: number;
+  food: number; // got less seed
+  to: number; // the soil it leaves
+};
+type Work = { what: 'sow' | 'plough' | 'reap' | 'clear'; crop: string; hours: number };
+// The rations crop k gives on ground of tile i in soil `soil`, at the normal weather (sim/fields yieldParts, its weather and its losses out).
+const yieldOn = (st: State, i: number, k: string, inherent: number, wet: number, soil: number, more: number) =>
+  (CROPS[k].yield ?? 0) * landFactor(k, inherent, wet) * warmthOf(st.w, i) * soilFactor(k, soil) * more;
+// The soil after a year of crop k, as sim/soil wearSoil and rested have it, the fallow ploughed.
+function soilAfter(k: string, soil: number) {
+  const C = CROPS[k],
+    gain = C.fallow ? C.mend : C.gain;
+  return gain ? Math.max(soil, Math.min(SOIL.start, soil + gain)) : Math.max(SOIL.floor, soil - (C.wear ?? 0));
+}
+// Whether crop k is sown the autumn before its year
+const winterCrop = (k: string) => !CROPS[k].fallow && CROPS[k].sow[0] === 2;
+// The soil a field newly broken on tile i has (sim/fieldrec breakGround)
+const newSoil = (st: State, i: number) => (wasBroken(st.w, i) ? SOIL.start : SOIL.fresh);
+// The hours left to make household hh's new field on tile i: of its project's steps still to do, or of all of them where none is begun.
+function makingLeft(st: State, hh: Household, i: number) {
+  const plan = projectsOf(st, 'household', hh.id).find((q) => q.what === 'field' && q.steps[0].place === i),
+    steps = plan ? plan.steps.slice(plan.open) : fieldProject(st, hh, i).steps;
+  return steps.reduce((n, x) => n + (x.hours ?? 0), 0);
+}
+// How many years from this one the first spring lies in which dung can still be spread (SOIL.window)
+const dungFrom = (c: Cal) => shownYearOf(c.year + (c.doy > SOIL.window[1] ? 1 : 0), 0) - shownYearOf(c.year, c.doy);
+// The loads on the heap of household hh in that spring: what lies there less its rot, and what its animals leave until then.
+function heapAt(st: State, hh: Household, c: Cal) {
+  const left = c.doy > SOIL.window[1] ? (YEAR_DAYS - c.doy) / YEAR_DAYS : 0;
+  return heapNow(hh) * (1 - SOIL.rot) ** left + dungOf(herdsOf(st, hh)) * stallAhead(c);
+}
+// The fields `laid` of farm fid (tile, courses; default as they are laid out now) reckoned year by year from this one:
+// {years, need (rations its people eat a year), hands, heap (loads at hand, by year), fields: [{tile, making, rows: Row[]}],
+// food (by year), work: by year [spring, summer, autumn] of {jobs, hours, days (the days it leaves for them)}}; null for a farm with none.
+function cropLook(st: State, fid: number, laid?: Laid[]) {
+  const f = st.farmsteads[fid],
+    now = cropPlan(st, fid);
+  if (!f || f.household === null || !now) return null;
+  const hh = st.households[f.household],
+    c = cal(st.t),
+    plan = (laid ?? now.fields).map((q) => ({ ...now.fields.find((x) => x.tile === q.tile), ...q })),
+    years = plan[0].courses.length,
+    all = Array.from({ length: Math.min(...plan.map((q) => q.from ?? 0)) + years }, (_, y) => y), // every year of the round still to come
+    first = dungFrom(c),
+    yearly = dungOf(herdsOf(st, hh)) * HERD.stallDays;
+  const S = plan.map((q) => {
+    const fd = f.fields.find((x) => x.tile === q.tile),
+      wet = fd ? wetNow(st, fd) : wetLoss(st.w, q.tile);
+    return {
+      q,
+      fd,
+      wet,
+      from: q.from ?? 0,
+      soil: fd ? soilNow(fd) : newSoil(st, q.tile),
+      bore: fd ? fd.bore : undefined,
+      inherent: fd ? fd.inherent : fertility(st.w, q.tile),
+      tilth: fd ? 1 + tilthOf(st, fd) : 1,
+      rows: [] as Row[],
+    };
+  });
+  const heap: number[] = [];
+  let lies = heapAt(st, hh, c);
+  for (const y of all) {
+    // the spring's dung, to the poorest soil first, on every field whose ground is free (sim/soil manureWanted)
+    const loads = new Map<number, number>();
+    let left = Math.floor(lies);
+    heap.push(y < first ? 0 : left);
+    if (y >= first) {
+      const free = S.filter((s) => y >= s.from && !(s.q.taken && y === s.from) && !winterCrop(s.q.courses[y % years]));
+      for (const s of [...free].sort((a, b) => soilIn(a) - soilIn(b))) {
+        const n = Math.max(0, Math.min(left, Math.ceil((SOIL.cap - soilIn(s)) / SOIL.perLoad - 1e-9)));
+        loads.set(s.q.tile, n);
+        left -= n;
+      }
+      lies = left * (1 - SOIL.rot) + yearly;
+    }
+    for (const s of S) s.rows.push(rowOf(st, s, y, loads.get(s.q.tile) ?? 0));
+  }
+  const at = (y: number, g: (r: Row) => number) => S.reduce((n, s) => n + g(s.rows[y]), 0);
+  return {
+    years,
+    need: Math.round(yearlyRations(st, hh)),
+    hands: handsOf(st, hh),
+    heap,
+    dung: all.map((y) => at(y, (r) => r.dung)),
+    food: all.map((y) => at(y, (r) => r.food)),
+    fields: S.map((s) => ({ tile: s.q.tile, making: !s.fd, rows: s.rows })),
+    work: all.map((y) => workOf(st, hh, S, y)),
+  };
+}
+type Reckoned = {
+  q: Laid;
+  fd?: Field;
+  wet: number;
+  from: number;
+  soil: number;
+  bore?: string;
+  inherent: number;
+  tilth: number;
+  rows: Row[];
+};
+// The soil field s has as its next year begins: what its last left, else today's
+const soilIn = (s: Reckoned) => s.rows.at(-1)?.to ?? s.soil;
+// The crop whose stubble it then lies in; none after a fallow
+function stubbleIn(s: Reckoned) {
+  const last = s.rows.at(-1);
+  if (!last || last.over) return s.bore;
+  return CROPS[last.crop].fallow ? undefined : last.crop;
+}
+// Field s in year y, the year after its last row, `dung` loads spread on it.
+function rowOf(st: State, s: Reckoned, y: number, dung: number): Row {
+  const k = s.q.courses[y % s.q.courses.length],
+    over = y < s.from,
+    C = CROPS[k],
+    was = soilIn(s),
+    soil = Math.max(was, Math.min(SOIL.cap, was + dung * SOIL.perLoad)),
+    again = !C.fallow && stubbleIn(s) === k,
+    stands = !!s.q.taken && y === s.from,
+    row: Row = {
+      crop: k,
+      over,
+      soil,
+      dung,
+      rich: was >= SOIL.cap - 1e-9,
+      again,
+      got: 0,
+      seed: 0,
+      food: 0,
+      to: was,
+    };
+  if (over) return row;
+  if (!C.fallow) {
+    const n =
+      !stands || !s.fd
+        ? yieldOn(st, s.q.tile, k, s.inherent, s.wet, soil, s.tilth * (again ? 1 - SOIL.again : 1))
+        : s.fd.stage === 'stooks'
+          ? s.fd.held
+          : standing(st, s.fd);
+    row.got = Math.round(n);
+    row.seed = CROPS[k].seed ?? 0;
+    row.food = row.got - row.seed;
+  }
+  // sheaves in stooks have worn the soil already (sim/fields toStooks)
+  row.to = stands && s.fd?.stage === 'stooks' ? soil : soilAfter(k, soil);
+  return row;
+}
+// The day of the year the field work of a season begins and ends: the sowing, from the thaw to its last day; the summer; the autumn to
+// the frost the head expects.
+function seasonDays(st: State, i: number) {
+  const span = sowSpan('barley')!;
+  if (i === 0) return span[1] + 1 - Math.max(span[0], WEATHER.thaw.reduce((n, _, d) => n + d, 0) / WEATHER.thaw.length);
+  if (i === 1) return SEASON_DAYS;
+  return Math.min(SEASON_DAYS, frostExpected(st));
+}
+// The field work of year y: [spring, summer, autumn], each {jobs, hours, days}. A crop sown in autumn is sown the autumn before its year;
+// after the last year the first comes again.
+function workOf(st: State, hh: Household, S: Reckoned[], y: number) {
+  const jobs: [Work[], Work[], Work[]] = [[], [], []];
+  for (const s of S) {
+    const row = s.rows[y],
+      k = row.crop,
+      H = CROPS[k].hours,
+      next = s.q.courses[(y + 1) % s.q.courses.length],
+      stands = !!s.q.taken && y === s.from;
+    if (!row.over && !s.fd && y === s.from)
+      jobs[0].push({ what: 'clear', crop: k, hours: makingLeft(st, hh, s.q.tile) });
+    if (!row.over && CROPS[k].fallow) jobs[1].push({ what: 'plough', crop: k, hours: H.plow });
+    else if (!row.over) {
+      if (!winterCrop(k) && !stands) jobs[0].push({ what: 'sow', crop: k, hours: H.plow + (H.sow ?? 0) + row.dung });
+      if (!s.fd || s.fd.stage !== 'stooks' || !stands)
+        jobs[lostOf(k) ? 1 : 2].push({ what: 'reap', crop: k, hours: H.reap ?? 0 });
+    }
+    const sown = !!s.q.taken && y + 1 === s.from; // the autumn's sowing done already
+    if (winterCrop(next) && !sown && y + 1 >= s.from)
+      jobs[2].push({ what: 'sow', crop: next, hours: CROPS[next].hours.plow + (CROPS[next].hours.sow ?? 0) });
+  }
+  return jobs.map((list, i) => ({
+    jobs: list,
+    hours: list.reduce((n, j) => n + j.hours, 0),
+    days: seasonDays(st, i),
+    dayHours: WORK[1] - WORK[0],
+  }));
+}
+// What a new field of farm fid on tile i would bring in its first year of crop k: {food (rations, its seed taken off), hours (to make it)}.
+function newGround(st: State, fid: number, i: number, k: string) {
+  const f = st.farmsteads[fid],
+    hh = st.households[f.household!],
+    n = CROPS[k].fallow ? 0 : yieldOn(st, i, k, fertility(st.w, i), wetLoss(st.w, i), newSoil(st, i), 1);
+  return { food: Math.round(n) - (CROPS[k].seed ?? 0), hours: makingLeft(st, hh, i) };
+}
+const X_PAGE = ['cropLook', 'newGround'] as const;
+export { X_PAGE as PAGE, cropLook, newGround };

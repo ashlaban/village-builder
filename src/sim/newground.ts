@@ -87,7 +87,7 @@ function finishBreak(st: State, f: Farmstead, plan: ProjectPlan) {
     lost = ploughUp(st, tile);
   const fd = broken(st, tile, f.fields.length + (f.left ? f.left.gone : 0), plan.ground); // the fields made so far, those let go among them (VB-768)
   f.fields.push(fd); // lint-allow: owner a new field joins its farm's list where its ground is broken (sim/fields' record)
-  placeField(st, f, st.households[f.household], fd);
+  placeField(st, f, st.households[f.household], fd, plan);
   st.farmDirty.add(f.id); // its new field is drawn (VB-442)
   emit(st, 'stepDone', { type: 'household', id: f.household, plan }); // the project is finished (sim/plans)
   const told = again ? 'has taken an old field in again' : 'has broken a new field';
