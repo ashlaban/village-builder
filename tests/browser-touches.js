@@ -94,6 +94,21 @@ assert(html.includes('window.__run'), 'page hook exists');
     await touch('touchEnd');
     await page.waitForSelector('#u2Calp .u2-cpop');
     assert.deepStrictEqual([...new Set(held)], [], 'nothing is redrawn under the finger');
+    // with the debug panel open the map is dragged from beside its button, and the faith's button there answers
+    await run("u2Fold(null); closePlace(); openDrawer('debug'); vel.x = vel.y = 0");
+    await page.waitForTimeout(400);
+    const x1 = await run('cam.x');
+    await touch('touchStart', 250, 92);
+    for (let k = 1; k <= 10; k++) await touch('touchMove', 250 - 4 * k, 92);
+    await touch('touchEnd');
+    assert((await run('cam.x')) > x1 + 20, 'the map is dragged from beside the open debug button');
+    const ways = await page.evaluate(() => {
+      const r = document.getElementById('u2Ways').getBoundingClientRect(),
+        at = document.elementFromPoint(r.right - 6, r.top + r.height / 2);
+      return at && at.closest('button') && at.closest('button').id;
+    });
+    assert.strictEqual(ways, 'u2Ways', "nothing lies over the faith's button");
+    await run('openPanel(null)');
     // a tap the browser makes a click of presses once; one it makes none of (touchend refused stands for it) presses once all the same
     await run('u2Fold(null); setSpeed(0)');
     await page.evaluate(() => {
