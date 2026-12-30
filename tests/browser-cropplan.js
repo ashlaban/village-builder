@@ -45,7 +45,16 @@ async function seasons(page, { at, frames, shot, G, plan, text, on, press, hold,
   await year(0);
   await shot('free.png');
   assert.match(await text('.u2-cropbody'), /New fields are cleared in/);
-  assert.strictEqual(await page.locator('[data-hud="cropseason"][data-k="-1"]').getAttribute('aria-pressed'), 'true');
+  // it is winter, its ground frozen: not to be cleared then, so spring is the first there is
+  const winter = page.locator('[data-hud="cropseason"][data-k="3"]');
+  assert.ok(await winter.isDisabled());
+  assert.match(await text('.u2-cropwork'), /Winter.*frozen ground/);
+  assert.strictEqual(await page.locator('[data-hud="cropseason"][data-k="0"]').getAttribute('aria-pressed'), 'true');
+  // next year's winter has a day or more before the frost
+  await year(1);
+  assert.ok(await winter.isEnabled());
+  await shot('nextwinter.png');
+  await year(0);
   for (const s of [0, 1]) {
     await press('cropseason', `[data-k="${s}"]`);
     for (let k = 0; k < 3; k++) {

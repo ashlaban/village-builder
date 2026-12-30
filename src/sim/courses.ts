@@ -252,14 +252,15 @@ function layNew(st: State, plan: ProjectPlan, { courses, bare, clear }: Laid, c:
   if (opens > st.t) plan.opens = opens;
   else delete plan.opens;
 }
-// The game hour season `season` (0 spring, 1 summer, 2 autumn) of the year `year` years from this one begins, as the page counts the years
+// The game hour season `season` (0 spring, 1 summer, 2 autumn; 3, the winter before its spring) of the year `year` years from this one
+// begins, as the page counts the years
 const opensAt = ({ year, season }: Clear, c: Cal) =>
-  (c.year - 1 + year - yearsTo(c.year, c)) * YEAR + season * SEASON_DAYS * DAY;
+  (c.year - 1 + year - yearsTo(c.year, c)) * YEAR + (season === 3 ? -1 : season) * SEASON_DAYS * DAY;
 // When the new field of `plan` is to be cleared, as {year, season}, or null: at once
 function clearOf(st: State, plan: ProjectPlan, c: Cal): Clear | null {
   if (plan.opens === undefined || plan.opens <= st.t) return null;
   const { year, season } = cal(plan.opens);
-  return { year: yearsTo(year, c), season };
+  return { year: yearsTo(year, c) + (season === 3 ? 1 : 0), season };
 }
 // The first year from this one that the new field of `plan` can bear its course in, laid out as `courses`: from its clearing on
 function fromNew(st: State, plan: ProjectPlan, courses: string[], c: Cal) {
@@ -366,8 +367,8 @@ function cropPlanWhy(st: State, f: Farmstead, fields: Laid[], c: Cal) {
 // Why the field `was` of a crop plan cannot wait to be cleared until `clear`, or null: it is one being made, not cleared yet; and its stake
 // would lapse unworked in CLAIMS.years.
 function clearWhy(st: State, was: CropPlan['fields'][number], clear: Clear, c: Cal) {
-  if (!Number.isInteger(clear.year) || ![0, 1, 2].includes(clear.season))
-    return 'a field is cleared in spring, summer or autumn';
+  if (!Number.isInteger(clear.year) || ![0, 1, 2, 3].includes(clear.season))
+    return 'a field is cleared in one of the seasons';
   if (!was.making) return 'the field is made already';
   if (opensAt(clear, c) <= st.t) return null; // it has come: at once
   if (was.begun) return 'the field is cleared already';

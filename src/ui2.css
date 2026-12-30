@@ -10409,6 +10409,9 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   height: 33px;
   gap: 2px 6px;
 }
+.u2-cropbody.tall {
+  height: auto;
+}
 .u2-cropbody.tight .u2-croprow,
 .u2-cropbody.tight .u2-croprow > .on {
   height: 19px;
@@ -10434,7 +10437,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-cropfirst {
   display: flex;
   gap: 8px;
-  padding-top: 8px;
+  padding: 8px 0 10px;
 }
 .u2-cropfirst > button {
   flex: 1;

@@ -13,6 +13,7 @@ import { herdsOf } from './herds.ts';
 import { dungOf } from './byre.ts';
 import { handsOf, yearlyRations, fieldProject } from './fieldplans.ts';
 import { cropPlan } from './courses.ts';
+import { frozenAt, normalDates } from './climate.ts';
 import { isOpen, shareSown } from './landyear.ts';
 
 // A head's own reckoning on paper, at the normal weather and the rules as they stand; nothing here is stored or drawn, and no rule reads it.
@@ -70,7 +71,8 @@ function heapAt(st: State, hh: Household, c: Cal) {
 // The fields `laid` of farm fid (tile, courses; default as they are laid out now) reckoned year by year from this one:
 // {years, first (the first with anything to come), need (rations its people eat a year), hands, heap (loads at hand, by year),
 // fields: [{tile, making, rows: Row[]}],
-// food (by year), work: by year [spring, summer, autumn] of {jobs, hours, days (the days it leaves for them)}, now (workNow)}; null for a farm with none.
+// food (by year), work: by year [spring, summer, autumn, the winter before] of {jobs, hours, days (the days it leaves for them)},
+// now (workNow)}; null for a farm with none.
 function cropLook(st: State, fid: number, laid?: Laid[]) {
   const f = st.farmsteads[fid],
     now = cropPlan(st, fid);
@@ -107,7 +109,7 @@ function cropLook(st: State, fid: number, laid?: Laid[]) {
     dung: all.map((y) => at(y, (r) => r.dung)),
     food: all.map((y) => at(y, (r) => r.food)),
     fields: S.map((s) => ({ tile: s.q.tile, making: !s.fd, rows: s.rows })),
-    work: all.map((y) => workOf(st, hh, S, y, first)),
+    work: all.map((y) => workOf(st, hh, S, y, first, f.house)),
     now: workNow(st, hh, S, first),
   };
 }
@@ -220,31 +222,52 @@ function seasonDays(st: State, i: number) {
 }
 // The first year of the crops `plan` with anything still to come: a crop, or a field to clear
 const firstOf = (plan: Laid[]) => Math.min(...plan.flatMap((q) => [q.from ?? 0, ...(q.clear ? [q.clear.year] : [])]));
-// The year and the season field s is cleared in, those its head chose; else at once, this season, or null where that is none of the
-// seasons shown from year `first` on (winter; an autumn whose year is over on the page): it is reckoned with the work of now.
+// The year and the season field s is cleared in (3: the winter before that year's spring), those its head chose; else at once, this season,
+// or the spring where the ground is frozen; null in an autumn whose year is over on the page (`first`, the first year shown): it is reckoned
+// with the work of now.
 function clearedIn(st: State, { q }: Reckoned, first: number) {
   if (q.clear) return q.clear;
-  const { season } = cal(st.t);
-  return season < 3 && first === 0 ? { year: 0, season } : null;
+  const c = cal(st.t);
+  if (c.season === 3) return { year: winterOf(c), season: frozenAt(st, q.tile) ? 0 : 3 };
+  return first === 0 ? { year: 0, season: c.season } : null;
 }
-// The clearing begun at once in a season not among those shown (clearedIn): {jobs, hours, days (left of the season), dayHours}, or null
-// where the season is among them.
+// How many years from this one the spring after the winter lies that it is, or that comes next
+const winterOf = (c: Cal) => shownYearOf(c.year + 1, 0) - shownYearOf(c.year, c.doy);
+// The clearing begun at once in an autumn not among the seasons shown (clearedIn): {jobs, hours, days (left of the season), dayHours}, or
+// null where the season is among them.
 function workNow(st: State, hh: Household, S: Reckoned[], first: number) {
-  const { season, sday } = cal(st.t);
-  if (season < 3 && first === 0) return null;
+  const c = cal(st.t);
+  if (c.season === 3 || first === 0) return null;
   const jobs: Work[] = S.filter((s) => !s.fd && !s.q.clear).map((s) => ({
     what: 'clear',
     crop: s.rows.find((r) => !r.over)?.crop ?? s.q.courses[0],
     hours: makingLeft(st, hh, s.q.tile),
   }));
-  return { jobs, hours: hoursOf(jobs), days: SEASON_DAYS - sday, dayHours: WORK[1] - WORK[0] };
+  return { jobs, hours: hoursOf(jobs), days: SEASON_DAYS - c.sday, dayHours: WORK[1] - WORK[0] };
+}
+// The days of the winter before the spring of year y on which the ground of tile i can be dug, as a normal winter freezes it (never this
+// one's draw); of the winter it is, those left, from today's ground.
+function winterDays(st: State, i: number, y: number) {
+  const c = cal(st.t),
+    here = c.season === 3 && y === winterOf(c);
+  if (y < winterOf(c)) return 0;
+  const { frost, thaw } = normalDates(st.w, i),
+    froze = here && frozenAt(st, i);
+  let n = 0;
+  for (let d = here ? c.sday : 0; d < SEASON_DAYS; d++) {
+    const k = SEASON_DAYS + d, // days since autumn's first
+      hard = frost !== null && thaw !== null && k >= frost && k < thaw;
+    if (!hard && !(froze && (thaw === null || k < thaw))) n++;
+  }
+  return n;
 }
 const hoursOf = (jobs: Work[]) => jobs.reduce((n, j) => n + j.hours, 0);
-// The field work of year y: [spring, summer, autumn], each {jobs, hours, days}. A crop sown in autumn is sown the autumn before its year;
+// The field work of year y: [spring, summer, autumn, and the winter before them], each {jobs, hours, days}. A crop sown in autumn is
+// sown the autumn before its year;
 // after the last year the first comes again.
 // A sowing begun counts as standing (sim/courses taken), but the part of its field not yet ploughed and sown is still work to do.
-function workOf(st: State, hh: Household, S: Reckoned[], y: number, first: number) {
-  const jobs: [Work[], Work[], Work[]] = [[], [], []];
+function workOf(st: State, hh: Household, S: Reckoned[], y: number, first: number, house: number) {
+  const jobs: [Work[], Work[], Work[], Work[]] = [[], [], [], []];
   for (const s of S) {
     const row = s.rows[y],
       k = row.crop,
@@ -282,7 +305,7 @@ function workOf(st: State, hh: Household, S: Reckoned[], y: number, first: numbe
   return jobs.map((list, i) => ({
     jobs: list,
     hours: hoursOf(list),
-    days: seasonDays(st, i),
+    days: i === 3 ? winterDays(st, house, y) : seasonDays(st, i),
     dayHours: WORK[1] - WORK[0],
   }));
 }
@@ -293,5 +316,5 @@ function newGround(st: State, fid: number, i: number, k: string) {
     n = CROPS[k].fallow ? 0 : yieldOn(st, i, k, fertility(st.w, i), wetLoss(st.w, i), newSoil(st, i), 1);
   return { food: Math.round(n) - (CROPS[k].seed ?? 0), hours: makingLeft(st, hh, i) };
 }
-const X_PAGE = ['cropLook', 'newGround'] as const;
-export { X_PAGE as PAGE, cropLook, newGround };
+const X_PAGE = ['cropLook', 'newGround', 'winterDays'] as const;
+export { X_PAGE as PAGE, cropLook, newGround, winterDays };

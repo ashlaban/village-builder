@@ -15,6 +15,7 @@ import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { emit } from './events.ts';
 import { sharedRule } from './tasks.ts';
+import { frozenAt, digsFrom } from './climate.ts';
 import type { PartyKind } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -112,6 +113,17 @@ const supplied = (s: PlanStep) => lacks(s, s.timber) === 0 && stoneShort(s) === 
 const stoneShort = (s: PlanStep) => Math.max(0, (s.stone ?? 0) - (s.brought ?? 0));
 // Whether plan p's work waits for a season its head chose (a new field's: sim/courses layNew)
 const waits = (st: State, p: ProjectPlan) => p.opens !== undefined && st.t < p.opens;
+// A new field is grubbed, cleared and broken in ground that is not frozen (Kim, 30 Dec 2026: "winter and autumn should also be possible, but
+// not frozen ground"); its trees may be felled in any weather
+const DIGS = new Set(['grub', 'clear', 'break']);
+const frozenOut = (st: State, p: ProjectPlan, s: PlanStep) =>
+  p.what === 'field' && DIGS.has(s.kind) && s.place !== undefined && frozenAt(st, s.place);
+// The hour from which step s of plan p can be worked, as far as its season and the frost let it: -Infinity, at once
+function stepFrom(st: State, p: ProjectPlan, s: PlanStep) {
+  const from = p.opens !== undefined && p.opens > st.t ? p.opens : st.t,
+    digs = p.what === 'field' && DIGS.has(s.kind) && s.place !== undefined ? digsFrom(st, s.place, from) : from;
+  return digs > st.t ? digs : -Infinity;
+}
 // The key of the timber trips of a project at farm id (a second one at a time has a `b` after it: sim/building fetchTimber)
 const timberKey = (farm: number, plan: ProjectPlan) => `timber:b${farm}.${plan.id}`;
 // The timber sites of farm f's household's open project steps that carry `timber` (a boat at its shore, VB-300; a cart, a barn's walls at
@@ -237,7 +249,7 @@ function servesOwn(st: State, j: Job) {
 const landProject = (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
   for (const p of projectsOf(st, 'household', hh.id)) {
     const s = p.what !== 'plot' && p.what !== 'cottage' ? p.steps[p.open] : null;
-    if (!s || !supplied(s) || waits(st, p)) continue;
+    if (!s || !supplied(s) || waits(st, p) || frozenOut(st, p, s)) continue;
     const { kind, place, hours } = workStep(s);
     post(p.side ? `${kind}:f${f.id}.p${p.id}` : `${kind}:f${f.id}`, place, { farm: f, hours, project: p.id }, kind);
   }
@@ -251,6 +263,7 @@ export {
   supplied,
   stoneShort,
   landProject,
+  stepFrom,
   projectsOf,
   ownOf,
   openOf,

@@ -86,17 +86,21 @@ const cropWaits = (q) => (q.making && !q.begun ? { clear: q.clear } : {}),
   cropLists = (P) =>
     P.fields.map((q) => ({ tile: q.tile, courses: [...q.courses], bare: [...q.bare], ...cropWaits(q) }));
 // ---- the season a new field is cleared in ----
-const CROP_SEASONS = ['Spring', 'Summer', 'Autumn'];
-// The seasons of year y (with no field yet, N null, the first there is) a new field may be cleared in: {s (0 to 2; -1: now, where the season it is has no row there), clear (as the verb
-// cropPlan takes it: null, at once)}
+const CROP_SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter']; // as sim/croplook's work has them, the winter that before the year's spring
+// How many years from this one the winter belongs to that it is or that comes next, as the page counts its years (from winter II)
+const cropWinter = () => Sim.shownYear(Sim.cal(st.t).year * Sim.YEAR_DAYS * Sim.DAY) - Sim.shownYear(st.t),
+  cropFrozen = (y) => Sim.winterDays(st, playedHouse().f.house, y) <= 0;
+// The seasons of year y (with no field yet, N null, the first there is) a new field may be cleared in: {s (as CROP_SEASONS; -1: now, an
+// autumn that has no row there), clear (as the verb cropPlan takes it: null, at once)}. Not a winter whose ground is frozen throughout
+// (Kim, 30 Dec 2026: "winter and autumn should also be possible, but not frozen ground").
 function cropSeasons(N, y) {
-  const c = Sim.cal(st.t),
-    turned = Sim.shownYear(st.t) > Sim.shownYear(st.t - c.doy * Sim.DAY), // winter, its year the coming one on the page
-    now = turned ? -1 : c.season,
-    out = (N ? N.L.now && y === N.first : c.season === 3) ? [{ s: -1, clear: null }] : [];
-  if (!N) y = c.season === 3 && !turned ? 1 : 0;
+  const now = Sim.cal(st.t).season,
+    wy = cropWinter(),
+    out = N && N.L.now && y === N.first ? [{ s: -1, clear: null }] : [];
+  if (!N) y = now === 3 ? wy : 0;
+  if (y >= wy && !cropFrozen(y)) out.push({ s: 3, clear: now === 3 && y === wy ? null : { year: y, season: 3 } });
   for (let s = 0; s < 3; s++)
-    if (y > 0 || s >= now) out.push({ s, clear: y === 0 && s === now ? null : { year: y, season: s } });
+    if (y > 0 || now === 3 || s >= now) out.push({ s, clear: y === 0 && s === now ? null : { year: y, season: s } });
   return out;
 }
 // The one picked of those of the year chosen, else its first
@@ -104,12 +108,16 @@ function cropSeason(N) {
   const all = cropSeasons(N, ui.crops.year);
   return all.find((x) => x.s === ui.crops.season) || all[0];
 }
-const seasonNow = () => Sim.cal(st.t).season,
-  cropWhenIcon = (clear) => seasonIcon(clear ? clear.season : seasonNow()),
-  cropWhenSay = (clear) =>
-    clear
-      ? `in ${CROP_SEASONS[clear.season].toLowerCase()}${clear.year ? (clear.year > 1 ? `, year ${clear.year + 1}` : ' next year') : ''}`
-      : 'now';
+const cropWhenIcon = (clear) => {
+    const now = Sim.cal(st.t).season;
+    return seasonIcon(clear ? clear.season : now === 3 && cropFrozen(cropWinter()) ? 0 : now);
+  },
+  cropWhenSay = (clear) => {
+    if (!clear) return 'now';
+    const { season, year } = clear,
+      on = season === 3 ? year - cropWinter() : year;
+    return `in ${CROP_SEASONS[season].toLowerCase()}${on > 0 ? (year > 1 ? `, year ${year + 1}` : ' next year') : ''}`;
+  };
 // New field `tile` cleared in the season `clear`. True when done.
 function cropMove(N, tile, clear) {
   const F = cropLists(N.P);
@@ -577,13 +585,17 @@ function cropTotal(N) {
     cropLine('Left over', left.map(net), net(addUp(left))),
   ].join('');
 }
-// Whether the work of now has a row of its own in the year chosen: new ground cleared at once in winter, or that may be
-const cropNowRow = (N) =>
-  !!N.L.now &&
-  ui.crops.year === N.first &&
-  ((!!ui.crops.brush && ui.crops.brush !== 'fallow') || N.L.now.jobs.length > 0);
-// Whether the paper shows a row more than it is tall for: with field n picked (-1: none) its clearing's, else that of now
-const cropTight = (N, n) => (n >= 0 ? N.P.fields[n].making && !N.P.fields[n].begun : !ui.crops.total && cropNowRow(N));
+// Whether new ground cleared at once in an autumn whose year is over, or in the winter before the year chosen, or that may be, has a row of
+// its own there
+const cropMay = () => !!ui.crops.brush && ui.crops.brush !== 'fallow',
+  cropNowRow = (N) => !!N.L.now && ui.crops.year === N.first && (cropMay() || N.L.now.jobs.length > 0),
+  cropWinterRow = (N) => ui.crops.year >= cropWinter() && (cropMay() || N.L.work[ui.crops.year][3].jobs.length > 0);
+// How the paper makes room for more rows than it is tall for: with field n picked (-1: none) its clearing's, else those of winter and now
+function cropRoom(N, n) {
+  if (n >= 0) return N.P.fields[n].making && !N.P.fields[n].begun ? ' tight' : '';
+  if (ui.crops.total) return '';
+  return ['', ' tight', ' tight tall'][+cropNowRow(N) + +cropWinterRow(N)];
+}
 // The name of a season's row; with a crop held, a button that has new fields cleared then
 const cropWhenRow = (name, s, may, pick) =>
   may
@@ -610,6 +622,8 @@ function cropWork(N, y) {
     may = ui.crops.brush && ui.crops.brush !== 'fallow' ? cropSeasons(N, y) : null, // a crop held: the seasons new ground may be cleared in
     pick = may && cropSeason(N).s,
     rows = CROP_SEASONS.map((name, i) => ({ name, s: i, ...work[y][i] }));
+  const winter = rows.pop();
+  if (cropWinterRow(N)) rows.unshift(winter);
   const head = may ? 'New fields are cleared in' : `Field work for your ${plural(hands, 'worker')}`;
   if (cropNowRow(N)) rows.unshift({ name: 'Now', s: -1, ...N.L.now });
   return (
@@ -619,9 +633,10 @@ function cropWork(N, y) {
         const need = hands ? hours / dayHours / hands : 0,
           share = hours ? (hands ? need / days : 9) : 0,
           cls = share > 1 ? 'bad' : share > 0.85 ? 'mid' : '',
-          by = cropJobs(jobs);
+          by = cropJobs(jobs),
+          none = s === 3 && !days ? 'frozen ground' : '–';
         return (
-          `<div class="u2-cropwork">${cropWhenRow(name, s, may, pick)}<span${by.includes('</em><em>') ? ' class="two"' : ''}>${by || '–'}</span>` +
+          `<div class="u2-cropwork">${cropWhenRow(name, s, may, pick)}<span${by.includes('</em><em>') ? ' class="two"' : ''}>${by || none}</span>` +
           `<b class="${share > 1 ? 'bad' : ''}">${hours && hands ? `${halfDays(need)} of ${halfDays(days)} days` : ''}</b>` +
           `<u><i class="${cls}" style="width:${Math.min(100, share * 100).toFixed(0)}%"></i></u></div>`
         );
@@ -637,9 +652,9 @@ function cropFirst() {
     pick = cropSeason(null).s;
   return (
     '<p>No field yet. Tap the ground for one, cleared in</p><div class="u2-cropfirst">' +
-    (may[0].s < 0 ? cropWhenRow('Now', -1, may, pick) : '') +
-    CROP_SEASONS.map((name, s) => cropWhenRow(name, s, may, pick)).join('') +
-    '</div>'
+    [3, 0, 1, 2].map((s) => cropWhenRow(CROP_SEASONS[s], s, may, pick)).join('') +
+    '</div>' +
+    (may.some((x) => x.s === 3) || cropWinter() > 0 ? '' : '<p>The ground is frozen until spring.</p>')
   );
 }
 // The crops the household has a field's seed of, and rest: {k, left: fields its seed still sows beyond those laid out to be sown next}
@@ -737,7 +752,7 @@ function renderCrops() {
     cropTools(N) +
       '<div class="u2-croppaper">' +
       (N
-        ? `${cropTabs(N)}<div class="u2-cropbody${cropTight(N, n) ? ' tight' : ''}" style="--n:${N.P.years}">` +
+        ? `${cropTabs(N)}<div class="u2-cropbody${cropRoom(N, n)}" style="--n:${N.P.years}">` +
           `${n >= 0 ? cropFieldCard(N, n) : C.total ? cropTotal(N) : cropWork(N, C.year)}</div>`
         : `<div class="u2-cropbody">${cropFirst()}</div>`) +
       '</div>',

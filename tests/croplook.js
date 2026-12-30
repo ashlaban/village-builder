@@ -99,7 +99,7 @@ const waits = cropLook(st, f.id);
 assert(waits.now === null && waits.first === 0);
 assert.deepStrictEqual(
   waits.work[0].map((s) => s.jobs.filter((j) => j.what === 'clear').length),
-  [0, 1, 0],
+  [0, 1, 0, 0],
 );
 all[3].clear = null;
 assert.strictEqual(head('cropPlan', { fields: all }), true);

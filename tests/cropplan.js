@@ -239,11 +239,16 @@ const harvest = (s, fd) => {
   assert.strictEqual(head('cropPlan', { fields: fields({ [a]: null }) }), true);
   assert(of(a).clear === null && plan(a).opens === undefined);
   assert.strictEqual(head('cropPlan', { fields: fields({ [a]: summer }) }), true);
+  // a winter is the one before its year's spring
+  assert.strictEqual(head('cropPlan', { fields: fields({ [a]: { year: 1, season: 3 } }) }), true);
+  assert.strictEqual(plan(a).opens, 3 * SEASON_DAYS * DAY);
+  assert.deepStrictEqual([of(a).clear, of(a).from], [{ year: 1, season: 3 }, 1]);
+  assert.strictEqual(head('cropPlan', { fields: fields({ [a]: summer }) }), true);
   const no = (clear) => String(head('cropPlan', { fields: fields(clear) }));
   assert(/made already/.test(no({ [s.tiles[0]]: summer })));
   assert(
     /2 years ahead/.test(no({ [a]: { year: 3, season: 0 } })) &&
-      /spring, summer or autumn/.test(no({ [a]: { year: 1, season: 3 } })),
+      /one of the seasons/.test(no({ [a]: { year: 1, season: 4 } })),
   );
   ok(s.st, 'fields that wait');
   assert.deepStrictEqual(
@@ -273,5 +278,16 @@ const harvest = (s, fd) => {
   );
   assert(!job(b) && plan(b).open === 0, 'the other waits still');
   ok(s.st, 'one cleared');
+  // no ground is cleared while it is frozen (Kim, 30 Dec 2026: "winter and autumn should also be possible, but not frozen ground")
+  const { frozenAt, digsFrom } = VB['sim/climate'];
+  while (!(cal(s.st.t).season === 3 && frozenAt(s.st, b))) Sim.advance(s.st, DAY / 2);
+  assert.strictEqual(head('cropPlan', { fields: fields({ [b]: null }) }), true);
+  assert(digsFrom(s.st, b, s.st.t) > s.st.t);
+  while (frozenAt(s.st, b)) {
+    assert(!job(b) && plan(b).steps.every((x) => !x.done), 'frozen: it waits');
+    Sim.advance(s.st, DAY / 4);
+  }
+  Sim.advance(s.st, DAY);
+  assert(job(b) || !plan(b) || plan(b).open > 0, 'thawed: it is worked');
 }
 console.log("cropplan: ok (each field's own crops, year by year)");
