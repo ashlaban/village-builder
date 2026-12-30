@@ -14,11 +14,18 @@ const { checkState } = require('./lib/invariants.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
 const st = Sim.seed(tinyWorld(rows), 7, 'founders');
 st.naturalDeaths = false;
-while (cal(st.t).season !== 1 || cal(st.t).sday < 8) Sim.advance(st, DAY); // late summer: the barley is not ripe yet
-const hh = st.households.find(
+const grown = () =>
+  st.households.find(
     (h) =>
-      h && !h.dissolved && h.farmstead !== null && st.farmsteads[h.farmstead].fields.length > 1 && h.members.length > 2,
-  ),
+      h &&
+      !h.dissolved &&
+      h.farmstead !== null &&
+      st.farmsteads[h.farmstead].fields.length > 1 &&
+      st.farmsteads[h.farmstead].fields.every((f) => f.stage === 'growing') && // sown in time
+      h.members.length > 2,
+  );
+while (cal(st.t).season !== 1 || cal(st.t).sday < 8 || !grown()) Sim.advance(st, DAY); // late summer: the barley is not ripe yet
+const hh = grown(),
   id = hh.holder,
   farm = st.farmsteads[hh.farmstead];
 Sim.inhabit(st, id);
@@ -27,7 +34,7 @@ const clear = () => {
   for (let i = Steps.householdTasks(st, hh.id)?.tasks.length ?? 0; i--;) Sim.plan(st, id, 'remove', { i });
 };
 clear();
-for (let k = 0; k < 40 && !farm.fields.every((f) => f.stage === 'ripe'); k++) Sim.advance(st, 6);
+for (let k = 0; k < 100 && !farm.fields.every((f) => f.stage === 'ripe'); k++) Sim.advance(st, 6);
 clear();
 assert.ok(
   farm.fields.every((f) => f.stage === 'ripe' && !f.cut),

@@ -1403,6 +1403,7 @@ console.log(
     'cropPlan',
     'cropLook',
     'newGround',
+    'winterDays',
     'herdLook',
     'herdLists',
     'newMeadows',
