@@ -77,7 +77,7 @@ const ui = {
   loanPick: null, // a line of that list taken: {side, tile, good, n}, the act its tile's ring offers (page/ui2give borrowView, lendView)
   /** @type {{cut: Record<string, number>} | null} the cull's panel open on the house, how many of each kind go (page/ui2cull) */
   cull: null,
-  /** @type {{what: string, n: number, who: number | null, melt?: boolean} | null} the forge's panel open on the house (page/ui2forge) */
+  /** @type {{what: string, n: number, who: number | null, melt?: boolean, crew?: boolean} | null} the forge's panel open on the house (page/ui2forge) */
   forge: null,
   /** @type {{tile: number, side: string, pick: string | null, n: number, rent: number, years: number} | null}
    *  the trade in animals placed out, open at another farm (page/ui2keeper) */

@@ -179,8 +179,8 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     await page.waitForSelector('.u2-forge', { timeout: 15000 });
     await page.waitForFunction(() => window.__smithTest.settled()); // a tap on a panel just opened, or while the camera flies there, presses nothing
     await page.waitForTimeout(400);
-    await press('.u2-forge [data-what="sickle"]');
-    await page.waitForSelector('.u2-forge [data-what="sickle"][aria-expanded="true"]', { timeout: 5000 });
+    await press('.u2-forge [data-k="sickle"]');
+    await page.waitForSelector('.u2-forge [data-k="sickle"][aria-pressed="true"]', { timeout: 5000 });
     await page.locator('.u2-forge .u2-pull').press('ArrowUp'); // the number, one up from three
     if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-forge.png` });
     await press('.u2-forge [data-hud="forgeplan"]');
@@ -197,7 +197,7 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
       T.VB['sim/stores'].put(T.st, T.hh(), 'tool/axe', 30, { kind: 'plot', grade: 1 });
     });
     await press('.u2-anch.place [data-hud="forgemode"][data-k="melt"]');
-    await press('.u2-forge [data-what="axe"]');
+    await press('.u2-forge [data-k="axe"]');
     await page.waitForSelector('.u2-forge [data-hud="meltplan"]', { timeout: 5000 });
     await page.locator('.u2-forge .u2-pull').press('ArrowUp');
     if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-melt.png` });
