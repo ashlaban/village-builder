@@ -142,6 +142,7 @@ async function strip(page, { at, plan, tap, drag, frames, shot, G }) {
   await frames();
   assert.deepStrictEqual(await crop(), [], 'all three are out of the plan');
   assert.strictEqual((await plan()).length, before.length - 3, 'and nothing else');
+  assert.strictEqual(await page.locator('.u2-ahead .u2-lbar.finished').count(), 0, 'taken out is not finished');
 }
 async function projects(page, { at, plan, tap, frames, shot, G }) {
   const [A, B, C] = G.fields;
@@ -174,6 +175,28 @@ async function projects(page, { at, plan, tap, frames, shot, G }) {
     ['0', '1 2', '3'],
     'the felling, the barley, the rye',
   );
+}
+// Their work posted and one under way, the fields taken out of the plan and planned anew are to do, not done (Kim, 30 Dec 2026: the bar was
+// dark, as all done)
+async function anew(page, { at, tap, frames, G }) {
+  const add = `for (const x of ${JSON.stringify(G.fields)}) playerPlan('add', { plant: x, hand: [played()] }); redraw('all'); 1`,
+    out = `for (let i = planNow().tasks.length; i--; ) playerPlan('remove', { i }); redraw('all'); 1`;
+  await at(`playedHouse().f.fields.forEach((x) => (x.crop = 'barley')); 1`);
+  await at(out);
+  await at(add);
+  await frames();
+  for (let k = 0; k < 6; k++) await at(`Sim.advance(st, 10); redraw('all'); 1`);
+  await frames();
+  const posted = `planNow().tasks.filter((t) => t.kind === 'plant' && st.jobs.has(t.key)).length`;
+  assert.ok((await at(posted)) > 1, 'their jobs are posted');
+  await tap(RUN);
+  await tap('.u2-lpop [data-hud="lcropoff"]');
+  await frames();
+  assert.strictEqual(await page.locator('.u2-ahead .u2-lbar.finished').count(), 0, 'taken out is not finished');
+  await at(add);
+  await frames();
+  const done = JSON.parse(await at(`JSON.stringify([...ui.lanePins.map.values()].map((p) => p.frac))`));
+  assert.ok(done.length === 3 && done.every((x) => x < 0.5), `none of them is done: ${done}`);
 }
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
@@ -234,6 +257,7 @@ async function projects(page, { at, plan, tap, frames, shot, G }) {
       T = { at, plan, tap, drag, frames, shot, G };
     await strip(page, T);
     await projects(page, T);
+    await anew(page, T);
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('browser-crops: ok');
   } finally {

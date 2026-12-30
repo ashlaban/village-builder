@@ -27,6 +27,11 @@ function lanePinsFor(P) {
     before = old.ids.filter((x) => now.has(x));
   // put in another order: laid again, each bar's share done carried over
   if (kept.join('|') !== before.join('|')) return (ui.lanePins = { epoch, ids, map: new Map(), prev: old.map });
+  // planned anew after it was finished (the same wood felled again): a task of its own, the finished one's bar beside it
+  for (const x of ids) {
+    const p = old.map.get(x);
+    if (p && p.gone !== null) (old.map.delete(x), old.map.set(`${x}#${p.gone}`, p));
+  }
   for (const x of old.ids)
     if (!now.has(x)) {
       const p = old.map.get(x);
@@ -39,6 +44,13 @@ function lanePinsFor(P) {
     if (p.gone !== null && Math.floor(p.gone / Sim.DAY) < Math.floor(st.t / Sim.DAY)) old.map.delete(x);
   old.ids = ids;
   return old;
+}
+// After an act of the player on the plan: a task it took out is not finished, though its job is withdrawn with it, and leaves no bar
+function laneForget() {
+  const P = ui.lanePins && VB['sim/steps'].taskPlan(st, st.player.pawn);
+  if (!P) return;
+  const now = new Set(P.tasks.map(lanePinId));
+  for (const x of ui.lanePins.ids) if (!now.has(x)) ui.lanePins.map.delete(x);
 }
 // The hours awake between game hours a and b, for sleeping hours s (sim/ahead past, the other way round).
 function laneAwake(a, b, s) {

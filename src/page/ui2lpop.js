@@ -304,11 +304,12 @@ u2.ahead.addEventListener('pointerdown', (e) => {
   if (!b || e.button > 0) return;
   Object.assign(laneDrag, { el: b, x0: e.clientX, y0: e.clientY, y: e.clientY, on: false, to: null });
 });
-// a task being dragged: the finger moves it, the strip does not scroll
+// a task being dragged: the finger moves it, the strip does not scroll. Not before it is on its way: a finger trembles as it taps, and
+// Safari makes no click of a touch whose move was stopped
 u2.ahead.addEventListener(
   'touchmove',
   (e) => {
-    if (laneDrag.el) e.preventDefault();
+    if (laneDrag.on && e.cancelable) e.preventDefault();
   },
   { passive: false },
 );

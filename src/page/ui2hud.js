@@ -460,7 +460,11 @@ function closeTop() {
 }
 // What a tap on a button marked data-hud does, by its data-hud: each takes the button's data-* (d), the button (b) and the played pawn
 // (id). The plan's acts answer through sayResult: the refusal, or the words of what was done.
-const playerPlan = (verb, args) => Sim.plan(st, st.player.pawn, verb, args);
+function playerPlan(verb, args) {
+  const r = Sim.plan(st, st.player.pawn, verb, args);
+  if (r === true) laneForget();
+  return r;
+}
 const UI_CLICKS = {
   rcalc: () => (ui.rcalc = !ui.rcalc), // an unfolded act's reckoning (page/ui2place haulCalc)
   carryto: () => (ui.carryOpen = !ui.carryOpen), // the shortcuts of where a load goes (page/ui2place carryTo)
