@@ -29,6 +29,7 @@ import { claimOf } from './holytime.ts';
 import { weddingDay } from './unwed.ts';
 import { promisedOf } from './hireahead.ts';
 import { patchesLeft } from './landyear.ts';
+import { turns } from './parts.ts';
 import * as Obligations from './obligations.ts';
 //   agenda, VB-1647's plan laid into days, VB-1764): its queue laid end to end from now and the open work it may take, each with the hours
 //   the looking pawn reckons it takes with the hands its household's day gives it (sim/estimate handsFor; principle "The future is
@@ -98,6 +99,7 @@ type PlanEntry = Omit<Entry, 'walk' | 'starts' | 'ends' | 'key' | 'kind'> & {
   starts: number | null;
   ends: number | null;
   step?: string | null;
+  part?: number; // which part of its field (sim/parts)
   rough?: boolean;
   steps?: { kind: string; key: string | null | undefined; hours: Range; rough: boolean; from: number; what?: string }[];
   who?: number[]; // the members it is laid on, by an automatic household's timetable or given by name
@@ -809,6 +811,8 @@ function routineHours(
     hours: piece(st, id, routineJob(st, hid, k), home >= 0 ? home : at, home, who).hours,
   }));
 }
+// Where a task at a tile stands, as its entry in the plan's layout names it
+const placed = ({ kind, site, part }: PawnTask) => ({ kind, site, part });
 // When each routine kind of `daily` may be taken on day d, for household hid's member laying its days from now: today, posted now or at
 // its window's opening later today; after, as said above.
 function opensOf(st: State, hid: number | null, daily: string[]) {
@@ -911,8 +915,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
         pleft.push(ps.length ? ps[0].e.mid : 0);
         left.push(sum('mid'));
         plan.push({
-          kind: tk.kind,
-          site: tk.site,
+          ...placed(tk),
           key: ps.length ? ps[0].key : null,
           step: ps.length ? ps[0].kind : null,
           stands: ps.length > 0 && !ps[0].rough,
@@ -934,7 +937,8 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
       left.push(K.mid);
       plan.push(K.entry);
     }
-  const daily = pp ? pp.routine : [],
+  const order = pp ? turns(pp.steps) : [],
+    daily = pp ? pp.routine : [],
     opens = opensOf(st, hid, daily);
   let day = d0,
     done = new Set([...(pp && pp.day === d0 ? pp.done : []), ...begun]),
@@ -968,8 +972,8 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     }
     // the first task with work left whose part may begin now (a plant task's hoeing waits for its sowing window, a hay task's mowing
     // for the haymaking, a harvest task's reaping for the crop to ripen)
-    const i = left.findIndex((l, n) => l > 1e-9 && !away(n) && parts[n][part[n]].from <= t + 1e-9);
-    if (i >= 0) {
+    const i = order.find((n) => left[n] > 1e-9 && !away(n) && parts[n][part[n]].from <= t + 1e-9);
+    if (i !== undefined) {
       const tk = pp.tasks[i],
         P = parts[i][part[i]],
         j = P.key === null || P.key === undefined ? null : st.jobs.get(P.key),

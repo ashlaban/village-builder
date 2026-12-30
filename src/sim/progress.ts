@@ -15,10 +15,12 @@ function doneOf(st: State, j: Task, hours: number) {
   if (j.at === undefined) throw new Error(`progress: job ${j.key} has a rate but no tick it was reckoned at (job.at)`);
   return Math.min(hours, j.done + (Math.max(0, workTick(st) - j.at) / TICKS) * rate);
 }
+// Of those, the hours done since its last reckoning.
+const lately = (st: State, j: Task, hours: number) => doneOf(st, j, hours) - j.done;
 // The hours of an open stage to keep on its record while its job, posted under `key`, is dropped and posted again (VB-1407: a plot's
 // cottage, a booth's cottage, a restoration): the live job's progress now, else the record's own `done`. The record's module writes it.
 function keptDone(st: State, key: string, hours: number, done: number) {
   const live = st.jobs.get(key);
   return live ? doneOf(st, live, hours) : done;
 }
-export { workTick, doneOf, keptDone };
+export { workTick, doneOf, lately, keptDone };

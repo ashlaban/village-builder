@@ -16,6 +16,7 @@ import { KINDS, goalSteps } from './kinds.ts';
 import { wasBroken } from './fieldrec.ts';
 import { sowSpan, hoursOf, lastDay, HAYING } from './windows.ts';
 import { stepEstimate } from './estimate.ts';
+import { sharesOf } from './parts.ts';
 import { isHand } from './ages.ts';
 import { taskPlan, headOf, byHand } from './steps.ts';
 import { agenda } from './strip.ts';
@@ -63,7 +64,7 @@ const CHORE = new Set(['herd', 'spin']);
 type Win = { open: number; close: number; what: string };
 // A task of the plan a step stands for, or would once it is in the plan: `task` names it as the plan op `add` does; i its place among the
 // plan's tasks, null while it is not in the plan; hours its hand-hours in the step; set: the player gave it its hour
-type StepTask = { task: Record<string, unknown>; i: number | null; hours: number; set: boolean };
+type StepTask = { task: Record<string, unknown>; i: number | null; hours: number; set: boolean; who?: string }; // who: a crop's, by hand
 type Step = {
   id: string; // names the step, for a move of it (Move)
   tasks: StepTask[]; // none for work that cannot be planned yet (the harvest of a crop still to sow)
@@ -146,8 +147,11 @@ function plannedTasks(st: State, id: number, hands: number[]): Planned[] {
   return (pp ? pp.tasks : []).map((t, i) => {
     const { kind, site, key = null } = t,
       s = pp!.steps[i],
-      e = laid.find((x) => (key !== null ? x.key === key : x.kind === kind && x.site === site)) || null,
-      task = key !== null ? { key } : { [kind]: site, ...(t.what === undefined ? {} : { what: t.what }) };
+      e =
+        laid.find((x) => (key !== null ? x.key === key : x.kind === kind && x.site === site && x.part === t.part)) ||
+        null,
+      which = { ...(t.what === undefined ? {} : { what: t.what }), ...(t.part === undefined ? {} : { part: t.part }) },
+      task = key !== null ? { key } : { [kind]: site, ...which };
     return {
       kind,
       site,
@@ -215,7 +219,8 @@ function lay(c: Ctx, id: string, from: number, hours: number, pls: Planned[], ta
     starts = pls.flatMap((x) =>
       x.set !== null ? [x.set] : x.e && x.e.starts !== null && !follows(c, x, pls) ? [x.e.starts] : [],
     ),
-    crew = mv && mv.crew ? mv.crew : (pls.find((x) => x.who.length)?.who ?? c.crew0),
+    named = [...new Set(pls.flatMap((x) => x.who))],
+    crew = mv && mv.crew ? mv.crew : named.length ? named : c.crew0,
     first = starts.length ? Math.min(...starts) : from,
     start = Math.max(from, c.st.t, mv && mv.start !== undefined ? mv.start : first);
   return {
@@ -325,12 +330,28 @@ function reckonCrop(c: Ctx, crop: string, fds: Field[]): Reckon {
   return R;
 }
 // The tasks of goal kind `name` at tiles, each with its hand-hours, and those of them in the plan: in the plan's order, which is the order
-// the fields are worked in, those not in it last
+// the fields are worked in, those not in it last. Of a field cut into parts (sim/parts) a task each, and one for what is in none
 function tasksAt(c: Ctx, name: string, at: Map<number, number>): [Planned[], StepTask[]] {
   const pls = c.planned.filter((x) => x.kind === name && at.has(x.site)),
-    tasks = [...at].map(([tile, hours]) => {
-      const pl = pls.find((x) => x.site === tile);
-      return { task: pl ? pl.task : { [name]: tile }, i: pl ? pl.i : null, hours, set: !!pl && pl.set !== null };
+    tasks = [...at].flatMap(([tile, hours]) => {
+      const mine = pls.filter((x) => x.site === tile),
+        none = { task: { [name]: tile }, i: null, set: false, who: '' };
+      if (!mine.length) return [{ ...none, hours }];
+      const { each, rest } = sharesOf(
+        c.st,
+        c.hid,
+        mine.map((x) => x.goal),
+      );
+      return [
+        ...mine.map((pl, k) => ({
+          task: pl.task,
+          i: pl.i,
+          hours: hours * each[k],
+          set: pl.set !== null,
+          who: [...pl.who].sort().join(),
+        })),
+        ...(rest > 0 ? [{ ...none, hours: hours * rest }] : []),
+      ];
     });
   return [pls, tasks.sort((a, b) => (a.i ?? Infinity) - (b.i ?? Infinity) || 0)];
 }
@@ -799,22 +820,23 @@ function layStep(st: State, id: number, step: string | string[], to: To) {
 }
 // The tasks of step s itself laid as `to` asks
 function layMine(v: { byHand: boolean; free: number; starts: (number | null)[] }, s: Step, to: To): Laid[] {
-  const mine = follow(v, s),
+  const given = to.crew || s.tasks.some((x) => x.i === null), // to one crew, all of it one after another
+    mine = follow(v, given ? { ...s, tasks: s.tasks.map((x) => ({ ...x, who: '' })) } : s),
     own = new Set(mine.map((x) => x.i)),
     others = v.starts.filter((_, i) => !own.has(i)),
     before = others.findIndex((x) => x !== null && x > s.start + 1e-6),
     at = before < 0 ? others.length : before,
     // the crew the panel shows, where the player chose it or the work is new to the plan
-    crew = to.crew || s.tasks.some((x) => x.i === null) ? { hand: s.crew } : {},
+    crew = given ? { hand: s.crew } : {},
     count = to.n === undefined ? {} : { n: to.n };
   return mine.map((x, k) => ({ task: x.task, start: x.start, at: at + k, ...crew, ...count }));
 }
-// A step's tasks, each from the hour the one before it is done: by hand none of its own, as it follows; an automatic household's timetable
-// lays a task with no hour of its own in the first free ones, so there each is given its hour
+// A step's tasks, each from the hour the one before it is done: by hand the first of each of its people's alone, as the others follow it; an
+// automatic household's timetable lays a task with no hour of its own in the first free ones, so there each is given its hour
 function follow(v: { byHand: boolean; free: number }, s: Step) {
   let t = s.start;
   return s.tasks.map((x, k) => {
-    const start = k > 0 && v.byHand ? null : t;
+    const start = !v.byHand ? t : s.tasks.findIndex((y) => y.who === x.who) === k ? s.start : null;
     t = spanEnd(t, x.hours, s.crew.length, v.free);
     return { ...x, start };
   });
@@ -825,16 +847,24 @@ function asItIs(steps: RecordStep[], x: Laid, all: Step[]): Laid {
     i = step.tasks.find((y) => y.task === x.task)!.i,
     s = i === null ? null : steps[i];
   if (!s) return { task: x.task, out: true };
-  const { n, got } = s.what.goal ?? {},
-    left = n === undefined ? {} : { n: Math.max(1, Math.ceil(n - (got ?? 0))) };
+  const { n, got, part } = s.what.goal ?? {},
+    // a part of a field comes back with what is done of it (sim/parts)
+    left = n === undefined ? {} : part === undefined ? { n: Math.max(1, Math.ceil(n - (got ?? 0))) } : { n, got };
   if (x.out) {
-    // everything of a task taken off: its amount, days and hands, and whether the player keeps it
+    // everything of a task taken off: its amount, days and hands, whether the player keeps it, and whether it was cut from the one before
     const dates = {
       ...(s.from === undefined ? {} : { from: s.from }),
       ...(s.by === undefined || s.byAuto ? {} : { by: s.by }),
     };
     const task = { ...x.task, ...left, ...dates };
-    return { task, start: s.start ?? null, hand: [...(s.who || [])], at: i!, ...(s.kept ? { keep: true } : {}) };
+    return {
+      task,
+      start: s.start ?? null,
+      hand: [...(s.who || [])],
+      at: i!,
+      ...(s.kept ? { keep: true } : {}),
+      ...(s.cut ? { cut: true } : {}),
+    };
   }
   return {
     task: x.task,

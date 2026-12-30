@@ -315,7 +315,10 @@ const LAND_RATE =
   (FIELDS.expect * CROPS.barley.yield - CROPS.barley.seed) /
   Object.values(CROPS.barley.hours as Record<string, number>).reduce((a, b) => a + b, 0);
 const landRate = () => LAND_RATE;
+// The hours a whole field of crop k takes to plough and sow, patch by patch (Kim, 27 Dec 2026): a row with none of its own takes barley's.
+const plantHours = (k: string) => (CROPS[k].hours.plow ?? CROPS.barley.hours.plow) + (CROPS[k].hours.sow ?? 0);
 export {
+  plantHours,
   tillShare,
   landRate,
   X_PAGE as PAGE,

@@ -26,25 +26,28 @@ function laneCrops(A, tasks, table, sleep) {
   return table ? laneCropsTable(tasks, table) : laneCropsHand(tasks, sleep);
 }
 // A household planned by hand: along the plan's order, a field after another of its crop and its people. One with no hour of its own is
-// laid where the one before it ends, its pin with it, whatever the agenda reckoned from now.
+// laid where the one before it ends, its pin with it, whatever the agenda reckoned from now. One the player cut off from it (step.cut, page/
+// ui2edit) is laid there too, a bar of its own.
 function laneCropsHand(tasks, sleep) {
   const last = new Map(), // the line a lane's work so far ends in
     lines = [];
   for (const x of tasks) {
     const own = x.lanes.join(),
       L = last.get(x.lanes[0]),
-      with_ = !!x.crop && !!L && L.crop === x.crop && L.own === own && x.lanes.every((m) => last.get(m) === L),
-      set = x.s && x.s.start !== undefined;
+      with_ = !!x.crop && !!L && L.crop === x.crop && x.lanes.every((m) => last.get(m) === L),
+      set = x.s && x.s.start !== undefined,
+      one = with_ && L.own === own && !(x.s && x.s.cut); // it may be one line with it
     let part = { x, t0: x.pin ? x.pin.t0 : null, t1: x.pin ? x.pin.t1 : null },
-      joins = with_ && !x.pin && L.t1 === null; // neither is laid in the days ahead
+      joins = one && with_ && !x.pin && L.t1 === null; // neither is laid in the days ahead
     if (with_ && x.pin && L.t1 !== null) {
+      if (!set) laneSooner(L, x, sleep);
       const near = part.t0 > L.t0 - 1e-6 && VB['sim/ahead'].workBetween(L.t1, part.t0) < LANE_HALF;
-      if (!set || near) {
+      if (!set || (near && one)) {
         const t0 = set ? Math.max(part.t0, L.t1) : L.t1,
           { t0: a, t1: b } = set || !x.e ? part : { t0: x.e.starts, t1: x.e.ends }, // the hours its work is laid in
           long = Math.max(set ? 0 : x.pin.long || 0, laneAwake(a, b, sleep)); // it only takes longer, as every bar (page/ui2pins)
         part = { x, t0, t1: VB['sim/ahead'].past(t0, long, sleep) };
-        joins = true;
+        joins = one;
         if (!set) Object.assign(x.pin, { t0, t1: part.t1, long, follows: true });
       }
     } else if (x.pin && x.pin.follows && !set) {
@@ -56,7 +59,22 @@ function laneCropsHand(tasks, sleep) {
     else lines.push({ crop: x.crop, own, parts: [part], t0: part.t0, t1: part.t1 });
     for (const m of x.lanes) last.set(m, joins ? L : lines.at(-1));
   }
-  return lines.map((L) => (L.parts.length > 1 ? laneCrop(L.parts, null) : L.parts[0].x));
+  const xs = lines.map((L) => (L.parts.length > 1 ? laneCrop(L.parts, null) : L.parts[0].x));
+  lanePiecesOf(lines, xs);
+  return xs;
+}
+// Where all of line L waits (a reaped field's sheaves drying, all that is left of it), and the agenda has task x of the same crop done
+// meanwhile: the line begins when x does, not when the wait is over
+function laneSooner(L, x, sleep) {
+  const at = x.e ? Math.max(st.t, x.e.starts) : Infinity;
+  if (!(L.t0 > at + 0.5) || !L.parts.every(({ x: y }) => y.e && y.e.starts > at + 0.5 && !(y.s && y.s.start > st.t)))
+    return;
+  let t = at;
+  for (const p of L.parts) {
+    const t1 = VB['sim/ahead'].past(t, laneAwake(p.t0, p.t1, sleep), sleep);
+    (Object.assign(p, { t0: t, t1 }), Object.assign(p.x.pin, { t0: t, t1 }), (t = t1));
+  }
+  ((L.t0 = at), (L.t1 = t));
 }
 // An automatic household: along each lane of its timetable, the bars of a crop's fields that follow one another; its other bars as they are.
 function laneCropsTable(tasks, table) {
@@ -184,7 +202,7 @@ function laneCropInside({ S, pc, pop }, a, c) {
     at = (t) => ((S.x(t) - a) / w) * 100,
     n = pop.fields.length,
     on = ui.lpop && ui.lpop.split('@')[0] === pc ? pop.fields.find((f) => f.id === ui.lfield) : null; // laneKey
-  let h = `<b class="u2-lcount">×${n}</b>`;
+  let h = `<b class="u2-lcount">${pop.some ?? `×${n}`}</b>`; // or, cut into pieces that are not whole fields, its patches
   if (pop.t0 === undefined) return h;
   pop.fields.forEach((f, k) => {
     if (k < n - 1 && f.t1 > pop.t0 && f.t1 < S.end)
@@ -200,7 +218,10 @@ function laneFound(tasks) {
   const { id, field } = ui.lseek,
     x = tasks.find((y) => (y.pop.fields ? y.pop.fields.some((f) => f.id === id) : lanePinId(y.t) === id));
   ui.lseek = null;
-  ui.lpop = x ? laneKey(x.pc, x.bars && x.bars.length ? x.bars[0].m : x.lanes[0]) : null;
+  // on the lane it was open on, while the task is on it still
+  const on = x ? (x.bars && x.bars.length ? x.bars.map((b) => b.m) : x.lanes) : [],
+    was = on.find((m) => (/@\d+$/.exec(ui.lpop ?? '')?.[0] ?? '') === laneKey('', m));
+  ui.lpop = x ? laneKey(x.pc, was ?? on[0]) : null;
   ui.lfield = x && x.pop.fields && field ? id : null;
 }
 
@@ -245,15 +266,16 @@ function laneFieldHTML(X, key) {
 }
 
 // ---- moved, given and removed: each one act on the plan, its op lay (sim/laying) ----
-const laneNamed = (f) => ({ [f.x.t.kind]: f.x.t.site });
+const laneNamed = ({ x: { t } }) => ({ [t.kind]: t.site, ...(t.part === undefined ? {} : { part: t.part }) });
 // Fields laid from hour `start` (null: as the agenda has them), one after another. By hand the first alone has an hour and the others follow
-// it; a timetable lays every task at its own hour, or else in the first free ones (sim/ahead layHousehold), so there each has one.
+// it; a timetable lays every task at its own hour, or else in the first free ones (sim/ahead layHousehold), so there each has one. A piece cut
+// off from the one before it is so still, by the first.
 function laneLayFields(X, fields, start) {
   let t = start;
   return fields.map((f, k) => {
     const from = k === 0 || (X.m !== null && start !== null) ? t : null;
     if (t !== null) t = VB['sim/ahead'].after(t, f.work);
-    return { task: laneNamed(f), start: from };
+    return { task: laneNamed(f), start: from, ...(X.work && X.work.cut ? { cut: k === 0 } : {}) };
   });
 }
 // Laid on the plan; the card then stays with task `id`
@@ -266,7 +288,7 @@ function laneLay(tasks, id = null, field = false) {
 }
 // What is left of the crop's line as `gone` leaves it: where the first goes, the next takes the hour the player gave the line
 const laneRest = (X, gone) =>
-  gone.includes(X.fields[0]) && X.start !== null
+  gone.includes(X.fields[0]) && (X.start !== null || (X.work && X.work.cut))
     ? laneLayFields(
         X,
         X.fields.filter((f) => !gone.includes(f)),
@@ -330,6 +352,7 @@ function laneCropDrop(b, lane, onto) {
   const X = LANE_POPS[b.dataset.lp],
     slot = onto ? null : laneFieldSlot(b, lane);
   if (slot) return void (slot.order.every((f, k) => f === X.fields[k]) || laneReorder(X, slot.order));
+  laneApart(X);
   const fields = b.dataset.f ? X.fields.filter((f) => f.id === b.dataset.f) : X.fields,
     card = !onto && ui.lpop === b.dataset.lp ? fields[0].id : null, // its card, while open, goes with it along its lane
     start = ui.laneS ? laneLetGo(b, onto || lane) : X.start,
@@ -377,7 +400,7 @@ function laneFieldPiece(b, x) {
 Object.assign(UI_CLICKS, {
   lfield: (d) => {
     ui.lfield = ui.lfield === d.id ? null : d.id;
-    ui.lhands = ui.lstep = null;
+    ui.lstep = null;
     ui.aheadHTML = '';
     redraw('plan', 'marks'); // its pin on the map is ringed
   },
@@ -411,5 +434,8 @@ function laneCropHand(X, id) {
       task: laneNamed(f),
       hand: id === null ? [] : all ? f.pop.hands.filter((h) => h !== id) : [...f.pop.hands.filter((h) => h !== id), id],
     }));
+  // nobody had it, and it has no hour of its own: its bar is laid behind what the lane it comes to holds, not at the hour it waited at
+  if (ui.lanePins && X.start === null && !fields.some((f) => f.pop.hands.length))
+    for (const f of fields) ui.lanePins.map.delete(f.id);
   laneLay([...laid, ...(ui.lfield ? laneRest(X, fields) : [])], fields[0].id, !!ui.lfield);
 }

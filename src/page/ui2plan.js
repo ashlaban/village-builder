@@ -81,7 +81,7 @@ function waitsWords(x) {
 }
 const taskEntry = (A, t) =>
   TILE_CHAINS[t.kind]
-    ? (A && (A.plan || []).find((x) => x.kind === t.kind && x.site === t.site)) || null
+    ? (A && (A.plan || []).find((x) => x.kind === t.kind && x.site === t.site && x.part === t.part)) || null
     : agendaEntry(A, t.key);
 const taskIcon = (t) =>
   (t.kind === 'outbuilding' || t.kind === 'upgrade') && t.what && LADDER[t.what] // the building's own icon (page/ui2build)

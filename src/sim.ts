@@ -345,7 +345,7 @@ function replay(st: State, entries: { tick: number; cmd: Command }[]) {
 }
 
 // The ops of the verb `plan` on a list of tasks (sim/controller taskOps).
-const TASK_OPS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'start', 'lay'];
+const TASK_OPS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'start', 'lay', 'cut'];
 const composed = {
   landing: M_sim_landing,
   Culture: M_culture,

@@ -655,7 +655,7 @@ function stepAgents(st: State, c: Cal) {
         out.push(a);
       }
     };
-  dueWork(st, ended);
+  dueWork(st, ended, release);
   if (st.tick % (DAY * TICKS) === WORK[0] * TICKS) dayStart(st, c, offer);
   dueLegs(st, (st: State, a: Agent, l: Agent['leg']) => {
     if (l.kind === 'walk') walkEnd(st, a, l);
