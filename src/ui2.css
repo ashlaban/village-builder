@@ -424,7 +424,7 @@ body:not(.ui2) .u2 {
   width: min(560px, calc(100vw - 16px));
   box-sizing: border-box;
   padding: 8px 12px;
-  background: var(--paper);
+  background: #f7f0df;
 }
 .u2-herd svg {
   width: 20px;
