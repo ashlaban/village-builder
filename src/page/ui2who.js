@@ -42,6 +42,8 @@ function whoMode(on = true) {
     : null;
   if (on) {
     cropsMode(false);
+    herdMode(false);
+    projOpen(false);
     ui.tab = ui.msg = null;
     closePlace();
     whoView();
@@ -77,7 +79,8 @@ function whoView() {
 }
 // Whether the mode is on still: a tab, a tile's panel, a thing to place or another mode opened over it ends it.
 function whoOn() {
-  if (ui.who && (ui.tab || ui.bmode || ui.place || ui.at >= 0 || ui.panel || ui.proj.on || ui.crops)) whoMode(false);
+  if (ui.who && (ui.tab || ui.bmode || ui.place || ui.at >= 0 || ui.panel || ui.proj.on || ui.crops || ui.herd))
+    whoMode(false);
   return !!ui.who;
 }
 // The people work may be given to, and the household's work laid on them: {men, works (with their tile `tile`), lanes, from, home, ...}

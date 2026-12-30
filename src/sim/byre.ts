@@ -32,6 +32,7 @@ import { hexSteps } from './hex.ts';
 import { log, atFarm, atHousehold, notLivingWhy } from './records.ts';
 import { unherded, milkFactor, unshorn } from './grazing.ts';
 import { herdsOf, dailyHay, winterNeed, stalled, years, bullsNear, inMilk } from './herds.ts';
+import { cullPicks } from './herdpicks.ts';
 import { barnFodder, fodderHeld, feed } from './fodder.ts';
 import * as M_sim_droving from './droving.ts';
 import { dayLoss } from './goods.ts';
@@ -48,6 +49,7 @@ import { kind, jobs, goals, sharedRule } from './tasks.ts';
 declare module './events.ts' {
   interface EventData {
     cattleInCrop: { holder: number; keeper: number };
+    culled: { household: number }; // animals marked for slaughter by the cull
   }
 }
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
@@ -132,6 +134,13 @@ function keptBull(st: State, house: number) {
   return live.sort((a, b) => b.head.born - a.head.born || a.head.id - b.head.id)[0] || null;
 }
 // The rams of a flock not already marked for slaughter: another farm relies on those alone, as on a bull.
+// How many of each kind of sheep a flock holds
+const flockOf = (hd: SheepHerd) => ({ ewe: hd.ewes, ram: hd.rams, lamb: hd.lambs });
+// The animals of a herd marked for slaughter, one entry each: {who: the head's id, or the kind of sheep, lean: sent by short hay}
+const cullMarks = (hd: Herd): { who: number | Sheep; lean: boolean }[] =>
+  hd.species === 'cattle'
+    ? hd.cull.map((e) => ({ who: e.head, lean: e.lean }))
+    : hd.cull.flatMap((e) => Array.from({ length: e.lot }, () => ({ who: e.sheep, lean: e.lean })));
 const ramsLeft = (hd: SheepHerd) => hd.cull.reduce((n, e) => n - (e.sheep === 'ram' ? e.lot : 0), hd.rams);
 const otherRam = (st: State, herd: Herd, house: number) =>
   st.herds.some(
@@ -169,7 +178,7 @@ function animals(st: State, hh: Household, all = false) {
         out.push({ herd, head: h, n: 1, hay: H[h.kind], room: h.kind === 'calf' ? 0.5 : 1, value: v });
       }
     } else {
-      const n = { ewe: herd.ewes, ram: herd.rams, lamb: herd.lambs };
+      const n = { ...flockOf(herd) };
       if (!all) for (const e of herd.cull || []) n[e.sheep] -= e.lot;
       const only = !otherRam(st, herd, house) && n.ram > 0 ? 1 : 0;
       const lot = (sheep: Sheep, k: number, value: number) => {
@@ -206,26 +215,38 @@ function listWords(n: Map<string, number>) {
 }
 // The option of the custom `stocking` in force in the household's village, a key of HERD.margins (its head counts; the custom is his norm).
 const marginOf = (st: State, hh: Household) => inForce(st, 'stocking', st.farmsteads[hh.farmstead].village);
-// The cattle and rams of `list` (household hh's animals) that the count sends to slaughter whatever the hay: the old, the bulls and rams
-// not needed for breeding, the male young beyond the oxen's replacements and a future bull.
-function unneeded(st: State, hh: Household, list: Animal[]) {
-  const out = new Set<Animal>();
-  let replacements = Math.max(0, 2 - list.filter((a) => a.head && a.head.kind === 'ox').length);
-  let futureBull = bullsNear(st, houseOf(st, hh), 0).some((b) => years(st, b.head) < HERD.keepBullUnder);
-  for (const a of list) {
-    const h = a.head;
-    if (h) {
-      if (HERD.old[h.kind] && years(st, h) >= HERD.old[h.kind] && !(h.kind === 'bull' && a.value >= 6))
-        out.add(a); // the farms' only bull stays
-      else if (h.kind === 'bull' && a.value < 1) out.add(a);
-      else if (h.kind === 'steer' || (h.kind === 'calf' && h.sex === 'm')) {
-        if (h.kind === 'calf' && !futureBull) futureBull = true;
-        else if (replacements > 0) replacements--;
-        else out.add(a);
-      }
-    } else if (a.sheep === 'ram' && a.value < 1) out.add(a);
-  }
+// The cattle that the count sends to slaughter whatever the hay, their places in `list` (the least valuable first; `needed`: the bull the
+// farms rely on): the old, the bulls not needed for breeding, the male young beyond the oxen's replacements and a future bull
+// (`futureBull`: one is young enough to serve for years). The count's own and the forecast's (sim/herdlook) alike.
+function ruleSends(list: { kind: string; sex: string; years: number; needed: boolean }[], futureBull: boolean) {
+  const out = new Set<number>();
+  let replacements = Math.max(0, 2 - list.filter((h) => h.kind === 'ox').length);
+  list.forEach((h, i) => {
+    if (HERD.old[h.kind] && h.years >= HERD.old[h.kind] && !(h.kind === 'bull' && h.needed)) out.add(i);
+    else if (h.kind === 'bull' && !h.needed) out.add(i);
+    else if (h.kind === 'steer' || (h.kind === 'calf' && h.sex === 'm')) {
+      if (h.kind === 'calf' && !futureBull) futureBull = true;
+      else if (replacements > 0) replacements--;
+      else out.add(i);
+    }
+  });
   return out;
+}
+const youngBull = (st: State, house: number) =>
+  bullsNear(st, house, 0).some((b) => years(st, b.head) < HERD.keepBullUnder);
+// Those of `list` (household hh's animals) that go so, and its rams not needed
+function unneeded(st: State, hh: Household, list: Animal[]) {
+  const cattle = list.filter((a) => a.head),
+    sent = ruleSends(
+      cattle.map((a) => ({
+        kind: a.head!.kind,
+        sex: a.head!.sex,
+        years: years(st, a.head!),
+        needed: a.head!.kind === 'bull' && a.value >= 1,
+      })),
+      youngBull(st, houseOf(st, hh)),
+    );
+  return new Set(list.filter((a) => (a.head ? sent.has(cattle.indexOf(a)) : a.sheep === 'ram' && a.value < 1)));
 }
 // The ram lambs of a flock, half its lambs, that go at the count
 function ramLambs(st: State, herd: SheepHerd, house: number) {
@@ -246,7 +267,10 @@ function hayBesideEwes(st: State, hh: Household) {
   }
   return hay * HERD.stallDays;
 }
-// The autumn count (autumn day 8): old animals go; bulls and rams not needed for breeding go; male young beyond the oxen's replacements
+const cattleHeads = (st: State, hh: Household) =>
+  herdsOf(st, hh).flatMap((hd) => (hd.species === 'cattle' ? hd.head : []));
+// The autumn count (autumn day 8), by the head's own plan where it has one (sim/herdplan), else by the rule:
+// old animals go; bulls and rams not needed for breeding go; male young beyond the oxen's replacements
 // and a future bull go; half the lambs, the ram lambs, go; then, while the hay (with what still lies mown on the meadows, and spare
 // grain: sim/fodder) cannot carry the winter's need × margin, or the byre is over full, the least valuable animal goes.
 function autumnCount(st: State, hh: Household) {
@@ -265,9 +289,13 @@ function autumnCount(st: State, hh: Household) {
     gone += k;
   };
   let list = animals(st, hh);
-  const sent = unneeded(st, hh, list);
+  const sent = unneeded(st, hh, list),
+    picks = cullPicks(st, hh, cattleHeads(st, hh)); // the head's own plan, by the rows it names
   for (const a of list) {
-    if (sent.has(a)) go(a);
+    if (picks && picks.has(a.head ? a.head.kind : a.sheep)) {
+      const k = a.head ? (picks.goes(a.head.id) ? 1 : 0) : picks.sheepOf(a.sheep, a.n);
+      if (k) go(a, undefined, k);
+    } else if (sent.has(a)) go(a);
     else if (a.sheep === 'ewe') {
       let old = 0;
       for (let k = 0; k < a.n; k++) if (rnd(st.rng.herds) < HERD.oldEwe) old++;
@@ -275,13 +303,13 @@ function autumnCount(st: State, hh: Household) {
     }
   }
   for (const herd of herdsOf(st, hh)) {
-    if (herd.species !== 'sheep') continue;
+    if (herd.species !== 'sheep' || picks?.has('lamb')) continue;
     const males = ramLambs(st, herd, house);
     if (males > 0) go({ herd, sheep: 'lamb' }, 'a ram lamb', males);
   }
   const hay = fodderHeld(st, hh); // with the grain it can spare for them (sim/fodder)
   list = animals(st, hh);
-  const margin = HERD.margins[marginOf(st, hh)];
+  const margin = picks ? 1 : HERD.margins[marginOf(st, hh)]; // a head that plans its winters keeps the reserve it wants
   let need = list.reduce((s, a) => s + a.hay * a.n, 0) * HERD.stallDays * margin,
     room = list.reduce((s, a) => s + a.room * a.n, 0);
   while (list.length && (need > hay + 1e-6 || room > HERD.byre)) {
@@ -387,7 +415,7 @@ function tidy(herd: Herd) {
     herd.cull = herd.cull.filter((e) => ids.has(e.head));
     return;
   }
-  const n = { ewe: herd.ewes, ram: herd.rams, lamb: herd.lambs };
+  const n = { ...flockOf(herd) };
   for (const e of herd.cull) {
     e.lot = Math.min(e.lot, n[e.sheep]);
     n[e.sheep] -= e.lot;
@@ -841,7 +869,10 @@ register('cull', {
     if (list === undefined) autumnCount(st, hh);
     else chooseCull(st, hh, list);
     // the plan's review today posts the slaughters: they may be due with the hay before its next planning day
-    if (marks(st, hh)) emit(st, 'planAsks', { household: hh.id });
+    if (marks(st, hh)) {
+      emit(st, 'planAsks', { household: hh.id });
+      emit(st, 'culled', { household: hh.id });
+    }
   },
 });
 // ---- the cull as a task of the plan (Kim, 12 Dec 2026: the Cull act on the house; a household planned by hand does only what it plans) ----
@@ -1021,7 +1052,13 @@ export {
   strays,
   stray,
   animals,
+  flockOf,
+  cullMarks,
   autumnCount,
+  ruleSends,
+  youngBull,
+  cullWhy,
+  chooseCull,
   emergency,
   tidy,
   slaughterDone,

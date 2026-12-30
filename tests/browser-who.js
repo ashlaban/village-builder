@@ -159,6 +159,19 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
     `{ let t = null; while (t === null && st.t < ${first.ends} + 96) { Sim.advance(st, 1); if (!planNow().tasks.some((x) => x.kind === 'hay' && x.site === ${first.site})) t = st.t; } t; }`,
   );
   assert.ok(gone !== null, 'mown and home within days of the hour shown (rain and the drying put it off)');
+  // one mode at a time: the animals' takes its place and gives it back, and it opens over the Projects panel
+  const shown = () => at(`[!!ui.who, !!ui.herd, !!ui.crops, ui.proj.on].join()`);
+  await at(`herdMode(); 0`);
+  await frames();
+  assert.strictEqual(await shown(), 'false,true,false,false');
+  await at(`whoMode(); 0`);
+  await frames();
+  assert.strictEqual(await shown(), 'true,false,false,false');
+  await at(`whoMode(false); projOpen(true); 0`);
+  await frames();
+  await at(`whoMode(); 0`);
+  await frames();
+  assert.strictEqual(await shown(), 'true,false,false,false');
   await tap('#u2PlanBtn');
   await frames();
   assert.strictEqual(await page.locator('#u2Who').isVisible(), false);

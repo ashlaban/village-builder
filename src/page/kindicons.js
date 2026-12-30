@@ -23,6 +23,12 @@ const ACT_PATHS = {
   idle: '<path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5z"/>',
   round: '<path d="M3 11l7-6 7 6M5 10v9h7M15 14h6M18 11l3 3-3 3"/>',
   offer: '<path d="M4 5h16v10H10l-4 4v-4H4z"/>',
+  // the cull (Kim, 30 Dec 2026: not the joint of meat): the herd's cow and a minus, fewer animals in the herd
+  cull:
+    '<g transform="translate(-1.6 4.6) scale(.86)" stroke-width="2.05">' +
+    '<path d="M2.5 10L4 8l2.5.5L8 9h10q2.5 0 2.5 2.5V14q0 1.5-1.5 1.5H9.5Q7 15.5 7 12.5H5L3.5 12z"/>' +
+    '<path d="M4.3 8.2q-1.4-.4-1.3-2.2M6.4 8.4q1.3-.3 1.6-2M20.5 11.5l1 4M10 15.5V20M18.5 15.5V20M14 15.5v1.5"/>' +
+    '</g><path d="M14.5 4.5h7"/>',
   // what a pawn thinks: its attitudes; the horn that calls to a duty (Kim, 24 Dec 2026)
   mind:
     '<path d="M7.5 15.5a4 4 0 0 1-1-7.8 5 5 0 0 1 9-1.7 4.3 4.3 0 0 1 3.5 7.8c-1 1.2-2.7 1.9-4.5 1.2-1.8 1.5-5 1.7-7 .5z"/>' +
@@ -168,6 +174,11 @@ const LEAVES_STEN =
 // the seed's sprout (SPROUT) as a stencil
 const SPROUT_STEN = `<path class="l" d="M12 21.5v-9"/>${LEAVES_STEN}`;
 const ACT_STEN = {
+  cull:
+    '<g transform="translate(-1.6 4.6) scale(.86)">' +
+    '<path d="M2.5 10L4 8l2.5.5L8 9h10q2.5 0 2.5 2.5V14q0 1.5-1.5 1.5H9.5Q7 15.5 7 12.5H5L3.5 12z"/>' +
+    '<path class="l" d="M4.3 8.2q-1.4-.4-1.3-2.2M6.4 8.4q1.3-.3 1.6-2M20.5 11.5l1 4M10 15V20M18.5 15V20M14 15v1.8"/>' +
+    '</g><path class="l" d="M14.5 4.5h7"/>',
   scenario:
     '<path d="M1.5 14.5L6.5 10l5 4.5H10v6H3v-6z"/><path d="M12.5 11l5-5 5 5H21v9.5h-7V11z"/><path class="l" d="M10 4.5h4M12 2.5v4"/>',
   projects:
@@ -396,7 +407,7 @@ const KIND_ICON = {
   churchstone: 'stone',
   brew: 'ale',
   salt: 'salt',
-  slaughter: 'meat',
+  slaughter: 'cull',
   restore: 'build',
   foundation: 'build',
   walls: 'wall',

@@ -720,6 +720,7 @@ function landMarks(id, hh, f) {
   notesTick();
   if (ui.crops) return cropMarks();
   if (ui.who) return whoMarks();
+  if (ui.herd) return herdMarks();
   if (!needsRead('marks')) return;
   const O = Sim.supplyOutlook(st, hh.id),
     V = Sim.headView(st, hh.id),
@@ -1061,6 +1062,7 @@ function mapTap(sx, sy) {
   if (projPicking()) return projTap(loc(...toWorld(sx, sy), [0, 0])); // a place for work being added
   if (ui.crops && ui.yinfo === null) return cropTap(loc(...toWorld(sx, sy), [0, 0])); // the crop planning mode
   if (ui.who && ui.yinfo === null) return whoTap(loc(...toWorld(sx, sy), [0, 0])); // who goes where
+  if (ui.herd && ui.yinfo === null) return herdTap(loc(...toWorld(sx, sy), [0, 0])); // the animals'
   // an alert's bubble or the season's open: a tap on the land shuts it, with the tile or panel under it, and opens nothing else (Kim, 30 Dec
   // 2026: the bubble stayed until its own mark was tapped again)
   if (ui.yinfo !== null) {

@@ -507,6 +507,11 @@ const inheritance = (st, yes) => {
   );
   first(
     st,
+    'herdPlan',
+    heads((h) => [{ years: VB['sim/herdlook'].herdLists(VB['sim/herdlook'].herdLook(st, h.id)) }]), // its animals as its rules would have them
+  );
+  first(
+    st,
     'letField',
     heads((h, f) => f.fields.map((fd) => ({ field: fd.id }))),
   );
