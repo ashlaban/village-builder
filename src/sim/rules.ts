@@ -351,10 +351,10 @@ const BOOTH = { hours: 12, wood: 2, sleeps: 4, wear: 1 / 3, worth: 2, clear: 2 }
 // the farm; deaths of grown animals a year; the byre's room in cattle (a calf counts half); ages in years ----
 // The herds' tables by kind of animal, each kind's name a string.
 type ByKind = Record<string, number>;
-const HERD_HAY: ByKind = { cow: 1, bull: 1, ox: 1, heifer: 0.6, steer: 0.6, calf: 0.4, ewe: 0.2, ram: 0.2, lamb: 0.1 };
+const HERD_HAY: ByKind = { cow: 1, bull: 1, ox: 1, heifer: 0.5, steer: 0.5, calf: 0.5, ewe: 0.2, ram: 0.2, lamb: 0.1 };
 const HERD_MARGINS: ByKind = { hay: 1.1, herd: 0.8 };
 const HERD_OLD: ByKind = { cow: 12, ox: 12, bull: 10 };
-const HERD_MEAT: ByKind = { cow: 10, ox: 12, bull: 12, heifer: 7, steer: 7, calf: 3.5, ewe: 2, ram: 2, lamb: 1 };
+const HERD_MEAT: ByKind = { cow: 10, ox: 12, bull: 12, heifer: 6, steer: 6, calf: 6, ewe: 2, ram: 2, lamb: 1 };
 const HERD_SLAUGHTER: ByKind = { cattle: 3, sheep: 1 };
 const HERD = {
   // hay lost a year of all that is held (VB-159; Kim, 14 Dec 2026: one flat share, no tiers of need; was [0.05, 0.25, 0.5]). From
@@ -438,14 +438,15 @@ const HERD = {
   // not led home within `leadAhead` game days of the stall unless the barn holds its winter's hay (VB-1674: the hay that goes with it lies at
   // the giver's barn to be fetched, and a cow led home the day before the stall starved before it came)
   want: { hands: 2, leadAhead: 4 },
-  // herding (VB-136; docs/review-animals.md, G6 and G7): each grazing day a household with a herd posts `herd` from `from` (5:00, in time
-  // for the morning's plan); a herder of a child's age or more (sim/ages) takes the household's herds to a pasture within `steps` steps of
-  // the house and keeps them there `hours` hours by the clock (`rate` an hour a herder, of any age), an ordinary task that takes the
-  // herder's day, then brings them home (Kim, 18 Dec 2026: a reasonable default of 6 hours, the minded charge of 9 removed; the herding
-  // idea needs rework). Unherded by `by` (10:00), the herds stay by the farm. The pasture: open land or wood, by its grass (`grass`,
-  // sim/grazing groundGrass), less its pressure over `full`, less `perStep` a step from the house. A herd's load: 1 a head of cattle,
-  // `sheep` a sheep, an hour on the pasture, `nb` of it on each neighbour; on the move it wears the tiles it crosses `move` crossings a
-  // head (sim/paths). The pressure (w.graze) halves each game year. An unherded herd's cows give `milk` of their milk. The grass (Kim, 2
+  // herding (VB-136; docs/review-animals.md, G6 and G7; Kim, 30 Dec 2026): from the turning out to the stall the herds stay on their farm's pasture day
+  // and night, and once a game week a household posts `herd` between `from` (5:00, in time for the morning's plan) and `by`; a herder of a child's age or
+  // more (sim/ages) goes out and tends them `hours` hours by the clock (`rate` an hour a herder, of any age), and carries home the milk of those days. The
+  // task is `late` more urgent a day past the week, for a week; one to be led in for the winter is due the same day; a herd past it goes unmilked. The
+  // first time, and to be shorn or stalled, the herder leads the herds on the way (one not yet taken out, by the farm, gives `milk` of its milk). A farm
+  // with no pasture of its own takes a tile within `steps` steps of the house, by its grass (`grass`, sim/grazing groundGrass), less its pressure over
+  // `full`, less `perStep` a step. A herd's load: 1 a head of cattle, `sheep` a sheep, an hour on the pasture (`hours` a day), `nb` of it on each
+  // neighbour; on the move it wears the tiles it crosses `move` crossings a head (sim/paths). The pressure (w.graze) halves each game year. The grass
+  // (Kim, 2
   // Dec): a tile holds at most `grassFull` × its `grass` (its cap), in cow-days (the hay unit: a cow's day of fodder). It grows from
   // nothing at the year's start, `growth` caps over the growing days to `growDays` (the end of summer), so a tile mown early may be mown
   // again; it stays capped until eaten or mown. The herds eat it down; a herd keeps its pasture while it holds a day's grass for them, and
@@ -456,7 +457,11 @@ const HERD = {
   // from the biome table they replace (VB-136). Haymaking opens once `mowAt` of the cap stands (sim/windows HAYING). The way out (VB-446):
   // a village's herds go by one way, chosen a season, from the green to the best tile of its outland, and graze within `around` steps of
   // its end (sim/grazing wayOf); a village with no outland to graze keeps them by the house.
+  // `lay`: how a farm's pastures are laid out (Kim, 30 Dec 2026; sim/grazing layGrazing; the numbers Proposed): tiles within `reach` steps
+  // of the house, each worth the cows it feeds less `step` a step, `keep` more for one it holds already and `round` more a side it shares
+  // with the rest; laid out anew at most once in `wait` days when they fall short
   herding: {
+    lay: { reach: 12, step: 0.13, keep: 0.5, round: 0.22, wait: 4 },
     around: 3,
     grassFull: 30,
     growDays: 24,
@@ -465,7 +470,8 @@ const HERD = {
     growth: 1.8,
     mowAt: 1,
     from: 5,
-    by: 10,
+    by: 12,
+    late: 1,
     hours: 6,
     steps: 8,
     rate: 1,

@@ -7,7 +7,7 @@ import * as M_sim_gifts from './gifts.ts';
 import * as M_sim_keepown from './keepown.ts';
 import * as M_sim_tradeparty from './tradeparty.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { DAY, SEASON_DAYS, YEAR_DAYS, TICKS, cal, WORK, dark, HERD, FISH, ASK } from './rules.ts';
+import { DAY, SEASON_DAYS, YEAR_DAYS, TICKS, cal, WORK, dark, HERD, SHOWN_DOY, FISH, ASK } from './rules.ts';
 import { MATCH } from './roles.ts';
 import { issue, register } from './commands.ts';
 import { refreshRoutes, costChanged } from './routes.ts';
@@ -41,6 +41,7 @@ import { fellShort } from './help.ts';
 import { obligedStep } from './obliged.ts';
 import { fieldsDay, fieldsFrost, stooksDecay } from './fields.ts';
 import { meadowsSpring, hayDecay } from './meadows.ts';
+import { herdPlansSpring, herdPlansTurn } from './herdplan.ts';
 import { passageDay } from './passage.ts';
 import { byreDay, milkDone, autumnCounts, strays, shearing } from './byre.ts';
 import { PLACED, placeAnimals } from './placed.ts';
@@ -481,6 +482,19 @@ const CALENDAR: Entry[] = [
   },
   { every: 'year', owner: 'sim/meadows', note: 'the meadows are grass again', run: (st: State) => meadowsSpring(st) },
   {
+    every: 'year',
+    owner: 'sim/herdplan',
+    note: "the year's haymaking joins the plan of a head that plans by hand",
+    run: (st: State) => herdPlansSpring(st),
+  },
+  {
+    every: 'year',
+    at: { doy: SHOWN_DOY },
+    owner: 'sim/herdplan',
+    note: "the head's plan of its animals goes on to its next year",
+    run: (st: State) => herdPlansTurn(st),
+  },
+  {
     every: 'day',
     owner: 'sim/fields',
     note: "stooks still out lose the day's share by the weather on their tile (VB-2001; Kim 20 Dec 2026)",
@@ -549,8 +563,8 @@ const CALENDAR: Entry[] = [
   {
     every: 'day',
     owner: 'sim/grazing',
-    note: 'every herd back by its farm for the night (VB-136)',
-    run: (st: State) => herdsBack(st),
+    note: 'the herds on the pasture have grazed the day; one left on the road is back by its farm (VB-136)',
+    run: (st: State, c: Cal) => herdsBack(st),
   },
   {
     every: 'year',

@@ -4,7 +4,7 @@
 // (population, culture); the submodes of the mode on unfold beside it in the list when it is tapped. Bottom right, what the map shows:
 // the plain map or one lens (an overlay of page/overlays). Each unfolds upwards, one fold at a time (page/ui2 u2Fold). The mode is read
 // off what is open (ui.tab, ui.place), so a tab opened from a callout moves it too.
-// Info, animal planning, the village, population and culture are placeholders for now (Kim).
+// Info, the village, population and culture are placeholders for now (Kim).
 const U2_MODES = [
   { k: 'plan', name: 'Plan', icon: () => goodIcon('plan') },
   { k: 'build', name: 'Build', icon: () => actIcon('build') },
@@ -15,7 +15,7 @@ const U2_MODES = [
 const U2_SUBS = {
   plan: [
     { k: 'crops', tab: null, name: 'Crop planning', icon: () => goodIcon('field') },
-    { k: 'animals', tab: 'animals', name: 'Animal planning', icon: () => goodIcon('beast') },
+    { k: 'animals', tab: null, name: 'Animal planning', icon: () => goodIcon('beast') },
   ],
   social: [
     { k: 'pawn', tab: 'me', name: 'Pawn', icon: () => actIcon('me') },
@@ -29,7 +29,6 @@ const U2_SUBS = {
 };
 // the modes and submodes not built yet: chosen, they show as pressed and open nothing
 const U2_SOON = {
-  animals: { name: 'Animal planning', icon: () => goodIcon('beast') },
   village: { name: 'Village', icon: () => actIcon('village') },
   culture: { name: 'Culture', icon: () => ICON.customs },
   population: { name: 'Population', icon: () => goodIcon('people') },
@@ -121,7 +120,7 @@ function u2ModeNow() {
 }
 function u2SubNow(mode) {
   const subs = U2_SUBS[mode];
-  if (mode === 'plan' && !ui.tab) return ui.crops ? 'crops' : ''; // the plan strip alone is neither
+  if (mode === 'plan' && !ui.tab) return ui.crops ? 'crops' : ui.herd ? 'animals' : ''; // the plan strip alone is neither
   return subs ? (subs.find((s) => s.tab === (ui.tab || null)) || subs[0]).k : '';
 }
 // the corners, and the key of the lens shown (page/ui2key)
@@ -135,7 +134,7 @@ function drawModes() {
     lens = overlayOn ? overlayOn.id : '',
     mark = played() >= 0 && (!!ui.buildCall || planGapsShown().length > 0),
     key = `${mode}|${sub}|${lens}|${wantIcon()}|${mark}|${!!ui.buildCall}|${u2SubsOpen}|${u2LensGroup}|${u2Editing}`;
-  u2.dock.classList.toggle('off', mode !== 'plan' || !!ui.crops);
+  u2.dock.classList.toggle('off', mode !== 'plan' || !!ui.crops || !!ui.herd);
   if (!needsDraw('modes', key)) return;
   const M = U2_MODES.find((m) => m.k === mode),
     L = U2_LENSES.find((l) => l.k === lens) || U2_LENSES[0];
@@ -201,6 +200,7 @@ function u2Open(tab) {
   if (ui.place) buildPick(null);
   ui.bmode = false;
   cropsMode(false);
+  herdMode(false);
   if (panelTab(tab)) return;
   if (tab === 'build') buildMode();
   else {
@@ -254,9 +254,11 @@ u2.bottom.addEventListener('click', (e) => {
       ui.ftab = 'sum';
       u2Fold('face');
     } else {
-      const crops = sub.k === 'crops' && !ui.crops; // a second tap leaves it
+      const crops = sub.k === 'crops' && !ui.crops, // a second tap leaves it
+        herd = sub.k === 'animals' && !ui.herd;
       u2Open(sub.tab);
       if (crops) cropsMode();
+      if (herd) herdMode();
       u2Fold(null);
     }
   } else if (l) {

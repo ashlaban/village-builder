@@ -722,6 +722,11 @@ function checkHerds(st, bad) {
     // job is the household's, whoever takes it), or by the farm; taken out last on a past day, or never (-1)
     if (!(Number.isInteger(hd.herded) && hd.herded >= -1 && hd.herded <= Math.floor(st.t / 24)))
       bad.push(`${where}: herded on day ${hd.herded}`);
+    if (
+      hd.afield !== undefined &&
+      !(hd.afield === true && hh && hh.pasture && hd.at === undefined && hd.herder === null)
+    )
+      bad.push(`${where}: on the pasture ${hd.afield}, at ${hd.at}, with ${hd.herder}`);
     // the household's kept pasture (sim/grazing, VB-136): absent, or a tile of the map chosen on a past day
     const pa = hh && hh.pasture;
     if (
@@ -829,6 +834,40 @@ function checkHerds(st, bad) {
       bad.push(`farmsteads[${f.id}]: a field without dung in other years than it has crops`);
     if (n.some((x) => x !== n[0] || x > 5) || f.fields.some((fd) => fd.courses?.some((k) => !VB['sim/crops'].CROPS[k])))
       bad.push(`farmsteads[${f.id}]: courses ${JSON.stringify(f.fields.map((fd) => fd.courses))}`);
+  }
+  // the farms' pastures (sim/grazing): no tile in two that the rule laid out; the milk there, and that on its way with a living pawn
+  const grazedBy = new Map();
+  for (const id of st.liveHouseholds || []) {
+    const g = st.households[id].grazing;
+    if (!g) continue;
+    if (!(g.milk === undefined || g.milk >= 0) || (g.pail && !(g.pail.n >= 0 && st.pawns[g.pail.by]?.died === null)))
+      bad.push(`households[${id}]: milk ${g.milk}, pail ${JSON.stringify(g.pail)}`);
+    if (g.drawn || !st.households[id].herds.length) continue;
+    for (const t of g.tiles) {
+      if (grazedBy.has(t)) bad.push(`tile ${t} in the pastures of households ${grazedBy.get(t)} and ${id}`);
+      grazedBy.set(t, id);
+    }
+  }
+  for (const hh of st.households) {
+    // the head's plan of its animals (sim/herdplan): 1 to 5 years, each its meadows once, and its culls by row
+    const P = hh.herdPlan;
+    if (
+      P !== undefined &&
+      !(
+        Number.isInteger(P.from) &&
+        P.years.length >= 1 &&
+        P.years.length <= 5 &&
+        P.years.every(
+          (y) =>
+            new Set(y.mow).size === y.mow.length &&
+            (y.land === undefined || new Set(y.land).size === y.land.length) &&
+            Object.entries(y.cull).every(
+              ([k, l]) => LOADED['sim/herdpicks'].HERD_ROWS.includes(k) && l.every(Number.isInteger),
+            ),
+        )
+      )
+    )
+      bad.push(`households[${hh.id}]: herdPlan ${JSON.stringify(P)}`);
   }
   for (const f of st.farmsteads) {
     // VB-355: the household whose head chose the farm's rotation to keep; VB-353: the farm's first rotation, the crops it keeps seed of

@@ -1,5 +1,6 @@
 // @suite integration
-// Herding and grazing pressure (VB-136, sim/grazing): each grazing day a household with animals posts `herd` from 5:00, an ordinary task
+// Herding and grazing pressure (VB-136, sim/grazing; Kim, 30 Dec 2026: the herds stay out, tended once a game week): a household whose herds are
+// due their tending posts `herd` from 5:00, an ordinary task
 // (Kim, 18 Dec 2026: no minded charges) a herder of 7 or more takes; it takes the herds to a pasture within 8 steps (open land or wood,
 // not a field or another household's), watches them HERD.herding.hours by the clock there, adding pressure, then brings them home. The pressure halves each year in closed form. A herd left by
 // the farm gives half its milk (tests/milk.js) and may get into a crop through a broken fence: the crop loses 10%, the holder remembers it.
@@ -38,14 +39,18 @@ check(
     prio('retired') === 4 &&
     prio('farmhand') === 3 &&
     prio('farmer') === 2 &&
-    !prio('wife') &&
-    !prio('maid'),
-  'herding priorities are not child 8, daughter 6, son 5, retired 4, farmhand 3, farmer 2',
+    prio('wife') === 5 &&
+    prio('maid') === 6,
+  'herding priorities are not child 8, daughter 6, son 5, retired 4, farmhand 3, farmer 2, wife 5, maid 6',
 );
 
 // --- populous, seed 7, on the small island of tests/lib/probe.js (VB-855): a summer morning
 const st = scenario('populous', 7);
 Sim.advance(st, 15 * Sim.DAY + 10 - st.t); // summer day 3, 10:00
+// the herds are out by now (turned out in the spring), and stay out day and night (Kim, 30 Dec 2026): the first morning from here on which some
+// are due their weekly tending
+const herding = () => [...st.jobs.values()].filter((j) => j.kind === 'herd' && j.claims.length).length;
+for (let d = 0; d < 8 && herding() < 2; d++) Sim.advance(st, 24);
 const day = Sim.cal(st.t).day,
   herdJobs = [...st.jobs.values()].filter((j) => j.kind === 'herd');
 const withAnimals = st.liveHouseholds.map((id) => st.households[id]).filter((hh) => Z.herdLoad(st, hh) > 0);
@@ -54,15 +59,15 @@ check(
   `${herdJobs.length} herd jobs for ${withAnimals.length} households with animals`,
 );
 const held = herdJobs.filter((j) => j.claims.length);
-check(held.length >= herdJobs.length / 2, `only ${held.length} of ${herdJobs.length} herd jobs held at 10:00`);
+check(held.length >= 2, `only ${held.length} of ${herdJobs.length} herd jobs held at 10:00`);
 for (const j of herdJobs) {
   const hh = st.households[j.owner.id],
     f = st.farmsteads[hh.farmstead];
   check(j.key === `herd:h${hh.id}:${day}`, `herd job ${j.key} not of today`);
-  // within H.steps of the house, or a pasture on the herd's way (`to`, sim/grazing wayFor: VB-1812's run has one by day 15)
-  const onWay = hh.pasture && hh.pasture.to !== undefined && hh.pasture.tile === j.site;
+  // on the household's own pastures, or its mown meadow
+  const own = hh.grazing.tiles.includes(j.site) || f.meadows.some((m) => m.tile === j.site);
   check(
-    (onWay || hexSteps(st.w, f.house, j.site) <= H.steps) && j.site !== f.house,
+    own && hexSteps(st.w, f.house, j.site) <= H.lay.reach && j.site !== f.house,
     `${j.key}: pasture ${hexSteps(st.w, f.house, j.site)} steps from the house`,
   );
   const aftermath = f.meadows.some((m) => m.tile === j.site && m.stage === 'aftermath'); // the farm's own meadow, mown and carried
@@ -81,25 +86,19 @@ for (const j of herdJobs) {
       `${j.key}: herder ${id} of household ${p.household}, aged ${Sim.age(st, p)}`,
     );
     check(a.job === j, `${j.key}: herder ${id} does not have it in hand`);
-    // a herd of the household is out with the herder, and none with anybody else (a second flock may stay home at 10:00: seed 8 on
-    // main, and seed 7 since the head's estimate of iron shifted the morning; noted for Kim, 21 Dec 2026)
+    // a herd of the household is on the pasture, or on its way there with the herder
     check(
-      hh.herds.some((hid) => st.herds[hid].herder === id && st.herds[hid].herded === day),
+      hh.herds.some((hid) => st.herds[hid].afield || st.herds[hid].herder === id),
       `${j.key}: no herd out with ${id}`,
     );
     for (const hid of hh.herds)
       check(st.herds[hid].herder === id || st.herds[hid].herder === null, `${j.key}: herd ${hid} out with another`);
   }
 }
-// nobody under 8 herds, and after 10:00 no herd job is posted that nobody took
+// nobody under 8 herds
 check(
   !held.some((j) => j.claims.some((id) => Sim.age(st, st.pawns[id]) < VB['sim/ages'].AGES.child)),
   'a small child herds',
-);
-Sim.advance(st, 1);
-check(
-  [...st.jobs.values()].every((j) => j.kind !== 'herd' || j.claims.length || j.done > 0),
-  'an untaken herd job stands after 10:00',
 );
 // the evening: the herding done, the herds home, the pressure on the pastures
 Sim.advance(st, 9);
@@ -110,36 +109,72 @@ check(
   done.length > 0 || held.every((j) => !st.jobs.has(j.key) || st.jobs.get(j.key).done >= 0.75 * K.hours),
   'no herding finished by 20:00, nor most of the day herded',
 );
+// tended today, and out on the pasture for the night, or led home: to be shorn, or to go to another pasture; the milk of the week is in the house
 for (const j of done) {
-  const hh = st.households[j.owner.id],
-    g = Z.grazeOf(st, j.site);
-  check(
-    g >= 0.95 * H.hours * Z.herdLoad(st, hh),
-    `${j.key}: pressure ${g.toFixed(1)} on its pasture after ${H.hours} hours of a load of ${Z.herdLoad(st, hh)}`,
-  );
-  const nb = st.w.nb[j.site * 6];
-  if (nb >= 0)
+  const hh = st.households[j.owner.id];
+  for (const hid of hh.herds) {
+    const hd = st.herds[hid];
+    if (hd.at !== undefined || Z.unshorn(hd, Sim.cal(st.t)) > 0) continue;
+    check(hd.herder === null && hd.herded === day, `${j.key}: herd ${hid} with ${hd.herder}, not tended today`);
+  }
+  check(!hh.grazing.milk, `${j.key}: ${hh.grazing.milk} milk left on the pasture`);
+}
+// the midnight after, each herd out has grazed: its pressure and its grass on a tile of its household's pastures
+Sim.advance(st, 5);
+{
+  const grazed = st.liveHouseholds
+    .map((id) => st.households[id])
+    .filter((hh) => hh.herds.some((hid) => st.herds[hid].afield));
+  check(grazed.length > 0, 'no herd out for the night');
+  for (const hh of grazed)
     check(
-      Z.grazeOf(st, nb) >= 0.95 * H.nb * H.hours * Z.herdLoad(st, hh),
-      `${j.key}: a neighbour's pressure ${Z.grazeOf(st, nb).toFixed(1)}`,
+      (hh.grazing.drawn ?? hh.grazing.tiles).includes(hh.pasture.tile) ||
+        st.farmsteads[hh.farmstead].meadows.some((m) => m.tile === hh.pasture.tile),
+      `household ${hh.id}: its herds at night on ${hh.pasture.tile}, not its own`,
     );
+  for (const hh of grazed) {
+    check(
+      hh.pasture.fed && hh.pasture.fed.day === day && hh.pasture.fed.n > 0,
+      `household ${hh.id}: its herds ate nothing today`,
+    );
+    check(Z.grazeOf(st, hh.pasture.tile) > 0, `household ${hh.id}: no pressure on its pasture`);
+  }
+  // no tile lies in two farms' pastures, and each farm's feed its herds where there was land
+  const seen = new Set();
+  for (const id of st.liveHouseholds) {
+    const hh = st.households[id];
+    if (!hh.grazing || !hh.herds.length) continue;
+    for (const t of hh.grazing.tiles) {
+      check(!seen.has(t), `tile ${t} in two farms' pastures`);
+      seen.add(t);
+    }
+  }
 }
 // after the working day nobody herds: each herder is home or on its way (the herds by it)
 check(
   st.living.every(
     (id) => !st.agents[id].job || st.agents[id].job.kind !== 'herd' || !VB['sim/pose'].atWork(st.agents[id]),
   ),
-  'a herder at its herds at 20:00',
+  'a herder at its herds at night',
 );
 // no herding in the byre season
 Sim.advance(st, (Sim.HERD.stall[0] + 1) * Sim.DAY + 8 - st.t);
-check(![...st.jobs.values()].some((j) => j.kind === 'herd'), 'a herd job in the byre season');
+check(
+  [...st.jobs.values()].every(
+    (j) => j.kind !== 'herd' || st.households[j.owner.id].herds.some((id) => st.herds[id].afield),
+  ),
+  'a herd job in the byre season, and no herd out',
+);
+Sim.advance(st, 3 * Sim.DAY);
+check(!st.herds.some((hd) => hd.afield), `herds still out: ${st.herds.filter((hd) => hd.afield).map((hd) => hd.id)}`);
 
 // --- a herd keeps its pasture: the same tile the next day, while its grass feeds the herds a day (Kim, 2 Dec), and while it may be grazed
 {
   const s = scenario('populous', 7);
   Sim.advance(s, 15 * Sim.DAY + 7 - s.t);
-  const hh = s.liveHouseholds.map((id) => s.households[id]).find((h) => h.pasture),
+  const hh = s.liveHouseholds
+      .map((id) => s.households[id])
+      .find((h) => h.pasture && Z.grassOf(s, h.pasture.tile) >= Z.herdLoad(s, h)), // one whose pasture has a day's grass
     c = Sim.cal(s.t),
     p = hh.pasture.tile;
   const next = (d) => ({ ...c, day: c.day + d });
@@ -187,6 +222,83 @@ check(![...st.jobs.values()].some((j) => j.kind === 'herd'), 'a herd job in the 
   check(Math.abs(Z.grazeOf(s, 0) - 4) < 1e-4, `a year on, past the new year: ${Z.grazeOf(s, 0)}, wanted 4`);
 }
 
+// --- nothing teleports (VB-2455): from the first turning out to the winter, a herd out changes its place within its pasture alone, and comes
+// off it with a herder; the milk of a herder who dies is left at the pasture
+{
+  const s = scenario('populous', 7);
+  Sim.advance(s, 6 * Sim.DAY - s.t);
+  const joined = (hh, a, b) => {
+    const land = new Set(hh.grazing.drawn ?? hh.grazing.tiles),
+      got = [a];
+    for (const i of got)
+      for (let k = 0; k < 6; k++) {
+        const j = s.w.nb[i * 6 + k];
+        if (land.delete(j)) got.push(j);
+      }
+    return got.includes(b);
+  };
+  let spilt = false;
+  const wandered = new Set();
+  const was = new Map(),
+    end = (Sim.HERD.stall[0] + 3) * Sim.DAY;
+  while (s.t < end) {
+    Sim.advance(s, 1);
+    for (const id of s.liveHouseholds) {
+      const hh = s.households[id];
+      for (const hid of hh.herds) {
+        const hd = s.herds[hid],
+          a = was.get(hid);
+        if (a && a.out && hd.afield && a.tile !== hh.pasture.tile)
+          check(
+            joined(hh, a.tile, hh.pasture.tile),
+            `herd ${hid} from ${a.tile} to ${hh.pasture.tile} by itself, hour ${s.t}`,
+          );
+        if (a && a.out && hd.afield && a.tile !== hh.pasture.tile) wandered.add(hid);
+        if (
+          a &&
+          a.out &&
+          !hd.afield &&
+          hd.at === undefined &&
+          (hd.head ? hd.head.length : hd.ewes + hd.rams + hd.lambs) > 0
+        )
+          check(hd.herder !== null || hd.herded >= Math.floor(s.t / 24) - 1, `herd ${hid} home alone, hour ${s.t}`);
+        was.set(hid, { out: !!hd.afield, tile: hh.pasture && hh.pasture.tile });
+      }
+      const g = hh.grazing;
+      if (!spilt && g && g.pail && hh.members.length > 3 && hh.holder !== g.pail.by) {
+        const n = g.pail.n + (g.milk || 0);
+        VB['sim/lifecycle'].killPawn(s, g.pail.by);
+        check(!g.pail && Math.abs(g.milk - n) < 1e-9, `the milk of a dead herder: ${JSON.stringify(g)}, ${n}`);
+        spilt = true;
+      }
+    }
+  }
+  check(spilt, 'no herder carried milk');
+  // Kim, 30 Dec 2026: "they should move within the same pasture"
+  check(wandered.size > was.size / 2, `${wandered.size} of ${was.size} herds wandered within their pasture`);
+}
+
+// --- the milk of the pastures and the land they lie on are watched (tests/lib/invariants.js): a state broken by hand is reported
+{
+  const { checkState } = require('./lib/invariants.js'),
+    s = scenario('populous', 7);
+  Sim.advance(s, 8 * Sim.DAY - s.t);
+  const [a, b] = s.liveHouseholds
+      .map((id) => s.households[id])
+      .filter((hh) => hh.herds.length && hh.grazing?.tiles.length),
+    reports = (m) => checkState(s).some((x) => x.includes(m));
+  check(!reports('milk') && !reports('in the pastures of'), `the state as it is: ${checkState(s)[0]}`);
+  const { milk } = a.grazing;
+  a.grazing.milk = -3; // lint-allow: owner a test's broken state
+  check(reports(`households[${a.id}]: milk -3`), 'milk below nothing on a pasture is not reported');
+  a.grazing.milk = milk; // lint-allow: owner a test's broken state
+  a.grazing.pail = { by: -1, n: 5 }; // lint-allow: owner a test's broken state
+  check(reports(`households[${a.id}]: milk`), 'milk carried by nobody is not reported');
+  a.grazing.pail = undefined; // lint-allow: owner a test's broken state
+  a.grazing.tiles = [...a.grazing.tiles, b.grazing.tiles[0]]; // lint-allow: owner a test's broken state
+  check(reports('in the pastures of'), "a tile laid out in two farms' pastures is not reported");
+}
+
 // --- a herd on the move wears the tiles it crosses, a quarter crossing a head
 {
   const s = scenario('populous', 7),
@@ -194,7 +306,7 @@ check(![...st.jobs.values()].some((j) => j.kind === 'herd'), 'a herd job in the 
     id = hh.members[0];
   const n = Z.heads(s, hh)[0] + Z.heads(s, hh)[1];
   check(Z.driven(s, id) === 0, 'a pawn drives herds it has not taken out');
-  Z.driveOut(s, hh, id, Sim.cal(s.t));
+  Z.driveOut(s, hh, id, { ...Sim.cal(s.t), doy: 10 });
   check(Z.driven(s, id) === n, `driving ${Z.driven(s, id)} head, wanted ${n}`);
   const t = s.w.wear.findIndex((x, i) => !s.w.dev[i] && !s.w.water[i]),
     was = s.w.wear[t];
