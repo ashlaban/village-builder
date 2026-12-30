@@ -500,6 +500,13 @@ const inheritance = (st, yes) => {
   );
   first(
     st,
+    'cropPlan',
+    heads((h, f) => [
+      { fields: VB['sim/courses'].cropPlan(st, f.id).fields.map((q) => ({ tile: q.tile, courses: q.courses })) },
+    ]), // each field's courses as they are, now its own
+  );
+  first(
+    st,
     'letField',
     heads((h, f) => f.fields.map((fd) => ({ field: fd.id }))),
   );

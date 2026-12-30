@@ -41,7 +41,7 @@ function soilAfter(fd) {
   const after = { crop: fd.crop, nutrients: fd.nutrients };
   VB['sim/soil'].wearSoil(after);
   const C = VB['sim/crops'],
-    R = C.ROTATIONS[fd.rotation]?.courses || [fd.crop];
+    R = C.ROTATIONS[fd.rotation] ? C.coursesOf(fd) : [fd.crop];
   let k = fd.crop;
   for (let i = 1; i <= R.length; i++) {
     const c = R[(fd.step + i) % R.length];

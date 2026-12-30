@@ -606,6 +606,8 @@ export interface Field {
   rotation: string;
   step: number;
   turn?: boolean;
+  /** its own courses, a year each, by its head's hand in place of its rotation's (sim/courses) */
+  courses?: string[];
   /** its soil (sim/soil) */
   nutrients: number;
   /** the crop last reaped on it, until a fallow year breaks the run (SOIL.again); absent: none */

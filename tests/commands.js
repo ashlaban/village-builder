@@ -1400,6 +1400,7 @@ console.log(
     'shareOwed',
     'fieldsWanted',
     'fieldView',
+    'cropPlan',
     'plotProgress',
     'placeOf',
     'poseOf',

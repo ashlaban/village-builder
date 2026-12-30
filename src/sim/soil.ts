@@ -4,7 +4,7 @@ import type { Field, Household, State, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { YEAR, FIELDS } from './rules.ts';
-import { CROPS, SOIL, ROTATIONS, wetLoss, landFactor, soilFactor, warmthOf } from './crops.ts';
+import { CROPS, SOIL, ROTATIONS, coursesOf, wetLoss, landFactor, soilFactor, warmthOf } from './crops.ts';
 import { isOpen } from './landyear.ts';
 //   VB-718)
 
@@ -113,8 +113,7 @@ const AVRAD = { share: 0.3 };
 // turns (a fallow none), each by the field's fertility, wetness, warmth and soil as they are now, at the normal weather (factor 1).
 function medianHarvest(st: State, fd: Field) {
   // @reads farmstead.fields[].rotation: its courses, as sim/hunger reads them for seed; sim/rotations loads after this module
-  const R = ROTATIONS[fd.rotation],
-    courses = R ? R.courses : [fd.crop];
+  const courses = ROTATIONS[fd.rotation] ? coursesOf(fd) : [fd.crop];
   let sum = 0;
   for (const c of courses) {
     const C = CROPS[c];

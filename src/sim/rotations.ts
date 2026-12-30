@@ -3,7 +3,7 @@ import type { Field, Household, State, Village, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { FIELDS, SEASON_DAYS, cal, YEAR_DAYS } from './rules.ts';
-import { CROPS, ROTATIONS, SOIL } from './crops.ts';
+import { CROPS, ROTATIONS, SOIL, coursesOf, ownCourses, farmCourses, manyCourses } from './crops.ts';
 import { targetOf } from './steps.ts';
 import { next as rnd } from './rng.ts';
 import { log } from './records.ts';
@@ -60,6 +60,13 @@ function rotationOf(st: State, hh: Household) {
   const v = f.village === null ? null : st.villages[f.village];
   return v && v.rotation && hasSeed(st, f, hh, v.rotation) ? v.rotation : 'every';
 }
+// The courses household hh's fields go through, for the reckoning of its fields and their food: its farm's (sim/crops farmCourses), else
+// those of the rotation it would hold; barley's where its head lets every field lie fallow, so that there is a harvest to reckon by.
+function householdCourses(st: State, hh: Household) {
+  const f = hh.farmstead === null || hh.farmstead === undefined ? null : st.farmsteads[hh.farmstead],
+    R = f && f.fields.length ? farmCourses(f.fields) : ROTATIONS[rotationOf(st, hh)].courses;
+  return R.some((k) => !CROPS[k].fallow) ? R : ['barley'];
+}
 // Has household hh crop k: a field's seed of it in store, or a field of its farm f bearing it now (its seed is in the ground).
 const hasCrop = (st: State, f: Farmstead, hh: Household, k: string) =>
   Stores.grainOf(hh, k) >= (CROPS[k].seed ?? Infinity) || f.fields.some((fd: Field) => fd.crop === k && underCrop(fd));
@@ -104,8 +111,15 @@ function fallback(st: State, f: Farmstead, hh: Household, from: string, short: s
   }
   return best;
 }
-// The rotation and course a new field beside `others` takes (placeField's rule): {key, i}.
-function courseFor(st: State, others: Field[], hh: Household) {
+// The rotation and course a new field beside `others` takes (placeField's rule): {key, i, crop}; where they have courses of their own by
+// their head's hand, barley every year of as many, `courses`, until its head says otherwise.
+function courseFor(
+  st: State,
+  others: Field[],
+  hh: Household,
+): { key: string; i: number; crop: string; courses?: string[] } {
+  const own = ownCourses(others);
+  if (own) return { key: others[0].rotation, i: 0, crop: 'barley', courses: own.map(() => 'barley') };
   const key = others.length ? others[0].rotation : hh ? rotationOf(st, hh) : 'every',
     R = ROTATIONS[key].courses,
     at = R.map((k, i) => others.filter((q) => q.step === i).length),
@@ -120,7 +134,7 @@ function courseFor(st: State, others: Field[], hh: Household) {
     }; // days until course k is sown
   let i = -1;
   for (let j = 0; j < R.length; j++) if (at[j] === least && (i < 0 || wait(R[j]) < wait(R[i]))) i = j;
-  return { key, i };
+  return { key, i, crop: R[i] };
 }
 // A head as the foresight reads it: its skill and its pawn's id (sim/plans' headSkill).
 type Head = { skill: number; pawn: number };
@@ -252,7 +266,8 @@ const hungryYear = (st: State, hh: Household, c: Cal) =>
 // the crop (rye in autumn); after a crop failed last year, an ordinary or good head sows a field of another crop of its rotation out of
 // turn. A farm with one course (barley every year) has none of these.
 function fieldsChoice(st: State, f: Farmstead, hh: Household, c: Cal, head: Head | null) {
-  if (!f.fields.length || ROTATIONS[f.fields[0].rotation].courses.length < 2) return null;
+  // fields with courses of their own (sim/courses) bear what their head laid out for them, year by year
+  if (!f.fields.length || ownCourses(f.fields) || !manyCourses(f.fields)) return null;
   const tier = head ? tierOf(head.skill) : 'ordinary';
   if (tier === 'poor') {
     if (!hungryYear(st, hh, c)) return null;
@@ -293,7 +308,7 @@ function failedChoice(st: State, f: Farmstead, hh: Household, c: Cal) {
   const fd =
     f.fields.find((q) => free(q) && q.crop === F.crop) || f.fields.find((q) => free(q) && CROPS[q.crop].fallow);
   if (!fd) return null;
-  const R = ROTATIONS[f.fields[0].rotation].courses,
+  const R = coursesOf(f.fields[0]),
     k = R.find(
       (x) =>
         x !== F.crop &&
@@ -311,6 +326,7 @@ function swapWhy(f: Farmstead, a: number, b: number) {
     y = fieldAt(f, b);
   if (!x || !y || x === y) return `${f.name} has no two fields on tiles ${a} and ${b}`;
   if (!free(x) || !free(y)) return 'a field is under a crop or out of turn: courses are exchanged between free fields';
+  if (ownCourses([x, y])) return 'each field has courses of its own';
   if (x.step === y.step) return 'the two fields are at the same course';
   return x.rest !== undefined || y.rest !== undefined ? 'a fallow field tilled this year keeps its course' : null;
 }
@@ -365,7 +381,7 @@ function fieldView(st: State, tile: number) {
   const fd = fieldAt(f, tile);
   if (!fd) throw new Error(`${f.name} has no field on tile ${tile}`);
   const hh = f.household === null ? null : st.households[f.household],
-    R = ROTATIONS[fd.rotation].courses,
+    R = coursesOf(fd),
     c = cal(st.t),
     free = isOpen(fd);
   let next = free && (CROPS[fd.crop].seed ?? 0) > 0 ? fd.crop : null;
@@ -380,7 +396,7 @@ function fieldView(st: State, tile: number) {
     stage: fd.stage,
     turn: fd.turn === true,
     rotation: fd.rotation,
-    label: ROTATIONS[fd.rotation].label,
+    label: ownCourses([fd]) ? 'its own crops' : ROTATIONS[fd.rotation].label,
     courses: [...R],
     step: fd.step,
     kept: hh !== null && f.rotationBy === hh.id,
@@ -416,7 +432,8 @@ function usualRotation(st: State, v: Village) {
   VB.count.rotationWalk += v.farmsteads.length;
   for (const id of v.farmsteads) {
     const f = st.farmsteads[id];
-    if (f.household !== null && f.fields.length) n[f.fields[0].rotation] = (n[f.fields[0].rotation] || 0) + 1;
+    if (f.household !== null && f.fields.length && !ownCourses(f.fields))
+      n[f.fields[0].rotation] = (n[f.fields[0].rotation] || 0) + 1;
   }
   let best = v.rotation,
     bn = n[v.rotation] || 0;
@@ -445,6 +462,7 @@ export {
   tierOf,
   fieldAt,
   rotationOf,
+  householdCourses,
   courseFor,
   rotationChoice,
   fieldsChoice,
