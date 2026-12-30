@@ -5538,6 +5538,60 @@ p.u2-pinfo {
   margin: 0;
   accent-color: var(--ink2);
 }
+.u2-comers h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font: 800 17px/1.2 var(--body);
+}
+.u2-comers h3 svg {
+  width: 22px;
+  height: 22px;
+}
+.u2-comers ul {
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.u2 .u2-comer {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--paper2);
+  background: none;
+  color: var(--ink2);
+  font: 500 15px/1.2 var(--body);
+  text-align: left;
+}
+.u2-comer > b {
+  white-space: nowrap;
+}
+.u2-comer small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+}
+.u2-comer img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.u2-comer svg {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
+}
+.u2 .u2-comer.off {
+  opacity: 0.6;
+}
 .u2-textra,
 .u2-tfacts {
   display: flex;

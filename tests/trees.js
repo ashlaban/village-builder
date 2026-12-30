@@ -112,5 +112,25 @@ const d4 = drawn(m),
   d2 = drawn(0.4 * m),
   d1 = drawn(0.1 * m);
 check(d4 > d2 && d2 > d1, `tree sprites do not thin out: ${d4}, ${d2}, ${d1}`);
+// A tree beside a field, its crown over it, is drawn above the field too (Kim, 30 Dec 2026); with no field by it, or standing on one, it is not.
+const above = (t) => {
+  w1.trees[tile] = m;
+  const was = w1.dev;
+  w1.dev = new Uint8Array(w1.N);
+  if (t >= 0) w1.dev[t] = 1;
+  let n = 0;
+  const still = new Proxy({}, { get: () => () => {}, set: () => true }),
+    over = new Proxy({}, { get: (o, k) => (k === 'drawImage' ? () => n++ : () => {}), set: () => true });
+  const S = { broad: Array(10).fill(1), pine: Array(8).fill(1), shrub: Array(4).fill(1) };
+  for (const _ of VB['draw/bake'].decorateSteps(w1, still, 0, cx, cy, S, null, 1, undefined, () => over));
+  w1.dev = was;
+  return n;
+};
+const upper = [1, 2].map((d) => w1.nb[tile * 6 + d]); // the two tiles above it, which its crowns may reach
+check(above(-1) === 0, 'trees drawn over fields where there are none');
+check(
+  upper.some((t) => t >= 0 && above(t) > 0),
+  'no tree is drawn over the field its crown reaches',
+);
 if (failed) process.exit(1);
 console.log('trees ok');

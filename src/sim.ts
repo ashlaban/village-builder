@@ -89,6 +89,7 @@ import * as M_sim_ladder from './sim/ladder.ts';
 import * as M_sim_outlook from './sim/outlook.ts';
 import * as M_sim_needs from './sim/needs.ts';
 import * as M_sim_table from './sim/table.ts';
+import * as M_sim_placetable from './sim/placetable.ts';
 import * as M_sim_placed from './sim/placed.ts';
 import * as M_sim_matching from './sim/matching.ts';
 import * as M_sim_visits from './sim/visits.ts';
@@ -199,6 +200,7 @@ const PAGE_MODULES = [
   ['sim/needs', M_sim_needs],
   ['sim/matching', M_sim_matching],
   ['sim/table', M_sim_table],
+  ['sim/placetable', M_sim_placetable],
   ['sim/placed', M_sim_placed],
   ['sim/visits', M_sim_visits],
   ['sim/venues', M_sim_venues],

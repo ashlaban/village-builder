@@ -159,6 +159,7 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
   win.PIXI = {
     Rectangle,
     Text,
+    TextStyle: class {},
     Application,
     Container: Obj,
     Sprite: Obj,
