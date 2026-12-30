@@ -11,6 +11,7 @@ const { openGround } = require('./lib/tiny.js');
 const { TICKS, DAY, WORK } = VB['sim/rules'];
 const { MATCH } = VB['sim/roles'];
 const { carriedOn } = VB['sim/kinds'];
+const { setAutoOff } = require('./lib/byhand.js')(VB);
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -72,6 +73,32 @@ if (a.job) VB['sim/agents'].release(st, a); // a test's write
 const k3 = woodAt(D3, MATCH.day.evening + 0.5);
 until(D3, 23.5);
 check(!a.job && st.jobs.get(k3) && !st.jobs.get(k3).claims.length, 'wood wanted at 20:30 is not begun');
+// the same for the settler played, on its own plan with no sleeping hours (Kim, 30 Dec 2026: it stops at 18:00 like everyone else)
+{
+  const s2 = Sim.load(st.w, JSON.parse(JSON.stringify(Sim.save(st)))),
+    h2 = s2.households[hh.id];
+  Sim.inhabit(s2, id);
+  setAutoOff(s2, id);
+  Sim.plan(s2, id, 'routine', { kinds: [] }); // a plan of its own
+  for (const [d, h, by, begun] of [
+    [D3 + 2, WORK[1] + 0.5, MATCH.day.evening, true],
+    [D3 + 4, MATCH.day.evening + 0.5, DAY + WORK[0], false],
+  ]) {
+    const to = (x) => Sim.advance(s2, d * DAY + x - s2.t);
+    to(h);
+    if (s2.agents[id].job) VB['sim/agents'].release(s2, s2.agents[id]); // a test's write
+    Object.assign(h2, { cold: 0.5 });
+    Object.assign(h2.goods, { wood: 0, timber: 40 });
+    Jobs.post(s2, `firewood:own:${d}`, 'firewood', { type: 'household', id: h2.id }, f.house, {
+      farm: s2.farmsteads[h2.farmstead],
+    });
+    to(by - 0.1);
+    check(
+      h2.goods.timber < 40 === begun,
+      `by hand, wood wanted at ${h} is ${begun ? 'cut by 20:00' : 'left for the morning'}`,
+    );
+  }
+}
 // 4. the wood of a cold house is lived by; of a warm house with a full pile, not
 const wood = { kind: 'wood', farm: f },
   was = [hh.cold, hh.goods.wood, hh.goods.timber];

@@ -256,7 +256,7 @@ VB['sim/jobs'].waitEdits(true);
   sound(st, 'a night worked');
 }
 
-// 5. A clearing of more than a day's hours, alone after the end of work: worked to the plan's bedtime, a night slept, taken up again in
+// 5. A clearing of more than a day's hours: let go at 18 like everyone's work (Kim, 30 Dec 2026), a night slept, taken up again in
 // the morning without the player's doing, the hours owed back near zero; and a save and a load keep the plan and go on the same.
 {
   const st = played(make());
@@ -264,8 +264,15 @@ VB['sim/jobs'].waitEdits(true);
   j.hours = 40;
   Sim.plan(st, st.player.pawn, 'add', { key: 'clear:f0' });
   Sim.plan(st, st.player.pawn, 'sleep', { from: 22, until: 6 });
+  until(st, 17.9);
+  assert.ok(st.agents[FARMER].job === j && head(st).plan.from === 'task', 'at the clearing to the end of work');
+  until(st, 18.2);
+  const evening = j.done;
+  assert.ok(!st.agents[FARMER].job && !head(st), 'let go at the end of work');
+  assert.strictEqual(Sim.waits(st, st.player.pawn).tasks[0].until, 6, 'its task waits for the morning');
   until(st, 21.9);
-  assert.ok(st.agents[FARMER].job === j && head(st).plan.from === 'task', 'at the clearing after the end of work');
+  assert.ok(!st.agents[FARMER].job && st.agents[FARMER].inside, 'home in the evening');
+  assert.strictEqual(j.done, evening, 'and no work done');
   until(st, 23);
   assert.ok(
     !st.agents[FARMER].job && head(st).plan.from === 'sleep' && st.pawns[FARMER].sleep.asleep,
@@ -313,6 +320,9 @@ VB['sim/jobs'].waitEdits(true);
   const f = st.farmsteads[0],
     site = st.jobs.get('clear:f0').site,
     broken = f.fields[0].tile;
+  // little ground to clear: the field is sown in its window by days of 12 hours, and the clearing is done between two hours, at whose turn
+  // the household's next step is posted
+  st.jobs.get('clear:f0').hours = 4.5;
   assert.match(
     String(Sim.plan(st, st.player.pawn, 'add', { plant: f.house })),
     /no field of the household's nor a field project at \d+ \(the house stands there\)/,
@@ -348,7 +358,7 @@ VB['sim/jobs'].waitEdits(true);
   let seen = null,
     saved = null,
     stood = false;
-  for (let i = 0; i < 10 * 24 * 6 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length; i++) {
+  for (let i = 0; i < 10 * 24 * 12 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length; i++) {
     Sim.advance(st, 0.1);
     const c = head(st);
     if (c && c.plan && c.plan.from === 'task' && c.begun !== null && c !== seen) {
@@ -384,7 +394,7 @@ VB['sim/jobs'].waitEdits(true);
       VB['sim/steps'].taskPlan(st, st.player.pawn).last.kind,
       VB['sim/steps'].taskPlan(st, st.player.pawn).last.which,
     ],
-    [site, 'plant', 'sown'],
+    [broken, 'plant', 'sown'],
   );
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { plant: site })), /is sown/, 'a sown field is refused');
   sound(st, 'planted');

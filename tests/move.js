@@ -199,9 +199,9 @@ for (const n of [2, 10, 24]) {
     `${n} steps: reckoned ${r.cost.hours} h of work (run ${r.worked.toFixed(0)}), the roof at ${Math.round(r.reckoned)} h (run ${Math.round(r.hours)})`,
   );
   assert(near(r.cost.hours, r.worked), report[report.length - 1]);
-  // the roof within three tenths (Kim, 20 Dec 2026: nothing at the landing rots in winter now, so a winter move carries more, 107 h of
-  // work at 10 steps against 72; the agenda lays ~12 h of the move a day where the run, its steps whole, works ~15: 223 h against 174)
-  assert(Math.abs(r.reckoned - r.hours) <= 0.3 * r.hours, report[report.length - 1]);
+  // the roof within an eighth: both lay the move by the working day, a trip begun carried to its end (Kim, 30 Dec 2026: the played pawn
+  // stops at 18:00; it hauled through the nights before, 202 h at 10 steps against 297 now, and the agenda was three tenths off)
+  assert(Math.abs(r.reckoned - r.hours) <= 0.125 * r.hours, report[report.length - 1]);
   report.push(
     `${n} steps: roof ${Math.round(r.hours)} h after placing, ${r.hungry} hungry days (grain at home at least ${Math.round(r.low)}, ${hh.members.length} members), laid ${[...r.laid]}`,
   );

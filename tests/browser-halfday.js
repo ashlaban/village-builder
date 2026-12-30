@@ -112,7 +112,8 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       }, kind),
     over = () => page.locator('.u2-ahead .u2-lover').count();
   assert.strictEqual(await page.locator('.u2-ahead .u2-lspan').innerText(), '1w', "a week's span");
-  // 1. let go anywhere in a morning: it begins with the morning
+  // 1. let go anywhere in a morning: it begins with the morning (the planting out of its way first)
+  await drag('plant', who.me, 3, 0.05);
   const fell = await drag('wood', who.me, 1, 0.15, 4, '1-held.png');
   assert.strictEqual(fell.start, (fell.day0 + 1) * D + 6, `the morning of the day after: ${fell.start}`);
   // 2. another of the same person's on the same morning: behind the first, which keeps its hour; no two at the same hours

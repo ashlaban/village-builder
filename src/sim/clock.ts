@@ -63,7 +63,7 @@ import { ownTime } from './pastimes.ts';
 import { reckonAll } from './work.ts';
 import { finish } from './rests.ts';
 import type { Rests } from './rests.ts';
-import { placeByDoor, release, dropJob, stepAgents, rest } from './agents.ts';
+import { placeByDoor, release, dropJob, stepAgents, rest, ordered } from './agents.ts';
 import { saltTrips } from './saltpan.ts';
 import { fetchGoesOn, feedAway, dayAway, siteLodgers, strayConsignments } from './journeys.ts';
 import * as M_sim_sleepers from './sleepers.ts';
@@ -297,7 +297,7 @@ const CALENDAR: Entry[] = [
         const a = st.agents[liveId];
         if (st.pawns[a.id].died) continue;
         if (Hand.held(a) > 0) continue; // finish the delivery first
-        if (commanded(st, a.id)) continue; // the player's command says otherwise (VB-169)
+        if (ordered(st, a.id)) continue; // the player's command says otherwise (VB-169), its plan does not (Kim, 30 Dec 2026)
         if (a.occasion !== null) continue; // at an occasion until its end (sim/occasions, VB-126)
         if (travelling(a)) continue; // on the road it sleeps where it stopped (VB-287)
         if (fetchGoesOn(st, a)) continue; // a small child fetched to its new home, and its fetcher (sim/journeys, VB-1240)
