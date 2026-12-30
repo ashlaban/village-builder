@@ -34,9 +34,9 @@ function laneCropsHand(tasks, sleep) {
   for (const x of tasks) {
     const own = x.lanes.join(),
       L = last.get(x.lanes[0]),
-      with_ = !!x.crop && !!L && L.crop === x.crop && L.own === own && x.lanes.every((m) => last.get(m) === L),
+      with_ = !!x.crop && !!L && L.crop === x.crop && x.lanes.every((m) => last.get(m) === L),
       set = x.s && x.s.start !== undefined,
-      one = !(x.s && x.s.cut);
+      one = with_ && L.own === own && !(x.s && x.s.cut); // it may be one line with it
     let part = { x, t0: x.pin ? x.pin.t0 : null, t1: x.pin ? x.pin.t1 : null },
       joins = one && with_ && !x.pin && L.t1 === null; // neither is laid in the days ahead
     if (with_ && x.pin && L.t1 !== null) {
@@ -218,7 +218,10 @@ function laneFound(tasks) {
   const { id, field } = ui.lseek,
     x = tasks.find((y) => (y.pop.fields ? y.pop.fields.some((f) => f.id === id) : lanePinId(y.t) === id));
   ui.lseek = null;
-  ui.lpop = x ? laneKey(x.pc, x.bars && x.bars.length ? x.bars[0].m : x.lanes[0]) : null;
+  // on the lane it was open on, while the task is on it still
+  const on = x ? (x.bars && x.bars.length ? x.bars.map((b) => b.m) : x.lanes) : [],
+    was = on.find((m) => (/@\d+$/.exec(ui.lpop ?? '')?.[0] ?? '') === laneKey('', m));
+  ui.lpop = x ? laneKey(x.pc, was ?? on[0]) : null;
   ui.lfield = x && x.pop.fields && field ? id : null;
 }
 
@@ -397,7 +400,7 @@ function laneFieldPiece(b, x) {
 Object.assign(UI_CLICKS, {
   lfield: (d) => {
     ui.lfield = ui.lfield === d.id ? null : d.id;
-    ui.lhands = ui.lstep = null;
+    ui.lstep = null;
     ui.aheadHTML = '';
     redraw('plan', 'marks'); // its pin on the map is ringed
   },
@@ -425,7 +428,6 @@ Object.assign(UI_CLICKS, {
 });
 // A face ticked on the crop's card, or the picked field's: that member at all of them, or at none; no id: whoever is free
 function laneCropHand(X, id) {
-  if (X.work && laneShare(X, id)) return;
   const fields = lanePicked(X),
     all = fields.every((f) => f.pop.hands.includes(id)),
     laid = fields.map((f) => ({

@@ -249,6 +249,34 @@ for (const who of [me, other])
     assert.deepStrictEqual(checkState(s2), [], 'invariants');
   });
 
+// ---- two people at one part: both work at it until it is done, then each goes on to what is next for them ----
+as((s2, S, doIt) => {
+  assert.strictEqual(
+    doIt(
+      ...pieces(
+        [S()[0]],
+        [
+          [20, [me, other]],
+          [29, [me]],
+        ],
+      ),
+    ),
+    true,
+  );
+  let both = false,
+    left = null;
+  for (let k = 0; k < 200 && left === null; k++) {
+    Sim.advance(s2, 1);
+    const [one, two] = S().map((s) => s.what.goal.got),
+      at = [me, other].filter((m) => s2.agents[m].job?.kind === 'reap' && s2.agents[m].job.site === A);
+    both ||= one > 0 && one < 20 && at.length === 2;
+    if (two > 2) left = at;
+  }
+  assert.ok(both, 'both at the first piece');
+  assert.deepStrictEqual(left, [me], "the second is the one's alone");
+  assert.deepStrictEqual(checkState(s2), [], 'invariants');
+});
+
 // ---- a part taken out while the field is worked, and added again: every patch is in a part still, those reaped since the last reckoning too ----
 as((s2, S, doIt) => {
   assert.strictEqual(

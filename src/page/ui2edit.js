@@ -1,4 +1,4 @@
-// @sys page/ui2edit: a crop's work in pieces: cut, their borders moved, joined, and shared between people, on the card of its bar in the plan strip
+// @sys page/ui2edit: a crop's work in pieces: cut, their borders moved, and joined, on the card of its bar in the plan strip
 // Kim, 29 Dec 2026 (thread "Review abstraction levels with Opus"): "I want to be able to easily split and merge pieces that belong together";
 // "I want the cuts and joins to be behind an edit button, and I want the cuts only to default to 50/50. They should be arbitrarily tunable".
 // The card's Edit shows the crop's whole work as one row of pieces, each as wide as its patches, with its person's face: longer work than the
@@ -55,7 +55,9 @@ function lanePiecesOf(lines, xs) {
   });
   // a piece's bar ends where the one behind it on its lane begins, whatever more its work may come to
   lines.forEach((L, i) => {
-    const on = lines.find((M, k) => k > i && M.own === L.own && M.t0 !== null && L.t1 !== null && M.t0 >= L.t1 - 0.01);
+    const { lanes } = L.parts[0].x,
+      behind = (M) => M.parts[0].x.lanes.some((m) => lanes.includes(m)) && M.t0 !== null && M.t0 >= L.t1 - 0.01,
+      on = L.t1 === null ? null : lines.slice(i + 1).find(behind);
     if (xs[i].pin) xs[i].pin.next = on && on.crop && on.crop === L.crop ? on.t0 : undefined;
   });
 }
@@ -83,17 +85,17 @@ function laneAtPatch(W, m) {
   }
   return W.of.at(-1).t1;
 }
-// Whether piece b is worked right behind piece a, by the same people: it follows it, whatever a comes to
-const laneTouch = (a, b) =>
-  a.hands.join() === b.hands.join() &&
+// Whether piece b is worked right behind piece a, by the same people (`some`: by one of them at least): it follows it, whatever a comes to
+const laneTouch = (a, b, some = false) =>
+  (a.hands.join() === b.hands.join() || (some && a.hands.some((m) => b.hands.includes(m)))) &&
   (b.start === null || (a.of.at(-1).t1 !== null && Math.abs(b.of[0].t0 - a.of.at(-1).t1) < 0.01));
 
 // ---- laid anew ----
 const laneSame = (W) => ({ n: W.n, hand: W.hands, start: W.start, was: W, t0: W.of[0].t0 });
 // The crop's work laid as `list`: {n (its patches), hand, start, was (the piece it was, null: a new one), t0 (the hour its bar begins at,
-// null: as the agenda lays it)}; the card stays with piece `stay` (`field`: with that field of it picked, by its place). Its bars stay where
-// they stood, cut where the work is (page/ui2pins: else each would be laid from now)
-function laneLayPieces(W, list, stay, field = null) {
+// null: as the agenda lays it), behind (true: at the end of the one before it instead)}; the card stays with piece `stay`. Its bars stay
+// where they stood, cut where the work is (page/ui2pins: else each would be laid from now)
+function laneLayPieces(W, list, stay) {
   const r = playerPlan('cut', {
     ids: W.all.flatMap((x) => x.of.map((o) => o.id)),
     pieces: list.map((p) => ({ n: p.n, hand: p.hand, start: p.start, place: p.was ? p.was.of[0].id : undefined })),
@@ -105,7 +107,6 @@ function laneLayPieces(W, list, stay, field = null) {
     tasks = VB['sim/steps'].taskPlan(st, played()).tasks.filter((t) => laneCropOf(t) === W.crop);
   let k = 0,
     past = 0, // of piece k
-    i = 0, // which of its tasks
     t = list[0].t0;
   for (const task of tasks) {
     const p = list[k];
@@ -115,15 +116,14 @@ function laneLayPieces(W, list, stay, field = null) {
       // the working hours a patch of it takes
       rate = by.of[0].t0 === null ? NaN : workBetween(by.of[0].t0, by.of.at(-1).t1) / by.n,
       id = lanePinId(task);
-    if (k === stay && i === (field ?? 0)) ui.lseek = { id, field: field !== null };
+    if (k === stay && !past) ui.lseek = { id, field: false };
     if (t !== null && rate > 0 && ui.lanePins) {
       const t1 = after(t, n * rate);
       ui.lanePins.map.set(id, { t0: t, t1, total: NaN, frac: got / n, key: null, gone: null });
       t = t1;
     }
     past += n;
-    i++;
-    if (past >= p.n) ((k += 1), (past = i = 0), (t = list[k] ? list[k].t0 : null));
+    if (past >= p.n) ((k += 1), (past = 0), (t = !list[k] ? null : list[k].behind ? t : list[k].t0));
   }
   return true;
 }
@@ -134,98 +134,6 @@ function laneApart(X) {
   if (!all.some((W) => W.cut) || all.every((W) => W.cut)) return;
   playerPlan('lay', { tasks: all.filter((W) => !W.cut).map((W) => ({ task: laneNamed({ x: W }), cut: true })) });
   for (const W of all) W.cut = true;
-}
-
-// ---- shared between people (the faces of its card) ----
-// The pieces beside W that are done at the same time as it by others: the people who share its work, W among them, in order
-function laneSharing(W) {
-  const { all, k } = W,
-    beside = (x) =>
-      x.start === W.start && x.hands.length && W.hands.length && !x.hands.some((h) => W.hands.includes(h));
-  let a = k,
-    b = k;
-  while (all[b + 1] && all[b + 1].cut && beside(all[b + 1])) b++;
-  while (a > 0 && all[a].cut && beside(all[a - 1])) a--;
-  return all.slice(a, b + 1);
-}
-// Everybody the work of the card is given to
-const laneWho = (X) => (X.work ? laneSharing(X.work).flatMap((x) => x.hands) : X.hands);
-// `left` patches in m parts as equal as can be, the first the larger
-const laneEqual = (left, m) => Array.from({ length: m }, (_, i) => Math.floor(left / m) + (i < left % m ? 1 : 0));
-// A face tapped on a crop's card (Kim, 30 Dec 2026: "the interaction to share work between people isn't perfect yet"): one not at the work gets
-// a part of its own, a bar on its own lane, begun at the hour given to this one, or with none as soon as that member is free. The first
-// shares it half and half, and so on in equal parts, until a part was given another size: then this bar's work is halved. One at the work is
-// taken off it, and its part goes back to the others; no id: whoever is free does it all. False where the members of one bar are ticked as
-// any task's (page/ui2lpop lhand): one with nobody or several at it, or a tile that is not cut
-function laneShare(X, id) {
-  const { work: W } = X,
-    { all } = W,
-    S = laneSharing(W),
-    first = S[0].k,
-    unit = laneUnit(W),
-    // the pieces that share it laid as `list`, the others as they are
-    lay = (list, stay) =>
-      laneLayPieces(
-        W,
-        [...all.slice(0, first), null, ...all.slice(first + S.length)].flatMap((x) => (x ? [laneSame(x)] : list)),
-        first + stay,
-      ),
-    // the work of `off` given to `to`
-    merge = (off, to) => {
-      const rest = S.filter((x) => x !== off);
-      return lay(
-        rest.map((x) => ({ ...laneSame(x), n: x === to ? x.n + off.n : x.n })),
-        rest.indexOf(to),
-      );
-    };
-  if (ui.lfield && X.fields) return laneShareField(X, id);
-  if (id === null) {
-    if (S.length < 2) return false;
-    return lay([{ ...laneSame(W), n: S.reduce((n, x) => n + x.n, 0), hand: [] }], 0);
-  }
-  if (W.hands.length !== 1 || (S.length < 2 && W.hands[0] === id)) return false;
-  if (W.hands[0] === id) return merge(W, S[S.indexOf(W) + 1] || S[S.indexOf(W) - 1]);
-  const its = S.find((x) => x.hands.includes(id));
-  if (its) return merge(its, W);
-  const done = (x) => Math.ceil(x.of.reduce((n, o) => n + o.got, 0) / unit - 1e-6),
-    left = S.map((x) => x.n / unit - done(x)),
-    even = Math.max(...left) - Math.min(...left) <= 1,
-    of = even ? S : [W],
-    parts = laneEqual(
-      of.reduce((n, x) => n + x.n / unit - done(x), 0),
-      of.length + 1,
-    );
-  if (!parts.at(-1)) return false; // too little of it to share
-  const fresh = { n: parts.at(-1) * unit, hand: [id], start: W.start, was: null, t0: W.start },
-    list = S.map((x) =>
-      of.includes(x) ? { ...laneSame(x), n: (done(x) + parts[of.indexOf(x)]) * unit } : laneSame(x),
-    );
-  list.splice(S.indexOf(of.at(-1)) + 1, 0, fresh);
-  return lay(list, S.indexOf(W));
-}
-// The field picked in a crop's card shared so: half of it is that member's, from the hour the bar comes to the field
-function laneShareField(X, id) {
-  const { work: W } = X,
-    f = X.fields.findIndex((y) => y.id === ui.lfield),
-    o = W.of[f];
-  if (!o || id === null || W.hands.length !== 1 || W.hands[0] === id || laneUnit(W) > 1) return false;
-  const before = W.of.slice(0, f).reduce((n, y) => n + y.n, 0),
-    got = Math.ceil(o.got - 1e-6),
-    [mine, its] = laneEqual(o.n - got, 2),
-    rest = W.n - before - o.n;
-  if (!its) return false;
-  const at = W.start === null ? null : laneAtPatch(W, before),
-    list = [
-      { ...laneSame(W), n: before + got + mine },
-      { n: its, hand: [id], start: at, was: null, t0: at },
-      ...(rest ? [{ n: rest, hand: W.hands, start: null, was: null, t0: laneAtPatch(W, before + o.n - its) }] : []),
-    ];
-  return laneLayPieces(
-    W,
-    [...W.all.slice(0, W.k).map(laneSame), ...list, ...W.all.slice(W.k + 1).map(laneSame)],
-    W.k,
-    f,
-  );
 }
 
 // ---- Edit ----
@@ -276,7 +184,15 @@ function laneEditHTML(X) {
     // n patches of a piece of `of`: the face of whose they are and how many, as there is room
     side = (x, n, of) => {
       const px = (n / total) * LANE_WIDE,
-        face = x && x.hands.length ? `<i class="u2-lface">${faceImg(x.hands[0], 'face')}</i>` : ICON.people;
+        // two faces of a piece several share (Kim, 30 Dec 2026: "They stay on one bar together"), and how many more
+        more = x && x.hands.length > 2 ? `<small>+${x.hands.length - 2}</small>` : '',
+        face =
+          x && x.hands.length
+            ? x.hands
+                .slice(0, 2)
+                .map((m) => `<i class="u2-lface">${faceImg(m, 'face')}</i>`)
+                .join('') + more
+            : ICON.people;
       return (
         `<span style="width:${((n / of) * 100).toFixed(1)}%">${x && px >= 48 ? face : ''}` +
         `${px >= 18 ? `<b>${amount(n)}</b>` : ''}</span>`
@@ -361,7 +277,7 @@ function laneSlide(X, h, m) {
   if (!b || m === ends[h + 1]) return;
   list[h].n = m - ends[h];
   list[h + 1].n = ends[h + 2] - m;
-  if (laneTouch(a, b)) Object.assign(list[h + 1], { start: null, t0: laneAtPatch(a, a.n) });
+  if (laneTouch(a, b, true)) Object.assign(list[h + 1], { start: null, behind: true });
   laneLayPieces(W, list, W.k);
 }
 
@@ -440,7 +356,7 @@ const laneSlid = () => performance.now() < laneGrip.till; // the click that ends
 Object.assign(UI_CLICKS, {
   ledit: () => {
     ui.ledit = ui.ledit ? null : laneEditOff();
-    ui.lhands = ui.lstep = ui.lfield = null;
+    ui.lstep = ui.lfield = null;
     ui.aheadHTML = '';
   },
   // another piece of the crop: the card goes to its bar

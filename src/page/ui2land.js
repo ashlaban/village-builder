@@ -1022,7 +1022,7 @@ function planPinTap(i) {
     shut = ui.lpop === key && (!f || ui.lfield === f.id);
   ui.lpop = shut ? null : key;
   ui.lfield = f && !shut ? f.id : null;
-  ui.lhands = ui.lstep = ui.ledit = ui.pc = null;
+  ui.lstep = ui.ledit = ui.pc = null;
   ui.aheadHTML = '';
   if (ui.lpop) bars[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   redraw('plan', 'marks');

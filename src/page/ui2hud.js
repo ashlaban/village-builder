@@ -451,11 +451,7 @@ const OPEN_THINGS = [
   [() => ui.at >= 0 || !!ui.panel || !!ui.badge, () => closePlace()],
   [
     () => !!ui.lpop || !!ui.pc,
-    () => (
-      (ui.lpop = ui.lhands = ui.lstep = ui.lfield = ui.ledit = ui.pc = null),
-      (ui.aheadHTML = ''),
-      redraw('plan', 'marks')
-    ),
+    () => ((ui.lpop = ui.lstep = ui.lfield = ui.ledit = ui.pc = null), (ui.aheadHTML = ''), redraw('plan', 'marks')),
   ],
   [() => !!ui.tpick, () => trayPick(null)],
   [() => ui.bmode && ui.thex >= 0, () => trayHex(-1)],
@@ -839,7 +835,7 @@ u2.u2.addEventListener('click', (e) => {
   if (pc && st && played() >= 0) {
     ui.pc = ui.pc === pc.dataset.pc ? null : pc.dataset.pc;
     // the strip's small panel gives way to the card: never two over the map (playtest round 5; Kim, 28 Dec 2026)
-    ui.lpop = ui.lhands = ui.lstep = ui.lfield = ui.ledit = null;
+    ui.lpop = ui.lstep = ui.lfield = ui.ledit = null;
     ui.msg = ui.pmove = ui.pinfo = null;
     redraw('plan');
     return renderHud(); // the map stays where it is: a task's card has "Show" for its place

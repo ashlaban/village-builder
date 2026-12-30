@@ -3,7 +3,7 @@
 // its hours and when (icons first); on a task of the played pawn's own plan, its tools: who does it (the head names a member), remove,
 // and "i" for the task's card. LANE_POPS: what each bar's panel shows, by its key ('t:i' a task of the plan, 'o:id:n' another's bar),
 // filled as the lane is drawn ('c:' and its first field's pin the fields of a crop, page/ui2crop). Page state: ui.lpop (the key unfolded),
-// ui.lhands (the member list unfolded), ui.lfield (the field picked in a crop's), ui.ledit (a crop's in Edit, page/ui2edit).
+// ui.lfield (the field picked in a crop's), ui.ledit (a crop's in Edit, page/ui2edit).
 const LANE_POPS = {};
 function laneWhen(t0, t1) {
   const D = Sim.DAY,
@@ -191,15 +191,11 @@ function laneStepsHTML(X) {
 // that name it to them, `off` the act that removes it; `before`, `after`: others beside them.
 function laneToolsHTML(X, at, off, { before = '', after = '' } = {}) {
   const head = typeof bRoles === 'function' && bRoles().some((r) => r.k === 'household'),
-    who = laneWho(X), // those who share its work with it too (page/ui2edit)
+    who = X.hands,
     face = (m) => `<i class="u2-lface">${faceImg(m, 'face')}</i>`;
   let h = `<div class="u2-ltools">${before}`;
-  if (head)
-    h +=
-      `<button type="button" class="u2-fact" data-hud="lhands" aria-expanded="${!!ui.lhands}" aria-label="Who does it" title="Who does it">` +
-      `${who.length === 1 ? face(who[0]) : who.length ? `${face(who[0])}<small>+${who.length - 1}</small>` : ICON.people}</button>`;
   h += `<button type="button" class="u2-fact" data-hud="${off}" ${at} aria-label="Remove" title="Remove">${actIcon('no')}</button>${after}</div>`;
-  if (head && ui.lhands)
+  if (head)
     h +=
       '<div class="u2-lhands" role="group" aria-label="Who does it">' +
       `<button type="button" data-hud="lhand" ${at} aria-pressed="${!who.length}" title="Whoever is free">${ICON.people}</button>` +
@@ -252,7 +248,7 @@ function placeLanePop() {
   const el = u2.lpop,
     bar = ui.lpop && !u2.ahead.hidden ? u2.ahead.querySelector(`[data-lp="${ui.lpop}"]`) : null;
   if (!bar) {
-    ui.lpop = ui.lhands = ui.lstep = ui.lfield = ui.ledit = null;
+    ui.lpop = ui.lstep = ui.lfield = ui.ledit = null;
     el.hidden = true;
     el.dataset.key = '';
     return;
@@ -273,20 +269,17 @@ Object.assign(UI_CLICKS, {
   lstep: (d) => {
     ui.lstep = ui.lstep === +d.n ? null : +d.n;
   },
-  lhands: () => {
-    ui.lhands = !ui.lhands;
-  },
   lhand: (d) => {
     // a face ticks that member in or out (several work it together, Kim 2 Dec); the people icon gives it to none (whoever is free)
     if (d.k) return laneCropHand(LANE_POPS[d.k], d.hand === undefined ? null : +d.hand); // a crop's fields (page/ui2crop)
     const X = Object.values(LANE_POPS).find((x) => x.i === +d.i);
-    if (X && X.work && laneShare(X, d.hand === undefined ? null : +d.hand)) return;
     const now = X ? X.hands : [],
       id = d.hand !== undefined ? +d.hand : null,
       hands = id === null ? [] : now.includes(id) ? now.filter((m) => m !== id) : [...now, id],
       r = playerPlan('hand', { i: +d.i, hand: hands.length ? hands : null });
     ui.aheadHTML = '';
     if (r !== true) sayResult(r, '');
+    else if (X) ui.lseek = { id: lanePinId(planNow().tasks[X.i]), field: false }; // its card stays open, on another's lane if need be
   },
 });
 // A tap on a bar unfolds its panel (a second shuts it); a task of the plan slides along its lane to a new place in the order (Kim, 2 Dec),
@@ -298,7 +291,7 @@ u2.ahead.addEventListener('click', (e) => {
   const b = e.target.closest('[data-lp]');
   if (!b || performance.now() - laneDrag.at < 300) return;
   ui.lpop = ui.lpop === b.dataset.lp ? null : b.dataset.lp;
-  ui.lhands = ui.lstep = ui.lfield = ui.ledit = null;
+  ui.lstep = ui.lfield = ui.ledit = null;
   ui.pc = ui.msg = null;
   ui.aheadHTML = '';
   redraw('plan', 'marks'); // the task's pin on the map is ringed with its bar

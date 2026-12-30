@@ -97,21 +97,20 @@ async function strip(page, { at, plan, tap, drag, frames, shot, G }) {
   // given back by a drag of its own bar behind them: the line is whole again
   await drag(`.u2-lane[data-m="${G.other}"] .u2-lbar.mine`, G.me, 1.1);
   assert.strictEqual(await page.locator(`${RUN} .u2-lcount`).textContent(), '×3', 'one line again');
-  // a face ticked on the card: that member has a part of its own, half of it all, on its own lane (tests/browser-pieces.js); ticked again,
-  // it is off it; and the pins on the map open the bar at their field
+  // a face ticked on the card: at all of them, one bar still, a paler one on the other's lane; ticked again, off them; and the pins on the
+  // map open the bar at their field
   const face = `.u2-lpop [data-hud="lhand"][data-hand="${G.other}"]`,
-    of = async (m) => (await crop()).filter((t) => t[3].includes(m)).reduce((n, t) => n + (t[4] ?? 49), 0);
+    who = async () => (await crop()).map((t) => t[3]);
   await tap(RUN);
-  await tap('.u2-lpop [data-hud="lhands"]');
   await tap(face);
   await frames();
-  assert.deepStrictEqual([await of(G.me), await of(G.other)], [74, 73], 'half each');
-  assert.strictEqual(await page.locator(`.u2-lane[data-m="${G.other}"] .u2-lbar.mine:not(.ghost)`).count(), 1);
+  assert.deepStrictEqual(await who(), Array(3).fill([G.me, G.other]), 'both at every field');
+  assert.strictEqual(await page.locator(`.u2-lane[data-m="${G.other}"] .u2-lbar.mine.ghost`).count(), 1);
   await tap(face);
   await frames();
-  assert.deepStrictEqual([await of(G.me), await of(G.other)], [147, 0]);
+  assert.deepStrictEqual(await who(), Array(3).fill([G.me]));
   assert.strictEqual(await page.locator(`${RUN} .u2-lcount`).textContent(), '×3');
-  await at(`ui.lpop = ui.lhands = null; planPinTap(planNow().tasks.findIndex((t) => t.site === ${B})); 1`);
+  await at(`ui.lpop = null; planPinTap(planNow().tasks.findIndex((t) => t.site === ${B})); 1`);
   await frames();
   assert.strictEqual(await at('ui.lfield'), `plant:${B}:`, 'the pin of a field opens the bar at that field');
   await at(`planPinTap(planNow().tasks.findIndex((t) => t.site === ${B})); 1`);

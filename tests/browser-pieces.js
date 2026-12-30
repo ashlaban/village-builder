@@ -2,8 +2,9 @@
 // A crop's work in pieces (page/ui2edit; Kim, 29 and 30 Dec 2026), in real Chromium by touch on a phone's screen. Behind the card's Edit: the
 // scissors stand in the middle of the work, slide to any patch and step by one, and cut where they stand; the border between two pieces is
 // slid, and joined by a tap; a piece dragged to another member is theirs, and pieces once cut stay apart until they are joined. A second
-// face ticked on the card shares the work half and half, a third in thirds, each in a bar of its own; ticked off, its part goes back. A
-// field picked is shared alone. The bars stay where they stood through it all. `node tests/browser-pieces.js OUTDIR` leaves screenshots.
+// face ticked on the card puts that member at the same bar (Kim, 30 Dec: "They stay on one bar together"), ticked off it is off it, and the
+// card stays open; a piece, or a field picked, is shared alone. The bars stay where they stood through it all.
+// `node tests/browser-pieces.js OUTDIR` leaves screenshots.
 const assert = require('assert');
 const { onPhone, SPRING } = require('./lib/phone');
 const card = (hud, more = '') => `.u2-lpop [data-hud="${hud}"]${more}`,
@@ -102,45 +103,55 @@ onPhone('browser-pieces', process.argv[2] || null, async (page, { at, plan, tap,
   const face = (m) => card('lhand', m === null ? ':not([data-hand])' : `[data-hand="${m}"]`),
     parts = async () => Promise.all([G.me, G.other, third].map(of)),
     pressed = () => page.locator(card('lhand', '[aria-pressed="true"]')).count();
-  await go(card('lhands'));
+  const people = async () => (await crop()).map((t) => t[3]),
+    ghost = (m) => page.locator(`${own(m)}.ghost`).count(),
+    all = (who) => [who, who, who];
   assert.strictEqual(await pressed(), 1);
   await go(face(G.other));
-  assert.deepStrictEqual(await parts(), [74, 73, 0], 'half each');
-  assert.strictEqual(await pressed(), 2, 'both at it');
-  assert.strictEqual(await page.locator(own(G.other)).count(), 1, 'a bar on the lane of each');
-  const begins = async (m) => (await crop()).find((t) => t[3].includes(m))[2];
-  assert.deepStrictEqual([await begins(G.me), await begins(G.other)], [null, null], 'no hour is given to either');
-  assert.ok((await left(own(G.other))) < (await left(own(G.me))), 'one is free at once, the other fells first');
+  assert.deepStrictEqual(await people(), all([G.me, G.other]), 'both at all of it: one bar');
+  assert.strictEqual(await pressed(), 2, 'the card is open still, both faces ticked');
+  assert.deepStrictEqual([await page.locator(own(G.me)).count(), await ghost(G.me), await ghost(G.other)], [1, 0, 1]);
+  assert.ok(Math.abs((await left(own(G.me))) - (await left(own(G.other)))) < 1, 'the same bar on the lane of each');
   await shot('shared.png');
   await go(face(third));
-  assert.deepStrictEqual(await parts(), [49, 49, 49], 'a third each');
+  assert.deepStrictEqual(await people(), all([G.me, G.other, third]));
   await go(face(third));
-  assert.deepStrictEqual(await parts(), [98, 49, 0], 'off it: to the one the card is open on');
   await go(face(G.me));
-  assert.deepStrictEqual(await parts(), [0, 147, 0], 'its own off: to the other');
-  await go(face(G.me));
-  assert.deepStrictEqual(await parts(), [73, 74, 0]);
+  assert.deepStrictEqual(await people(), all([G.other]), 'the first taken off');
+  assert.strictEqual(await pressed(), 1, 'the card is open still, on the lane of who is left');
   await go(face(null));
-  assert.deepStrictEqual(await parts(), [0, 0, 0], 'whoever is free');
+  assert.deepStrictEqual(await people(), all([]), 'whoever is free');
   assert.strictEqual(await page.locator(own('u')).count(), 1);
   await go(face(G.me));
-  assert.deepStrictEqual(await parts(), [147, 0, 0], 'given to one: all of it');
+  assert.deepStrictEqual(await people(), all([G.me]), 'given to one');
   assert.ok(Math.abs((await left(own(G.me))) - x0) < 1, 'behind the felling its lane holds');
-  // the field picked alone
-  const [p, q, r] = (await crop()).map((t) => t[1]);
-  await go(card('lfield') + ' >> nth=1');
-  await go(card('lhands'));
+  // a piece of it alone, its border tuned while two are at it
+  await go(card('ledit'));
+  await go('.u2-lgrip.snip');
+  await go(card('ledit'));
   await go(face(G.other));
-  assert.deepStrictEqual(await parts(), [123, 24, 0], 'half of that field');
-  assert.deepStrictEqual(
-    (await crop()).map((t) => [t[1], t[3][0], t[4]]),
-    [
-      [p, G.me, null],
-      [q, G.me, 25],
-      [q, G.other, 24],
-      [r, G.me, null],
-    ],
-  );
+  assert.deepStrictEqual(await parts(), [147, 73, 0], 'the first piece is for both, the second for the one');
+  await go(card('ledit'));
+  assert.strictEqual(await page.locator('.u2-lpiece.on .u2-lface').count(), 2, 'the faces of both on their piece');
+  await grip('.u2-lgrip.link', 25);
+  assert.ok(Math.abs((await of(G.other)) - 98) <= 1 && (await of(G.me)) === 147, 'the border moved');
+  const ends = (await Promise.all([0, 1].map((k) => page.locator(own(G.me)).nth(k).boundingBox()))).map((b) => [
+    b.x,
+    b.x + b.width,
+  ]);
+  assert.ok(ends[0][1] <= ends[1][0] + 6, `the second still behind it: ${ends}`); // its outline while its card is open
+  await shot('shared-piece.png');
+  await go(card('ledit'));
+  await go(face(G.other));
+  await go(card('ledit'));
+  await go('.u2-lgrip.link');
+  await go(card('ledit'));
+  assert.deepStrictEqual(await parts(), [147, 0, 0]);
+  assert.strictEqual((await crop()).length, 3, 'whole fields again');
+  // the field picked alone
+  await go(card('lfield') + ' >> nth=1');
+  await go(face(G.other));
+  assert.deepStrictEqual(await people(), [[G.me], [G.me, G.other], [G.me]], 'that field alone');
 
   // ---- worked: the bars hold their place, each its share done ----
   const was = await left(own(G.me));

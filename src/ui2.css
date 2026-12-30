@@ -2532,7 +2532,11 @@ p.u2-pinfo {
   border-left: 1px solid color-mix(in srgb, var(--ink2) 25%, transparent);
 }
 .u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > :is(.v0, .v1, .v2, [aria-pressed='true'])::after,
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > :is(.v0, .v1, .v2, [aria-pressed='true']) + .u2-fact::after {
+.u2
+  :is(.u2-abody, .u2-keystrip, .u2-forgebar)
+  > .u2-facts
+  > :is(.v0, .v1, .v2, [aria-pressed='true'])
+  + .u2-fact::after {
   display: none;
 }
 .u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact.v0 {
@@ -4580,18 +4584,21 @@ p.u2-pinfo {
   font: 400 12px/15px var(--body);
   color: var(--ink2);
 }
-.u2-ltools,
-.u2-lhands {
+.u2-ltools {
   display: flex;
   gap: 4px;
 }
+/* everyone who may do it, at hand on every task's card: a tap adds a person or takes them off (Kim, 30 Dec) */
 .u2-lhands {
-  padding-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
   border-top: 1.5px dashed var(--soft);
 }
 .u2 .u2-lhands button {
-  width: 30px;
-  height: 30px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   border: 1.5px solid var(--soft);
   border-radius: 50%;
