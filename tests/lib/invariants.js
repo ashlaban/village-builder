@@ -66,6 +66,7 @@ const OWNERS = [
   'sleepers',
   'controller',
   'steps',
+  'parts',
   'player',
   'asks',
   'offers',
