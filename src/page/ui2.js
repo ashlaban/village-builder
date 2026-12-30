@@ -221,7 +221,8 @@ function u2Init() {
         <div class="u2-keybox">
           <div class="u2-abody u2-keyp" id="u2Keyp" role="group" aria-label="The key" hidden><header id="u2KeyHead"></header></div>
           <div class="u2-keystrip" id="u2KeyStrip" hidden>
-            <div class="u2-kviews" id="u2KeyViews" role="group" aria-label="Views" hidden></div>
+            <div class="u2-facts" id="u2KeyViews" role="group" aria-label="Views" hidden></div>
+            <div class="u2-facts" id="u2KeyPicks" role="group" hidden></div>
             <button type="button" id="u2KeyBtn" aria-expanded="false"></button></div></div>
         <div class="u2-fold up" id="u2Lenses" role="group" aria-label="What the map shows" hidden></div></div>
     </div>`;

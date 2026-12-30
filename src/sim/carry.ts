@@ -37,12 +37,16 @@ export type Carry = {
   short: string | null;
 };
 
-// Barley's net rations a year of a field whose land gives `land` of the full yield (1: middling meadow), at FIELDS.expect of it, its seed
-// taken off; and the grown people it feeds the year round (none on land that does not give its seed back).
-const netOf = (land: number) => REF.yield * land * FIELDS.expect - REF.seed,
-  feeds = (land: number) => Math.max(0, netOf(land)) / (YEAR_DAYS * ECON.ration.adult);
-// The share of the full yield tile t's land gives barley: its fertility, its wetness and the warmth of its summers.
-const landOf = (w: World, t: number) => landFactor('barley', fertility(w, t), wetLoss(w, t)) * warmthOf(w, t);
+// A sown crop's net rations a year on a field whose land gives `land` of its full yield (1: middling meadow), at FIELDS.expect of it, its
+// seed taken off; and the grown people it feeds the year round (none on land that does not give the seed back).
+const netOf = (land: number, crop = 'barley') => {
+    const C = CROPS[crop] as typeof REF;
+    return C.yield * land * FIELDS.expect - C.seed;
+  },
+  feeds = (land: number, crop = 'barley') => Math.max(0, netOf(land, crop)) / (YEAR_DAYS * ECON.ration.adult);
+// The share of its full yield tile t's land gives a crop: by the crop's answer to its fertility and wetness, and its summers' warmth.
+const landOf = (w: World, t: number, crop = 'barley') =>
+  landFactor(crop, fertility(w, t), wetLoss(w, t)) * warmthOf(w, t);
 // A field on tile t, d steps from the house: its net rations over its work and walks.
 function fieldOption(w: World, t: number, d: number, own = false): CarryOption | null {
   const net = netOf(landOf(w, t)),

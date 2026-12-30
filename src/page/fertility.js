@@ -1,6 +1,6 @@
-// @sys page/fertility: the Fertility overlay: each farmable tile in one of four bands by the people a barley field there feeds (sim/carry)
+// @sys page/fertility: the Fertility overlay: each farmable tile in one of four bands by the people a field of the crop chosen there feeds (sim/carry)
 // ---- the Fertility overlay: how good a tile is as a field ----
-// Each tile a field can be made on is tinted by the grown people a barley field on it feeds the year round (Kim, 30 Dec 2026: few entries,
+// Each tile a field can be made on is tinted by the grown people a field of one crop on it feeds the year round (Kim, 30 Dec 2026: few entries,
 // said in what the game counts), in an ordinary year with its seed kept back: sim/carry's reckoning, never copied, by the tile's soil, its
 // wood, a river beside it, its wetness and its summers' warmth. Land no field can be made on is left as it is. It changes only with the
 // land (a new world, the editor), so the tiles are looked at at most twice a second and the overlay drawn again only when one changed.
@@ -13,12 +13,17 @@ const FERTILITY_BANDS = [
 ];
 const FERTILITY_RAMP = FERTILITY_BANDS.map((b) => b.c).reverse(); // poor to best, for the landing's key (page/ui2site)
 const NO_FIELD = 255;
+// the crops shown, one at a time, chosen on the key strip (Kim, 30 Dec 2026): every crop that is sown
+const FERTILITY_CROPS = Object.keys(VB['sim/crops'].CROPS).filter((k) => !VB['sim/crops'].CROPS[k].fallow);
+let fertilityCrop = 'barley';
 let fertilityG = null,
   fertilityOn = false,
   fertilityFor = null,
+  fertilityOf = '', // the crop drawn
   fertilityBands = null, // per tile, its band, or NO_FIELD
   fertilityAt = -1;
-const tileFeeds = (i) => VB['sim/carry'].feeds(VB['sim/carry'].landOf(w, i)); // the grown people a barley field on tile i feeds
+// the grown people a field of the crop chosen feeds on tile i
+const tileFeeds = (i) => VB['sim/carry'].feeds(VB['sim/carry'].landOf(w, i, fertilityCrop), fertilityCrop);
 const feedsText = (n) => `feeds ${n.toFixed(1)}`; // the tile's panel and the soil's key
 function drawFertility() {
   if (!w) return;
@@ -29,12 +34,19 @@ function drawFertility() {
     band[i] = n < 0 ? NO_FIELD : FERTILITY_BANDS.findIndex((b) => n >= b.from);
   }
   fertilityAt = time;
-  if (fertilityFor === w && fertilityBands && band.every((k, i) => k === fertilityBands[i])) return;
+  if (
+    fertilityFor === w &&
+    fertilityOf === fertilityCrop &&
+    fertilityBands &&
+    band.every((k, i) => k === fertilityBands[i])
+  )
+    return;
   if (!fertilityG) {
     fertilityG = new PIXI.Graphics();
     L.fertility.addChild(fertilityG);
   }
   fertilityFor = w;
+  fertilityOf = fertilityCrop;
   fertilityBands = band;
   fertilityG.clear();
   const rows = [];
@@ -53,7 +65,7 @@ function drawFertility() {
     b.name.toLowerCase(),
   );
   $('fertilityKey').innerHTML = rows.length
-    ? '<h2 class="menu-label">Grown people a barley field feeds</h2><ul>' +
+    ? `<h2 class="menu-label">Grown people a field of ${fertilityCrop} feeds</h2><ul>` +
       rows.join('') +
       '<li data-word="no field"><i class="rock" style="background:transparent;border-style:dashed"></i>' +
       `<span><b>No field</b> ${['river', ...unfarmed].join(', ')}</span></li></ul>` +
@@ -86,4 +98,14 @@ registerOverlay({
   reset: resetFertility,
   layer: L.fertility,
   keyEl: $('fertilityKey'),
+  // the choice on the key strip (page/ui2key): what it is of, its icons, the one on
+  picks: {
+    name: 'The crop',
+    list: () => FERTILITY_CROPS.map((k) => ({ k, name: cap(k), icon: u2CropIcon(k) })),
+    on: () => fertilityCrop,
+    pick: (k) => {
+      fertilityCrop = k;
+      drawFertility();
+    },
+  },
 });

@@ -4,7 +4,7 @@
 //   key's rows carry a short word each (li data-word: "strong", "lee", "granite"), set upright; a number or a time (li data-mark, or
 //   read from the row) stays level, unless the strip is crowded, when all go upright. A row with data-group and no colour heads the
 //   colours after it (the woodland's "broadleaf", "pine"). A lens of several views (Soil and Fertility) switches between them on the
-//   strip itself, in one tap (Kim, 30 Dec 2026).
+//   strip itself, in one tap; an overlay with a choice of its own (`picks`: the Fertility's crop) has it there too (Kim, 30 Dec 2026).
 const KEY_SWATCHES = 16; // at most this many colours on the strip; all are in the unfolded key
 // The short mark under a colour, from its row of the key: a number or a time, ">" beyond the last, "∞" for none.
 function keyMark(text) {
@@ -78,7 +78,7 @@ function renderKey() {
   if (
     !needsDraw(
       'lenskey',
-      `${o.id}|${icon.length}|${o.id === 'wanted' ? wantIcon() : ''}|${body.length}|${body.slice(-200)}|${u2Editing}`,
+      `${o.id}|${icon.length}|${o.id === 'wanted' ? wantIcon() : ''}|${body.length}|${body.slice(-200)}|${u2Editing}|${o.picks ? o.picks.on() : ''}`,
     )
   )
     return;
@@ -91,8 +91,23 @@ function renderKey() {
   u2.keyviews.innerHTML = u2.keyviews.hidden
     ? ''
     : views
-        .map((v) => `<button type="button" data-u2view="${v.k}" aria-pressed="${v.k === o.id}">${v.name}</button>`)
+        .map(
+          (v) =>
+            `<button type="button" class="u2-fact" data-u2view="${v.k}" aria-pressed="${v.k === o.id}">${v.name}</button>`,
+        )
         .join('');
+  u2.keypicks.hidden = !o.picks;
+  if (o.picks) u2.keypicks.setAttribute('aria-label', o.picks.name);
+  u2.keypicks.innerHTML = o.picks
+    ? o.picks
+        .list()
+        .map(
+          (p) =>
+            `<button type="button" class="u2-fact" data-u2pick="${p.k}" aria-pressed="${p.k === o.picks.on()}" ` +
+            `aria-label="${p.name}" title="${p.name}">${p.icon}</button>`,
+        )
+        .join('')
+    : '';
 }
 // the overlays' keys move into the unfolded key; page/overlays shows the one on and hides the rest, as before
 for (const o of OVERLAYS) {
@@ -106,4 +121,11 @@ u2.keyviews.addEventListener('click', (e) => {
   chooseOverlay(null);
   chooseOverlay(v.dataset.u2view);
   redraw('modes'); // the unfolded key stays as it was, open or shut
+});
+u2.keypicks.addEventListener('click', (e) => {
+  const p = e.target.closest('[data-u2pick]');
+  if (!p || !overlayOn || !overlayOn.picks) return;
+  overlayOn.picks.pick(p.dataset.u2pick);
+  redraw('modes');
+  if (st && played() >= 0) renderHud(); // an open tile's panel says the crop chosen
 });

@@ -220,6 +220,22 @@ const shot = async (page, name) => {
       `the strip has fertility's few colours, by the people a field feeds: ${strip}`,
     );
     assert.strictEqual(strip[strip.length - 1], 'no field', 'the strip ends in the land no field can be made on');
+    // the crop, chosen on the strip (Kim, 30 Dec 2026)
+    const crops = await page.$$eval('#u2KeyPicks [data-u2pick]', (bs) => bs.map((b) => b.dataset.u2pick));
+    assert.deepStrictEqual(crops, ['barley', 'rye', 'peas', 'wheat', 'oats'], 'the strip offers every sown crop');
+    await page.click('#u2KeyPicks [data-u2pick="rye"]');
+    await page.waitForTimeout(200);
+    assert.match(
+      await page.locator('#fertilityKey h2').textContent(),
+      /field of rye/,
+      'the key is for the crop chosen',
+    );
+    assert.deepStrictEqual(
+      await page.$$eval('#u2KeyPicks [aria-pressed="true"]', (bs) => bs.map((b) => b.dataset.u2pick)),
+      ['rye'],
+      'the crop chosen is pressed',
+    );
+    await page.click('#u2KeyPicks [data-u2pick="barley"]');
     await page.click('#u2KeyBtn');
     await page.waitForTimeout(200);
     assert(await page.locator('#u2Keyp #fertilityKey').isVisible(), "a tap unfolds the overlay's own key");
