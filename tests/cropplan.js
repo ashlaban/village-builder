@@ -183,6 +183,18 @@ const harvest = (s, fd) => {
   assert.strictEqual(head('rotation', { rotation: 'every' }), true);
   assert(s.f.fields.every((fd) => fd.courses === undefined && fd.step === 0));
   ok(s.st, 'a rotation taken');
+  // the years without dung: kept, turned with the crops, carried by a save, and gone with a rotation taken
+  const plain = s.plan().fields.map((q) => ({ tile: q.tile, courses: ['barley', 'peas'], bare: [false, true] }));
+  assert.strictEqual(head('cropPlan', { fields: plain }), true);
+  assert(s.plan().fields.every((q) => q.bare.join() === 'false,true'));
+  assert.deepStrictEqual(
+    Courses.cropPlan(VB.sim.load(w, JSON.parse(JSON.stringify(VB.sim.save(s.st)))), s.f.id),
+    s.plan(),
+  );
+  assert.notStrictEqual(head('cropPlan', { fields: plain.map((q) => ({ ...q, bare: [true] })) }), true);
+  ok(s.st, 'without dung');
+  assert.strictEqual(head('rotation', { rotation: 'every' }), true);
+  assert(s.f.fields.every((fd) => fd.bare === undefined));
   // every field at rest: nothing breaks in the head's reckoning of its fields
   assert.strictEqual(s.lay([['fallow'], ['fallow'], ['fallow']]), true);
   assert(farmCourses(s.f.fields).every((k) => k === 'fallow') && VB['sim/fieldplans'].fieldsWanted(s.st, s.hh) > 0);

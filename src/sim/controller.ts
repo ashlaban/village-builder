@@ -12,6 +12,7 @@ import * as Hand from './hand.ts';
 import { cal, WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
+import { turns } from './parts.ts';
 import { issue, perform, active, VERBS, register } from './commands.ts';
 import { isLiving, notLivingWhy, fullName } from './records.ts';
 import { KINDS, dailyNow, GOALS, goalOf, goalWhy, goalGone, goalSteps, headCmd } from './kinds.ts';
@@ -381,7 +382,13 @@ function addWhy(st: State, k: Side, c: OpCmd) {
     // the call names it or as the goal tells it from the ground (sim/publicwork)
     const more = GOALS[name].args ? GOALS[name].args(g, st, id) : null,
       what = (more && typeof more === 'object' && more.what) || g.what;
-    if (pp.tasks.some((x, i) => goalOf(x) === name && x.site === tile && x.what === what && !adoptedAt(pp, i)))
+    // ... nor for another part of its field (sim/parts)
+    const apart = (x: PawnTask) => !!more?.part && x.part !== undefined && x.part !== more.part;
+    if (
+      pp.tasks.some(
+        (x, i) => goalOf(x) === name && x.site === tile && x.what === what && !adoptedAt(pp, i) && !apart(x),
+      )
+    )
       return `the ${GOALS[name].noun} at ${tile} is already planned`;
     return placeWhy(g, pp.tasks.length) || (typeof more === 'string' ? more : null) || handWhy(st, id, g);
   }
@@ -467,10 +474,20 @@ function add(st: State, k: Side, c: OpCmd) {
 // A task added or dropped by the played head of a household planned by hand (sim/steps byHand, VB-2090): the household's plan is
 // reviewed at the next ask, so that the work its tasks carry is posted (or taken down) within the hour, not at its next planning day.
 function reviewNow(st: State, id: number) {
-  const hid = st.pawns[id].household,
-    plan = hid !== null && Steps.byHand(st, hid) ? st.plans.households.get(hid) : undefined;
+  reviewHome(st, st.pawns[id].household);
+}
+function reviewHome(st: State, hid: number | null) {
+  const plan = hid !== null && Steps.byHand(st, hid) ? st.plans.households.get(hid) : undefined;
   if (plan) plan.nextReview = Math.min(plan.nextReview, Math.floor(st.tick / TICKS));
 }
+// So is it when a project of its own is begun (sim/plans too) or a step of one is done: the next step is work its head has planned already
+// (Kim, 30 Dec 2026: three fields cleared, their breaking waited idle days for the next planning day).
+const stepOpened = (st: State, d: { type: string; id: number | null }) => {
+  if (d.id !== null && (d.type === 'household' || d.type === 'pawn'))
+    reviewHome(st, d.type === 'pawn' ? st.pawns[d.id].household : d.id);
+};
+on('projectBegun', 'sim/controller', stepOpened);
+on('stepDone', 'sim/controller', stepOpened);
 // An op of a body's plan (sim/plans' verb `plan`): the command it is given has the body's id as its target and the op's own args.
 export type OpCmd = { actor: any; verb: string; target: number; args: any; source: Source };
 export type PlanOp = { check(st: State, c: OpCmd): any; run(st: State, c: OpCmd): any };
@@ -824,7 +841,7 @@ function nextOf(st: State, id: number) {
   }
   const hp = Steps.householdTasks(st, st.pawns[id].household, false); // then its household's tasks for it, or for no one named
   if (hp)
-    for (let i = 0; i < hp.tasks.length; i++) {
+    for (const i of turns(hp.steps)) {
       const cmd = ownCmd(st, id, hp, i);
       if (cmd.verb) return cmd;
     }
@@ -898,6 +915,7 @@ function command(st: State, cmd: any) {
 const X_PAGE = ['command', 'controlOf', ['waits', 'waitsOf']] as const;
 export {
   X_PAGE as PAGE,
+  reviewHome,
   onDayCmd,
   onDuty,
   command,

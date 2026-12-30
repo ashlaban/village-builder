@@ -57,9 +57,14 @@ for (const hh of herding()) {
   );
 }
 // the herders go by the way: each walk out with the herds, seen on the road the next morning, runs along its last tiles
+// (but from a house beside its pasture, whose herder may cut straight across: household of herder 27, 30 Dec 2026)
 {
   const along = new Set(first.tiles.slice(-2)),
-    seen = [];
+    seen = [],
+    beside = (id) => {
+      const f = st.farmsteads.find((q) => q.household !== null && st.households[q.household].members.includes(id));
+      return !!f && hexSteps(w, st.households[f.household].pasture.tile, f.house) <= 1;
+    };
   Sim.advance(st, 5.5);
   for (let h = 0; h < 10; h++) {
     Sim.advance(st, 0.5);
@@ -68,10 +73,7 @@ for (const hh of herding()) {
         j = a.job;
       if (j && j.kind === 'herd' && a.path && !seen.includes(id))
         seen.push(id) &&
-          check(
-            a.path.some((pt) => along.has(pt[3])),
-            `herder ${id} walks out off the way`,
-          );
+          check(a.path.some((pt) => along.has(pt[3])) || beside(id), `herder ${id} walks out off the way`);
     }
   }
   check(seen.length >= 2, `${seen.length} herders seen walking out`);

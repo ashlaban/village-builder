@@ -11,7 +11,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { WORK, SEASON_DAYS, TRAVEL, DAY, YEAR, YEAR_DAYS, SHOWN_DOY, FIELDS, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Methods from './methods.ts';
-import { CROPS } from './crops.ts';
+import { CROPS, plantHours } from './crops.ts';
 import { emit } from './events.ts';
 import { taskAt, byHand } from './steps.ts';
 import { heldFarms } from './ownership.ts';
@@ -25,7 +25,7 @@ import * as Stores from './stores.ts';
 import * as M_sim_hunger from './hunger.ts';
 import { courseFor } from './rotations.ts';
 import { fieldsWorkable, fieldsSown, fieldProject } from './fieldplans.ts';
-import { manureWanted, manureDone } from './soil.ts';
+import { dungWanted, dungDue, manureDone } from './soil.ts';
 import { finishClear, finishBreak } from './newground.ts';
 import { wasBroken } from './fieldrec.ts';
 import {
@@ -43,6 +43,7 @@ import {
 import { isOpen, underCrop, TASKS, doneAt, PATCHES, shareSown, patchesUnder, shareUncut } from './landyear.ts';
 import { sowSpan, hoursOf } from './windows.ts';
 import { doneOf } from './progress.ts';
+import * as Parts from './parts.ts';
 import * as Value from './value.ts';
 import { kind, jobs, goals } from './tasks.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -105,8 +106,6 @@ const sized = (crop: string, k: keyof typeof HOURS, n: number) =>
       Math.min(SIZE.range[1], Math.max(SIZE.range[0], n / ((CROPS[crop].yield ?? NaN) * SIZE.normal))) *
       1,
   ) / 1;
-// The hours a whole field of crop k takes to plough and sow, patch by patch (Kim, 27 Dec 2026).
-const plantHours = (k: string) => (CROPS[k].hours.plow ?? HOURS.plow) + (CROPS[k].hours.sow ?? 0);
 // the ploughing and sowing of field fd's patches not yet sown, as many as the seed in sight covers (partial sowing, Kim, 7 Dec): `patches`,
 // the count sown when this job is done
 const plowJob = (st: State, hh: Household, f: Farmstead, fd: Field) => {
@@ -190,6 +189,14 @@ function plantFits(st: State, hh: Household, fd: Field, home: Household | Farmst
     left += Math.max(0, Math.min(d + WORK[1], win.close) - Math.max(d + WORK[0], st.t));
   const hands = Math.max(1, fieldsWorkable(st, hh, 1));
   return plantHours(fd.crop) / hands <= left;
+}
+// Whether field fd of farm f waits for its dung, the first step of its ploughing (Kim, 30 Dec 2026; sim/soil dungDue). Not once its ploughing
+// is taken up, nor in the window's last PLANT_DAYS days: dung never costs a sowing.
+function waitsDung(st: State, hh: Household, fd: Field, c: Cal, f: Farmstead) {
+  if (!('fields' in homeOf(st, hh, f)) || !dungDue(st, f, hh, fd, c)) return false;
+  const j = st.jobs.get('plow:' + fieldKey(f, fd)),
+    win = sowWindow(st, fd.crop, fd.tile);
+  return !(j && j.live && j.claims.length) && !!win && !win.next && win.close - st.t > PLANT_DAYS * DAY;
 }
 // Whether household hh has the seed in sight for field fd (Kim, 7 Dec: a plant job is not begun whose sowing has no seed): it holds
 // a field's seed of fd's crop for fd and for each of its fields of that crop being sown ahead of it. A seed loan lent is held as
@@ -344,6 +351,7 @@ const KINDS: Record<'plow' | 'reap' | 'haul' | 'clear' | 'break' | 'reclaim' | '
             ? sowing(st, fd, c, hh) && doneAt('plow', fd) && fd.rest !== 1
             : sowWhy(st, hh, fd, c, f) === null &&
               plantFits(st, hh, fd, homeOf(st, hh, f)) &&
+              !waitsDung(st, hh, fd, c, f) &&
               handsAllow(st, hh, fd, c, f)
         )
           post('plow:' + fieldKey(f, fd), fd.tile, plowJob(st, hh, f, fd));
@@ -574,21 +582,23 @@ const KINDS: Record<'plow' | 'reap' | 'haul' | 'clear' | 'break' | 'reclaim' | '
       type: 'tilling',
     },
     find: {
-      // in spring, while the heap holds a load: the farm's poorest field not yet sown, for the loads it takes (manureWanted, VB-137)
+      // a step of the ploughing (Kim, 30 Dec 2026): each field now to be ploughed and sown, the loads the heap has for it (dungWanted)
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
-        const dung = manureWanted(st, f, hh, c);
-        if (dung && dung[1] > 0)
-          post(`manure:f${f.id}.${dung[0].id}`, dung[0].tile, {
-            field: dung[0],
-            farm: f,
-            loads: dung[1],
-            hours: dung[1] * KINDS.manure.hours,
-            spare: dung[2],
-          });
+        for (const [fd, n, spare] of dungWanted(st, f, hh, c))
+          if (n > 0)
+            post(`manure:f${f.id}.${fd.id}`, fd.tile, {
+              field: fd,
+              farm: f,
+              loads: n,
+              hours: n * KINDS.manure.hours,
+              spare,
+            });
       },
     },
     value: {
-      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.spare ? U.manureSurplus : U.manure),
+      // as urgent as the ploughing it holds up (waitsDung)
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
+        j.spare ? U.manureSurplus : Math.max(U.manure, plantUrgency(st, j, c, U)),
     },
   }),
 };
@@ -701,23 +711,26 @@ const plant: GoalKind = {
   },
   mark: 'field',
   project: fieldProject,
-  kinds: ['fell', 'grub', 'clear', 'break', 'plow'],
+  kinds: ['fell', 'grub', 'clear', 'break', 'manure', 'plow'],
+  parts: PATCHES,
   which: ['sown', 'closed', 'fallow', 'gone'],
   // a task planned once this year's sowing has shut waits for the next (Kim, 14 Dec: Plant on stubble at any time): it keeps the end
   // of the sowing it aims at (sowBy, game hours), so that it leaves as `closed` only once that one has shut too
   args: (g, st: State, id: number) => {
     const hid = st.pawns[id].household;
     if (hid === null) return {};
+    const part = Parts.partAdded(st, id, 'plant', g);
+    if (typeof part === 'string') return part;
     const where = fieldAt(st, hid, g.plant) || { f: farmsOf(st, hid)[0] || null },
       crop = plantCrop(st, hid, where),
       tile = 'fd' in where && where.fd ? where.fd.tile : g.plant;
-    if (!sowable(crop) || !shut(st, crop, tile)) return {};
+    if (!sowable(crop) || !shut(st, crop, tile)) return { ...part };
     const win = sowWindow(st, crop, tile);
-    return win ? { sowBy: win.close } : {};
+    return win ? { ...part, sowBy: win.close } : { ...part };
   },
   at: (st: State, hid: number, tile: number, task?: PawnTask) => {
     const where = fieldAt(st, hid, tile);
-    return where && task && task.sowBy !== undefined ? { ...where, sowBy: task.sowBy } : where;
+    return where && task ? { ...where, sowBy: task.sowBy, part: Parts.isPart(task) ? task : undefined } : where;
   },
   none: (tile: number) => `there is no field of the household's nor a field project at ${tile}`,
   // a field not yet sown this year; once this year's sowing has shut, the task waits for the next
@@ -737,11 +750,23 @@ const plant: GoalKind = {
     if (!win) throw new Error(`the ${crop} is sown with no sowing window (sim/windows)`);
     // the player's field (planned by hand) from now while its ground is open, whatever the window (Kim, 19 Dec 2026)
     const now = !open && byHand(st, hid) && groundOpen(st, where.fd.tile, cal(st.t));
-    const hours = plantHours(crop) * (open ? 1 : 1 - shareSown(where.fd));
-    return [{ kind: 'plow', hours, n: 1, from: now ? st.t : win.opens, what: `the ${crop} sowing` }];
+    const hours = plantHours(crop) * (open ? 1 : 1 - shareSown(where.fd)),
+      share = open
+        ? undefined
+        : Parts.shareOf(
+            st,
+            where.part,
+            st.jobs.get('plow:' + fieldKey(where.f, where.fd)),
+            PATCHES - (where.fd.patches ?? 0),
+          ),
+      from = now ? st.t : win.opens,
+      plough = { kind: 'plow', hours, n: 1, from, what: `the ${crop} sowing`, share };
+    // its dung first, while the heap has some for it (dungWanted; posted with its loads' hours), shared as its ploughing is
+    return open ? [plough] : [{ kind: 'manure', n: 1, from, what: plough.what, posted: true, share }, plough];
   },
-  // sown; this year's window shut with it unsown; the field made lies fallow
-  gone: (st: State, { f, fd, sowBy }) => {
+  // sown, or its part of it; this year's window shut with it unsown; the field made lies fallow
+  gone: (st: State, { f, fd, sowBy, part }) => {
+    if (part && !(Parts.leftOf(part) > 0)) return 'sown';
     if (SOWN.includes(fd.stage)) return 'sown';
     if (!sowable(fd.crop)) return 'fallow';
     if (!isOpen(fd)) return 'gone';
@@ -781,14 +806,20 @@ const harvest: GoalKind = {
   },
   mark: null,
   kinds: ['reap', 'haul'],
+  parts: PATCHES,
   which: ['in', 'lost', 'gone'],
-  at: fieldAt,
+  args: (g, st: State, id: number) => Parts.partAdded(st, id, 'harvest', g),
+  at: (st: State, hid: number, tile: number, task?: PawnTask) => {
+    const where = fieldAt(st, hid, tile);
+    return where && Parts.isPart(task) ? { ...where, part: task } : where;
+  },
   none: (tile: number) => `there is no field of the household's at ${tile}`,
   why: (st: State, { fd }, tile: number) => (SOWN.includes(fd.stage) ? null : `the field at ${tile} is not sown`),
   // the reaping once ripe (expected), then the carrying once the sheaves are dry, by its loads; in stooks, the carrying left
-  steps: (st: State, hid: number | null, { fd }) => {
+  steps: (st: State, hid: number | null, { f, fd, part }) => {
     const dry = st.ECON.dryDays,
-      haul = KINDS.haul.hours;
+      haul = KINDS.haul.hours,
+      share = part ? part.n / patchesUnder(fd) : undefined; // of the sheaves, as many as of the patches
     if (fd.stage === 'stooks')
       return [
         {
@@ -797,6 +828,7 @@ const harvest: GoalKind = {
           n: loads(fd.held, TRAVEL.load),
           from: (fd.reaped + dry) * DAY + WORK[0] - 1,
           what: 'the sheaves dry',
+          share,
         },
       ];
     if (!SOWN.includes(fd.stage)) return [];
@@ -808,6 +840,7 @@ const harvest: GoalKind = {
         n: 1,
         from: ripe,
         what: `the ${fd.crop} ripe`,
+        share: Parts.shareOf(st, part, st.jobs.get('reap:' + fieldKey(f, fd)), patchesUnder(fd) - (fd.cut ?? 0)),
       },
       {
         kind: 'haul',
@@ -815,6 +848,7 @@ const harvest: GoalKind = {
         n: loads(standing(st, fd), TRAVEL.load),
         from: ripe + dry * DAY,
         what: 'the sheaves dry',
+        share,
       },
     ];
   },

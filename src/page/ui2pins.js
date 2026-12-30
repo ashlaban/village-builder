@@ -3,15 +3,16 @@
 // should not move around. The start should be fixed. The end could be extended if it takes longer").
 // The agenda is reckoned from now at every draw, so its starts slid along with the clock and its ends with each new estimate. The strip
 // pins each bar the first time it lays it: {t0 (its start, fixed), t1 (its end: extended when the estimate runs later, never drawn in),
-// total (the hours of work it had when pinned, done included), frac (the share done), key (its job's), gone (finished: the game hour it
-// left the plan)}. The pins are laid again only when the plan is set again (Kim, 2 Dec): the household's head plans (a new planning day of
-// its plan, plan.last), or the tasks are put in another order; a task added gets its own pin, one dropped loses its own. A task finished
+// total (the task's own hours of work when pinned, done included: sim/ahead toil), frac (the share done), key (its job's), gone
+// (finished: the game hour it left the plan)}. The pins are laid again only when the plan is set again
+// (Kim, 2 Dec): the household's head plans (a new planning day of its plan, plan.last), or the tasks are put in another order; a task added gets its
+// own pin, one dropped loses its own. A task finished
 // before its pinned end shrinks to its finish and stays on the lane, all done, to the day's end (Kim: "shrink"). Page state only
 // (ui.lanePins), laid again from the estimate after a reload (Kim, 2 Dec).
 // A bar's id: its kind, tile and job; a task at a tile (a goal kind's) by its kind and tile alone, as its job is posted after it is planned
-// and its steps' jobs follow one another (its bar was laid afresh the moment its first job was posted).
+// and its steps' jobs follow one another (its bar was laid afresh the moment its first job was posted). A part of a field (sim/parts) by its number too.
 const lanePinId = (t) =>
-  VB['sim/kinds'].GOALS[t.kind] ? `${t.kind}:${t.site}:` : `${t.kind}:${t.site}:${t.key ?? ''}`;
+  VB['sim/kinds'].GOALS[t.kind] ? `${t.kind}:${t.site}:${t.part ?? ''}` : `${t.kind}:${t.site}:${t.key ?? ''}`;
 function lanePinsFor(P) {
   const { hh } = playedHouse(),
     plan = hh ? st.plans.households.get(hh.id) : null,
@@ -27,6 +28,11 @@ function lanePinsFor(P) {
     before = old.ids.filter((x) => now.has(x));
   // put in another order: laid again, each bar's share done carried over
   if (kept.join('|') !== before.join('|')) return (ui.lanePins = { epoch, ids, map: new Map(), prev: old.map });
+  // planned anew after it was finished (the same wood felled again): a task of its own, the finished one's bar beside it
+  for (const x of ids) {
+    const p = old.map.get(x);
+    if (p && p.gone !== null) (old.map.delete(x), old.map.set(`${x}#${p.gone}`, p));
+  }
   for (const x of old.ids)
     if (!now.has(x)) {
       const p = old.map.get(x);
@@ -39,6 +45,13 @@ function lanePinsFor(P) {
     if (p.gone !== null && Math.floor(p.gone / Sim.DAY) < Math.floor(st.t / Sim.DAY)) old.map.delete(x);
   old.ids = ids;
   return old;
+}
+// After an act of the player on the plan: a task it took out is not finished, though its job is withdrawn with it, and leaves no bar
+function laneForget() {
+  const P = ui.lanePins && VB['sim/steps'].taskPlan(st, st.player.pawn);
+  if (!P) return;
+  const now = new Set(P.tasks.map(lanePinId));
+  for (const x of ui.lanePins.ids) if (!now.has(x)) ui.lanePins.map.delete(x);
 }
 // The hours awake between game hours a and b, for sleeping hours s (sim/ahead past, the other way round).
 function laneAwake(a, b, s) {
@@ -66,24 +79,25 @@ function lanePin(pins, id, t0, t1, left, key = null, start = undefined) {
   const { sleep } = planNow() || {};
   if (start !== undefined && !p) ((t1 = laneShift(t0, t1, start, sleep)), (t0 = start));
   if (!p) {
-    const was = moved || (pins.prev && pins.prev.get(id)),
-      frac = was && was.gone === null ? was.frac : 0;
+    const prev = moved || (pins.prev && pins.prev.get(id)),
+      was = prev && prev.gone === null ? prev : null,
+      frac = was ? was.frac : 0;
     p = { t0, t1, total: Number.isFinite(left) ? left / Math.max(0.05, 1 - frac) : NaN, frac, key, gone: null };
+    // the whole it was laid with stands, so that what was done while the strip was not drawn counts too
+    if (was && was.total > p.total) p.total = was.total;
     pins.map.set(id, p);
   }
   if (pins.drawn) pins.drawn.add(id);
   const end = t0 > st.t + 1e-6 ? laneShift(t0, t1, p.t0, sleep) : t1;
   if (end > p.t1) p.t1 = end;
-  if (Number.isFinite(left) && p.total > 0) p.frac = Math.min(1, Math.max(p.frac, 1 - left / p.total));
+  lanePinDone(p, left);
   return p;
 }
 // Whether the task of pin `id` has been given to others (`by`) than when it was laid: it then takes the hours they need, not those the hands
-// it had did, and its share done stays what it was (`left`: the hours of it left, by the hands it has now).
-function laneGiven(pins, id, by, left) {
+// it had did. Its share done is of the work, whoever does it, and stays what it was.
+function laneGiven(pins, id, by) {
   const p = pins.map.get(id);
-  if (!p || p.by === undefined || p.by === by) return false;
-  if (Number.isFinite(left)) p.total = left / Math.max(0.05, 1 - p.frac);
-  return true;
+  return !!p && p.by !== undefined && p.by !== by;
 }
 // ---- an automatic household's bars (Kim, 28 Dec: no task without a hand, no pawn at two at once) ----
 // Its plan is one timetable (sim/ahead layHousehold: A.lanes, a member's stretches of work, none at the same hours). Its bars, by lane:

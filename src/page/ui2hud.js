@@ -106,6 +106,8 @@ const ui = {
   pmove: null,
   /** @type {string | null} the field picked in the card of a crop's bar in the strip, by its pin's id (page/ui2crop) */
   lfield: null,
+  /** @type {{h: number | null, snip: number | null, at: number | null} | null} the card of a crop's bar in Edit (page/ui2edit) */
+  ledit: null,
   /** @type {{id: string, field: boolean} | null} the task whose bar the strip's card goes on to at the next draw (page/ui2crop laneFound) */
   lseek: null,
   /** @type {{from: number, until: number} | null} the sleeping hours last set, to switch them back on */
@@ -460,7 +462,7 @@ const OPEN_THINGS = [
   [() => ui.at >= 0 || !!ui.panel || !!ui.badge, () => closePlace()],
   [
     () => !!ui.lpop || !!ui.pc,
-    () => ((ui.lpop = ui.lhands = ui.lstep = ui.lfield = ui.pc = null), (ui.aheadHTML = ''), redraw('plan', 'marks')),
+    () => ((ui.lpop = ui.lstep = ui.lfield = ui.ledit = ui.pc = null), (ui.aheadHTML = ''), redraw('plan', 'marks')),
   ],
   [() => !!ui.tpick, () => trayPick(null)],
   [() => ui.bmode && ui.thex >= 0, () => trayHex(-1)],
@@ -478,7 +480,11 @@ function closeTop() {
 }
 // What a tap on a button marked data-hud does, by its data-hud: each takes the button's data-* (d), the button (b) and the played pawn
 // (id). The plan's acts answer through sayResult: the refusal, or the words of what was done.
-const playerPlan = (verb, args) => Sim.plan(st, st.player.pawn, verb, args);
+function playerPlan(verb, args) {
+  const r = Sim.plan(st, st.player.pawn, verb, args);
+  if (r === true) laneForget();
+  return r;
+}
 const UI_CLICKS = {
   rcalc: () => (ui.rcalc = !ui.rcalc), // an unfolded act's reckoning (page/ui2place haulCalc)
   carryto: () => (ui.carryOpen = !ui.carryOpen), // the shortcuts of where a load goes (page/ui2place carryTo)
@@ -845,7 +851,7 @@ u2.u2.addEventListener('click', (e) => {
   if (pc && st && played() >= 0) {
     ui.pc = ui.pc === pc.dataset.pc ? null : pc.dataset.pc;
     // the strip's small panel gives way to the card: never two over the map (playtest round 5; Kim, 28 Dec 2026)
-    ui.lpop = ui.lhands = ui.lstep = ui.lfield = null;
+    ui.lpop = ui.lstep = ui.lfield = ui.ledit = null;
     ui.msg = ui.pmove = ui.pinfo = null;
     redraw('plan');
     return renderHud(); // the map stays where it is: a task's card has "Show" for its place

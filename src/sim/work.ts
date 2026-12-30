@@ -15,12 +15,19 @@ import { hasTeam } from './herds.ts';
 import * as Toolset from './toolset.ts';
 import { book as bookHours } from './fields.ts';
 import * as Progress from './progress.ts';
+import * as Parts from './parts.ts';
+import { emit } from './events.ts';
 import * as Carts from './carts.ts';
 import { KINDS } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
 import { atWork as inWork } from './pose.ts';
 import { atLeast, isHand } from './ages.ts';
+declare module './events.ts' {
+  interface EventData {
+    partsNew: Job; // a part of its field is done, or its work cut anew (sim/laying)
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -91,20 +98,29 @@ function manning(st: State, j: Job, take = false) {
     for (const id of j.claims || []) if (atWork(st, j, id)) rate += K.rate;
     return rate;
   }
-  const tools = Toolset.rate(st, j); // worn tools slow ploughing, reaping and felling (VB-701)
+  for (const [, r] of handsAt(st, j, take)) rate += r;
+  return rate;
+}
+// The hands at work at j, [[pawn id, the hours of work it does in a game hour]] (manning)
+function handsAt(st: State, j: Job, take = false) {
+  const K = KINDS[j.kind],
+    tools = Toolset.rate(st, j), // worn tools slow ploughing, reaping and felling (VB-701)
+    out: [number, number][] = [];
   for (const id of j.claims || []) {
     if (!atWork(st, j, id)) continue;
     const a = st.agents[id],
       pid = st.pawns[id].household,
       hh = carted(K) && pid !== null ? st.households[pid] : null;
-    rate +=
+    out.push([
+      id,
       rateOf(st, st.pawns[id]) *
-      (a.pace ?? 1) *
-      tools *
-      (withOxen(st, a) ? teamRate(j) : 1) *
-      (hh ? (take ? Carts.carting : Carts.cartingRate)(st, hh, id, teamFree(st, hh)) : 1);
+        (a.pace ?? 1) *
+        tools *
+        (withOxen(st, a) ? teamRate(j) : 1) *
+        (hh ? (take ? Carts.carting : Carts.cartingRate)(st, hh, id, teamFree(st, hh)) : 1),
+    ]);
   }
-  return rate;
+  return out;
 }
 VB.counter(
   'workReckon',
@@ -127,6 +143,7 @@ function settle(st: State, j: Job, t = workTick(st)) {
   const K = KINDS[j.kind];
   j.done = from + dt * j.rate;
   Toolset.wear(st, j, dt * j.rate); // the hours of work done wear the household's tools (VB-701)
+  if (Parts.partsOf(st, j).length) countParts(st, j, dt * j.rate);
   for (const id of j.claims) {
     if (!atWork(st, j, id)) continue;
     if (K.worked) K.worked(st, j, dt, st.agents[id], from);
@@ -139,6 +156,28 @@ function settle(st: State, j: Job, t = workTick(st)) {
     else if (st.agents[id].basis === 'helper' || st.agents[id].basis === 'hired') Hands.worked(st, id, dt);
     else if (st.agents[id].basis !== 'volunteer') countToday(st, id, dt, t); // a gift to the village is no hour of the household's levy
   }
+}
+// @state job.parted: absent, or the hands at a field cut into parts whose own is done while others' are not (sim/parts): they leave it at the
+//   next step (dueWork), for what comes next in the plan. Written only here; plain data, saved.
+// Of the `hours` of work done at job j, each hand's go to its part of the field
+function countParts(st: State, j: Job, hours: number) {
+  const hands = handsAt(st, j),
+    all = hands.reduce((n, [, r]) => n + r, 0);
+  if (!(all > 0)) return;
+  const off = Parts.worked(
+    st,
+    j,
+    hands.map(([id, r]) => [id, (hours * r) / all]),
+  );
+  if (off.length) j.parted = [...new Set([...(j.parted ?? []), ...off])];
+}
+// A part of job j is done, not the whole: its hands leave the field, by leave(st, a), and the others go on
+function partDone(st: State, j: Job, leave: (st: State, a: Agent) => void) {
+  const off = j.parted ?? [];
+  delete j.parted;
+  for (const id of off) if (atWork(st, j, id)) leave(st, st.agents[id]);
+  if (off.length) emit(st, 'partsNew', j);
+  rerate(st, j, false);
 }
 // @state st.workToday (VB-1760): absent until the first hour worked, then {day (game day), by: {pawn id: hours}}: the clock hours each
 //   pawn has worked today at full attention on tasks of its own household or village (a day owed or lent is booked by sim/days and
@@ -230,8 +269,10 @@ function queue(st: State, j: Job) {
     return;
   }
   if (j.at === undefined) throw new Error(`task ${j.id} is queued before it is reckoned`); // rerate reckons it first
-  const left = hoursOfJob(j) - j.done;
-  j.due = j.at + Math.max(1, Math.ceil((left / j.rate) * TICKS - 1e-7));
+  const left = (hoursOfJob(j) - j.done) / j.rate,
+    // or the first of its parts' end
+    first = j.parted ? 0 : Parts.partsOf(st, j).length ? Parts.until(st, j, handsAt(st, j)) : Infinity;
+  j.due = j.at + Math.max(1, Math.ceil(Math.min(left, first) * TICKS - 1e-7));
   const q = st.workDue || (st.workDue = []);
   Due.insert(q, j, j.due, j.id, jobDue, jobId);
 }
@@ -245,12 +286,17 @@ function reckonAll(st: State) {
 // The job's hours done now, worked out from its last reckoning with no stepping.
 const doneOf = (st: State, j: Task) => Progress.doneOf(st, j, hoursOfJob(j));
 // The tasks whose end is due at this step (sim/agents stepAgents, as its legs begin to be taken): each is reckoned, finished, and
-// ended by its first hand at work, end(st, a) (what the end means is sim/agents'); one with no hand at work is taken out of the queue.
-function dueWork(st: State, end: (st: State, a: Agent) => void) {
+// ended by its first hand at work, end(st, a) (what the end means is sim/agents'); one with no hand at work is taken out of the queue. Due
+// too is the end of a part of one: its hands leave it, leave(st, a).
+function dueWork(st: State, end: (st: State, a: Agent) => void, leave: (st: State, a: Agent) => void) {
   const q = st.workDue;
   while (q && q.length && q[0].due <= st.tick) {
     const j = q[0];
     settle(st, j);
+    if (hoursOfJob(j) - j.done > 1e-6 && Parts.partsOf(st, j).length) {
+      partDone(st, j, leave);
+      continue;
+    }
     const id = j.claims.find((x: number) => atWork(st, j, x));
     if (id === undefined) {
       q.shift();

@@ -180,6 +180,9 @@ const ROTATIONS: Record<string, Rotation> = {
 const coursesOf = (one: { rotation: string; courses?: string[] }) => one.courses ?? ROTATIONS[one.rotation].courses;
 // The courses one of `fields` has of its own, or undefined: they have a rotation's
 const ownCourses = (fields: { courses?: string[] }[]) => fields.find((fd) => fd.courses)?.courses;
+// Whether field fd's course now is to go without dung, by its head's hand (sim/courses layCrops).
+// @asks farmstead.fields[].bare, farmstead.fields[].step: as its courses
+const isBare = (fd: { step: number; bare?: boolean[] }) => !!fd.bare?.[fd.step];
 // The courses of a farm's fields together: its rotation's, the same on each; where each field has its own, all of theirs, a course as
 // often as it comes, so that a mean over them is the farm's.
 const farmCourses = (fields: { rotation: string; courses?: string[] }[]) =>
@@ -188,8 +191,8 @@ const farmCourses = (fields: { rotation: string; courses?: string[] }[]) =>
 const manyCourses = (fields: { rotation: string; courses?: string[] }[]) => farmCourses(fields).length > 1;
 // Whether courses R sow two crops or more: only then is there another crop to turn to
 const manyCrops = (R: string[]) => new Set(R.filter((k) => !CROPS[k].fallow)).size > 1;
-// @tunable SOIL: soil (VB-137): a field's soil multiplies its yield; each reaped crop wears it by `wear` to `floor`; a load of manure, carted to a field in
-// stubble in spring days 1 to 6 (sday window), raises it by perLoad to `cap`. Fodder collects loads a stall day: a head of cattle, a sheep.
+// @tunable SOIL: soil (VB-137): a field's soil multiplies its yield; each reaped crop wears it by `wear` to `floor`; a load of manure, carted to a field
+// as a step of its ploughing (sim/soil dungTime), raises it by perLoad to `cap`. Fodder collects loads a stall day: a head of cattle, a sheep.
 // The heap loses `rot` of what lies on it in a year (balance review). perLoad 0.02 would make about 3 head of cattle, not 1.5, hold 3 fields, but
 // cost a quarter more hungry days over 8 seeds, so it stays at 0.04 until Kim chooses (QUESTIONS.md). A field broken on ground never farmed
 // (w.dev 0) starts at `fresh`, above the cap: virgin and burnt-over land gave far more its first crops (VB-149, docs/review-expansion.md) ----
@@ -201,7 +204,6 @@ const SOIL = {
   cap: 1.15,
   cattle: 0.2,
   sheep: 0.04,
-  window: [0, 5],
   rot: 0.5,
   again: 0.15, // a crop sown on its own stubble (fd.bore) yields this much less: weeds and root disease carried over (take-all in barley)
 };
@@ -313,13 +315,17 @@ const LAND_RATE =
   (FIELDS.expect * CROPS.barley.yield - CROPS.barley.seed) /
   Object.values(CROPS.barley.hours as Record<string, number>).reduce((a, b) => a + b, 0);
 const landRate = () => LAND_RATE;
+// The hours a whole field of crop k takes to plough and sow, patch by patch (Kim, 27 Dec 2026): a row with none of its own takes barley's.
+const plantHours = (k: string) => (CROPS[k].hours.plow ?? CROPS.barley.hours.plow) + (CROPS[k].hours.sow ?? 0);
 export {
+  plantHours,
   tillShare,
   landRate,
   X_PAGE as PAGE,
   CROPS,
   ROTATIONS,
   coursesOf,
+  isBare,
   ownCourses,
   farmCourses,
   manyCourses,

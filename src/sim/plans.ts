@@ -39,7 +39,7 @@ import { letGo } from './fields.ts';
 import { meadowWhy, pickMeadow, beginMeadow, wantsMeadow, wantsCowMeadow } from './meadows.ts';
 import { buildStep } from './building.ts';
 import { makeProject, drop as dropProject, dropAll, dropWords } from './projectplans.ts';
-import { PLAN_OPS, HOUSEHOLD_TASK_OPS } from './controller.ts';
+import { PLAN_OPS, HOUSEHOLD_TASK_OPS, reviewHome } from './controller.ts';
 import {
   seasonNow,
   routinesOf,
@@ -418,6 +418,7 @@ function beginLand(st: State, hh: Household, what: Land, tile: number) {
   makeProject(st, 'household', hh.id, p);
   const plan = Steps.householdPlan(st, hh.id);
   if (plan.tiles[what] === tile) plan.tiles[what] = -1;
+  reviewHome(st, hh.id);
 }
 // The household's project under way given up by its head, and told; the stake it worked under is dropped with it (sim/claims: a stake
 // is its household's project, sim/stakes), and the ground stays as the work left it.
@@ -573,7 +574,7 @@ const planVerb = (household: Record<string, PlanOp>) => {
 // The player edited a plan (Kim, 11 Dec: no member looks for work outside the plan): the plan of the actor's household is reviewed at the
 // next review hour and its day allotted anew (sim/jobs), so that what the edit asks is posted and given to its hands within the hour.
 // The ops that edit the work a plan holds (its tasks and routine; not its sleeping hours).
-const EDITS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'lay', 'routine'];
+const EDITS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'lay', 'cut', 'routine'];
 // Whether the player edited plan's work since its last review (replan): it is reviewed at the next review hour (sim/jobs).
 const edited = (plan: HouseholdPlan | VillagePlan) => plan.replan;
 // A village's plan edited by its alderman by hand: reviewed at the next review hour, its routines' work posted or taken down then.
@@ -613,7 +614,7 @@ const making = (what: string) => makingOf(what) || `there is no project ${what}`
 declare module '../types.ts' {
   interface VerbArgs {
     courses: { a?: any; b?: any };
-    cropPlan: { fields: { tile: number; courses: string[] }[] };
+    cropPlan: { fields: { tile: number; courses: string[]; bare?: boolean[] }[] };
     dropProject: { hold?: any; id?: any };
     letField: { field?: any };
     plan: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any; routine?: any; on?: any };
@@ -720,8 +721,8 @@ function beginMaking(st: State, hh: Household, M: Making | null, args: VerbArgs[
     p &&
     makeProject(st, 'household', hh.id, M.small ? { ...p, what: args.what, small: true } : { ...p, what: args.what });
   if (plan && M.made) M.made(st, hh, st.farmsteads[hh.farmstead], plan);
-  // planned by hand, its work is posted the same day, so that the head can put it in the plan (VB-2415)
-  if (plan && Steps.byHand(st, hh.id)) emit(st, 'planAsks', { household: hh.id });
+  // planned by hand, its work is posted within the hour, so that the head can put it in the plan (VB-2415)
+  if (plan) reviewHome(st, hh.id);
 }
 // The household's project of its own choosing that the verb dropProject gives up: the one of id when given (a field, a meadow, a barn, a
 // boat, a cart, a tar pit...; never a settler household's cottage), else its large project (ownOf), else the first small one under way.

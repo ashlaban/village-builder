@@ -35,7 +35,8 @@ function chainView(st: State, hid: number | null, t: PawnTask) {
     key: x && x.job ? x.job.key : null,
     step: x ? x.kind : null,
     stands: !!(x && x.job),
-    ...(t.n !== undefined ? { n: t.n, got: t.got } : {}), // a fell task's trips planned and home (VB-1653)
+    ...(t.n !== undefined ? { n: t.n, got: t.got } : {}), // a fell task's trips planned and home (VB-1653); a part of a field's patches
+    ...(t.part !== undefined ? { part: t.part } : {}), // which of its field's parts it is (sim/parts)
     ...(t.what !== undefined ? { what: t.what } : {}), // which of a kind at its tile: a building's, a loan's good (sim/borrowplan)
   };
 }

@@ -94,6 +94,18 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   await on(a);
   assert.match(await text('.u2-cropbody'), /Field work/);
   assert.deepStrictEqual(await lists(), was);
+  // its dung a button a year: off, and on again by an undo
+  await on(a);
+  const dung = () => page.locator('[data-hud="cropdung"]').first().getAttribute('aria-pressed');
+  assert.strictEqual(await dung(), 'true');
+  await press('cropdung');
+  assert.strictEqual(await dung(), 'false');
+  assert.ok((await plan()).fields[0].bare.some(Boolean), 'ploughed without dung');
+  await adds('without dung');
+  await shot('nodung.png');
+  await press('cropundo');
+  assert.strictEqual(await dung(), 'true');
+  await on(a);
   // two years more, and each field its own crops
   await press('cropyears', '[data-by="1"]');
   await press('cropyears', '[data-by="1"]');

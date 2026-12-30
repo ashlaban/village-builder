@@ -1255,3 +1255,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2448](backlog/VB-2448.md) | A planned cutting reserves the timber it cuts | ship | 1 | M | Cut firewood takes an amount, and no building or sale draws on that timber |
 | [VB-2450](backlog/VB-2450.md) | A parish that parts | ship | 2 | M | Differences between parishes grow with each generation, and a parish far from the rest keeps a faith of its own |
 | [VB-2449](backlog/VB-2449.md) | An unplayed household's planned cutting reserves its timber too | ship | 1 | S | A head's own cutting gets an amount that no building or sale draws on |
+| [VB-2451](backlog/VB-2451.md) | A crop's work is cut into pieces, joined and shared between people | - | 1 | M | Edit on the plan strip: cut, slide, join; a face shares the work half and half |

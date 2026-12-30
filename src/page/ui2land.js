@@ -687,6 +687,8 @@ function placeView(i, id, hh, f) {
     acts.unshift(first);
   }
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
+  const work = tileWorkSeg(i, hh, !!theirs || !!otherFarm(i, f)); // the work on the tile, whoever's (page/ui2tilework; Kim, 30 Dec 2026)
+  body += work;
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
   const gv = i === f.house ? forgeView(hh) : null; // the forge's panel, open from its act (page/ui2forge)
@@ -694,12 +696,13 @@ function placeView(i, id, hh, f) {
   const farm = otherFarm(i, f),
     pv = farm ? keeperView(i, farm, hh) : null; // the trade in animals, open from its act (page/ui2keeper)
   if (pv) return { ...pv, acts };
-  // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in tabs of its own, first in the bar
+  // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in tabs of its own, first in the bar; none stands
+  // open where the panel tells of a field or of work
   return {
     name: title,
     aside,
     body,
-    facts: i === f.house ? facts : [...placeTabs(i, fi < 0 && !(theirs && theirs.field)), ...facts],
+    facts: i === f.house ? facts : [...placeTabs(i, fi < 0 && !work && !(theirs && theirs.field)), ...facts],
     acts,
   };
 }
@@ -759,6 +762,7 @@ function landMarks(id, hh, f) {
       wantMarksKey(),
       isleMarksKey(),
       lyingKey(hh),
+      workKey(ui.at),
       groupLevel(),
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
       occOn()
@@ -841,9 +845,12 @@ function landMarks(id, hh, f) {
           ? A.queue.map((e) => ({ ...e, e }))
           : [];
   // a task's share done, as the plan strip's pin of it holds it (page/ui2pins): a green ring round the pin (Kim, 14 Dec)
+  // (a field in parts, sim/parts: of all of them, by their patches)
   const done = (t) => {
-    const p = ui.lanePins && ui.lanePins.map.get(lanePinId(t));
-    return p ? p.frac : 0;
+    const of = t.part === undefined ? [t] : list.filter((x) => x.part !== undefined && x.site === t.site),
+      frac = (x) => ui.lanePins?.map.get(lanePinId(x))?.frac ?? 0,
+      n = (x) => x.n ?? 1;
+    return of.reduce((k, x) => k + frac(x) * n(x), 0) / of.reduce((k, x) => k + n(x), 0);
   };
   // the pin of the task whose panel is open in the strip is ringed as its bar is
   // (a crop's bar: of each of its fields, or the one picked in its card, page/ui2crop)
@@ -1021,7 +1028,7 @@ function planPinTap(i) {
     shut = ui.lpop === key && (!f || ui.lfield === f.id);
   ui.lpop = shut ? null : key;
   ui.lfield = f && !shut ? f.id : null;
-  ui.lhands = ui.lstep = ui.pc = null;
+  ui.lstep = ui.ledit = ui.pc = null;
   ui.aheadHTML = '';
   if (ui.lpop) bars[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   redraw('plan', 'marks');

@@ -407,11 +407,12 @@ function laneTask({ A, P, S, pins, table }, t, s, i, on) {
       ? [...table].flatMap(([m, row]) => row.filter((b) => b.i === i).map((b) => Object.assign(b, { m })))
       : null,
     laid = e && Number.isFinite(e.ends) && Number.isFinite(e.starts),
-    // the work left, the chain's steps to sowing counted in (as the card's work fact)
-    left = e && e.hours ? e.hours.mid + (e.then ? e.then.steps.reduce((n, x) => n + x.hours.mid, 0) : 0) : NaN,
+    // the work left, the chain's steps to sowing counted in: the task's own hours, not those its hands would take, which change with who
+    // is given it and not with what is done (Kim, 30 Dec 2026: "how can there be progress on the unassigned field?")
+    left = e && e.hours ? e.toil + (e.then ? e.then.toil : 0) : NaN,
     // done by another member: its hours in the household's day, as that member's lane lays them
     dayAt = !bars && !laid && t.key ? laneDayAt(t.key) : null,
-    given = laid && !bars && laneGiven(pins, lanePinId(t), on.join(), left), // to others than when its pin was laid
+    given = laid && !bars && laneGiven(pins, lanePinId(t), on.join()), // to others than when its pin was laid
     // laid now, its pin laid or extended; not laid now (under way, or waiting), its pin as it stands: the plan set holds
     // a task the player dropped at an hour stands there (step.start, Kim, 17 Dec), for the hours the estimate gives it
     pin = bars
@@ -1010,7 +1011,8 @@ function laneKnock(op, args) {
   if (Sim.plan(c, id, op, args) !== true) return [];
   const P2 = Sim.planView(c, id),
     A2 = Sim.agenda(c, id),
-    same = (a, b) => a.kind === b.kind && a.site === b.site && (a.key === b.key || !!TILE_CHAINS[a.kind]),
+    same = (a, b) =>
+      a.kind === b.kind && a.site === b.site && a.part === b.part && (a.key === b.key || !!TILE_CHAINS[a.kind]),
     out = [];
   P.tasks.forEach((t) => {
     const j = P2.tasks.findIndex((u) => same(t, u)),

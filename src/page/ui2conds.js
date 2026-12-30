@@ -20,10 +20,11 @@ function agendaFor(P) {
 const ALERT_AILS = ['hunger', 'tired'];
 // A crop out on a field of the farm: sown, growing, ripe or in stooks.
 const ALERT_OUT = ['sown', 'growing', 'ripe', 'stooks'];
-// The plan's task of `chain` at tile, if any.
+// Whether the plan has all the work of `chain` at tile: its task, or a field's parts with nothing left outside them (sim/parts).
 const alertPlanned = (chain, tile) => {
-  const P = planNow();
-  return !!P && P.tasks.some((t) => t.kind === chain && t.site === tile);
+  const P = planNow(),
+    t = P && P.tasks.find((x) => x.kind === chain && x.site === tile);
+  return !!t && (t.part === undefined || VB['sim/parts'].freeAt(st, playedHouse().hh.id, chain, tile) < 1);
 };
 
 // info: a Decision ready and not yet seen, one an alert (Kim, 10 Dec: one look at the list clears them all; no pause), its tap opening
