@@ -214,6 +214,25 @@ function dropChunk(k) {
   if (ch.way) ch.way.destroy({ texture: true, textureSource: true });
   chunks.delete(k);
 }
+// A phone's page left for another app: every chunk's land kept to paint on from, and the chunks out of sight, are let go, so that the
+// phone is less likely to throw the page away and load it anew on return (Kim, 30 Dec 2026). What is in sight stays, so nothing is
+// seen to change on return; the rest is painted again when it is looked at. A canvas is emptied by hand: a hidden page may be stopped
+// before its garbage is collected.
+function restPictures() {
+  if (job) job.canvas.width = 0;
+  job = null;
+  for (const [k, ch] of chunks) {
+    ch.land = null;
+    if (ch.l === 2 || ch.spr.visible) continue;
+    const way = ch.way && ch.way.texture.source.resource;
+    dropChunk(k);
+    ch.canvas.width = 0;
+    if (way) way.width = 0;
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && coarse && !building) restPictures();
+});
 // Repaint what the simulation changed on the map: tiles whose tree density stage changed or whose biome changed, recoloured first.
 // The chunks over them are marked stale and painted again within the frame budget, shown until then: levels 0 and 1 where they are
 // wanted, the always-resident overview (level 2) wherever the view is.

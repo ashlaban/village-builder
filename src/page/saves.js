@@ -1,7 +1,8 @@
-// @sys page/saves: saves in the browser (VB-214): each archipelago's auto slot and three by hand, in IndexedDB, named by their build
+// @sys page/saves: saves in the browser (VB-214): one auto slot and each archipelago's three by hand, in IndexedDB, named by their build
 // ---- saves ----
-// A page save is {build, savedAt, label, save: Sim.save(st)}, as gzipped JSON. An archipelago (scenario, seed and size) has four slots:
-// `auto`, written when the page is hidden, and 1 to 3, written by hand; a slot is overwritten in place and no older save is kept.
+// A page save is {build, savedAt, label, land, save: Sim.save(st)}, as gzipped JSON. An archipelago (scenario, seed and size) has three
+// slots written by hand, 1 to 3. There is one auto slot for them all, written when the page is hidden: a new game's first takes the place
+// of the last game's (Kim, 30 Dec 2026). A slot is overwritten in place and no older save is kept.
 // The database keeps each slot's line (`saves`) apart from its bytes (`blobs`), so a list never reads the bytes.
 const BUILD = '__BUILD_ID__',
   SAVE_SLOTS = ['auto', '1', '2', '3'];
@@ -33,12 +34,27 @@ function saveLabel(s) {
     `year ${Sim.shownYearOf(c.year, c.doy)}, ${Sim.SEASONS[c.season]}${pl}`
   );
 }
+// A save of any build whose format this one reads can be loaded (Kim, 30 Dec 2026; until then only this build's own). A save lies on its
+// island as this build raises it from the seed, so it carries a short sum of the land as raised: on another land it is refused (page/loader).
+// A slot's line of before says no format: its save is read, and refused then if it must be.
+const READS = VB['sim/saves'].READS;
+const opens = (l) => l.format === undefined || READS.includes(l.format);
+function landSum(wd) {
+  let h = 7;
+  for (const a of [wd.elev, wd.water, wd.region]) {
+    const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+    for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 16777619) >>> 0;
+  }
+  return h;
+}
 const gzip = (text) => new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
 const gunzip = (blob) => new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
 async function packSave(s) {
   const savedAt = Date.now(),
-    label = saveLabel(s);
-  return { savedAt, label, blob: await gzip(JSON.stringify({ build: BUILD, savedAt, label, save: Sim.save(s) })) };
+    label = saveLabel(s),
+    save = Sim.save(s),
+    text = JSON.stringify({ build: BUILD, savedAt, label, land: landSum(s.w), save });
+  return { savedAt, label, format: save.format, blob: await gzip(text) };
 }
 let saveDb = null;
 const openSaves = () =>
@@ -81,6 +97,7 @@ async function storeSave(slot) {
     arch,
     slot,
     build: BUILD,
+    format: p.format,
     savedAt: p.savedAt,
     label: p.label,
     name: s.w.name,
@@ -90,13 +107,19 @@ async function storeSave(slot) {
     ...askedLand(s.w.made),
     bytes: p.blob.size,
   };
+  const others = slot === 'auto' ? (await listSaves()).filter((l) => l.slot === 'auto' && l.key !== key) : [];
   await saveTx('readwrite', (m, b) => {
+    for (const l of others) {
+      m.delete(l.key);
+      b.delete(l.key);
+    }
     m.put(line);
     b.put({ key, blob: p.blob });
   });
   return line;
 }
-// The save of a slot, read and checked: {save} to load, or {refused} with why. A save of another build is never loaded (Kim, 8 Nov).
+// The save of a slot, read and checked: {save} to load, or {refused} with why. A save of a format this
+// build does not read is refused. land: the sum of the land it was made on (landSum), where it says.
 async function readSave(blob) {
   let d;
   try {
@@ -106,9 +129,8 @@ async function readSave(blob) {
     return { refused: 'This is not a save of the game.' };
   }
   if (!d || !(d.save || (d.format && d.state))) return { refused: 'This is not a save of the game.' };
-  if (d.build !== BUILD)
-    return { refused: 'Made by another build of the game; it cannot be loaded.', otherBuild: true };
-  return { save: d.save };
+  if (!d.save || !READS.includes(d.save.format)) return { refused: OTHER_BUILD };
+  return { save: d.save, land: d.land };
 }
 // Goes on from a save read from a slot or a file; a file's run takes no slot until it is saved (Kim, 10 Nov).
 async function loadBlob(blob) {
@@ -120,6 +142,9 @@ async function loadBlob(blob) {
       r.save.scenario,
       sizeOf({ made: r.save.made, COLS: r.save.cols, ROWS: r.save.rows }),
       r.save,
+      false,
+      {},
+      r.land,
     );
   }
   return r;
@@ -143,9 +168,9 @@ async function saveToFile() {
 }
 // ---- the Saves overlay (Kim, 10 Nov), opened from the menu and from the generation screen: the open archipelago first, with its four
 // slots to save to, then each other archipelago's saves, newest first. Continue and Delete a save, or delete an archipelago's saves at
-// once. A save of another build cannot be loaded: it offers Delete it, and Start a new game on the same archipelago. ----
+// once. A save this build cannot read (opens) offers Delete it, and Start a new game on the same archipelago. ----
 const savedWhen = (ms) => new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-const OTHER_BUILD = 'Made by another build of the game; it cannot be loaded.';
+const OTHER_BUILD = 'Made by another version of the game; it cannot be loaded.';
 const slotName = (slot) => (slot === 'auto' ? 'Auto' : `Slot ${slot}`);
 const saveBtn = (act, value, text) => `<button type="button" data-${act}="${esc(value)}">${text}</button>`;
 function slotRow(slot, l, open) {
@@ -153,12 +178,12 @@ function slotRow(slot, l, open) {
     ? '<small>empty</small>'
     : `${esc(l.label.split('): ')[1] || l.label)}<small>${savedWhen(l.savedAt)}, ${(l.bytes / 1048576).toFixed(
         2,
-      )} MB</small>${l.build !== BUILD ? `<small class="save-other">${OTHER_BUILD}</small>` : ''}`;
+      )} MB</small>${!opens(l) ? `<small class="save-other">${OTHER_BUILD}</small>` : ''}`;
   const acts =
     (open && slot !== 'auto' ? saveBtn('save', slot, l ? 'Overwrite' : 'Save') : '') +
     (!l
       ? ''
-      : l.build === BUILD
+      : opens(l)
         ? saveBtn('load', l.key, 'Continue') + saveBtn('del', l.key, 'Delete')
         : saveBtn('del', l.key, 'Delete it') + (l.size ? saveBtn('new', l.key, 'Start a new game') : ''));
   return `<div class="save-slot"><b>${slotName(slot)}</b><span>${what}</span><div class="save-acts">${acts}</div></div>`;
@@ -278,6 +303,62 @@ $('savesScreen').addEventListener('keydown', (e) => {
     e.stopPropagation();
     showSaves(false);
   }
+});
+// ---- back in the game after a phone threw the page away (Kim, 30 Dec 2026) ----
+// A phone may drop a page left for another app, and load it anew on return. When a phone's page is hidden with a game open, its auto slot
+// and where the camera stood are kept in localStorage, and the next opening of the page goes on from there, paused, in place of the main
+// menu (page/frame). What is kept is taken away as it is read, so that a game which stops the page while it opens is not opened again by
+// itself; it is kept once more if the page is left before the game is open.
+const LEFT_KEY = 'vb.left';
+let reopening = null;
+function keepLeft() {
+  const left = building
+    ? reopening
+    : st && !demo && !unsaved && $('landing').hidden && $('genScreen').hidden && $('editor').hidden
+      ? { key: `${archOf(st)}:auto`, x: cam.x, y: cam.y, z: cam.z }
+      : null;
+  try {
+    if (left) localStorage.setItem(LEFT_KEY, JSON.stringify(left));
+    else localStorage.removeItem(LEFT_KEY);
+  } catch (e) {
+    /* no storage: the page opens on the main menu */
+  }
+}
+function takeLeft() {
+  try {
+    const left = JSON.parse(localStorage.getItem(LEFT_KEY) || 'null');
+    localStorage.removeItem(LEFT_KEY);
+    return coarse && left && typeof left.key === 'string' ? left : null;
+  } catch (e) {
+    return null;
+  }
+}
+async function reopen(left) {
+  reopening = left;
+  setLoad('Returning to the villages', 0);
+  let r;
+  try {
+    r = await loadStored(left.key);
+  } catch (e) {
+    console.warn('The game left could not be opened', e);
+    r = { refused: 'That save could not be loaded.' };
+  }
+  reopening = null;
+  if (r.refused) {
+    showLanding();
+    startDemo();
+    showSaves(true);
+    saveMsg = r.refused;
+    drawSaves();
+  } else if (st && !demo && [left.x, left.y, left.z].every(Number.isFinite)) {
+    intro = null;
+    cam.x = left.x;
+    cam.y = left.y;
+    cam.z = zt = left.z;
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && coarse) keepLeft();
 });
 // When the page is hidden the run is saved to its auto slot, unless nothing has passed since the last one.
 let autoAt = -1,
