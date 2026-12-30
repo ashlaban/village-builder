@@ -110,6 +110,8 @@ const lacks = (site: { wood?: number }, need: number | undefined) => Math.max(0,
 const supplied = (s: PlanStep) => lacks(s, s.timber) === 0 && stoneShort(s) === 0;
 // The loads of stone a step waits for at its site (the walls of a church: sim/churchstone); 0 for none
 const stoneShort = (s: PlanStep) => Math.max(0, (s.stone ?? 0) - (s.brought ?? 0));
+// Whether plan p's work waits for a season its head chose (a new field's: sim/courses layNew)
+const waits = (st: State, p: ProjectPlan) => p.opens !== undefined && st.t < p.opens;
 // The key of the timber trips of a project at farm id (a second one at a time has a `b` after it: sim/building fetchTimber)
 const timberKey = (farm: number, plan: ProjectPlan) => `timber:b${farm}.${plan.id}`;
 // The timber sites of farm f's household's open project steps that carry `timber` (a boat at its shore, VB-300; a cart, a barn's walls at
@@ -235,7 +237,7 @@ function servesOwn(st: State, j: Job) {
 const landProject = (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
   for (const p of projectsOf(st, 'household', hh.id)) {
     const s = p.what !== 'plot' && p.what !== 'cottage' ? p.steps[p.open] : null;
-    if (!s || !supplied(s)) continue;
+    if (!s || !supplied(s) || waits(st, p)) continue;
     const { kind, place, hours } = workStep(s);
     post(p.side ? `${kind}:f${f.id}.p${p.id}` : `${kind}:f${f.id}`, place, { farm: f, hours, project: p.id }, kind);
   }

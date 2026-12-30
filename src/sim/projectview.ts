@@ -89,7 +89,7 @@ type Step = {
 type Meet = { key: string; label: string; who: number[]; from: number; to: number };
 type Project = {
   key: string;
-  kind: 'crop' | 'hay' | 'wood' | 'build' | 'torp' | 'shop' | 'work';
+  kind: 'crop' | 'ground' | 'hay' | 'wood' | 'build' | 'torp' | 'shop' | 'work';
   name: string;
   crop: string | null;
   icon: string; // a page icon name hint: the crop, or the step's kind
@@ -257,8 +257,13 @@ function fieldsByCrop(c: Ctx) {
     if (!CROPS[fd.crop] || !CROPS[fd.crop].sow || fd.crop === 'fallow') continue;
     byCrop.set(fd.crop, [...(byCrop.get(fd.crop) || []), fd]);
   }
+  const wait = waiting(c);
   for (const pl of c.planned)
-    if (pl.kind === 'plant' && !fields.some((fd) => fd.tile === pl.site))
+    if (
+      pl.kind === 'plant' &&
+      !fields.some((fd) => fd.tile === pl.site) &&
+      !wait.some((p) => p.steps[0].place === pl.site)
+    )
       byCrop.set('barley', [
         ...(byCrop.get('barley') || []),
         { tile: pl.site, crop: 'barley', stage: 'scrub' } as Field,
@@ -416,6 +421,41 @@ function cropProjects(c: Ctx): Project[] {
       });
   }
   return out;
+}
+// ---- new ground that waits for the season its head chose to clear it in (sim/courses; Kim, 30 Dec 2026): one project a season ----
+const waiting = (c: Ctx) =>
+  projectsOf(c.st, 'household', c.hid).filter((p) => p.what === 'field' && p.opens !== undefined && p.opens > c.st.t);
+function groundProjects(c: Ctx): Project[] {
+  const by = new Map<number, Map<number, number>>(); // the hour it opens: the hours to make each field, by its tile
+  for (const p of waiting(c)) {
+    if (p.opens! >= c.yEnd) continue; // past the year shown
+    const at = by.get(p.opens!) ?? new Map<number, number>(),
+      tile = p.steps[0].place!;
+    at.set(
+      tile,
+      p.steps.slice(p.open).reduce((n, s) => n + c.est(tile, { kind: s.kind, hours: s.hours, n: 1 }, null), 0),
+    );
+    by.set(p.opens!, at);
+  }
+  return [...by]
+    .sort(([a], [b]) => a - b)
+    .map(([opens, at]) => {
+      const key = `ground:${opens}`,
+        hours = [...at.values()].reduce((n, h) => n + h, 0),
+        tiles = [...at.keys()],
+        L = lay(c, `${key}/clear`, opens, hours, ...tasksAt(c, 'plant', at));
+      return {
+        key,
+        kind: 'ground',
+        name: 'new fields',
+        crop: null,
+        icon: 'clear',
+        fields: tiles.map((tile) => ({ tile, stage: 'scrub' })),
+        tiles,
+        steps: [step({ kind: 'clear', label: 'clear', hours, ...L, wait: opens })],
+        spare: null,
+      };
+    });
 }
 // ---- the haymaking: the farm's meadows still standing in grass this year ----
 function hayProject(c: Ctx): Project | null {
@@ -765,7 +805,7 @@ function projectsView(st: State, id: number, move: Move | null = null) {
   const hay = hayProject(c),
     { shops, works } = shopProjects(c),
     { list, goods } = otherProjects(c, works),
-    projects = [...cropProjects(c), ...(hay ? [hay] : []), ...list, ...shops, ...torpProjects(c)],
+    projects = [...cropProjects(c), ...groundProjects(c), ...(hay ? [hay] : []), ...list, ...shops, ...torpProjects(c)],
     load = loads(c, projects);
   for (const s of projects.flatMap((P) => P.steps)) s.takes = goods.timber.takes[s.id] ?? null;
   flag(c, projects, load);

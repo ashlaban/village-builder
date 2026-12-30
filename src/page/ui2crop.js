@@ -8,15 +8,20 @@
 // earlier or later, or dragged off the bar, alone. The meadows of the haymaking are put together likewise, as the Projects panel does.
 
 // The crop's work a task of the plan is of: 'plant:barley', 'harvest:rye', 'hay'; null for any other. New ground is planted with barley
-// (sim/projectview fieldsByCrop says so too).
+// (sim/projectview fieldsByCrop says so too), and ground that waits for its season (the crop plan) is a line of its own.
 function laneCropOf(t) {
   if (t.kind === 'hay') return 'hay';
   if (t.kind !== 'plant' && t.kind !== 'harvest') return null;
   const { f } = playedHouse(),
     fd = f && f.fields.find((x) => x.tile === t.site),
     crop = fd ? fd.crop : 'barley',
+    waits =
+      !fd &&
+      VB['sim/projects']
+        .projectsOf(st, 'household', playedHouse().hh.id)
+        .some((p) => p.opens > st.t && p.steps[0].place === t.site),
     C = VB['sim/crops'].CROPS[crop];
-  return C && !C.fallow ? `${t.kind}:${crop}` : null;
+  return C && !C.fallow && !waits ? `${t.kind}:${crop}` : null;
 }
 
 // ---- which tasks are one line ----

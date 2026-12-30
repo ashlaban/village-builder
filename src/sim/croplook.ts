@@ -16,7 +16,15 @@ import { cropPlan } from './courses.ts';
 
 // A head's own reckoning on paper, at the normal weather and the rules as they stand; nothing here is stored or drawn, and no rule reads it.
 // Every amount is in whole rations, so that the fields of a year add up to it and the years to the farm's.
-type Laid = { tile: number; courses: string[]; bare?: boolean[]; from?: number; taken?: boolean; making?: boolean };
+type Laid = {
+  tile: number;
+  courses: string[];
+  bare?: boolean[];
+  from?: number;
+  taken?: boolean;
+  making?: boolean;
+  clear?: { year: number; season: number } | null;
+};
 type Row = {
   crop: string;
   over: boolean; // in before now: nothing of it is still to come
@@ -59,8 +67,9 @@ function heapAt(st: State, hh: Household, c: Cal) {
   return heapNow(hh) * (1 - SOIL.rot) ** left + dungOf(herdsOf(st, hh)) * stallAhead(c);
 }
 // The fields `laid` of farm fid (tile, courses; default as they are laid out now) reckoned year by year from this one:
-// {years, need (rations its people eat a year), hands, heap (loads at hand, by year), fields: [{tile, making, rows: Row[]}],
-// food (by year), work: by year [spring, summer, autumn] of {jobs, hours, days (the days it leaves for them)}}; null for a farm with none.
+// {years, first (the first with anything to come), need (rations its people eat a year), hands, heap (loads at hand, by year),
+// fields: [{tile, making, rows: Row[]}],
+// food (by year), work: by year [spring, summer, autumn] of {jobs, hours, days (the days it leaves for them)}, now (workNow)}; null for a farm with none.
 function cropLook(st: State, fid: number, laid?: Laid[]) {
   const f = st.farmsteads[fid],
     now = cropPlan(st, fid);
@@ -69,7 +78,8 @@ function cropLook(st: State, fid: number, laid?: Laid[]) {
     c = cal(st.t),
     plan = (laid ?? now.fields).map((q) => ({ ...now.fields.find((x) => x.tile === q.tile), ...q })),
     years = plan[0].courses.length,
-    all = Array.from({ length: Math.min(...plan.map((q) => q.from ?? 0)) + years }, (_, y) => y); // every year of the round still to come
+    first = firstOf(plan),
+    all = Array.from({ length: first + years }, (_, y) => y); // every year of the round still to come
   const S = plan.map((q) => {
     const fd = f.fields.find((x) => x.tile === q.tile),
       wet = fd ? wetNow(st, fd) : wetLoss(st.w, q.tile);
@@ -89,13 +99,15 @@ function cropLook(st: State, fid: number, laid?: Laid[]) {
   const at = (y: number, g: (r: Row) => number) => S.reduce((n, s) => n + g(s.rows[y]), 0);
   return {
     years,
+    first,
     need: Math.round(yearlyRations(st, hh)),
     hands: handsOf(st, hh),
     heap,
     dung: all.map((y) => at(y, (r) => r.dung)),
     food: all.map((y) => at(y, (r) => r.food)),
     fields: S.map((s) => ({ tile: s.q.tile, making: !s.fd, rows: s.rows })),
-    work: all.map((y) => workOf(st, hh, S, y)),
+    work: all.map((y) => workOf(st, hh, S, y, first)),
+    now: workNow(st, hh, S, first),
   };
 }
 type Reckoned = {
@@ -205,9 +217,31 @@ function seasonDays(st: State, i: number) {
   if (i === 1) return SEASON_DAYS;
   return Math.min(SEASON_DAYS, frostExpected(st));
 }
+// The first year of the crops `plan` with anything still to come: a crop, or a field to clear
+const firstOf = (plan: Laid[]) => Math.min(...plan.flatMap((q) => [q.from ?? 0, ...(q.clear ? [q.clear.year] : [])]));
+// The year and the season field s is cleared in, those its head chose; else at once, this season, or null where that is none of the
+// seasons shown from year `first` on (winter; an autumn whose year is over on the page): it is reckoned with the work of now.
+function clearedIn(st: State, { q }: Reckoned, first: number) {
+  if (q.clear) return q.clear;
+  const { season } = cal(st.t);
+  return season < 3 && first === 0 ? { year: 0, season } : null;
+}
+// The clearing begun at once in a season not among those shown (clearedIn): {jobs, hours, days (left of the season), dayHours}, or null
+// where the season is among them.
+function workNow(st: State, hh: Household, S: Reckoned[], first: number) {
+  const { season, sday } = cal(st.t);
+  if (season < 3 && first === 0) return null;
+  const jobs: Work[] = S.filter((s) => !s.fd && !s.q.clear).map((s) => ({
+    what: 'clear',
+    crop: s.rows.find((r) => !r.over)?.crop ?? s.q.courses[0],
+    hours: makingLeft(st, hh, s.q.tile),
+  }));
+  return { jobs, hours: hoursOf(jobs), days: SEASON_DAYS - sday, dayHours: WORK[1] - WORK[0] };
+}
+const hoursOf = (jobs: Work[]) => jobs.reduce((n, j) => n + j.hours, 0);
 // The field work of year y: [spring, summer, autumn], each {jobs, hours, days}. A crop sown in autumn is sown the autumn before its year;
 // after the last year the first comes again.
-function workOf(st: State, hh: Household, S: Reckoned[], y: number) {
+function workOf(st: State, hh: Household, S: Reckoned[], y: number, first: number) {
   const jobs: [Work[], Work[], Work[]] = [[], [], []];
   for (const s of S) {
     const row = s.rows[y],
@@ -215,8 +249,13 @@ function workOf(st: State, hh: Household, S: Reckoned[], y: number) {
       H = CROPS[k].hours,
       next = s.q.courses[(y + 1) % s.q.courses.length],
       stands = !!s.q.taken && y === s.from;
-    if (!row.over && !s.fd && y === s.from)
-      jobs[0].push({ what: 'clear', crop: k, hours: makingLeft(st, hh, s.q.tile) });
+    const at = s.fd ? null : clearedIn(st, s, first);
+    if (at && at.year === y)
+      jobs[at.season].push({
+        what: 'clear',
+        crop: s.q.courses[Math.max(y, s.from) % s.q.courses.length],
+        hours: makingLeft(st, hh, s.q.tile),
+      });
     if (!row.over && CROPS[k].fallow) jobs[1].push({ what: 'plough', crop: k, hours: H.plow });
     else if (!row.over) {
       if (!winterCrop(k) && !stands) jobs[0].push({ what: 'sow', crop: k, hours: H.plow + (H.sow ?? 0) + row.dung });
@@ -233,7 +272,7 @@ function workOf(st: State, hh: Household, S: Reckoned[], y: number) {
   }
   return jobs.map((list, i) => ({
     jobs: list,
-    hours: list.reduce((n, j) => n + j.hours, 0),
+    hours: hoursOf(list),
     days: seasonDays(st, i),
     dayHours: WORK[1] - WORK[0],
   }));

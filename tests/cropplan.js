@@ -201,4 +201,77 @@ const harvest = (s, fd) => {
   Plans.reviewed(s.st, Plans.planOf(s.st, 'household', s.hh.id), cal(s.st.t));
   ok(s.st, 'all at rest');
 }
+{
+  // new fields cleared in a season of their own (Kim, 30 Dec 2026: "clear 3 fields in the spring, and three in summer"): none is worked before,
+  // each is reckoned to bear from its clearing on, and a household planned by hand clears and sows it in its season
+  const s = farm(at(0, 2)),
+    head = (verb, args) => issue(s.st, { actor: s.hh.holder, verb, target: s.hh.id, args, source: 'player' }),
+    { projectsOf } = VB['sim/projects'],
+    Sim = VB.sim,
+    tiles = [];
+  Sim.inhabit(s.st, s.hh.holder);
+  Sim.setAuto(s.st, s.hh.holder, false);
+  for (let i = 0; i < 2; i++) {
+    const tile = VB['sim/fieldplans'].pickField(s.st, s.f, s.hh);
+    assert.strictEqual(head('project', { what: 'field', tile }), true);
+    tiles.push(tile);
+  }
+  const [a, b] = tiles,
+    fields = (clear, extra = {}) =>
+      s.plan().fields.map((q) => ({
+        tile: q.tile,
+        courses: q.courses,
+        ...(q.tile in clear ? { clear: clear[q.tile] } : {}),
+        ...extra,
+      }));
+  const summer = { year: 0, season: 1 },
+    spring = { year: 1, season: 0 };
+  assert.strictEqual(head('cropPlan', { fields: fields({ [a]: summer, [b]: spring }) }), true);
+  const of = (tile) => s.plan().fields.find((q) => q.tile === tile),
+    plan = (tile) => projectsOf(s.st, 'household', s.hh.id).find((p) => p.steps[0].place === tile);
+  assert.deepStrictEqual([of(a).clear, of(b).clear], [summer, spring]);
+  assert.deepStrictEqual([of(a).from, of(b).from], [1, 1], 'cleared in summer: barley the spring after');
+  assert.strictEqual(plan(a).opens, SEASON_DAYS * DAY);
+  assert.strictEqual(plan(b).opens, YEAR_DAYS * DAY);
+  // laid out again without a word of it, it keeps its season; null: at once
+  assert.strictEqual(head('cropPlan', { fields: fields({}) }), true);
+  assert.deepStrictEqual(of(a).clear, summer);
+  assert.strictEqual(head('cropPlan', { fields: fields({ [a]: null }) }), true);
+  assert(of(a).clear === null && plan(a).opens === undefined);
+  assert.strictEqual(head('cropPlan', { fields: fields({ [a]: summer }) }), true);
+  const no = (clear) => String(head('cropPlan', { fields: fields(clear) }));
+  assert(/made already/.test(no({ [s.tiles[0]]: summer })));
+  assert(
+    /2 years ahead/.test(no({ [a]: { year: 3, season: 0 } })) &&
+      /spring, summer or autumn/.test(no({ [a]: { year: 1, season: 3 } })),
+  );
+  ok(s.st, 'fields that wait');
+  assert.deepStrictEqual(
+    Courses.cropPlan(Sim.load(w, JSON.parse(JSON.stringify(Sim.save(s.st)))), s.f.id),
+    s.plan(),
+    'a save keeps their seasons',
+  );
+  // in Projects each season's fields stand from its first day
+  for (const x of tiles) assert.strictEqual(Sim.plan(s.st, s.hh.holder, 'add', { plant: x, inTime: true }), true);
+  const ground = Sim.projectsView(s.st, s.hh.holder).projects.filter((p) => p.kind === 'ground');
+  assert.deepStrictEqual(
+    ground.map((p) => [p.steps[0].start, p.tiles.join()]),
+    [[SEASON_DAYS * DAY, String(a)]],
+  );
+  // played: untouched in spring, cleared in summer, not sown before the next spring
+  const field = (tile) => s.f.fields.find((fd) => fd.tile === tile),
+    job = (tile) =>
+      [...s.st.jobs.values()].some((j) => j.site === tile && ['fell', 'grub', 'clear', 'break'].includes(j.kind));
+  while (cal(s.st.t).season === 0) {
+    assert(!job(a) && !job(b) && plan(a).open === 0, 'no work before its season');
+    Sim.advance(s.st, DAY / 2);
+  }
+  Sim.advance(s.st, 11 * DAY);
+  assert(
+    field(a) && field(a).stage === 'stubble' && field(a).sown === null,
+    'cleared in summer, not sown before its window',
+  );
+  assert(!job(b) && plan(b).open === 0, 'the other waits still');
+  ok(s.st, 'one cleared');
+}
 console.log("cropplan: ok (each field's own crops, year by year)");

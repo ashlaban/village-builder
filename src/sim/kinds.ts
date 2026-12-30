@@ -418,7 +418,7 @@ function goalSteps(st: State, hid: number | null, name: string, tile: number, ta
     first: GoalStep[] = p
       ? p.steps
           .slice(where.plan ? p.open : 0)
-          .map((s: PlanStep) => ({ kind: s.kind, hours: s.hours, n: 1, from: -Infinity }))
+          .map((s: PlanStep) => ({ kind: s.kind, hours: s.hours, n: 1, from: p!.opens ?? -Infinity }))
       : [];
   const js = st.jobsBy.get(`household:${hid}`),
     steps = [];

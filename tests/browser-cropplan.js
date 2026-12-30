@@ -23,6 +23,73 @@ const WINTER = `{ const id = played(), { f, hh } = playedHouse();
   redraw('all');
   JSON.stringify({ fields: f.fields.map((x) => x.tile), farm: f.id }); }`;
 
+// Three fields cleared in spring and three in summer (Kim, 30 Dec 2026: "i want to clear 3 fields in the spring, and three in summer"): with
+// a crop held a season is picked in the paper, and each new field waits for it; it is in the household's plan, and is moved on its card
+async function seasons(page, { at, frames, shot, G, plan, text, on, press, hold, year, adds, freeSpots }) {
+  const N0 = (await plan()).fields.length,
+    waits = async () => (await plan()).fields.filter((q) => q.making).map((q) => JSON.stringify(q.clear)),
+    spring = '{"year":0,"season":0}',
+    summer = '{"year":0,"season":1}',
+    // tile i in sight above the paper
+    centre = async (i) => {
+      await at(`cam.x = w.hx[${i}]; cam.y = w.hy[${i}] + 40 / cam.z; 1`);
+      await frames();
+    };
+  if ((await page.locator('[data-hud="cropseason"]').count()) === 0) await hold('barley');
+  await year(0);
+  assert.match(await text('.u2-cropbody'), /New fields are cleared in/);
+  assert.strictEqual(await page.locator('[data-hud="cropseason"][data-k="-1"]').getAttribute('aria-pressed'), 'true');
+  for (const s of [0, 1]) {
+    await press('cropseason', `[data-k="${s}"]`);
+    for (let k = 0; k < 3; k++) {
+      let [i] = await freeSpots();
+      if (i === undefined) {
+        // the rest of the free ground lies under the paper: the map moved up, as a thumb would
+        await centre(await at(`[...u2Anchor.values()].find((x) => x.el.classList.contains('free')).tile`));
+        [i] = await freeSpots();
+      }
+      assert.ok(i !== undefined, 'free ground in sight');
+      await on(i);
+    }
+    await adds(s ? 'three more in summer' : 'three in spring');
+    await shot(s ? 'summer.png' : 'spring.png');
+  }
+  assert.strictEqual((await plan()).fields.length, N0 + 6);
+  assert.deepStrictEqual(await waits(), [spring, spring, spring, summer, summer, summer]);
+  const rows = page.locator('.u2-cropwork');
+  assert.match(await rows.nth(1).textContent(), /Spring.*Clear/);
+  assert.match(await rows.nth(2).textContent(), /Summer.*Clear/);
+  // in the plan of a household planned by hand, each to be sown in its crop's window
+  const made = (await plan()).fields.filter((q) => q.making).map((q) => q.tile),
+    tasks = async () =>
+      JSON.parse(await at(`JSON.stringify(planNow().tasks.filter((x) => x.kind === 'plant').map((x) => x.site))`));
+  assert.deepStrictEqual((await tasks()).sort(), [...made].sort());
+  // its card puts a field a season on; undo puts it back
+  await press('croplook');
+  await centre(made[0]);
+  await on(made[0]);
+  await shot('clearcard.png');
+  await press('cropclear', '[aria-pressed="true"]');
+  assert.strictEqual((await waits())[0], summer);
+  await press('cropundo');
+  assert.strictEqual((await waits())[0], spring);
+  // with a season picked and nothing to paint, a tap moves it too
+  await on(made[0]);
+  await hold('barley');
+  await press('cropseason', '[data-k="2"]');
+  await centre(made[5]);
+  await on(made[5]);
+  assert.strictEqual((await waits())[5], '{"year":0,"season":2}');
+  await press('cropundo');
+  assert.strictEqual((await waits())[5], summer);
+  // the six taken back, their tasks with them, and laid once more
+  for (let k = 0; k < 6; k++) await press('cropundo');
+  assert.strictEqual((await plan()).fields.length, N0);
+  assert.deepStrictEqual(await tasks(), []);
+  await press('croplook');
+  await at('cropsView(playedHouse().f); 1');
+  await frames();
+}
 async function mode(page, { at, tap, frames, shot, touch, G }) {
   const plan = async () => JSON.parse(await at(`JSON.stringify(Sim.cropPlan(st, ${G.farm}))`)),
     lists = async () => (await plan()).fields.map((q) => q.courses.join()),
@@ -156,17 +223,22 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   await year(0);
   await hold('barley');
   await shot('ground.png');
-  let free = -1;
-  for (const i of JSON.parse(
-    await at(
-      `JSON.stringify([...u2Anchor.values()].filter((x) => x.el.classList.contains('free')).map((x) => x.tile))`,
-    ),
-  )) {
-    const [x, y] = await spot(i);
-    const clear = ([x, y]) =>
-      [-20, 0, 20].every((d) => document.elementFromPoint(x + d, y + d)?.closest('.u2') === null);
-    if (await page.evaluate(clear, [x, y])) free = i; // under no button
-  }
+  // the free ground marked that lies under no button
+  const freeSpots = async () => {
+    const list = JSON.parse(
+        await at(
+          `JSON.stringify([...u2Anchor.values()].filter((x) => x.el.classList.contains('free')).map((x) => x.tile))`,
+        ),
+      ),
+      out = [];
+    for (const i of list) {
+      const clear = ([x, y]) =>
+        [-20, 0, 20].every((d) => document.elementFromPoint(x + d, y + d)?.closest('.u2') === null);
+      if (await page.evaluate(clear, await spot(i))) out.push(i);
+    }
+    return out;
+  };
+  const free = (await freeSpots()).at(-1) ?? -1;
   assert.ok(free >= 0, 'free ground in sight');
   await on(free);
   let made = (await plan()).fields.find((x) => x.tile === free);
@@ -183,6 +255,10 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
     (await plan()).fields.some((x) => x.tile === free),
     'and back',
   );
+  await press('cropundo');
+  await press('cropundo');
+  assert.ok(!(await plan()).fields.some((x) => x.tile === free), 'taken back');
+  await seasons(page, { at, frames, shot, G, plan, text, on, press, hold, year, adds, freeSpots });
   // a field already made is let go only at the bin's second tap
   await on(c);
   await press('cropbin');

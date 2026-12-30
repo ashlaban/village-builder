@@ -92,6 +92,17 @@ assert.strictEqual(head('cropPlan', { fields: all }), true);
 P = Courses.cropPlan(st, f.id);
 assert.strictEqual(P.fields[3].courses.join(), 'peas,fallow');
 assert(cropLook(st, f.id).work[0][0].jobs.some((j) => j.what === 'clear' && j.hours > 0));
+// its clearing goes with the season its head chose
+all[3].clear = { year: 0, season: 1 };
+assert.strictEqual(head('cropPlan', { fields: all }), true);
+const waits = cropLook(st, f.id);
+assert(waits.now === null && waits.first === 0);
+assert.deepStrictEqual(
+  waits.work[0].map((s) => s.jobs.filter((j) => j.what === 'clear').length),
+  [0, 1, 0],
+);
+all[3].clear = null;
+assert.strictEqual(head('cropPlan', { fields: all }), true);
 assert.deepStrictEqual(checkState(st), []);
 setClock(st, st.t + YEAR_DAYS * DAY); // a year on, still not made: its crops go on by the year
 assert.strictEqual(Courses.cropPlan(st, f.id).fields[3].courses.join(), 'fallow,peas');

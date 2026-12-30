@@ -4,7 +4,9 @@
 // paper below has a tab a year and the farm's total. One button holds a crop, which a tap or a stroke over the fields lays there in that
 // year; with the eye the map is only looked at. All it shows is reckoned by the sim (sim/croplook) and every change is an act of the head
 // (the verb cropPlan; project and dropProject for a field not made yet, letField for one that is): nothing is kept here but what is open.
-/** @typedef {{fields: {tile: number, courses: string[], bare: boolean[]}[], made?: number, dropped?: number}} CropsPast what an undo
+// A new field is cleared in the season picked in the paper while a crop is held (Kim, 30 Dec 2026: "i want to clear 3 fields in the spring,
+// and three in summer").
+/** @typedef {{fields: {tile: number, courses: string[], bare: boolean[], clear?: any}[], made?: number, dropped?: number}} CropsPast what an undo
  *    lays again: `made`: a new field begun since, `dropped`: one given up */
 const CROP_HUE = {
   barley: '#ecc65d',
@@ -45,7 +47,19 @@ function cropsView(f) {
 function cropsMode(on = true) {
   if (on === !!ui.crops) return;
   ui.crops = on
-    ? { year: -1, total: false, brush: null, open: false, sel: -1, sure: false, past: [], at: 0, say: null, hit: -1 }
+    ? {
+        year: -1,
+        total: false,
+        brush: null,
+        open: false,
+        sel: -1,
+        sure: false,
+        past: [],
+        at: 0,
+        say: null,
+        hit: -1,
+        season: null,
+      }
     : null;
   if (on) {
     ui.tab = ui.msg = null;
@@ -65,10 +79,60 @@ function cropsNow() {
   const { f } = playedHouse(),
     P = Sim.cropPlan(st, f.id);
   if (!P) return null;
-  const first = Math.min(...P.fields.map((q) => q.from));
-  return { P, L: Sim.cropLook(st, f.id), first, last: first + P.years - 1 };
+  const L = Sim.cropLook(st, f.id);
+  return { P, L, first: L.first, last: L.first + P.years - 1 };
 }
-const cropLists = (P) => P.fields.map((q) => ({ tile: q.tile, courses: [...q.courses], bare: [...q.bare] }));
+// The season a field waits for goes with its crops, while it may still be moved
+const cropWaits = (q) => (q.making && !q.begun ? { clear: q.clear } : {}),
+  cropLists = (P) =>
+    P.fields.map((q) => ({ tile: q.tile, courses: [...q.courses], bare: [...q.bare], ...cropWaits(q) }));
+// ---- the season a new field is cleared in ----
+const CROP_SEASONS = ['Spring', 'Summer', 'Autumn'];
+// The seasons of year y a new field may be cleared in: {s (0 to 2; -1: now, where the season it is has no row there), clear (as the verb
+// cropPlan takes it: null, at once)}
+function cropSeasons(N, y) {
+  const c = Sim.cal(st.t),
+    turned = Sim.shownYear(st.t) > Sim.shownYear(st.t - c.doy * Sim.DAY), // winter, its year the coming one on the page
+    now = turned ? -1 : c.season,
+    out = N.L.now && y === N.first ? [{ s: -1, clear: null }] : [];
+  for (let s = 0; s < 3; s++)
+    if (y > 0 || s >= now) out.push({ s, clear: y === 0 && s === now ? null : { year: y, season: s } });
+  return out;
+}
+// The one picked of those of the year chosen, else its first
+function cropSeason(N) {
+  if (!N) return { s: -1, clear: null };
+  const all = cropSeasons(N, ui.crops.year);
+  return all.find((x) => x.s === ui.crops.season) || all[0];
+}
+const seasonNow = () => Sim.cal(st.t).season,
+  cropWhenIcon = (clear) => seasonIcon(clear ? clear.season : seasonNow()),
+  cropWhenSay = (clear) =>
+    clear
+      ? `in ${CROP_SEASONS[clear.season].toLowerCase()}${clear.year ? (clear.year > 1 ? `, year ${clear.year + 1}` : ' next year') : ''}`
+      : 'now';
+// New field `tile` cleared in the season `clear`. True when done.
+function cropMove(N, tile, clear) {
+  const F = cropLists(N.P);
+  F.find((q) => q.tile === tile).clear = clear;
+  if (!cropLay(F)) return false;
+  cropSay(`Cleared ${cropWhenSay(clear)}.`);
+  return true;
+}
+// A household planned by hand does what its plan holds: the new field on tile i goes into it, or out. One that plans for itself takes the
+// field up on its own.
+function cropPlanned(i, on) {
+  if (Sim.controlOf(st, st.player.pawn).auto) return;
+  const at = planNow().tasks.findIndex((x) => x.kind === 'plant' && x.site === i);
+  if (on && at < 0) playerPlan('add', { plant: i, inTime: true });
+  if (!on && at >= 0) playerPlan('remove', { i: at });
+}
+function cropGiveUp(i) {
+  const p = cropProject(i),
+    r = p ? cropAct('dropProject', { id: p.id }) : true;
+  if (r === true) cropPlanned(i, false);
+  return r;
+}
 // The fields' crops with field `tile` bearing k in year y
 const cropsWith = (P, tile, y, k) => {
   const F = cropLists(P);
@@ -84,7 +148,7 @@ const cropsOver = ({ P, first }, n) =>
       courses[y % n] = q.courses[y % P.years];
       bare[y % n] = q.bare[y % P.years];
     }
-    return { tile: q.tile, courses, bare };
+    return { tile: q.tile, courses, bare, ...cropWaits(q) };
   });
 const cropAct = (verb, args) => Sim.head(st, st.player.pawn, verb, args);
 function cropSay(text) {
@@ -107,26 +171,39 @@ function cropPaint(i) {
     N = cropsNow(),
     q = N && N.P.fields.find((x) => x.tile === i);
   if (!q || q.courses[C.year % N.P.years] === C.brush) return false;
-  if (C.year < q.from) return (cropSay('This year’s crop is in already here. Paint it on next year.'), false);
+  if (C.year < q.from)
+    return (
+      cropSay(
+        q.making
+          ? 'It is made first. Paint the year it bears in.'
+          : 'This year’s crop is in already here. Paint it on next year.',
+      ),
+      false
+    );
   C.hit = i;
   return cropLay(cropsWith(N.P, i, C.year, C.brush));
 }
-// A new field begun on tile i, to bear the crop held
+// A new field begun on tile i, to bear the crop held, cleared in the season picked
 function cropBegin(i) {
   const C = ui.crops,
     { f } = playedHouse(),
     had = Sim.cropPlan(st, f.id),
+    { clear } = cropSeason(cropsNow()),
     r = cropAct('project', { what: 'field', tile: i });
   if (r !== true) return cropRefused(r);
   const P = Sim.cropPlan(st, f.id);
   if (!P || !P.fields.some((q) => q.tile === i)) return cropSay('The ground is another’s to work.');
   const F = cropLists(P);
-  F.find((q) => q.tile === i).courses.fill(C.brush);
-  if (cropAct('cropPlan', { fields: F }) !== true) F.length = 0; // it bears barley then, as any new field
+  const q = F.find((x) => x.tile === i);
+  q.courses.fill(C.brush);
+  q.clear = clear;
+  const laid = cropAct('cropPlan', { fields: F });
+  if (laid !== true) return (cropGiveUp(i), cropRefused(laid));
+  cropPlanned(i, true);
   C.past.push({ fields: had ? cropLists(had) : [], made: i });
   C.hit = i;
   if (C.year < 0) C.year = 0;
-  cropSay('A new field: its clearing and ploughing are in Projects now.');
+  cropSay(`A new field, cleared ${cropWhenSay(clear)}.`);
   redraw('marks');
 }
 const cropProject = (i) =>
@@ -139,11 +216,11 @@ function cropUndo() {
     was = C.past.pop();
   if (!was) return;
   if (was.made !== undefined) {
-    const p = cropProject(was.made);
-    if (p) cropAct('dropProject', { id: p.id });
+    cropGiveUp(was.made);
     if (C.sel === was.made) C.sel = -1;
   }
-  if (was.dropped !== undefined) cropAct('project', { what: 'field', tile: was.dropped });
+  if (was.dropped !== undefined && cropAct('project', { what: 'field', tile: was.dropped }) === true)
+    cropPlanned(was.dropped, true);
   C.say = null;
   redraw('crops', 'marks');
   if (was.fields.length) cropLay(was.fields, null);
@@ -156,7 +233,7 @@ function cropBin() {
     fd = f.fields.find((x) => x.tile === C.sel);
   if (p) {
     const was = cropLists(Sim.cropPlan(st, f.id)),
-      r = cropAct('dropProject', { id: p.id });
+      r = cropGiveUp(C.sel);
     if (r !== true) return cropRefused(r);
     C.past.push({ fields: was, dropped: C.sel });
     cropSay('The new field is given up.');
@@ -220,13 +297,27 @@ Object.assign(UI_CLICKS, {
     q.bare[+d.k % N.P.years] = !q.bare[+d.k % N.P.years];
     cropLay(F);
   },
+  // the season new fields are cleared in, while a crop is held
+  cropseason: (d) => {
+    ui.crops.season = +d.k;
+    redraw('crops', 'marks');
+  },
+  // the new field picked cleared in year k: in the next season there, or its first
+  cropclear: (d) => {
+    const N = cropsNow(),
+      q = N.P.fields.find((x) => x.tile === ui.crops.sel);
+    if (!q) return;
+    const all = cropSeasons(N, +d.k),
+      at = all.findIndex((x) => JSON.stringify(x.clear) === JSON.stringify(q.clear));
+    cropMove(N, q.tile, all[(at + 1) % all.length].clear);
+  },
   cropundo: () => cropUndo(),
   cropbin: () => cropBin(),
 });
 // ---- on the map ----
 // The ground near the farm where a new field may be made, the best for crop k first: free, by the head's own check, within CROP_REACH hexes
-// of the house, CROP_FREE of them.
-const CROP_REACH = 3,
+// of the house, CROP_FREE of them: no farther out than it takes to find so many.
+const CROP_REACH = 6,
   CROP_FREE = 8;
 function cropGround(k) {
   const { f, hh } = playedHouse(),
@@ -236,7 +327,7 @@ function cropGround(k) {
     out = [];
   let ring = [f.house];
   const seen = new Set(ring);
-  for (let d = 1; d <= CROP_REACH; d++) {
+  for (let d = 1; d <= CROP_REACH && out.length < CROP_FREE; d++) {
     const next = [];
     for (const i of ring)
       for (let e = 0; e < 6; e++) {
@@ -244,15 +335,13 @@ function cropGround(k) {
         if (j < 0 || seen.has(j)) continue;
         seen.add(j);
         next.push(j);
-        if (!mine.has(j) && !cropProject(j) && fieldWhy(st, f, hh, j, built) === null)
-          out.push({ tile: j, d, ...Sim.newGround(st, f.id, j, k) });
+        if (mine.has(j) || cropProject(j) || fieldWhy(st, f, hh, j, built) !== null) continue;
+        const G = Sim.newGround(st, f.id, j, k);
+        if (G.food > 0) out.push({ tile: j, d, ...G });
       }
     ring = next;
   }
-  return out
-    .filter((q) => q.food > 0)
-    .sort((a, b) => b.food / (b.hours + 40 * b.d) - a.food / (a.hours + 40 * a.d))
-    .slice(0, CROP_FREE);
+  return out.sort((a, b) => b.food / (b.hours + 40 * b.d) - a.food / (a.hours + 40 * a.d)).slice(0, CROP_FREE);
 }
 const cropMark = (tile, cls, body, hue = '') => ({
   id: `crop${tile}`,
@@ -277,7 +366,12 @@ function cropMarks() {
   const C = ui.crops,
     N = cropsNow(),
     held = C.brush && !C.total ? C.brush : null;
-  if (!needsDraw('marks', `crops|${Math.floor(st.t)}|${JSON.stringify([N && N.P, C.year, C.total, C.brush, C.sel])}`))
+  if (
+    !needsDraw(
+      'marks',
+      `crops|${Math.floor(st.t)}|${JSON.stringify([N && N.P, C.year, C.total, C.brush, C.sel, C.season])}`,
+    )
+  )
     return;
   const marks = [];
   if (N) {
@@ -296,19 +390,24 @@ function cropMarks() {
       const r = R[y],
         rest = r.crop === 'fallow';
       let line = soilSay(r.soil, r.to - r.soil);
+      if (q.making && !q.begun && y === (q.clear ? q.clear.year : N.first))
+        line = `<em>Clear ${cropWhenIcon(q.clear)}</em>`;
+      else if (q.making && r.over) line = '';
       if (held && held !== r.crop && !r.over) {
         const p = Sim.cropLook(st, playedHouse().f.id, cropsWith(N.P, q.tile, y, held)).fields[n].rows[y].food;
         line = `<em class="${p >= r.food ? 'up' : 'down'}">→ ${held === 'fallow' ? 'rest' : p}</em>`;
       }
-      const main = r.over ? `<u>${actIcon('vok')}</u>` : rest ? 'rest' : r.food;
+      const main = r.over ? (q.making ? '<u>–</u>' : `<u>${actIcon('vok')}</u>`) : rest ? 'rest' : r.food;
       marks.push(
         cropMark(q.tile, `${cls}${r.over ? ' over' : ''}`, `${line}${main}${cropStrip(q, N, y)}`, CROP_HUE[r.crop]),
       );
     });
   }
-  if (held && held !== 'fallow')
+  if (held && held !== 'fallow') {
+    const when = cropWhenIcon(cropSeason(N).clear);
     for (const g of cropGround(held))
-      marks.push(cropMark(g.tile, 'free', `+${g.food}<em>${Math.round(g.hours)} h</em>`));
+      marks.push(cropMark(g.tile, 'free', `+${g.food}<em>${when} ${Math.round(g.hours)} h</em>`));
+  }
   C.hit = -1;
   ui.pins = [];
   u2Marks(marks);
@@ -321,6 +420,14 @@ function cropYearIn(N) {
   C.at = at;
   C.year = Math.max(N.first, Math.min(N.last, C.year));
 }
+// With a crop held and a season picked, new field q, nothing to paint on it there, goes to that season. True when it did.
+function cropShift(N, q) {
+  const C = ui.crops;
+  if (!C.brush || C.total || C.season === null || !q.making || q.begun) return false;
+  if (C.year >= q.from && q.courses[C.year % N.P.years] !== C.brush) return false;
+  const { clear } = cropSeason(N);
+  return JSON.stringify(clear) !== JSON.stringify(q.clear) && cropMove(N, q.tile, clear);
+}
 // A tap on the map in the mode: tile i
 function cropTap(i) {
   const C = ui.crops,
@@ -329,6 +436,7 @@ function cropTap(i) {
   C.sure = false;
   C.say = null;
   if (C.open) C.open = false;
+  else if (own && cropShift(N, own)) C.sel = -1;
   else if (own && (!C.brush || C.total || own.courses[C.year % N.P.years] === C.brush)) C.sel = C.sel === i ? -1 : i;
   else if (own) ((C.sel = -1), cropPaint(i));
   else if (C.brush && C.brush !== 'fallow' && !C.total && u2Anchor.has(`crop${i}`)) cropBegin(i);
@@ -374,6 +482,15 @@ function cropDung(N, n, y, r) {
     `aria-label="Dung, ${yearName(y).toLowerCase()}">${bare ? 'off' : r.dung || (r.rich ? 'rich' : 0)}</button>`
   );
 }
+// The season new field n is cleared in, where that is in year y: a button that puts it a season on; in another year, one that brings it there
+function cropClear(N, n, y) {
+  const { clear } = N.P.fields[n],
+    here = y === (clear ? clear.year : N.first);
+  return (
+    `<button type="button" class="u2-cropdung" data-hud="cropclear" data-k="${y}" aria-pressed="${here}" ` +
+    `aria-label="Cleared ${here ? cropWhenSay(clear) : `in ${yearName(y).toLowerCase()} instead`}">${here ? cropWhenIcon(clear) : '–'}</button>`
+  );
+}
 function cropFieldCard(N, n) {
   const R = N.L.fields[n].rows.slice(N.first),
     on = R.map((r) => !r.over),
@@ -386,6 +503,13 @@ function cropFieldCard(N, n) {
       'All years',
       'head',
     ),
+    N.P.fields[n].making && !N.P.fields[n].begun
+      ? cropLine(
+          'Clear',
+          R.map((_, i) => cropClear(N, n, N.first + i)),
+          '',
+        )
+      : '',
     cropLine(
       'Harvest',
       cell((r) => sown(r, r.got)),
@@ -449,15 +573,32 @@ function cropTotal(N) {
     cropLine('Left over', left.map(net), net(addUp(left))),
   ].join('');
 }
+// Whether the work of now has a row of its own in the year chosen: new ground cleared at once in winter, or that may be
+const cropNowRow = (N) =>
+  !!N.L.now &&
+  ui.crops.year === N.first &&
+  ((!!ui.crops.brush && ui.crops.brush !== 'fallow') || N.L.now.jobs.length > 0);
+// Whether the paper shows a row more than it is tall for: with field n picked (-1: none) its clearing's, else that of now
+const cropTight = (N, n) => (n >= 0 ? N.P.fields[n].making && !N.P.fields[n].begun : !ui.crops.total && cropNowRow(N));
+// The name of a season's row; with a crop held, a button that has new fields cleared then
+const cropWhenRow = (name, s, may, pick) =>
+  may
+    ? `<button type="button" class="u2-cropwhen" data-hud="cropseason" data-k="${s}" aria-pressed="${pick === s}"` +
+      `${may.some((x) => x.s === s) ? '' : ' disabled'}>${name}</button>`
+    : `<b>${name}</b>`;
 const CROP_JOBS = { clear: 'Clear', sow: 'Sow', plough: 'Plough', reap: 'Reap' };
 function cropWork(N, y) {
-  const { hands, heap, dung, work } = N.L;
+  const { hands, heap, dung, work } = N.L,
+    may = ui.crops.brush && ui.crops.brush !== 'fallow' ? cropSeasons(N, y) : null, // a crop held: the seasons new ground may be cleared in
+    pick = may && cropSeason(N).s,
+    rows = CROP_SEASONS.map((name, i) => ({ name, s: i, ...work[y][i] }));
+  const head = may ? 'New fields are cleared in' : `Field work for your ${plural(hands, 'worker')}`;
+  if (cropNowRow(N)) rows.unshift({ name: 'Now', s: -1, ...N.L.now });
   return (
-    `<p>Field work for your ${plural(hands, 'worker')}${heap[y] ? `<span>Dung ${dung[y]} of ${heap[y]} loads</span>` : ''}</p>` +
-    ['Spring', 'Summer', 'Autumn']
-      .map((name, i) => {
-        const { jobs, hours, days, dayHours } = work[y][i],
-          need = hands ? hours / dayHours / hands : 0,
+    `<p>${head}${heap[y] ? `<span>Dung ${dung[y]} of ${heap[y]} loads</span>` : ''}</p>` +
+    rows
+      .map(({ name, s, jobs, hours, days, dayHours }) => {
+        const need = hands ? hours / dayHours / hands : 0,
           share = hours ? (hands ? need / days : 9) : 0,
           cls = share > 1 ? 'bad' : share > 0.85 ? 'mid' : '',
           by = Object.keys(CROP_JOBS)
@@ -472,7 +613,7 @@ function cropWork(N, y) {
             .map(([what, icons]) => `<em>${CROP_JOBS[what]} ${icons}</em>`)
             .join('');
         return (
-          `<div class="u2-cropwork"><b>${name}</b><span>${by || '–'}</span>` +
+          `<div class="u2-cropwork">${cropWhenRow(name, s, may, pick)}<span>${by || '–'}</span>` +
           `<b class="${share > 1 ? 'bad' : ''}">${hours && hands ? `${halfDays(need)} of ${halfDays(days)} days` : ''}</b>` +
           `<u><i class="${cls}" style="width:${Math.min(100, share * 100).toFixed(0)}%"></i></u></div>`
         );
@@ -575,7 +716,7 @@ function renderCrops() {
     cropTools(N) +
       '<div class="u2-croppaper">' +
       (N
-        ? `${cropTabs(N)}<div class="u2-cropbody" style="--n:${N.P.years}">` +
+        ? `${cropTabs(N)}<div class="u2-cropbody${cropTight(N, n) ? ' tight' : ''}" style="--n:${N.P.years}">` +
           `${n >= 0 ? cropFieldCard(N, n) : C.total ? cropTotal(N) : cropWork(N, C.year)}</div>`
         : '<div class="u2-cropbody"><p>No field yet. Hold a crop and tap the ground for one.</p></div>') +
       '</div>',

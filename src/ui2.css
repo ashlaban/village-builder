@@ -10172,6 +10172,17 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   height: 12px;
   font: 700 11px/12px var(--body);
 }
+.u2-cropf em svg {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  vertical-align: -3px;
+}
+.u2-cropbody .u2-cropdung svg {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
 .u2-cropf em.up {
   color: #1d5a3c;
 }
@@ -10385,6 +10396,16 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   align-content: center;
   gap: 3px 6px;
 }
+/* a row more than the paper is tall for: the work of now, a new field's clearing */
+.u2-cropbody.tight .u2-cropwork {
+  height: 33px;
+  gap: 2px 6px;
+}
+.u2-cropbody.tight .u2-croprow,
+.u2-cropbody.tight .u2-croprow > .on {
+  height: 19px;
+  line-height: 19px;
+}
 .u2-cropwork > span {
   display: flex;
   gap: 12px;
@@ -10396,6 +10417,28 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-cropwork b {
   font-weight: 800;
+}
+/* a season as the button that has new fields cleared then */
+.u2 .u2-cropwhen {
+  position: relative;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--ink2);
+  border-radius: 7px;
+  background: var(--paper);
+  color: #1f2a26;
+  font: 800 13px/20px var(--body);
+}
+.u2 .u2-cropwhen::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+.u2 .u2-cropwhen[aria-pressed='true'] {
+  background: #8bb277;
+}
+.u2 .u2-cropwhen:disabled {
+  opacity: 0.4;
 }
 .u2-cropwork u {
   grid-column: 1 / -1;

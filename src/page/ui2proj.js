@@ -21,6 +21,7 @@ const PROJ_NAME = {
   wood: 'Wood',
   build: 'Building',
   torp: 'New farm',
+  ground: 'New fields',
   burntar: 'Tar', // the work's own names are too long for a row
   boilsalt: 'Salt',
   dig: 'Digging',
