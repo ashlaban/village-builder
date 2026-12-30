@@ -140,7 +140,7 @@ const ui = {
   /** @type {Map<string, number>} when each alert now shown first showed, in order (page/ui2alerts alertOrder) */
   alertSeen: new Map(),
   alertSeq: 0,
-  /** @type {{k: string, until: number, said?: string} | null} the proposal whose line is out beside its face, or what came of an answer (page/ui2offer) */
+  /** @type {{k: string, until: number, said: string} | null} what came of an answer to a proposal, while its line is out (page/ui2offer) */
   slip: null,
   /** @type {Map<string, number>} an event alert's ms of running play on screen (page/ui2alerts alertTick, ALERT_SHOW) */
   alertAge: new Map(),
@@ -306,7 +306,7 @@ function renderYear() {
   const Y = seasonView(hh, f),
     A = alertsShown(hh, f), // the alerts at three levels and the life events' badges (page/ui2alerts)
     room = alertRoom(),
-    slip = ui.slip ? ui.slip.k + (ui.slip.said || '') : '',
+    slip = ui.slip ? ui.slip.said : '',
     key =
       `${room}|` +
       `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${ui.yinfo}|${slip}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}|` +
