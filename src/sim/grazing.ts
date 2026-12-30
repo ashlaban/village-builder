@@ -648,20 +648,21 @@ function grazeDay(st: State, hh: Household) {
     left -= got;
   }
   p.fed = { day, n: load - left };
-  wander(st, hh, p, day + 1);
+  wander(st, hh, day + 1);
 }
 // The herds wander on by themselves within their pasture (Kim, 30 Dec 2026: "they should move within the same pasture"): each day to the hex
 // beside theirs with the most grass, where it holds more than the one they have grazed.
-function wander(st: State, hh: Household, p: NonNullable<Household['pasture']>, day: number) {
-  const land = landOf(hh);
-  let best = p.tile;
+function wander(st: State, hh: Household, day: number) {
+  const pasture = hh.pasture!,
+    from = pasture.tile,
+    land = landOf(hh);
+  let best = from;
   for (let k = 0; k < 6; k++) {
-    const j = st.w.nb[p.tile * 6 + k];
+    const j = st.w.nb[from * 6 + k];
     if (j >= 0 && land.includes(j) && grassOf(st, j) > grassOf(st, best) && grazable(st, hh, j)) best = j;
   }
-  if (best === p.tile) return;
-  p.tile = best;
-  p.since = day;
+  if (best === from) return;
+  hh.pasture = { ...pasture, tile: best, since: day };
 }
 // n rations milked today of herds on the pasture: kept there until fetched.
 function milkOut(hh: Household, n: number) {
