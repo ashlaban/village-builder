@@ -131,11 +131,12 @@ on('betrothed', 'sim/betrothal', (st: State, d: { man: number; woman: number }) 
   if (b) takeIfUnplayed(st, b);
 });
 // The people of some villages have met: the betrothals of theirs not yet read out are, and the wedding days of those not played named
-on('parishMet', 'sim/betrothal', (st: State, { villages, present, where }) => {
+on('parishMet', 'sim/betrothal', (st: State, { villages, present, where, read }) => {
   for (const b of [...(st.betrothals || [])]) {
     if (b.read !== undefined || !stands(st, b) || !villagesOf(st, b).some((v) => villages.includes(v))) continue;
     readOut(b, present);
     VB.count.bannsRead++;
+    read?.push([b.man, b.woman]);
     for (const id of [b.man, b.woman])
       personEvent(
         st,
