@@ -16,7 +16,7 @@ import { log, atHousehold, played } from './records.ts';
 // meeting decides"), where the heads of the farms take sides (Kim: "Each head backs the farm they like better. An even count leaves the land
 // with the farm that had it"), each head's word weighing by its standing (Kim: "Standing also plays a role here"), as a voice in any dispute
 // does (sim/regard). The loser leaves the land, remembers it, and may not claim it again for some years.
-// Design: docs/design/08, Contested pastures (VB-2461).
+// Design: docs/design/08, Contested pastures (VB-2462).
 
 declare module '../types.ts' {
   interface Household {
