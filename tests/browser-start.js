@@ -2,8 +2,8 @@
 // The start (VB-340) in real Chromium: New archipelago opens it in place of the form; each built scenario is chosen from its card and shown on
 // the showcase island, its largest village inside the picture; what it starts with follows the map size; pointing at an archetype lights its
 // people and changes no element's size, a tap opens its line; each
-// scenario is raised from the start into whom to play; a game that is open is kept aside and comes back with Back; one column on a narrow
-// screen and no sideways scroll at 400 px. Runs in verify only.
+// scenario is raised from the start into whom to play; a game that is open is kept aside and comes back with Back; the picture stays clear
+// of the panel on every screen, and nothing scrolls sideways. Runs in verify only.
 const { builtPage, mainMenu, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
   fs = require('fs'),
@@ -64,7 +64,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
           s &&
           s.scenario === sc &&
           window.__start.demo &&
-          document.querySelector('#startStories .story') &&
+          document.querySelector('#startInfo li') &&
           document.querySelector(`[data-sc="${sc}"][aria-pressed="true"]`)
         );
       },
@@ -76,17 +76,27 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const sizes = () =>
     page.$$eval('#genScreen *', (els) => {
       const o = document.getElementById('genForm').getBoundingClientRect();
-      // the bar sticks to the screen; an element not laid out (0 by 0) sits at the screen's corner
+      // an element not laid out (0 by 0) sits at the screen's corner
       return els
-        .filter((e) => !e.closest('.start-bar') && e.getClientRects().length)
+        .filter((e) => e.getClientRects().length)
         .map((e) => {
           const r = e.getBoundingClientRect();
           return `${e.tagName}:${Math.round(r.width * 10)}x${Math.round(r.height * 10)}@${Math.round(r.x - o.x)},${Math.round(r.y - o.y)}`;
         });
     });
+  const tab = (k) => page.click(`#startTabs [data-tab="${k}"]`);
   for (const sc of ['founders', 'solo', 'heirs', 'populous']) {
     await page.click(`[data-sc="${sc}"]`);
     await shown(sc);
+    // the tabs' rows: the counts (an empty farm only where there is one), a farm's stores and beasts, the four seasons, the people by age
+    const rows = {};
+    for (const k of ['land', 'stores', 'year', 'people']) {
+      await tab(k);
+      rows[k] = await page.$$eval('#startInfo .u2-aseg:first-of-type li', (ls) => ls.map((l) => l.innerText));
+    }
+    if (rows.land.length !== (sc === 'heirs' ? 6 : 5) || rows.stores.length !== 5 || rows.year.length !== 4)
+      fail(`${sc}: the start's rows are ${JSON.stringify(rows)}`);
+    if (rows.stores.some((x) => !/[1-9]/.test(x))) fail(`${sc}: a farm holds ${JSON.stringify(rows.stores)}`);
     await page.waitForTimeout(1500);
     const seen = await page.evaluate(() => {
       const { st, w, cam } = window.__start,
@@ -100,16 +110,13 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
             y = g.top + g.height / 2 + (w.hy[h] - cam.y) * cam.z;
           return x < r.left || x > r.right || y < r.top || y > r.bottom;
         }).length,
-        counts: document.querySelectorAll('#startCounts .count').length,
         bands: document.querySelectorAll('#startWho .pb').length,
         titles: document.querySelectorAll('#genScreen [title]').length,
-        year: document.querySelectorAll('#startYear > div').length,
       };
     });
     if (seen.outside) fail(`${sc}: ${seen.outside} houses of the largest village are outside the picture`);
-    if (seen.counts !== 6 || seen.bands !== 12) fail(`${sc}: the start's numbers are ${JSON.stringify(seen)}`);
+    if (seen.bands !== 12) fail(`${sc}: the start's numbers are ${JSON.stringify(seen)}`);
     if (seen.titles) fail(`${sc}: ${seen.titles} elements of the start keep words in a title`);
-    if (seen.year !== 4) fail(`${sc}: the year ahead has ${seen.year} steps`);
     // pointing at each archetype lights its people and moves nothing
     const before = await sizes();
     for (const key of await page.$$eval('#startStories [data-story]', (bs) => bs.map((b) => b.dataset.story))) {
@@ -134,28 +141,38 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     if (await page.evaluate(() => window.__start.choosing)) fail(`${sc}: an archetype chose someone`);
   }
   // the numbers follow the map size
-  const people = () => page.locator('#startCounts .count b').first().innerText();
+  await tab('land');
+  const people = () => page.locator('#startInfo li .u2-anum').first().innerText();
   const medium = await people();
   await page.selectOption('#genSize', 't');
   if ((await people()) === medium) fail(`the populous start's people do not follow the map size: ${medium}`);
   await page.selectOption('#genSize', 'm');
-  // one column under 860 px; no sideways scroll at 400 px
-  await page.setViewportSize({ width: 820, height: 900 });
-  await page.waitForTimeout(400);
-  const cols = await page.evaluate(() =>
-    [document.getElementById('startView'), document.querySelector('.start-side')].map(
-      (e) => e.getBoundingClientRect().left,
-    ),
-  );
-  if (Math.abs(cols[0] - cols[1]) > 1) fail(`at 820 px the picture and who starts are not one column: ${cols}`);
-  await page.setViewportSize({ width: 400, height: 844 });
-  await page.waitForTimeout(400);
-  const wide = await page.evaluate(() => [
-    document.documentElement.scrollWidth,
-    document.getElementById('genScreen').scrollWidth,
-    innerWidth,
-  ]);
-  if (wide[0] > wide[2] || wide[1] > wide[2]) fail(`the start scrolls sideways at 400 px: ${wide}`);
+  // the picture is what the panel leaves of the screen: beside it, or over it on an upright phone; nothing scrolls sideways
+  for (const [width, height] of [
+    [820, 900],
+    [844, 390],
+    [400, 844],
+    [360, 640],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(400);
+    const at = await page.evaluate(() => {
+      const box = (q) => document.querySelector(q).getBoundingClientRect(),
+        v = box('#startView'),
+        p = box('#genForm'),
+        go = box('#genGo');
+      return {
+        apart: p.right <= v.left + 1 || v.bottom <= p.top + 1,
+        room: Math.min(v.width, v.height) > 150,
+        go: go.bottom <= innerHeight && go.right <= innerWidth,
+        wide: ['.start-body', '#genScreen'].some((q) => {
+          const e = document.querySelector(q);
+          return e.scrollWidth > e.clientWidth;
+        }),
+      };
+    });
+    if (!at.apart || !at.room || !at.go || at.wide) fail(`the start at ${width} by ${height}: ${JSON.stringify(at)}`);
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
   // each scenario raised from the start: whom to play follows; the main menu leads back to the start, the game kept aside
   await page.selectOption('#genSize', 't');
@@ -173,6 +190,11 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     if (sc === 'founders' && (await page.locator('#genIsles').inputValue()) !== 'planned')
       fail('the start does not offer planned islands first');
     await page.selectOption('#genIsles', sc === 'heirs' ? '' : 'planned');
+    // the sea between planned islands, offered only with them
+    if ((await page.locator('#genIsleGap').isVisible()) !== (sc !== 'heirs'))
+      fail(`${sc}: Distance between is out of step`);
+    const gap = sc === 'founders' ? 2 : 0;
+    if (sc !== 'heirs') await page.selectOption('#genIsleGap', String(gap));
     const coast = sc === 'heirs' || sc === 'solo' ? 'fine' : ''; // the finer coast's trial, with the islands as they fall and planned
     await page.selectOption('#genCoast', coast);
     const goods = sc === 'founders' ? 'own' : ''; // each island rich in a good of its own (gen/geology RICH)
@@ -197,6 +219,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         cols: w.COLS,
         asked: w.asked,
         isles: !!(w.made && w.made.isles),
+        gap: (w.made && w.made.isles && w.made.isles.gap) || 0,
         coast: (w.made && w.made.coast) || '',
         goods: (w.made && w.made.goods) || '',
       };
@@ -204,6 +227,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     if (sc === 'heirs' ? game.cols !== 120 || game.isles : game.asked !== 120 * 85 || !game.isles)
       fail(`${sc} raised on ${JSON.stringify(game)}, not the tiny map asked for`);
     if (game.coast !== coast) fail(`${sc}: the coast is "${game.coast}", not "${coast}" as asked for`);
+    if (game.gap !== gap) fail(`${sc}: the islands lie ${game.gap} apart, not ${gap} as asked for`);
     if (game.goods !== goods) fail(`${sc}: the goods are "${game.goods}", not "${goods}" as asked for`);
     const made = await page.evaluate(() => [window.__start.w.lat, document.getElementById('meta').textContent]);
     if (!/ tiny map/.test(made[1])) fail(`${sc}: the map is not called tiny: ${made[1]}`);
@@ -214,9 +238,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     await page.click('#landNew');
     await page.waitForFunction(
       () =>
-        !document.getElementById('genScreen').hidden &&
-        window.__start.demo &&
-        document.querySelector('#startCounts .count'),
+        !document.getElementById('genScreen').hidden && window.__start.demo && document.querySelector('#startInfo li'),
     );
     await page.click('#genMenu');
     await page.waitForFunction(() => !document.getElementById('landing').hidden);
@@ -247,7 +269,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await mainMenu(page);
   await page.click('#landNew');
   await page.waitForFunction(
-    () => window.__start.demo && window.__start.st !== window.__game && document.querySelector('#startCounts .count'),
+    () => window.__start.demo && window.__start.st !== window.__game && document.querySelector('#startInfo li'),
   );
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.getElementById('landing').hidden);

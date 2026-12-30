@@ -120,76 +120,50 @@
   </div>
 </div>
 
-<!-- The start (VB-340; design.md, Starting a game): the scenarios as cards; the chosen one's counts, and its village on the
-     showcase island, seen through the frame; who starts and the story archetypes, as ranges over many maps; size, seed and Generate archipelago in the bar; Main menu at the top right, and no Back -->
+<!-- The start (VB-340; design.md, Starting a game): the scenario's village on the stage, and one panel in the game's look over it, at the
+     left (on an upright phone at the foot): the scenarios; what the chosen one starts with, a tab a side of it; the map's settings, in
+     the editor's rows; Generate archipelago at its foot. Main menu at the top right, and no Back -->
 <div class="genscreen start" id="genScreen" hidden>
+  <div class="start-view" id="startView" role="img" aria-label="The scenario's largest village, on an example island"><span class="view-tag">Example</span></div>
   <button id="genMenu" type="button" class="icon-btn corner-menu" data-icon="menu" aria-label="Main menu" aria-keyshortcuts="Escape"></button>
-  <form class="start-sheet" id="genForm" autocomplete="off" aria-labelledby="startTitle">
-    <section class="panel start-top">
-      <div class="screen-head"><h1 id="startTitle" class="head">Play a Scenario</h1><span class="stepno">Step 1 of 2</span></div>
+  <form class="panel start-sheet" id="genForm" autocomplete="off" aria-labelledby="startTitle">
+    <div class="start-body">
+      <h1 id="startTitle" class="head">Play a Scenario</h1>
       <div class="scards" id="startCards" role="group" aria-label="Starting scenario"></div>
       <input type="hidden" id="genScenario" value="founders">
-      <p id="startLine"></p>
-      <div class="counts" id="startCounts"></div>
-    </section>
-    <div class="cgrid">
-      <section class="start-left">
-        <div class="start-view" id="startView" role="img" aria-label="The scenario's largest village, on an example island"><canvas
-          id="startPic"></canvas><span class="view-tag">Example</span></div>
-        <div class="panel start-under">
-          <details><summary>The year ahead</summary><div class="year" id="startYear"></div></details>
-          <details><summary>Stores and customs</summary><ul class="rows" id="startRows"></ul></details>
-        </div>
-      </section>
-      <section class="panel start-side">
-        <h3>Who starts</h3>
-        <div class="who-starts" id="startWho"></div>
-        <h3>Story archetypes</h3>
-        <div id="startStories"></div>
-        <details><summary>About these numbers</summary><p class="hint">Counted over many archipelagos of the map size below: a range is the
-          fewest and the most, a bar the average. You choose a person once the archipelago is generated.</p></details>
+      <div class="start-name"><h2 id="startName"></h2><p id="startLine"></p></div>
+      <div class="u2-forgebar start-tabs"><div class="u2-facts" id="startTabs" role="group" aria-label="What the scenario starts with"></div></div>
+      <div id="startInfo"></div>
+      <section class="ed-sec" aria-label="Map">
+        <h3 data-icon="edgen">Map</h3>
+          <label class="ed-row" data-icon="mapsize">Size<select id="genSize">
+            <option value="t">Tiny (120 × 85)</option><option value="s">Small (180 × 130)</option>
+            <option value="m" selected>Medium (280 × 200)</option><option value="l">Large (380 × 270)</option>
+          </select></label>
+          <label class="ed-row" data-icon="dice">Seed<span class="seedrow"><input id="genSeed" type="text" inputmode="numeric" maxlength="9" pattern="[0-9]{1,9}" required
+            aria-label="Seed"><button type="button" id="genReroll" data-icon="dice" aria-label="Another seed"></button></span></label>
+          <label class="ed-row" data-icon="landsea">Islands<select id="genIsles">
+            <option value="planned" selected>Planned</option><option value="">As they fall</option>
+          </select></label>
+          <label class="ed-row" id="genGapRow" data-good="rowboat">Distance between<select id="genIsleGap">
+            <option value="0" selected>Close</option><option value="1">Apart</option><option value="2">Far</option>
+            <option value="4">Very far</option><option value="8">Distant</option>
+          </select></label>
+          <label class="ed-row" data-icon="shore">Coast<select id="genCoast">
+            <option value="" selected>Along the tiles</option><option value="fine">Finer (trial)</option>
+          </select></label>
+          <label class="ed-row" data-good="ore">Goods in the ground<select id="genGoods">
+            <option value="" selected>Alike</option><option value="own">Each its own</option>
+          </select></label>
+          <label class="ed-row" data-icon="temp">Climate<select id="genClimate">
+            <option value="57">Southern (57° N)</option><option value="59" selected>Middle (59° N)</option>
+            <option value="62">Northern (62° N)</option><option value="65">Far north (65° N)</option>
+          </select></label>
       </section>
     </div>
-    <!-- one bar; on a phone two: the choices lie at the page's end, and only Back and Generate archipelago stay at the screen's foot -->
-    <div class="panel start-bar">
-      <div class="panel start-opts">
-      <label>Map size
-        <select id="genSize">
-          <option value="t">Tiny (120 × 85)</option><option value="s">Small (180 × 130)</option>
-          <option value="m" selected>Medium (280 × 200)</option><option value="l">Large (380 × 270)</option>
-        </select>
-      </label>
-      <label>Islands
-        <select id="genIsles">
-          <option value="planned" selected>Planned</option><option value="">As they fall</option>
-        </select>
-      </label>
-      <label>Coast
-        <select id="genCoast">
-          <option value="" selected>Along the tiles</option><option value="fine">Finer (trial)</option>
-        </select>
-      </label>
-      <label>Goods in the ground
-        <select id="genGoods">
-          <option value="" selected>Alike</option><option value="own">Each its own</option>
-        </select>
-      </label>
-      <label>Climate
-        <select id="genClimate">
-          <option value="57">Southern (57° N)</option><option value="59" selected>Middle (59° N)</option>
-          <option value="62">Northern (62° N)</option><option value="65">Far north (65° N)</option>
-        </select>
-      </label>
-      <label>Seed
-        <span class="seedrow"><input id="genSeed" type="text" inputmode="numeric" maxlength="9" pattern="[0-9]{1,9}" required><button type="button"
-          id="genReroll">Another</button></span>
-      </label>
-      </div>
-      <div class="panel start-acts">
+    <div class="start-foot">
       <p class="err" id="genMsg" role="alert" hidden></p>
-      <span class="grow"></span>
       <button class="primary" id="genGo" type="submit">Generate archipelago</button>
-      </div>
     </div>
   </form>
 </div>

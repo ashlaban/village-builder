@@ -17,8 +17,9 @@ const askedLand = (made) => ({
   isles: !!(made && made.isles),
   coast: (made && made.coast) || '',
   goods: (made && made.goods) || '',
+  gap: (made && made.isles && made.isles.gap) || 0,
 });
-// The size of SIZES a world was asked for at, whatever its islands, coast and goods; none for an editor's own land.
+// The size of SIZES a world was asked for at, whatever its islands, their distance, coast and goods; none for an editor's own land.
 const sizeOf = (w) =>
   !w.made
     ? sizeKey(w.COLS, w.ROWS)

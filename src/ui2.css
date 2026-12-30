@@ -1526,7 +1526,7 @@ body:not(.ui2) .u2 {
   flex-wrap: wrap;
   gap: 6px;
 }
-.u2 .u2-fact {
+:is(.u2, .start) .u2-fact {
   --ico-bg: var(--paper);
   display: inline-flex;
   align-items: center;
@@ -1581,7 +1581,7 @@ body:not(.ui2) .u2 {
   color: #fff7ec;
   font: 800 14px/1 var(--body);
 }
-.u2 .u2-fact[aria-pressed='true'] {
+:is(.u2, .start) .u2-fact[aria-pressed='true'] {
   box-shadow: 0 0 0 3px var(--ink2);
 }
 .u2-pinfo {
@@ -2507,7 +2507,7 @@ p.u2-pinfo {
   border-top: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--ink2) 20%, transparent);
 }
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact {
+:is(.u2, .start) :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact {
   position: relative;
   min-height: 28px;
   min-width: 30px;
@@ -2518,12 +2518,12 @@ p.u2-pinfo {
   background: transparent;
   font-size: 14px;
 }
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact::before {
+:is(.u2, .start) :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact::before {
   content: '';
   position: absolute;
   inset: -4px 0;
 }
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact + .u2-fact::after {
+:is(.u2, .start) :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact + .u2-fact::after {
   content: '';
   position: absolute;
   left: 0;
@@ -2531,40 +2531,43 @@ p.u2-pinfo {
   bottom: 7px;
   border-left: 1px solid color-mix(in srgb, var(--ink2) 25%, transparent);
 }
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > :is(.v0, .v1, .v2, [aria-pressed='true'])::after,
-.u2
+:is(.u2, .start)
+  :is(.u2-abody, .u2-keystrip, .u2-forgebar)
+  > .u2-facts
+  > :is(.v0, .v1, .v2, [aria-pressed='true'])::after,
+:is(.u2, .start)
   :is(.u2-abody, .u2-keystrip, .u2-forgebar)
   > .u2-facts
   > :is(.v0, .v1, .v2, [aria-pressed='true'])
   + .u2-fact::after {
   display: none;
 }
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact.v0 {
+:is(.u2, .start) :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact.v0 {
   background: var(--pine);
 }
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact.v1 {
+:is(.u2, .start) :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact.v1 {
   background: var(--gold2);
 }
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact.v2 {
+:is(.u2, .start) :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact.v2 {
   background: var(--red);
 }
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact.risk {
+:is(.u2, .start) :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact.risk {
   color: var(--red2);
 }
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact svg {
+:is(.u2, .start) :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact svg {
   width: 17px;
   height: 17px;
 }
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact > s {
+:is(.u2, .start) :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact > s {
   width: 16px;
   height: 16px;
   font-size: 11px;
 }
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact[aria-pressed='true'] {
+:is(.u2, .start) :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact[aria-pressed='true'] {
   box-shadow: none;
 }
 /* a face in the bar is the size of an icon (Kim, 14 Dec) */
-.u2 :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact > .u2-aface {
+:is(.u2, .start) :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact > .u2-aface {
   width: 20px;
   height: 20px;
 }
@@ -2754,7 +2757,7 @@ p.u2-pinfo {
   display: grid;
   place-items: center;
 }
-:is(.u2, .choose) .u2-aday {
+:is(.u2, .choose, .start) .u2-aday {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2772,15 +2775,15 @@ p.u2-pinfo {
   width: 15px;
   height: 15px;
 }
-:is(.u2, .choose) .u2-aday.v0 {
+:is(.u2, .choose, .start) .u2-aday.v0 {
   background: var(--pine);
   color: #f3fbf4;
 }
-:is(.u2, .choose) .u2-aday.v1 {
+:is(.u2, .choose, .start) .u2-aday.v1 {
   background: var(--gold2);
   color: #20170a;
 }
-:is(.u2, .choose) .u2-aday.v2 {
+:is(.u2, .choose, .start) .u2-aday.v2 {
   background: var(--red);
   color: #fff7ec;
 }
@@ -2915,7 +2918,7 @@ p.u2-pinfo {
   color: var(--red);
 }
 /* the chip as near a circle as it goes: the seasons over a small wheel (Kim) */
-:is(.u2, .choose) .u2-aday {
+:is(.u2, .choose, .start) .u2-aday {
   flex-direction: column;
   gap: 0;
   width: 32px;
@@ -2942,14 +2945,14 @@ p.u2-pinfo {
   color: var(--ink2);
 }
 /* a pressed chip is ink, as the i is (the page's own pressed buttons take the green accent, which here would read as a verdict) */
-.u2 .u2-fact[aria-pressed='true']:not(.v0, .v1, .v2) {
+:is(.u2, .start) .u2-fact[aria-pressed='true']:not(.v0, .v1, .v2) {
   background: var(--ink2);
   color: var(--paper);
   --ico-bg: var(--ink2);
 }
 /* a store's seasons as text after its amount, not a chip (Kim): "4+" and the wheel, coloured by its verdict, in a column of one
    width so that 3 and 4+ line up; a tap still unfolds the reckoning */
-:is(.u2, .choose) .u2-astore .u2-aday {
+:is(.u2, .choose, .start) .u2-astore .u2-aday {
   flex-direction: row;
   justify-content: flex-end;
   gap: 2px;
@@ -2964,21 +2967,21 @@ p.u2-pinfo {
   font-variant-numeric: tabular-nums;
   outline: 0;
 }
-:is(.u2, .choose) .u2-astore .u2-aday .u2-seasons {
+:is(.u2, .choose, .start) .u2-astore .u2-aday .u2-seasons {
   flex: none;
   width: 14px;
   height: 14px;
 }
-:is(.u2, .choose) .u2-astore .u2-aday.v0 {
+:is(.u2, .choose, .start) .u2-astore .u2-aday.v0 {
   color: var(--pine);
 }
-:is(.u2, .choose) .u2-astore .u2-aday.v1 {
+:is(.u2, .choose, .start) .u2-astore .u2-aday.v1 {
   color: #8a6a17;
 }
-:is(.u2, .choose) .u2-astore .u2-aday.v2 {
+:is(.u2, .choose, .start) .u2-astore .u2-aday.v2 {
   color: var(--red);
 }
-:is(.u2, .choose) .u2-astore .u2-aday[aria-pressed='true'] {
+:is(.u2, .choose, .start) .u2-astore .u2-aday[aria-pressed='true'] {
   background: rgba(31, 42, 38, 0.1);
   outline: 0;
 }

@@ -105,6 +105,7 @@ const near = (got, want, exact) =>
         for (const k of Object.keys(f.n)) say(k, f.n[k], old.n[k], old.n[k][0] === old.n[k][1]);
         say('ages', f.ages, old.ages, fixed);
         say('customs', f.customs, old.customs, fixed);
+        for (const k of Object.keys(f.farm)) say(`ten farms' ${k}`, 10 * f.farm[k], 10 * old.farm[k], false);
         for (const k of Object.keys(f.who)) {
           say(k, f.who[k].n, old.who[k].n, fixed);
           say(`${k} by age`, f.who[k].ages, old.who[k].ages, fixed);

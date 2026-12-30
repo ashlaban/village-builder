@@ -63,6 +63,10 @@ function count(st) {
     },
     ages: byAge(living),
     odd: oddCustoms(st),
+    farm: farmHolds(
+      lived.map((f) => st.households[f.household]),
+      st,
+    ),
     who: Object.fromEntries(
       page.STORIES[st.scenario].map(([key]) => {
         const ps = living.filter((p) => page.inStory(key, p.id));
@@ -70,6 +74,23 @@ function count(st) {
       }),
     ),
   };
+}
+// What a farm holds, a mean over the run's farms: the rations its food makes and the seasons they last (the head's own reckoning, as in
+// the stores panel), its loads of firewood and of hay, and its beasts.
+function farmHolds(hhs, st) {
+  const sum = { food: 0, seasons: 0, wood: 0, hay: 0, cattle: 0, sheep: 0 };
+  for (const hh of hhs) {
+    const food = Sim.giftOutlook(st, hh.id).food;
+    sum.food += food.parts.store;
+    sum.seasons += Math.min(4, food.own);
+    sum.wood += hh.goods.wood;
+    sum.hay += hh.goods.hay;
+    for (const h of Sim.herdsOf(st, hh)) {
+      if (h.species === 'cattle') sum.cattle += h.head.length;
+      else sum[h.species] = (sum[h.species] || 0) + h.ewes + h.rams + h.lambs;
+    }
+  }
+  return Object.fromEntries(Object.entries(sum).map(([k, n]) => [k, n / hhs.length]));
 }
 // How many villages keep each custom that is not the old Nordic one: {"custom option": villages}.
 function oddCustoms(st) {
@@ -110,6 +131,7 @@ function together(runs) {
     customs: [...new Set(runs.flatMap((r) => Object.keys(r.odd)))]
       .sort()
       .map((k) => [...k.split(' '), ...range(runs.map((r) => r.odd[k] || 0))]),
+    farm: Object.fromEntries(Object.keys(runs[0].farm).map((k) => [k, mean(runs.map((r) => r.farm[k]))])),
     who: Object.fromEntries(
       Object.keys(runs[0].who).map((k) => {
         const of = runs.map((r) => r.who[k]);

@@ -20,7 +20,8 @@ async function drive(gen, onP) {
 
 let building = false;
 const SIZES = { t: [120, 85], s: [180, 130], m: [280, 200], l: [380, 270] };
-// what the generation screen shows (lat: VB-807's climate; isles: the islands planned, coast: '' or the finer one's trial, src/coast;
+// what the generation screen shows (lat: VB-807's climate; isles: the islands planned, gap: the sea between them, coast: '' or the
+// finer one's trial, src/coast;
 // goods: '' or 'own', gen/geology RICH; Kim, 25 Dec 2026)
 let choice = {
   seed: (Math.random() * 1e6) | 0,
@@ -28,6 +29,7 @@ let choice = {
   size: 'm',
   lat: 59,
   isles: true,
+  gap: 0,
   coast: '',
   goods: '',
 };
@@ -128,10 +130,10 @@ const climateWords = (label, lat) =>
   label === String(lat) ? `, ${lat}° N` : `, ${label.split(' (')[0].toLowerCase()} climate`;
 // The generator's options for a map of one of SIZES, its islands planned or as they fall, its coast along the tiles or finer,
 // the goods in its ground alike on all islands or each island's own.
-const sizeOpt = (size, { isles = false, coast = '', goods = '' }) => ({
+const sizeOpt = (size, { isles = false, gap = 0, coast = '', goods = '' }) => ({
   cols: SIZES[size][0],
   rows: SIZES[size][1],
-  ...(isles ? { isles: {} } : {}),
+  ...(isles ? { isles: gap ? { gap } : {} } : {}),
   ...(coast ? { coast } : {}),
   ...(goods ? { goods } : {}),
 });
@@ -139,8 +141,9 @@ const sizeOpt = (size, { isles = false, coast = '', goods = '' }) => ({
 // size: one of SIZES, or the editor's generation options {cols, rows, landFrac, regionRadius, ..., apply, byHand, places} (page/editor),
 // `apply(wd)` laying what was changed by hand on the land raised and `places` what was placed, for the manual scenario. A game on land
 // changed by hand (byHand) is `unsaved`.
-// land: for one of SIZES, {isles: the map's islands planned (gen/isles; Kim, 25 Dec 2026: the quick start and the scenarios), coast: 'fine' for
-// the finer coast (src/coast), goods: 'own' for islands rich in a good each (gen/geology RICH; Kim, 25 Dec 2026: a setting for now)}. A save
+// land: for one of SIZES, {isles: the map's islands planned (gen/isles; Kim, 25 Dec 2026: the quick start and the scenarios), gap: the sea between them
+// (IslesShape), coast: 'fine' for the finer coast (src/coast), goods: 'own' for islands rich in a good each (gen/geology RICH;
+// Kim, 25 Dec 2026: a setting for now)}. A save
 // of an editor's world, or of one with any of them, has its land's options in it (`made`).
 async function build(seed, scenario, size, save = null, quick = false, land = {}) {
   const custom = typeof size === 'object' ? size : null,
@@ -150,8 +153,17 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
   // natural landmarks: as the Options say in a new world, as it was made in a loaded or an edited one
   opt.landmarks = save ? save.landmarks !== false : custom ? custom.landmarks : landmarksOn();
   if (!custom && size) {
-    const { isles, coast, goods } = quick || save ? choice : land;
-    choice = { seed, scenario, size, lat: choice.lat, isles: !!isles, coast: coast || '', goods: goods || '' };
+    const { isles, gap, coast, goods } = quick || save ? choice : land;
+    choice = {
+      seed,
+      scenario,
+      size,
+      lat: choice.lat,
+      isles: !!isles,
+      gap: gap || 0,
+      coast: coast || '',
+      goods: goods || '',
+    };
   }
   $('genScreen').hidden = true;
   $('landing').hidden = true;

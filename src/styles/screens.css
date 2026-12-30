@@ -269,7 +269,7 @@
   height: 15px;
 }
 /* a row: icon, name, and the value at the right edge as a pill (a field, a choice, a number) */
-.ed-row {
+:is(.editor, .start) .ed-row {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -287,7 +287,7 @@
 .ed-row > :is(input:not([type='range']), select, .seedrow) {
   margin-left: auto;
 }
-.editor .ed-row :is(input:not([type='range']), select) {
+:is(.editor, .start) .ed-row :is(input:not([type='range']), select) {
   font: 800 15px/1.1 var(--body);
   min-height: 34px;
   min-width: 0;
@@ -300,7 +300,7 @@
   box-shadow: 0 2px 0 rgba(20, 28, 25, 0.4);
   text-align: right;
 }
-.editor .ed-row select {
+:is(.editor, .start) .ed-row select {
   text-align: left;
 }
 .seedrow {
@@ -308,11 +308,11 @@
   gap: 6px;
   align-items: center;
 }
-.editor .seedrow input {
+:is(.editor, .start) .ed-row .seedrow input[type='text'] {
   width: 96px;
   max-width: none;
 }
-.editor .seedrow button {
+:is(.editor, .start) .seedrow button {
   width: 34px;
   min-height: 34px;
   height: 34px;
@@ -671,16 +671,6 @@ body:not(.brushing) .ed-fold {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
-/* on the start it lies at the page's corner and scrolls with the sheet, whose head row makes room for it where the two would meet */
-#genScreen .corner-menu {
-  position: absolute;
-  pointer-events: auto;
-}
-@media (max-width: 1340px) {
-  .start-top .screen-head {
-    padding-right: 56px;
-  }
-}
 .choose-card {
   right: max(14px, env(safe-area-inset-right, 0px));
   top: calc(env(safe-area-inset-top, 0px) + 82px);
@@ -906,275 +896,230 @@ body:not(.brushing) .ed-fold {
   height: 16px;
   color: var(--accent);
 }
-/* The start (VB-340; docs/mocks/setup.html, step 1): pieces of the menu's family over the stage, which shows through the frame of the
-   picture (page/start). Nothing changes size under the pointer: a lit bar or card only colours. */
+/* The start (VB-340, page/start): the scenario's village on the stage, and one paper panel over it, at the left; on an upright phone at the
+   foot of the screen. The panel scrolls within itself, so the map stands still. Its rows, sections and tabs are the game's (ui2.css) and
+   the editor's (.ed-row, above); here only what is its own. Nothing changes size under the pointer: a lit bar only colours. */
 #genScreen.start {
   display: block;
-  padding: 14px max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px));
+  padding: 0;
+  overflow: hidden;
   background: none;
   pointer-events: none;
-  overflow-x: hidden;
+  color: var(--ink2);
+  --st-top: max(8px, env(safe-area-inset-top, 0px));
+  --st-left: max(8px, env(safe-area-inset-left, 0px));
+  --st-right: max(8px, env(safe-area-inset-right, 0px));
+  --st-foot: max(8px, env(safe-area-inset-bottom, 0px));
+  --st-wide: min(400px, 50vw);
 }
-.start-sheet {
-  display: grid;
-  gap: 12px;
-  width: min(1180px, 100%);
-  margin: 0 auto;
+.start [hidden] {
+  display: none !important;
 }
-.start-sheet .panel {
+.start .ico {
+  flex: none;
+}
+.start .corner-menu {
+  top: var(--st-top);
+  right: var(--st-right);
   pointer-events: auto;
+}
+/* the picture: what the panel leaves of the stage (page/start startCamera) */
+.start-view {
+  position: absolute;
+  inset: 0 0 0 calc(var(--st-left) + var(--st-wide));
+}
+.view-tag {
+  position: absolute;
+  left: 8px;
+  top: var(--st-top);
+  padding: 5px 9px;
+  border: var(--line);
+  border-radius: 999px;
+  background: var(--glass);
+  font: 700 12px/1 var(--body);
+}
+.genscreen > .start-sheet {
+  position: absolute;
+  left: var(--st-left);
+  top: var(--st-top);
+  width: var(--st-wide);
+  max-height: calc(100% - var(--st-top) - var(--st-foot));
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: auto;
+  border: var(--line);
+  border-radius: var(--r);
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.start-body {
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  padding: 14px 16px;
-  border-radius: var(--r-2);
-  min-width: 0;
+  gap: 8px;
+  padding: 10px 14px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.start h1 {
+  font: 800 20px/1.1 var(--head);
 }
 .start h2 {
   margin: 0;
-  font: italic 700 22px/1.15 var(--scroll);
-}
-.start h3 {
-  margin: 4px 0 0;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font: 800 18px/1.15 var(--head);
 }
 .start p {
   margin: 0;
   font-size: 14px;
-  line-height: 1.4;
+  line-height: 1.3;
 }
-.start .hint {
-  color: var(--muted);
-}
-.start .ico {
-  width: 18px;
-  height: 18px;
-  flex: none;
-}
-.start .ico.sug {
-  display: inline-block;
-  width: 15px;
-  height: 15px;
-  color: var(--gold);
-  vertical-align: -1px;
-}
-.stepno {
-  white-space: nowrap;
-  font-size: 14px;
-  color: var(--muted);
+.start-name p,
+.start-about {
+  color: var(--soft);
 }
 .scards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 6px;
 }
-.scard {
+/* a scenario: its picture, photographed from the game (tools/startpics.js), and its name; the chosen one ink, as a tab open */
+.genscreen button.scard {
   display: grid;
-  gap: 4px;
-  padding: 8px 10px;
-  text-align: left;
-  border-radius: var(--r-1);
-  background: var(--node);
-  align-content: space-between;
-  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  text-align: center;
 }
-.scard,
-.scard[aria-pressed='false'] {
-  color: var(--ink);
-}
-/* the scenario's picture, photographed from the game (tools/startpics.js) */
 .spic {
   display: block;
-  width: calc(100% + 20px);
-  max-width: none;
+  width: 100%;
   height: auto;
-  margin: -8px -10px 4px;
-  border-radius: calc(var(--r-1) - 2px) calc(var(--r-1) - 2px) 0 0;
-  background: var(--edge);
+  background: var(--paper2);
 }
 .scard > b {
-  font-size: 16px;
-  line-height: 1.2;
+  padding: 5px 2px 6px;
+  font: 700 13px/1.1 var(--body);
 }
-@media (hover: hover) {
-  .scard:hover {
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-  }
+.genscreen button.scard[aria-pressed='true'] {
+  background: var(--ink2);
+  color: var(--paper);
+  box-shadow: 0 0 0 1.5px var(--ink2);
 }
-.fi.gone {
-  filter: grayscale(0.8);
-  opacity: 0.75;
+/* the tabs, a panel's bar of facts, with the numbers' (i) at its end */
+.start-tabs {
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: 4px 0;
 }
-/* counts: an icon, a number or a range, and its label */
-.counts {
+.start-tabs > .u2-facts {
+  flex-wrap: nowrap;
+}
+.start-tabs [data-tab='about'] {
+  margin-left: auto;
+}
+#startInfo {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
-.count {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0 7px;
-  align-items: center;
-  font-variant-numeric: tabular-nums;
+.start .u2-alist .ico {
+  width: 18px;
+  height: 18px;
 }
-.count .ico {
-  grid-row: 1 / span 2;
-  color: var(--accent);
+.start .u2-aplace .u2-anum {
+  font-size: 14px;
 }
-.count b {
-  font-size: 15px;
-  line-height: 1.2;
-}
-.count small {
-  font-size: 12.5px;
-  line-height: 1.2;
-  color: var(--muted);
-}
-.scard .counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-}
-.scard .count {
+.start-do {
   display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
   gap: 4px;
+  margin-left: 10px;
 }
-.scard .count .ico {
+/* a story archetype: a row that opens its line, and lights its people in the bars */
+.start .u2-alist li.start-story {
+  display: block;
+  padding: 0;
+}
+.genscreen button.story {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 0 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 3px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink2);
+  font: 500 14px/1.3 var(--body);
+}
+.genscreen .start-sheet button.story[aria-pressed='true'] {
+  color: var(--ink2);
+  background: rgba(31, 42, 38, 0.1);
+}
+.start .story > .ico {
+  color: inherit;
+}
+.start .story > span:nth-of-type(1) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+/* one look for its sections' heads, the editor's and the tile panel's */
+.start :is(.ed-sec, .u2-aseg) h3 {
+  color: var(--ink2);
+  font: 800 12px/16px var(--body);
+}
+.start .u2-aseg h3 .ico {
   width: 15px;
   height: 15px;
 }
-.scard .count b {
-  font-size: 13.5px;
-}
-.cgrid {
-  display: grid;
-  grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
-  gap: 12px;
-  align-items: start;
-}
-.start-left {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.start-view {
-  position: relative;
-  aspect-ratio: 16 / 10;
-  border-radius: var(--r-2);
-  overflow: hidden;
-  pointer-events: none;
-  box-shadow:
-    0 0 0 2px var(--node),
-    var(--shadow-2);
-}
-/* the picture where the page carries it (page/start carryPicture): on a phone or a tablet, below */
-.start-view > canvas {
-  display: none;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.view-tag {
-  position: absolute;
-  left: 10px;
-  top: 10px;
-  padding: 2px 8px;
-  font-size: 12.5px;
-  border-radius: var(--r-1);
-  background: var(--panel);
-  color: var(--muted);
-}
-.start summary {
-  box-sizing: border-box; /* inside details the page's own rule for it is not inherited */
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-  padding: 12px 0;
-}
-.start-sheet .start-under {
-  gap: 0;
-  padding: 4px 16px;
-}
-.start details[open] {
-  padding-bottom: 10px;
-}
-.start details:not([open]) > :not(summary) {
-  display: none;
-}
-.year {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.start .u2-aseg h3 {
   gap: 6px;
-  font-size: 13px;
 }
-.year div {
-  border-top: 3px solid var(--edge);
-  padding-top: 5px;
-  min-width: 0;
+.start .u2-astore .u2-aday {
+  height: 20px;
+  align-items: center;
 }
-.year b {
-  display: block;
+.start .u2-alist li {
+  min-height: 24px;
 }
-.rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 5px;
-  font-size: 14px;
+.start .story .ico.sug {
+  width: 14px;
+  height: 14px;
+  color: var(--gold);
+  vertical-align: -1px;
 }
-.rows li {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  gap: 8px;
-  align-items: start;
-}
-.rows .ico {
-  color: var(--muted);
-  margin-top: 1px;
-}
-.start-side .stories {
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-}
-.who-starts {
-  display: grid;
-  gap: 6px;
+.start .story small {
+  grid-column: 2 / -1;
 }
 .pyr {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
   gap: 3px 6px;
   align-items: center;
-  font-size: 12.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .pyr .lab {
   text-align: center;
-  color: var(--muted);
 }
-.pyr .sx {
-  color: var(--muted);
+.pyr :is(.sx, .lab) {
+  color: var(--soft);
 }
-.pyr .sx.l {
-  text-align: right;
-}
-.story .held {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.pyr .n {
-  color: var(--muted);
-  min-width: 2.2em;
-}
+.pyr .l,
 .pyr .n.f {
   text-align: right;
+}
+.pyr .n {
+  min-width: 2.2em;
+  font-weight: 700;
 }
 .pyr .pb {
   display: flex;
@@ -1186,131 +1131,43 @@ body:not(.brushing) .ed-fold {
 .pyr .pb i {
   display: block;
   border-radius: 2px;
-  --dim: color-mix(in srgb, var(--muted) 45%, transparent);
-  background: linear-gradient(to right, var(--accent) var(--on, 0%), var(--dim) var(--on, 0%));
+  --dim: color-mix(in srgb, var(--soft) 45%, transparent);
+  background: linear-gradient(to right, var(--ink2) var(--on, 0%), var(--dim) var(--on, 0%));
 }
 .pyr .pb.l i {
-  background: linear-gradient(to left, var(--accent) var(--on, 0%), var(--dim) var(--on, 0%));
+  background: linear-gradient(to left, var(--ink2) var(--on, 0%), var(--dim) var(--on, 0%));
 }
-.start-bar {
-  position: sticky;
-  bottom: 0;
-  display: flex !important;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: flex-end;
-  margin-bottom: max(14px, env(safe-area-inset-bottom, 0px));
-  box-shadow: var(--shadow-1);
+/* 16px: a smaller field makes Safari on iOS zoom the page to it */
+:is(.editor, .start) .ed-row :is(#genSeed, select[id^='gen']) {
+  font-size: 16px;
 }
-.start-sheet .start-opts,
-.start-sheet .start-acts {
-  display: contents;
-}
-.start-bar label {
-  width: 162px;
-  max-width: 100%;
-  min-width: 0;
-}
-/* the map size's words and the seed's button need more room than the others */
-.start-bar label:is(:first-child, :last-child) {
-  width: 200px;
-}
-.start-bar select {
-  width: 100%;
-  min-width: 0;
-}
-.start-bar .grow {
-  flex: 1 1 0;
-}
-.start-bar .err {
-  flex: 1 1 220px;
-  align-self: center;
-  max-width: none;
-}
-.seedrow {
-  display: flex;
-  gap: 6px;
-}
-.seedrow input {
-  min-width: 0;
-  width: 100%;
-}
-.seedrow button {
+.start-foot {
   flex: none;
-  padding: 6px 12px;
+  display: grid;
+  gap: 6px;
+  padding: 8px 14px 10px;
+  border-top: 1px solid rgba(31, 42, 38, 0.25);
 }
-@media (max-width: 859px) {
-  .cgrid {
-    grid-template-columns: minmax(0, 1fr);
+.genscreen .start-foot button.primary {
+  min-height: 46px;
+  background: var(--ink2);
+  border-color: var(--ink2);
+  font-size: 17px;
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  #genScreen.start {
+    --st-high: 64%;
   }
-}
-/* On a phone or a tablet the page scrolls over the picture, and the start itself takes the finger: Safari on iOS does not scroll a box with
-   pointer-events none from the panels inside it (WebKit bug 183870). */
-@media (max-width: 859px), (pointer: coarse) {
-  #genScreen.start,
   .start-view {
-    pointer-events: auto;
+    inset: 0 0 calc(var(--st-high) + var(--st-foot)) 0;
   }
-  .start-view > canvas {
-    display: block;
-  }
-}
-@media (max-width: 620px) {
-  .scards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .counts {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .start-bar {
-    display: contents !important;
-  }
-  .start-sheet .start-opts,
-  .start-sheet .start-acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: flex-end;
-    padding: 10px 12px;
-  }
-  .start-sheet .start-acts {
-    position: sticky;
-    bottom: 0;
-    margin: 10px 0 max(14px, env(safe-area-inset-bottom, 0px));
-    padding: 8px 12px;
-    box-shadow: var(--shadow-1);
-  }
-  .start-bar label:nth-child(n) {
+  .genscreen > .start-sheet {
+    top: auto;
+    bottom: var(--st-foot);
+    left: var(--st-left);
+    right: var(--st-right);
     width: auto;
-    flex: 1 1 140px;
-    font-size: 13px;
-  }
-  /* room for the map size's words and the seed's six digits in one row, from 360px up */
-  .start-bar label:first-child {
-    flex-basis: 156px;
-  }
-  .start-bar label:nth-child(n + 2) {
-    flex-basis: 132px;
-  }
-  .start-bar select,
-  .start-bar input {
-    padding-left: 8px;
-    padding-right: 6px;
-  }
-  .start-bar .seedrow button {
-    padding: 6px 8px;
-  }
-  .start-bar .grow {
-    display: none;
-  }
-  .start-acts > button {
-    flex: 1 1 120px;
-  }
-}
-@media (max-width: 460px) {
-  .year {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: var(--st-high);
   }
 }
 @media (max-width: 899px) {
@@ -1339,10 +1196,6 @@ body:not(.brushing) .ed-fold {
     width: 44px;
     top: calc(env(safe-area-inset-top, 0px) + 12px);
     right: max(12px, env(safe-area-inset-right, 0px));
-  }
-  #genScreen .corner-menu {
-    top: calc(env(safe-area-inset-top, 0px) + 20px);
-    right: max(20px, env(safe-area-inset-right, 0px));
   }
   .choose .choose-bar {
     position: sticky;
