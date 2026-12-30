@@ -118,7 +118,7 @@ const wear0 = forest.map((t) => w.wear[t]);
 Sim.advance(st, Sim.YEAR);
 // the fade of a year of no driving: the count halves a year (sim/paths), and people still walk the way to their work and the wood, so it
 // keeps some of their crossings (1201 to 658 on seed 3 after the merge of 25 November moved the draws); under seven tenths of it by a year on
-// (two thirds until VB-2462, whose draws gave 0.68 on both tiles here; on seeds 3, 7, 11 and 17 a tile keeps 0.50 to 0.79, before it 0.50 to 0.71)
+// (two thirds until VB-2466, whose draws gave 0.68 on both tiles here; on seeds 3, 7, 11 and 17 a tile keeps 0.50 to 0.79, before it 0.50 to 0.71)
 const faded = forest.filter((t, k) => w.wear[t] < 0.7 * wear0[k]);
 check(
   faded.length >= forest.length - 1,
