@@ -136,26 +136,26 @@
       <div id="startInfo"></div>
       <section class="ed-sec" aria-label="Map">
         <h3 data-icon="edgen">Map</h3>
-          <label class="ed-row" data-icon="mapsize">Size<select id="genSize">
+          <label class="ed-row" data-icon="mapsize"><span>Size</span><select id="genSize">
             <option value="t">Tiny (120 × 85)</option><option value="s">Small (180 × 130)</option>
             <option value="m" selected>Medium (280 × 200)</option><option value="l">Large (380 × 270)</option>
           </select></label>
-          <label class="ed-row" data-icon="dice">Seed<span class="seedrow"><input id="genSeed" type="text" inputmode="numeric" maxlength="9" pattern="[0-9]{1,9}" required
+          <label class="ed-row" data-icon="dice"><span>Seed</span><span class="seedrow"><input id="genSeed" type="text" inputmode="numeric" maxlength="9" pattern="[0-9]{1,9}" required
             aria-label="Seed"><button type="button" id="genReroll" data-icon="dice" aria-label="Another seed"></button></span></label>
-          <label class="ed-row" data-icon="landsea">Islands<select id="genIsles">
+          <label class="ed-row" data-icon="landsea"><span>Islands</span><select id="genIsles">
             <option value="planned" selected>Planned</option><option value="">As they fall</option>
           </select></label>
-          <label class="ed-row" id="genGapRow" data-good="rowboat">Distance between<select id="genIsleGap">
+          <label class="ed-row" id="genGapRow" data-good="rowboat"><span>Distance</span><select id="genIsleGap">
             <option value="0" selected>Close</option><option value="1">Apart</option><option value="2">Far</option>
             <option value="4">Very far</option><option value="8">Distant</option>
           </select></label>
-          <label class="ed-row" data-icon="shore">Coast<select id="genCoast">
+          <label class="ed-row" data-icon="shore"><span>Coast</span><select id="genCoast">
             <option value="" selected>Along the tiles</option><option value="fine">Finer (trial)</option>
           </select></label>
-          <label class="ed-row" data-good="ore">Goods in the ground<select id="genGoods">
+          <label class="ed-row" data-good="ore"><span>Goods</span><select id="genGoods">
             <option value="" selected>Alike</option><option value="own">Each its own</option>
           </select></label>
-          <label class="ed-row" data-icon="temp">Climate<select id="genClimate">
+          <label class="ed-row" data-icon="temp"><span>Climate</span><select id="genClimate">
             <option value="57">Southern (57° N)</option><option value="59" selected>Middle (59° N)</option>
             <option value="62">Northern (62° N)</option><option value="65">Far north (65° N)</option>
           </select></label>

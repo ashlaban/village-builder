@@ -104,7 +104,7 @@ const START_TABS = [
     k: 'people',
     icon: () => sign('people'),
     name: 'People',
-    html: () => '<div id="startWho"></div><div id="startStories"></div>',
+    html: () => agesHTML(),
   },
   { k: 'stores', icon: () => actIcon('barn'), name: 'Stores', html: () => holdsHTML() },
   { k: 'year', icon: () => ICON.calendar, name: 'Year', html: () => yearHTML() },
@@ -172,8 +172,6 @@ function openStart(msg) {
       sc: choice.scenario,
       seed: startSeed(),
       runs: new Map(),
-      look: null,
-      pressed: null,
       tab: 'land',
       about: false,
       shown: null,
@@ -198,7 +196,6 @@ function openStart(msg) {
 // A card chosen: the island is shown with that scenario (raised first, the first time), then the others are raised behind it.
 function chooseScenario(sc) {
   start.sc = sc;
-  start.look = start.pressed = null;
   $('genScenario').value = sc;
   renderStart();
   onStage(async () => {
@@ -304,10 +301,6 @@ function renderInfo() {
       ? '<p class="start-about">Counted over many archipelagos of this map size: a range is the fewest and the most; ' +
         'the bars and what a farm holds are averages.</p>'
       : '') + open.html();
-  if (open.k === 'people') {
-    renderAges();
-    renderStories();
-  }
 }
 const landHTML = () => {
   const f = factsOf(start.sc);
@@ -375,76 +368,28 @@ function customRows(f) {
   });
   return odd.join('') + placeRow(sign('scroll'), odd.length ? 'All others' : 'All', 'Old Nordic');
 }
-// The story archetypes the scenario names, each with how many hold it; its line is a tap in.
-function renderStories() {
-  const { who } = factsOf(start.sc);
-  $('startStories').innerHTML = placeSeg(
-    'stories',
-    ICON.book,
-    'Story archetypes',
-    STORIES[start.sc]
-      .filter(([key]) => who[key].n[1] > 0)
-      .map(([key, label, sug]) => {
-        const on = start.pressed === key;
-        return (
-          `<li class="start-story"><button type="button" class="story" data-story="${key}" aria-pressed="${on}">${sign(POS_ICON[key])}` +
-          `<span>${esc(label)}${sug ? ` ${SUGGESTED}` : ''}</span><span class="u2-anum">${rangeText(who[key].n)}</span>` +
-          `${on ? `<small>${esc(LIFE_LINE[key])}</small>` : ''}</button></li>`
-        );
-      })
-      .join(''),
-  );
-}
 // Who starts: the people by age, women to the left and men to the right: a bar their mean, the number beside it the least and the most.
-// The archetype looked at lights its share of each bar.
-function renderAges() {
-  const f = factsOf(start.sc),
-    cur = start.look || start.pressed,
-    held = cur && f.who[cur] ? f.who[cur].ages : null;
+function agesHTML() {
+  const f = factsOf(start.sc);
   const max = Math.max(...f.ages.flat().map((x) => x[2]));
-  const bar = (b, sex) => {
-    const mean = f.ages[b][sex][2],
-      on = held && mean ? Math.min(100, (held[b][sex] / mean) * 100) : 0;
-    return `<span class="pb${sex ? '' : ' l'}"><i style="width:${((mean / max) * 100).toFixed(1)}%;--on:${on.toFixed(1)}%"></i></span>`;
-  };
-  $('startWho').innerHTML =
+  const bar = (b, sex) =>
+    `<span class="pb${sex ? '' : ' l'}"><i style="width:${((f.ages[b][sex][2] / max) * 100).toFixed(1)}%"></i></span>`;
+  return (
     `<section class="u2-aseg"><h3>${sign('people')}<span>By age</span></h3>` +
     `<div class="pyr"><span></span><span class="sx l">Women</span><span class="lab">Age</span><span class="sx">Men</span><span></span>` +
     `${AGE_BANDS.map(
       ([, label], b) =>
         `<span class="n f">${rangeText(f.ages[b][0])}</span>${bar(b, 0)}<span class="lab">${label}</span>` +
         `${bar(b, 1)}<span class="n">${rangeText(f.ages[b][1])}</span>`,
-    ).join('')}</div></section>`;
+    ).join('')}</div></section>`
+  );
 }
-// An archetype is a look: pointing at it, or a tap that stays until the next, lights its share of Who starts; nothing is chosen.
-function lookAt(key) {
-  if (!start || start.look === key) return;
-  start.look = key;
-  renderAges();
-}
-$('startInfo').addEventListener('pointerover', (e) => {
-  const b = e.target.closest('[data-story]');
-  if (b && e.pointerType === 'mouse') lookAt(b.dataset.story);
-});
-$('startInfo').addEventListener('pointerout', (e) => {
-  const b = e.target.closest('[data-story]');
-  if (b && !b.contains(e.relatedTarget)) lookAt(null);
-});
-$('startInfo').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-story]');
-  if (!b || !start) return;
-  start.pressed = start.pressed === b.dataset.story ? null : b.dataset.story;
-  renderStories();
-  renderAges();
-  $('startStories').querySelector(`[data-story="${b.dataset.story}"]`).focus({ preventScroll: true });
-});
 $('startTabs').addEventListener('click', (e) => {
   const b = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('[data-tab]'));
   if (!b || !start) return;
   const k = b.dataset.tab;
   if (k === 'about') start.about = !start.about;
   else start.tab = k;
-  start.look = null;
   renderInfo();
   /** @type {HTMLElement} */ ($('startTabs').querySelector(`[data-tab="${k}"]`)).focus({ preventScroll: true });
 });
