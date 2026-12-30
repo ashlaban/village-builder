@@ -97,6 +97,8 @@ async function main() {
   // The field's panel lays out the yield the simulation itself reckons (sim/fields yieldParts, standing), never a copy of the rule: on a
   // field with every factor at work, each has its row, and the rows' product is what stands
   {
+    // the first fields are made once the ground has thawed
+    while (!st().farmsteads.some((f) => f.fields.length)) win.VB.sim.advance(st(), 24);
     const F = win.VB['sim/fields'],
       own = st().farmsteads.flatMap((f) => f.fields)[0],
       fd = { ...own, crop: 'wheat', bore: 'wheat', stage: 'growing', nutrients: 0.8, inherent: 0.7, part: 0.5 };

@@ -59,8 +59,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       S = window.__plan.Sim(),
       id = st.player.pawn,
       hh = st.households[st.pawns[id].household],
-      { house } = st.farmsteads[hh.farmstead],
-      far = (t) => Math.hypot(st.w.hx[t] - st.w.hx[house], st.w.hy[t] - st.w.hy[house]),
+      { house } = st.farmsteads[hh.farmstead];
+    while (S.winterDays(st, house, 0) === 0 && S.cal(st.t).season === 3) S.advance(st, 24); // a field is made once the ground has thawed
+    const far = (t) => Math.hypot(st.w.hx[t] - st.w.hx[house], st.w.hy[t] - st.w.hy[house]),
       near = [...st.w.hx.keys()].sort((a, b) => far(a) - far(b)).slice(0, 400),
       other = hh.members.find((m) => m !== id);
     for (const [args, hand] of [
@@ -110,7 +111,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
           b = document.querySelector(`.u2-ahead .u2-lbar.mine[data-i="${i}"]`).getBoundingClientRect();
         return { left: b.left, right: b.right };
       }, kind),
-    over = () => page.locator('.u2-ahead .u2-lover').count();
+    lovers = () => page.locator('.u2-ahead .u2-lover').evaluateAll((els) => els.map((e) => e.style.left)),
+    were = await lovers(), // before anything is put: the other member mends the fence, the fishing not yet given its hour
+    over = async () => (await lovers()).filter((x) => !were.includes(x)).length;
   assert.strictEqual(await page.locator('.u2-ahead .u2-lspan').innerText(), '1w', "a week's span");
   // 1. let go anywhere in a morning: it begins with the morning (the planting out of its way first)
   await drag('plant', who.me, 3, 0.05);

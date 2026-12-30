@@ -3,7 +3,7 @@ import type { Goal, MethodView } from './methods.ts';
 import * as Hand from './hand.ts';
 import * as Carts from './carts.ts';
 import type { GoalKind, JobKind } from './kinds.ts';
-import type { Farmstead, Field, Household, Job, State, Agent, Village, PawnTask } from '../types.ts';
+import type { Farmstead, Field, Household, Job, State, Agent, Village, PawnTask, ProjectPlan } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -24,6 +24,7 @@ import * as M_sim_lying from './lying.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_hunger from './hunger.ts';
 import { courseFor } from './rotations.ts';
+import { firstNew } from './courses.ts';
 import { fieldsWorkable, fieldsSown, fieldProject } from './fieldplans.ts';
 import { dungWanted, dungDue, manureDone } from './soil.ts';
 import { finishClear, finishBreak } from './newground.ts';
@@ -84,9 +85,13 @@ const reclaimHours = (st: State, fd: Field) => {
 // before the year's thaw (sim/weather, VB-354).
 // Whether field fd may be hoed and sown on c: in its crop's window on its tile; for a household planned by hand (the player's, sim/steps
 // byHand), any day its ground is open (Kim, 19 Dec 2026: the player sows any day, warned when too late, not refused; the heads keep to
-// the windows). A fallow's tilling keeps its window.
+// the windows). A fallow's tilling keeps its window, and so does a field whose task the crop plan laid (goal.inTime).
+// @state goal.inTime @of a plant task (sim/steps, step.what.goal): absent, or true: the crop plan laid it, and the field is sown in its
+//   crop's window, also by a household planned by hand
 const sowing = (st: State, fd: Field, c: Cal, hh?: Household | null) =>
-  hh && byHand(st, hh.id) && !CROPS[fd.crop].fallow ? groundOpen(st, fd.tile, c) : sowOpen(st, fd.crop, c, fd.tile);
+  hh && byHand(st, hh.id) && !CROPS[fd.crop].fallow && !taskAt(st, hh.id, 'plant', fd.tile)?.inTime
+    ? groundOpen(st, fd.tile, c)
+    : sowOpen(st, fd.crop, c, fd.tile);
 // The hours of a stage are the crop's row (CROPS, sim/crops): the kinds hold barley's, and a field's job carries its crop's where they
 // differ (fallow's tilling; VB-348), so a barley field's job is as it was.
 const HOURS = CROPS.barley.hours;
@@ -670,20 +675,23 @@ function fieldAt(st: State, hid: number | null, tile: number) {
   for (const f of farmsOf(st, hid)) for (const fd of f.fields) if (fd.tile === tile) return { f, fd };
   return null;
 }
-// The crop the field at `where` is sown with: its own, or for a project's the course a new field beside the farm's would take.
-function plantCrop(st: State, hid: number, where: { f?: Farmstead | null; fd?: Field }) {
+// The crop the field at `where` is sown with: its own, or for a project's the first its crop plan names, else the course a new field
+// beside the farm's would take.
+function plantCrop(st: State, hid: number, where: { f?: Farmstead | null; fd?: Field; plan?: ProjectPlan }) {
   if (where.fd) return where.fd.crop;
+  if (where.plan?.courses) return firstNew(st, where.plan);
   return courseFor(st, where.f ? where.f.fields : [], st.households[hid]).crop;
 }
 const sowable = (k: string | number) => !CROPS[k].fallow && !!CROPS[k].sow && CROPS[k].seed > 0;
-// Crop k's sowing window this year, or next year's once this year's has shut: {opens, close (game hours; its first day's start of work,
+// Crop k's sowing window, as of game hour `at`: this year's, or next year's once this year's has shut:
+// {opens, close (game hours; its first day's start of work,
 // the thaw not reckoned, and its last day's end of work), next (whether next year's)}; null for a crop not sown. On tile `tile`, its
 // window there (sim/windows sowSpan).
-function sowWindow(st: State, k: string, tile?: number | null) {
+function sowWindow(st: State, k: string, tile?: number | null, at = st.t) {
   if (!CROPS[k] || !sowable(k)) return null;
   const span = sowSpan(k, st.w, tile);
   if (!span) throw new Error(`crop ${k} is sown with no sowing window (sim/windows)`);
-  return hoursOf(st, span);
+  return hoursOf(st, span, at);
 }
 // Whether this year's sowing window of crop k has shut: its last day is past (sim/windows sowSpan). The year is the one the
 // page shows (from winter II, SHOWN_DOY): in the winter before the spring, the spring's sowing is still to come, not over (a field
@@ -722,15 +730,18 @@ const plant: GoalKind = {
     const part = Parts.partAdded(st, id, 'plant', g);
     if (typeof part === 'string') return part;
     const where = fieldAt(st, hid, g.plant) || { f: farmsOf(st, hid)[0] || null },
+      inTime = g.inTime === true ? { inTime: true } : null,
       crop = plantCrop(st, hid, where),
       tile = 'fd' in where && where.fd ? where.fd.tile : g.plant;
-    if (!sowable(crop) || !shut(st, crop, tile)) return { ...part };
+    if (!sowable(crop) || !shut(st, crop, tile)) return { ...part, ...inTime };
     const win = sowWindow(st, crop, tile);
-    return win ? { ...part, sowBy: win.close } : { ...part };
+    return win ? { ...part, ...inTime, sowBy: win.close } : { ...part, ...inTime };
   },
   at: (st: State, hid: number, tile: number, task?: PawnTask) => {
     const where = fieldAt(st, hid, tile);
-    return where && task ? { ...where, sowBy: task.sowBy, part: Parts.isPart(task) ? task : undefined } : where;
+    return where && task
+      ? { ...where, sowBy: task.sowBy, inTime: task.inTime, part: Parts.isPart(task) ? task : undefined }
+      : where;
   },
   none: (tile: number) => `there is no field of the household's nor a field project at ${tile}`,
   // a field not yet sown this year; once this year's sowing has shut, the task waits for the next
@@ -744,12 +755,13 @@ const plant: GoalKind = {
   // no earlier than the window's opening
   steps: (st: State, hid: number, where) => {
     const crop = plantCrop(st, hid, where),
-      win = sowWindow(st, crop, where.fd ? where.fd.tile : where.tile),
+      win = sowWindow(st, crop, where.fd ? where.fd.tile : where.tile, where.plan?.opens),
       open = !where.fd;
     if (!sowable(crop) || !(open || isOpen(where.fd))) return [];
     if (!win) throw new Error(`the ${crop} is sown with no sowing window (sim/windows)`);
-    // the player's field (planned by hand) from now while its ground is open, whatever the window (Kim, 19 Dec 2026)
-    const now = !open && byHand(st, hid) && groundOpen(st, where.fd.tile, cal(st.t));
+    // the player's field (planned by hand) from now while its ground is open, whatever the window (Kim, 19 Dec 2026), but where the crop
+    // plan laid the task (goal.inTime): that says in which year it bears what
+    const now = !open && !where.inTime && byHand(st, hid) && groundOpen(st, where.fd.tile, cal(st.t));
     const hours = plantHours(crop) * (open ? 1 : 1 - shareSown(where.fd)),
       share = open
         ? undefined
@@ -775,7 +787,7 @@ const plant: GoalKind = {
   },
   deadline: (st: State, hid: number, where) => {
     const crop = plantCrop(st, hid, where),
-      win = sowWindow(st, crop, where.fd ? where.fd.tile : where.tile);
+      win = sowWindow(st, crop, where.fd ? where.fd.tile : where.tile, where.plan?.opens);
     return win ? { t: win.close, what: `the end of the ${crop} sowing${win.later ? ' next year' : ''}` } : null;
   },
   // the household's rule that holds a field's hoeing or sowing back: the field beyond what its hands till (the plan's

@@ -107,7 +107,7 @@ onPhone('browser-bars', process.argv[2], async (page, { at, drag, frames, shot }
   );
   await start(30, 30);
   const lane = await page
-    .locator(`.u2-lane[data-m="${G.other}"] .u2-lbar`)
+    .locator(`.u2-lane[data-m="${G.other}"] .u2-lbar.mine`) // the plan's tasks: a rite may fall on the day too
     .evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect()).map((r) => [r.left, r.right]));
   assert.strictEqual(lane.length, 2, 'her felling, and the field she helps at');
   lane.sort((p, q) => p[0] - q[0]);
