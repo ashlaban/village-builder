@@ -745,6 +745,7 @@ function landMarks(id, hh, f) {
       ui.dinfo,
       ui.planOff ? 'off' : 'on', // the plan's pins follow the plan strip's button (Kim, 14 Dec)
       ui.lpop || '',
+      ui.lfield || '', // the field picked in a crop's bar (page/ui2crop)
       ui.badge || '',
       ui.cinfo || '', // the yield's reckoning in a crop mark's panel
       ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
@@ -838,7 +839,10 @@ function landMarks(id, hh, f) {
     return p ? p.frac : 0;
   };
   // the pin of the task whose panel is open in the strip is ringed as its bar is
-  const sel = (k) => (ui.lpop && (ui.lpop === `t:${k}` || ui.lpop.startsWith(`t:${k}@`)) ? ' sel' : '');
+  // (a crop's bar: of each of its fields, or the one picked in its card, page/ui2crop)
+  const card = ui.lpop ? LANE_POPS[ui.lpop] : null,
+    ringed = !card ? [] : card.fields ? lanePicked(card).map((x) => x.i) : [card.i],
+    sel = (k) => (ringed.includes(k) ? ' sel' : '');
   list.forEach((t, k) => {
     if (t.site < 0 || !t.kind || planned.has(t.site) || t.site === ui.at) return;
     const days = t.e && Number.isFinite(t.e.ends) ? daysTo(t.e.ends) : '',
@@ -1002,10 +1006,13 @@ function ringNear(sx, sy) {
 // tap shuts it. The map stays where it is (Kim: it moves only on a drag or a zoom), and the tile's callout is not opened: a tap on the
 // tile beside the pin opens that. false when the strip shows no bar of it.
 function planPinTap(i) {
-  const bars = u2.ahead.hidden ? [] : [...u2.ahead.querySelectorAll(`[data-lp="t:${i}"], [data-lp^="t:${i}@"]`)];
+  const bars = u2.ahead.hidden ? [] : [...u2.ahead.querySelectorAll(`.u2-lbar.mine[data-is~="${i}"]`)];
   if (!bars.length) return false;
-  const key = bars[0].dataset.lp;
-  ui.lpop = ui.lpop === key ? null : key;
+  const key = bars[0].dataset.lp,
+    f = (LANE_POPS[key].fields || []).find((x) => x.i === i) || null, // in a crop's bar: that field of it (page/ui2crop)
+    shut = ui.lpop === key && (!f || ui.lfield === f.id);
+  ui.lpop = shut ? null : key;
+  ui.lfield = f && !shut ? f.id : null;
   ui.lhands = ui.lstep = ui.pc = null;
   ui.aheadHTML = '';
   if (ui.lpop) bars[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });

@@ -86,6 +86,10 @@ assert.ok(
 assert.ok(hh.boat && hh.boat.tile === landingOf(st.w, a.center), 'and the boat on its shore');
 const told = st.record.find((e) => e && e.kind === 'rite' && e.n >= ids.length);
 assert.match(told.text, /from other villages/);
+assert.ok(
+  b.lastRite.came.length === told.n && ids.every((id) => b.lastRite.came.includes(id)),
+  'kept for the card of the rite',
+);
 
 // not beyond RITE.row hours, not to a chapel, nor where its own village has a church as large
 const none = (x, why) => {

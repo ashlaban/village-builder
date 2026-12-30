@@ -348,6 +348,7 @@ on('spoke', 'sim/stories', (st: State, e) => {
   const s = storyOf(st, best.story);
   restore(st, best);
   s.by ??= e.by;
+  e.said?.push({ about: s.subject, what: what(st, s) });
   for (const id of e.heard) {
     if (!holds(st, st.pawns[id]) || find(st.pawns[id], s.id) >= 0) continue;
     if (s.lie && knowsBetter(st, id, s)) {

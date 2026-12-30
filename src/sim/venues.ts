@@ -31,12 +31,26 @@ import * as Holy from './holytime.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    spoke: { by: number; heard: number[] };
+    spoke: { by: number; heard: number[]; said?: Said[] }; // said: filled by sim/stories with the story told
   }
+}
+// A story told to all: whom it is about, and what it did, in words
+type Said = { about: number; what: string };
+// The last rite held in a village (@state village.lastRite), for the card that tells of it: when it ended, who led it, those who came, the
+// story told, the couples read out and the pairs who met there for the first time.
+export interface LastRite {
+  t: number;
+  by: number;
+  church?: string;
+  came: number[];
+  said: Said[];
+  read: [number, number][];
+  met: [number, number][];
 }
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
+    lastRite?: LastRite;
     riteDays?: number[];
   }
 }
@@ -545,10 +559,10 @@ function lead(st: State, o: Occasion) {
 // only; told in the log as `kind`, in `words`.
 const ledEnds =
   (kind: 'rite' | 'greenEvening', words: string) =>
-  (st: State, o: Occasion, led: ReturnType<typeof lead>, present: number[], far: number) => {
+  (st: State, o: Occasion, led: ReturnType<typeof lead>, present: number[], far: number, said?: Said[]) => {
     if (!led) return;
     for (const id of led.heard) if (st.pawns[id].alive) addTie(st, id, led.id, SOCIAL.ties.rite);
-    emit(st, 'spoke', { by: led.id, heard: led.heard }); // what the leader says is known to all who heard (sim/stories, VB-523)
+    emit(st, 'spoke', { by: led.id, heard: led.heard, said }); // what the leader says is known to all who heard (sim/stories, VB-523)
     const v = st.villages[o.village],
       by = st.pawns[led.id],
       from = far ? `, ${far} of them from other villages` : '';
@@ -616,11 +630,22 @@ const riteEnds = ledEnds('rite', 'The rite');
 onEnd('rite', {
   before: lead,
   end: (st: State, o, led: ReturnType<typeof lead>, present, far) => {
-    riteEnds(st, o, led, present, far);
+    const said: Said[] = [],
+      read: [number, number][] = [];
+    riteEnds(st, o, led, present, far, said);
     if (!led) return;
     missed(st, o, led.id);
     const villages = parishes(st).flatMap((seat, v) => (seat === o.village ? [v] : []));
-    emit(st, 'parishMet', { villages, present, where: `at the rite ${whereOf(st, o)}` });
+    emit(st, 'parishMet', { villages, present, where: `at the rite ${whereOf(st, o)}`, read });
+    st.villages[o.village].lastRite = {
+      t: st.t,
+      by: led.id,
+      church: o.church,
+      came: present,
+      said,
+      read,
+      met: o.met ?? [],
+    };
   },
 });
 onEnd('evening', { before: lead, end: ledEnds('greenEvening', 'The village evening') });

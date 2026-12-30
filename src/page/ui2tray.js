@@ -2,7 +2,8 @@
 // ======== the build menu ========
 // What a household's spare time and goods can become, in three parts (Kim, 28 Dec 2026): Main building, what a hex is for, chosen with the
 // size it starts with or is built up to (a farmstead, a church) or without one (a green); Small buildings, a mill and a bridge, on hexes
-// of their own; and Outbuildings, all that goes on a hex already built on. The part is chosen by a wide button on the lower edge; its
+// of their own; and Outbuildings, all that goes on a hex already built on. The part is chosen by a button on the lower edge, an icon each,
+// and named in the tray; the button of the part shown folds the menu (Kim, 30 Dec 2026). The part's
 // buildings lie in a low tray above it, side by side, the map in view over them: each its icon in a ring, its name and its days of work.
 // One that stands is ticked, one being built has a dashed ring, and one that cannot be built yet is dimmed, with the icon of what it waits
 // for. A tap opens its card, one for every building: its sizes where it has them, what it takes and gives, who does it and where in the
@@ -31,9 +32,9 @@
  * up. `stands`: one of this size stands, though what the item builds is another; `up`: the hex where it is built up instead.
  */
 const TRAY_PARTS = [
-  { k: 'main', name: 'Main building' },
-  { k: 'small', name: 'Small buildings' },
-  { k: 'out', name: 'Out\u00adbuildings' } /* a soft hyphen: two lines on a phone */,
+  { k: 'main', name: 'Main building', icon: () => actIcon('home') },
+  { k: 'small', name: 'Small buildings', icon: () => actIcon('mill') },
+  { k: 'out', name: 'Outbuildings', icon: () => actIcon('barn') },
 ];
 // What the player reads first: what can be built, then what is under way, what cannot yet, and what stands
 const TRAY_ORDER = ['can', 'build', 'plan', 'no', 'has'];
@@ -138,7 +139,7 @@ const houseSite = (f, i, name) =>
 // Part `k` of the menu for farm f, as sections of buildings; a camp has but its farmstead to place
 function trayPart(f, k) {
   const camp = campOf(f),
-    one = (items) => [{ name: '', items }];
+    one = (items) => [{ name: TRAY_PARTS.find((p) => p.k === k).name, items }];
   if (camp) return k === 'main' ? one([trayCamp()].filter(Boolean)) : [];
   const N = trayVillage(f);
   if (k === 'small') return one(N.small);
@@ -359,7 +360,7 @@ const trayPartOf = (k) =>
   (
     TRAY_PARTS.find((p) =>
       trayPart(playedHouse().f, p.k).some((s) => s.items.some((x) => traySizes(x).some((y) => y.k === k))),
-    ) || { k: ui.tray }
+    ) || { k: ui.tray || 'main' }
   ).k;
 // The tile of the building chosen, a kind's or its own; the building; and what its card is about: itself, or, of one that stands, the
 // walls of stone it may have
@@ -548,7 +549,9 @@ function trayCard(item, kind = item) {
 // Each frame in play (renderHud): the tray and its card while the build mode is on
 function renderTray() {
   const on = u2ModeNow() === 'build';
-  u2.tray.hidden = u2.msets.hidden = !on;
+  const folded = ui.tray === null && ui.thex < 0;
+  u2.msets.hidden = !on;
+  u2.tray.hidden = !on || folded;
   if (!on || !needsRead('tray')) return;
   const S = traySections(),
     x = trayNow(S);
@@ -556,10 +559,11 @@ function renderTray() {
     u2.msets,
     TRAY_PARTS.map(
       (p) =>
-        `<button type="button" class="u2-tpart" data-hud="traypart" data-k="${p.k}" aria-pressed="${ui.thex < 0 && p.k === ui.tray}">` +
-        `<span>${p.name}</span></button>`,
+        `<button type="button" class="u2-tpart" data-hud="traypart" data-k="${p.k}" aria-pressed="${ui.thex < 0 && p.k === ui.tray}" ` +
+        `aria-label="${p.name}" title="${p.name}">${p.icon()}</button>`,
     ).join(''),
   );
+  if (folded) return void patchHTML(u2.tray, '');
   patchHTML(
     u2.tray,
     `<div class="u2-tcardbox">${x ? trayCard(x, trayKindNow(S)) : ''}</div><div class="u2-tray"><div class="u2-tsecs">` +
@@ -690,8 +694,8 @@ function trayBuild() {
 Object.assign(UI_CLICKS, {
   traypart: (d) => {
     if (ui.tpick) trayPick(null);
+    ui.tray = ui.thex < 0 && ui.tray === d.k ? null : d.k; // the one shown: the menu folds (Kim, 30 Dec 2026)
     ui.thex = -1;
-    ui.tray = d.k;
     redraw('placing');
   },
   traypick: (d) => trayPick(d.k),

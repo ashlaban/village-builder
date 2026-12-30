@@ -12,6 +12,7 @@ function buildMode() {
   ui.panel = null;
   ui.tpick = null;
   ui.thex = -1;
+  ui.tray ??= 'main'; // folded when last left: open again
   if (buildCalls(playedHouse().f)) {
     ui.tray = 'main'; // the first thing to do
     trayPick('farmstead');
