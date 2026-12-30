@@ -274,7 +274,7 @@ as((s2, S, doIt) => {
     const [one, two] = S().map((s) => s.what.goal.got),
       at = [me, other].filter((m) => s2.agents[m].job?.kind === 'reap' && s2.agents[m].job.site === A);
     both ||= one > 0 && one < 20 && at.length === 2;
-    if (two > 2) left = at;
+    if (two > 2 && at.length) left = at; // at work, not in the evening
   }
   assert.ok(both, 'both at the first piece');
   assert.deepStrictEqual(left, [me], "the second is the one's alone");

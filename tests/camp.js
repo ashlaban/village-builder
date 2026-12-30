@@ -284,6 +284,24 @@ const twoOff = (st) => {
   assert(!st.villages[f.village].fence.length, 'no fence stands for the farm placed in play');
   sound(st, 'roofed on automatic');
 }
+// the hours no trip is begun in: the evening and the night, on to the end of a later sleep, whether it begins before midnight or after
+{
+  const st = Sim.seed(tinyWorld(rows), 7, 'solo', null, {}),
+    id = st.households[0].holder;
+  Sim.inhabit(st, id);
+  Sim.setAuto(st, id, false);
+  for (const [sleep, none] of [
+    [null, [18, 6]],
+    [{ from: 21, until: 6 }, [18, 6]],
+    [{ from: 17, until: 5 }, [17, 6]],
+    [{ from: 23, until: 9 }, [18, 9]],
+    [{ from: 1, until: 9 }, [18, 9]],
+    [{ from: 12, until: 13 }, [18, 6]],
+  ]) {
+    assert.strictEqual(Sim.plan(st, id, 'sleep', sleep), true);
+    assert.deepStrictEqual(VB['sim/camp'].bedOf(st, id), none, JSON.stringify(sleep));
+  }
+}
 console.log(
   'camp: a camp at the landing, nothing under way, roofless and unlit; the menu and the refusals; the farmstead placed and its ' +
     'shelter raised on the house tile, on the landing and two steps off, the house, its owner, the herd and the water moved; a save mid-chain the same; on automatic behaviour, unplayed or played, ' +

@@ -882,6 +882,7 @@ const hay: GoalKind = {
       hours: KINDS.hay.hours,
       n: loads(HAY * fert, per),
       from: win.opens + DRY_DAYS * DAY,
+      dries: DRY_DAYS,
       what: 'the hay dry',
     });
     return out;
