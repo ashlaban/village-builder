@@ -34,13 +34,14 @@ const MORNING = Object.freeze({ hour: FIRST, from: 1, shares: FIRST * TICKS - 2,
 const morningStep = (id: number) => 1 + (id % MORNING.shares);
 // ---- setting out (Kim, 30 Dec 2026) ----
 // @tunable SETOUT: the households set out to work over the first `steps` steps of the working day (6:00 to 6:24), a share a step by their
-// ids, not all in the one at 6:00, the day's heaviest. A household with a member its player moves (sim/records unplanned: its own
+// ids and the day, not all in the one at 6:00, the day's heaviest. A household with a member its player moves (sim/records unplanned: its own
 // logic is off, or a command is queued) sets out at 6:00.
 const SETOUT = Object.freeze({ steps: 5 });
-// Steps after 6:00 at which household id sets out (0 for a pawn of none).
+// Steps after 6:00 at which household id sets out today (0 for a pawn of none). The turns go round by a step a day, so that each
+// household leaves first, and last, one day in `steps`: no one is always late.
 function setOutStep(st: State, id: number | null) {
   if (id === null || st.households[id].members.some((p) => unplanned(st, p))) return 0;
-  return id % SETOUT.steps;
+  return (id + Math.floor(st.tick / (DAY * TICKS))) % SETOUT.steps;
 }
 // A due-queue entry: [hour, household id, index in WINDOWED] (st.plans.due).
 type DueEntry = Plans['due'][number];

@@ -34,4 +34,10 @@ const used = new Set(began.values());
 for (const [id, k] of began)
   assert(k >= setOutStep(st, st.pawns[id].household), `pawn ${id} set out at step ${k}, before its household's turn`);
 assert(began.size > 0 && used.size > 1, `they set out on more than one step (${[...used]})`);
+// the turns go round: over SETOUT.steps days each household has each turn once
+const turns = [...Array(SETOUT.steps).keys()];
+for (const id of live) {
+  const had = turns.map((d) => setOutStep({ ...st, tick: st.tick + d * DAY * TICKS }, id));
+  assert.deepStrictEqual(had.sort(), turns, `household ${id} has every turn in ${SETOUT.steps} days`);
+}
 console.log(`setout ok: ${began.size} pawns of ${live.length} households set out over ${used.size} steps`);
