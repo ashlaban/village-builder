@@ -24,6 +24,7 @@ function projGoodsWhy(v, P) {
   for (const s of P.steps) {
     if (s.cuts !== null) {
       out.push(`${goodIcon('wood')} Makes <strong>${projN(s.cuts)} firewood</strong>, 3 a tree.`);
+      if (s.count) out.push(`${T} ${s.count.n} timber reserved.`);
       if (F.out === null) out.push('The store then lasts all year.');
       else if (!F.short) out.push(`The store then lasts to ${esc(laneDate(F.out))}.`);
       else out.push(`<b>The store is empty on ${esc(laneDate(F.out))}.</b> Fell more trees, and the bar grows.`);
@@ -126,7 +127,7 @@ UI_CLICKS.projgood = (d) => {
 };
 
 // ---- the amount ----
-const PROJ_UNIT = { wood: 'tree', digging: 'load', brewing: 'barrel' }; // else a trip
+const PROJ_UNIT = { wood: 'tree', firewood: 'timber', digging: 'load', brewing: 'barrel' }; // else a trip
 // A step's amount, one more or one fewer a tap: the bar, and what it brings, follow
 function projAmount(s) {
   if (!s.count) return '';
@@ -136,7 +137,7 @@ function projAmount(s) {
       `<button type="button" data-hud="projn" data-s="${esc(s.id)}" data-n="${n + by}" ` +
       `aria-label="${by < 0 ? 'One fewer' : 'One more'} ${unit}"${off ? ' disabled' : ''}>${sign}</button>`;
   return (
-    `<div class="u2-jamt">${one(-1, '−', n <= 1)}<b>${plural(n, unit)}</b>${one(1, '+', n >= most)}` +
+    `<div class="u2-jamt">${one(-1, '−', n <= 1)}<b>${unit === 'timber' ? `${n} timber` : plural(n, unit)}</b>${one(1, '+', n >= most)}` +
     (s.kind === 'wood' ? `<span>${goodIcon('timber')}+${n * Sim.ECON.woodPerTrip}</span>` : '') +
     '</div>'
   );

@@ -7,7 +7,7 @@ import { onTile } from '../world/grid.ts';
 import { TRAVEL, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { fireOf, burnToday } from './house.ts';
-import { targetOf, plansIn, taskAt, byHead } from './steps.ts';
+import { targetOf, plansIn, taskAt, byHead, goalGot } from './steps.ts';
 import * as M_sim_projects from './projects.ts';
 import { woodWhy } from './territory.ts';
 import { fellTree } from './forest.ts';
@@ -128,12 +128,27 @@ const timberKept = (st: State, hh: Household) => {
 // The timber its buildings count on is the household plan's reservation `timber:walls`, its count read here when asked (Kim, 17 Dec
 // 2026: one reservation, no timber booked twice; sim/stores follow).
 Stores.follow('walls', (st: State, hh: Household) => timberKept(st, hh));
-// The timber home that no building holds back (VB-1932; its reservation timber:walls): what a firewood task cuts, whatever the pile
-// holds.
+// ---- a cutting of an amount (Kim, 30 Dec 2026: "if you cut 5 logs, then 5 should be reserved") ----
+// The timber the cutting planned at household hh's house has still to cut: its amount less what it has cut; Infinity for one without an
+// amount (a head's own: all the timber that no building holds back), 0 with none planned.
+function cutLeft(st: State, hh: Household) {
+  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
+    t = f && taskAt(st, hh.id, 'firewood', f.house);
+  return !t ? 0 : t.n === undefined ? Infinity : Math.max(0, t.n - (t.got ?? 0));
+}
+// The timber home that a cutting of an amount has reserved: no building draws on it (sim/building fillFromHome) and no sale takes it.
+const cutHeld = (st: State, hh: Household) => {
+  const home = timberOf(hh),
+    left = home > 0 ? cutLeft(st, hh) : 0;
+  return left === Infinity ? 0 : Math.min(home, left);
+};
+// The timber home that may be cut, whatever the pile holds: what no building holds back (VB-1932; its reservation timber:walls), and
+// never less than a cutting has reserved.
 const timberFree = (st: State, hh: Household) =>
-  timberOf(hh) > 0 ? Math.max(0, timberOf(hh) - timberKept(st, hh)) : 0;
-// A firewood task at the house holds back the timber it will cut (its reservation timber:cut, following it): no sale takes it.
-Stores.follow('cut', (st: State, hh: Household) => (cutPlanned(st, hh) ? timberFree(st, hh) : 0));
+  timberOf(hh) > 0 ? Math.max(cutHeld(st, hh), timberOf(hh) - timberKept(st, hh)) : 0;
+// The timber home that the planned cutting takes: its reservation timber:cut, following it.
+const cutTakes = (st: State, hh: Household) => Math.min(timberFree(st, hh), cutLeft(st, hh));
+Stores.follow('cut', cutTakes);
 // The timber home that no plan holds back (sim/stores reserved): what may be sold.
 const timberSpare = (st: State, hh: Household) =>
   timberOf(hh) > 0 ? Math.max(0, timberOf(hh) - Stores.reserved(st, hh, 'timber')) : 0;
@@ -142,8 +157,9 @@ const fireAmount = (st: State, hh: Household) => {
     want = Math.max(goalNow(st, hh) - free, hh.cold > 0 ? st.ECON.woodPerTrip : 0);
   return free + Math.min(timberFree(st, hh), want);
 };
-// Whether a plan of the household's members holds a firewood task at its house (VB-1932): its cutting then cuts all the timber home
-// that no building holds back, the pile's goal being the head's rule's alone (Kim, 27 Nov 2026: acts are on offer, goals the planner's).
+// Whether a plan of the household's members holds a firewood task at its house (VB-1932): its cutting then cuts the amount
+// asked, or with none all the timber home that no building holds back, the pile's goal being the head's rule's alone (Kim, 27 Nov 2026:
+// acts are on offer, goals the planner's).
 const cutPlanned = (st: State, hh: Household) => {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   return (
@@ -155,7 +171,7 @@ const cutPlanned = (st: State, hh: Household) => {
 };
 const fireNeed = (st: State, j: Job) => {
   const hh = st.households[j.owner.id];
-  if (cutPlanned(st, hh)) return Math.ceil(timberFree(st, hh) / st.ECON.woodPerTrip - 1e-9);
+  if (cutPlanned(st, hh)) return Math.ceil(cutTakes(st, hh) / st.ECON.woodPerTrip - 1e-9);
   if (timberOf(hh) > 0 && !timberFree(st, hh)) return 0; // what is home is a building's: none of it is cut
   // a task of a save from before VB-1775 has no amount: the pile's now
   return Math.ceil(((j.amount ?? fireAmount(st, hh)) - fuelFree(st, hh)) / st.ECON.woodPerTrip - 1e-9);
@@ -233,8 +249,11 @@ const OPS = {
     hours: WOOD_HOURS.cut,
     run: (st: State, j: Job, g: M_sim_methods.Goal) => {
       const hh = st.households[g.owner],
-        n = Stores.take(st, hh, 'timber', Math.min(timberFree(st, hh), st.ECON.woodPerTrip), 'cutting');
-      if (n > 0) Stores.put(st, hh, 'wood', n, 'cutting');
+        most = cutPlanned(st, hh) ? cutTakes(st, hh) : timberFree(st, hh),
+        n = Stores.take(st, hh, 'timber', Math.min(most, st.ECON.woodPerTrip), 'cutting');
+      if (!(n > 0)) return;
+      Stores.put(st, hh, 'wood', n, 'cutting');
+      goalGot(st, hh.id, 'firewood', j.farm.house, n);
     },
   },
 };
@@ -414,8 +433,8 @@ const KINDS: Record<string, JobKind> = {
         if (!timber) return;
         const T = woodTargets(st, hh),
           free = fuelFree(st, hh);
-        if (cutPlanned(st, hh) && timberFree(st, hh) > 0) {
-          post(`firewood:h${hh.id}`, f.house, { farm: f, amount: free + timberFree(st, hh) });
+        if (cutTakes(st, hh) > 0) {
+          post(`firewood:h${hh.id}`, f.house, { farm: f, amount: free + cutTakes(st, hh) });
           return;
         }
         const amount = fireAmount(st, hh);
@@ -573,8 +592,8 @@ const fell: GoalKind = {
   },
   deadline: () => null,
 };
-// firewood: the timber home that no building holds back cut into firewood at the house, until it is all cut (VB-1653; VB-1932:
-// whatever the pile holds, its goal the head's to plan for).
+// firewood: timber home cut into firewood at the house: `n` units of it, reserved for the cutting (cutHeld), or with no amount all that
+// no building holds back, until it is all cut (VB-1653; VB-1932: whatever the pile holds, its goal the head's to plan for).
 // The pile's free wood against the season's goal (the head's plan's targets, sim/plans), and whether it is short.
 const pileOf = (st: State, hh: Household) => {
   const plan = st.plans.households.get(hh.id),
@@ -622,6 +641,12 @@ const firewood: GoalKind = {
   },
   mark: null,
   kinds: ['firewood', 'cutpile'],
+  args: (g) =>
+    g.n === undefined || g.n === null
+      ? {}
+      : Number.isInteger(g.n) && g.n >= 1
+        ? { n: g.n, got: 0 }
+        : `cannot plan ${g.n} timber to cut`,
   which: ['cut', 'full', 'gone'], // 'full' only in a save from before VB-1932, when the task ended at the season's goal
   // at the house; or at a tile where timber lies (`away`, VB-1931) that the household may cut, its own or nobody's (`others`: only
   // another's lies there), and at a tile planned so while the plan holds the task
@@ -653,13 +678,18 @@ const firewood: GoalKind = {
         ? [{ kind: 'cutpile', hours: WOOD_HOURS.cut, n: Math.ceil(away / TRAVEL.load - 1e-9), from: -Infinity }]
         : [];
     const per = st.ECON.woodPerTrip,
-      x = timberFree(st, hh);
-    return x > 0 || fellPlanned(st, hh.id)
+      more = fellPlanned(st, hh.id),
+      left = cutLeft(st, hh),
+      // an amount waits for the planned fellings to bring the rest of it; as asked of one not yet planned, all that is home
+      x = left > 0 ? (more && left < Infinity ? left : cutTakes(st, hh)) : timberFree(st, hh);
+    return x > 0 || more
       ? [{ kind: 'firewood', hours: WOOD_HOURS.cut, n: Math.max(1, Math.ceil(x / per - 1e-9)), from: -Infinity }]
       : [];
   },
-  gone: (st: State, { hh, away }) => {
+  gone: (st: State, { f, hh, away }) => {
     if (away !== undefined) return away > 0 ? null : 'cut';
+    const t = taskAt(st, hh.id, 'firewood', f.house);
+    if (t && t.n !== undefined && cutLeft(st, hh) < 1e-6) return 'cut';
     return !timberFree(st, hh) && !fellPlanned(st, hh.id) ? 'cut' : null;
   },
   deadline: () => null,
@@ -686,6 +716,9 @@ export {
   fuelFree,
   timberOf,
   timberKept,
+  cutLeft,
+  cutHeld,
+  cutTakes,
   timberFree,
   timberSpare,
   pileOf,

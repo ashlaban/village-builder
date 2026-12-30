@@ -40,6 +40,8 @@ function atHome(st: State, k: Kind, id: number, task: Laid['task']) {
     farm = hid === null ? null : st.households[hid].farmstead;
   return farm !== null && task.firewood === st.farmsteads[farm].house;
 }
+// The most of one task: a cutting's is counted in timber, not trips
+const mostOf = (task: Laid['task']) => (task.firewood === undefined ? FELL_MAX : FELL_MAX * 100);
 function layWhy(st: State, k: Kind, c: OpCmd): string | null {
   const ask = (op: string, args: object) => opOf(k, op).check(st, { ...c, verb: op, args }) as string | null;
   if (!Array.isArray(c.args.tasks) || !c.args.tasks.length) return 'no task is laid';
@@ -56,8 +58,8 @@ function layWhy(st: State, k: Kind, c: OpCmd): string | null {
             : ask('add', { ...x.task, hand: x.hand && x.hand.length ? x.hand : null })
           : (x.start !== undefined ? ask('start', { i, start: x.start }) : null) ||
             (x.hand && x.hand.length ? ask('hand', { i, hand: x.hand }) : null) ||
-            (x.n !== undefined && !(Number.isInteger(x.n) && x.n >= 1 && x.n <= FELL_MAX)
-              ? `cannot plan ${x.n} of it (1 to ${FELL_MAX})`
+            (x.n !== undefined && !(Number.isInteger(x.n) && x.n >= 1 && x.n <= mostOf(x.task))
+              ? `cannot plan ${x.n} of it (1 to ${mostOf(x.task)})`
               : null);
     if (why) return why;
   }

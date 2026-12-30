@@ -105,7 +105,7 @@ const roundIcon = (icon, badge = '', square = '') =>
  * second; `amount` adds to the unfold a number pulled up and down (Fell, Give, Borrow: up to `max`, by `unit`, 1 unless given).
  * @typedef {{data: Record<string, string | number>, icon: string, label: string, say?: string, go?: boolean, plan?: boolean,
  *   walk?: boolean, days?: string, keep?: boolean, dim?: boolean, group?: string, aria?: Record<string, string>, recipe?: Recipe | null,
- *   amount?: {tile: number, max: number, unit?: number, of?: 'fell' | 'give' | 'borrow' | 'lend' | 'fish' | 'hunt' | 'brew'}}} Act
+ *   amount?: {tile: number, max: number, unit?: number, of?: 'fell' | 'give' | 'borrow' | 'lend' | 'fish' | 'hunt' | 'brew' | 'cut'}}} Act
  */
 /**
  * What an act takes and gives, as icons with an amount (n: absent for a place or a thing without a count), its work in hours, and

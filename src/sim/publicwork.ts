@@ -70,7 +70,7 @@ const publicwork = {
     project ? null : VERBS.project.check(st, headCmd(id, hh.id, argsOf(what, tile))),
   steps: (st: State, hid: number, where: Where): GoalStep[] => {
     const { f, hh, tile, what, project: p } = where;
-    return done(st, where) ? [] : withTrips(f, hh, p ? p.steps.slice(p.open) : Works.workSteps(st, tile, what), p);
+    return done(st, where) ? [] : withTrips(st, f, hh, p ? p.steps.slice(p.open) : Works.workSteps(st, tile, what), p);
   },
   gone: (st: State, where: Where) => (done(st, where) ? 'built' : null),
   deadline: () => null,

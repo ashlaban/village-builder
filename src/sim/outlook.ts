@@ -28,7 +28,7 @@ import { dailyNeed, seedPer } from './hunger.ts';
 import { spare } from './spare.ts';
 import { HAY } from './meadows.ts';
 import { HAYING, sowSpan } from './windows.ts';
-import { fuelFree, timberFree } from './wood.ts';
+import { fuelFree, timberFree, cutLeft } from './wood.ts';
 import { GOALS } from './kinds.ts';
 import { coming } from './loans.ts';
 import { onOrder } from './woodsale.ts';
@@ -342,7 +342,8 @@ function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numb
     hand = handOf(st, hh),
     cut = !hand || covered(st, hh, 'firewood'),
     left: LeftOut[] = [],
-    T = timberFree(st, hh), // the timber that would be cut: none a building holds back (VB-1932)
+    most = hand && cut ? cutLeft(st, hh) : Infinity, // a cutting of an amount cuts no more
+    T = Math.min(timberFree(st, hh), most), // the timber that would be cut: none a building holds back (VB-1932)
     keep = Math.max(0, hh.farmstead === null ? fuelHeld(hh) : fuelFree(st, hh)) + (cut ? T : 0),
     goal = targetOf(plan, 'wood')?.seasons,
     wood = f && st.villages[f.village] && st.villages[f.village].wood,
@@ -364,7 +365,7 @@ function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numb
   let planned = 0;
   if (hand) {
     if (!cut && T > 0) left.push({ good: 'fuel', what: 'timber', n: r1(T) });
-    planned = fellings(st, hh, cut, left);
+    planned = Math.min(fellings(st, hh, cut, left), most - T);
     if (planned > 0) ins.push([c.day, 'firewood', planned]);
   }
   // the firewood ordered and not yet home, promised as the grain is, and the household's timber left lying, as at a field it cleared, for

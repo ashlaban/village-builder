@@ -9,6 +9,7 @@ import { taskAt, householdTasks, startsAt } from './steps.ts';
 import { register, issue } from './commands.ts';
 import { notLivingWhy } from './records.ts';
 import { fillFromHome } from './building.ts';
+import { cutHeld } from './wood.ts';
 import * as Projects from './projects.ts';
 import { stoneKey } from './churchstone.ts';
 import { makingOf } from './makings.ts';
@@ -261,7 +262,7 @@ const upgrade = {
           ? plot.open > WALLS
             ? 0
             : Projects.lacks(Sites.wallsOf(st, p), BUILD.timber)
-          : Math.max(0, BUILD.timber - Stores.heldOf(hh, 'timber')),
+          : Math.max(0, BUILD.timber - timberHome(st, hh)),
       key = `timber:s${p ? p.id : st.siteSeq}`,
       out: GoalStep[] = [];
     for (const s of list) {
@@ -514,14 +515,16 @@ function beginSteps(st: State, hh: Household, f: Farmstead, what: string): PlanS
   if (!plan) throw new Error(`sim/upgrade: the making ${what} gives no steps`);
   return plan.steps;
 }
+// The timber at home that a building may draw on: not what a planned cutting has reserved (sim/wood)
+const timberHome = (st: State, hh: Household) => Stores.heldOf(hh, 'timber') - cutHeld(st, hh);
 // The stages left of making `what`'s project p at farm f (all of them before it is begun, as its making would begin it), each that
 // carries timber after the trips it lacks: before it opens, what the timber at home will not cover (an outbuilding's; the timber house's).
 const makingSteps = (st: State, f: Farmstead, hh: Household, what: string, p: ProjectPlan | null): GoalStep[] =>
-  withTrips(f, hh, p ? p.steps.slice(p.open) : beginSteps(st, hh, f, what), p);
+  withTrips(st, f, hh, p ? p.steps.slice(p.open) : beginSteps(st, hh, f, what), p);
 // The steps `list` of project p at farm f (null: not begun) as a goal's, the timber trips before each that lacks its timber.
-function withTrips(f: Farmstead, hh: Household, list: PlanStep[], p: ProjectPlan | null): GoalStep[] {
+function withTrips(st: State, f: Farmstead, hh: Household, list: PlanStep[], p: ProjectPlan | null): GoalStep[] {
   const out: GoalStep[] = [];
-  let home = Stores.heldOf(hh, 'timber');
+  let home = timberHome(st, hh);
   list.forEach((s, i: number) => {
     if (s.timber) {
       const open = !!p && i === 0;

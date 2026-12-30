@@ -474,6 +474,7 @@ assert.deepStrictEqual(
     actRecipe: () => null,
     tripLegs: () => ({}),
     planNow: () => VB['sim/steps'].taskPlan(st, me),
+    playedHouse: () => ({ id: me, hh, f }),
   };
   vm.createContext(page);
   vm.runInContext(
@@ -498,6 +499,37 @@ assert.deepStrictEqual(
   assert.strictEqual(page.woodActs(tile, f, []).data.hud, 'fell', 'a fellable tile offers Fell, the pile full');
   assert.strictEqual(Sim.plan(st, me, 'add', { firewood: f.house }), true);
   assert.strictEqual(page.houseWood(Sim.fireView(st, me)).act, null, 'no Cut while a cut task is planned');
+}
+// 9. A cutting of an amount reserves its timber (Kim, 30 Dec 2026: "if you cut 5 logs, then 5 should be reserved"): a building and a sale
+// leave it, it cuts that and no more, and is done; what a building holds back is still left to it.
+{
+  const st = make(),
+    W = VB['sim/wood'],
+    f = st.farmsteads[0],
+    hh = st.households[f.household],
+    me = hh.holder;
+  setAutoOff(st, me);
+  Stores.take(st, hh, 'timber', Stores.heldOf(hh, 'timber'), 'cutting');
+  Stores.put(st, hh, 'timber', 12, 'felling');
+  assert.match(String(Sim.plan(st, me, 'add', { firewood: f.house, n: 0 })), /cannot plan 0 timber/);
+  assert.strictEqual(Sim.plan(st, me, 'add', { firewood: f.house, n: 5 }), true);
+  assert.strictEqual(W.cutHeld(st, hh), 5, 'five reserved');
+  assert.strictEqual(W.timberSpare(st, hh), 7, 'the rest may be sold');
+  const site = { wood: 0 };
+  assert.strictEqual(VB['sim/building'].fillFromHome(st, hh, { site, need: 18 }), 7, 'a building takes the rest');
+  assert.strictEqual(Stores.heldOf(hh, 'timber'), 5, 'and leaves the five');
+  Stores.put(st, hh, 'timber', 4, 'felling'); // more comes home: not the cutting's
+  let cut = 0;
+  const tasks = () => VB['sim/steps'].taskPlan(st, me)?.tasks.filter((t) => t.kind === 'firewood') ?? [];
+  for (let h = 0; h < 24 * 6 && tasks().length; h++) {
+    const n = Stores.heldOf(hh, 'timber');
+    Sim.advance(st, 1);
+    cut += n - Stores.heldOf(hh, 'timber');
+  }
+  assert.strictEqual(tasks().length, 0, 'the cutting is done');
+  assert.strictEqual(cut, 5, 'five cut, and no more');
+  assert.strictEqual(W.cutHeld(st, hh), 0, 'and nothing reserved');
+  sound(st, 'a cutting of an amount');
 }
 console.log(
   'firewood ok: two steps for every household, no cold day in a year; fell and firewood planned by hand, their refusals; the fire read; save and load; the outlook; a fell task of n loads brings n loads, and the timber held closes against its ledger; cut where timber of the household or of nobody lies, not of another; cut and fell on offer whatever the pile, the held-back timber not cut',

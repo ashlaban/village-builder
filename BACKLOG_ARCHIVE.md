@@ -1251,3 +1251,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2447](backlog/VB-2447.md) | Cut firewood is always on the house's ring | ship | 1 | S | With no timber home, Cut firewood marks the trees to fell and plans both |
 | [VB-2446](backlog/VB-2446.md) | Spare ironwork is melted down at the farm's own smithy | - | 1 | S | Kim, 30 Dec: iron goods nobody ordered are melted down first, sold second; the forge's panel turns to melting |
 | [VB-2444](backlog/VB-2444.md) | The head is asked for the hand of anyone who grew up in the house | - | 1 | S | Playtest, 29 Dec: a stepdaughter married away without the head being asked; one who came to the house before 18 now counts as a child of it |
+| [VB-2448](backlog/VB-2448.md) | A planned cutting reserves the timber it cuts | ship | 1 | M | Cut firewood takes an amount, and no building or sale draws on that timber |

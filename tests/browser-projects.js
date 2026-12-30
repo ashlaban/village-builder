@@ -202,6 +202,8 @@ async function added(page, { at, tap, box, frames, shot }) {
   const tasks = JSON.parse(await plan());
   assert.deepStrictEqual(tasks.map((t) => t[0].kind).sort(), ['firewood', 'wood'], 'felled, and cut');
   assert.match(await text('.u2-jmore p'), /Makes 9 firewood/);
+  const reserved = async () => JSON.parse(await plan()).find((t) => t[0].kind === 'firewood')[0].n;
+  assert.strictEqual(await reserved(), 9, 'the timber of the three trees is reserved for the cutting');
   assert.match(await text('.u2-jamt b'), /^3 trees$/);
   assert.strictEqual(await page.locator('.u2-jrow.good.bad').count(), 0, 'the store row is red no more');
   await shot('added.png');
@@ -215,6 +217,7 @@ async function added(page, { at, tap, box, frames, shot }) {
   assert.match(await text('.u2-jamt b'), /^20 trees$/);
   assert.ok(await page.locator('.u2-jamt button').last().isDisabled(), 'no more of one felling');
   assert.match(await text('.u2-jmore p'), /Makes 60 firewood/);
+  assert.strictEqual(await reserved(), 60, 'more trees, more reserved');
   await shot('enough.png');
   const twenty = await plan();
   // a field sown on new ground is laid too, clear of the work of those who sow it, and leaves with its undoing

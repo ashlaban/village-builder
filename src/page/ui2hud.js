@@ -65,6 +65,8 @@ const ui = {
   fellAt: null,
   /** @type {number | null} the amount Fell offers next, the one last chosen */
   fellN: null,
+  /** @type {number | null} the timber chosen on Cut firewood's number; null: all there is to cut */
+  cutN: null,
   /** @type {{of: string, tile: number, n: number} | null} the trips chosen on a Fish or Hunt number (page/ui2wood) */
   tripAt: null,
   /** @type {Record<string, number>} the trips Fish and Hunt offer next, the ones last chosen */
@@ -612,8 +614,14 @@ const UI_CLICKS = {
       playerPlan('add', { [TRIPS[d.of].goal]: +d.tile, n: +d.n }),
       `Added to the plan: ${TRIPS[d.of].noun.toLowerCase()}, ${plural(+d.n, TRIPS[d.of].unit)}.`,
     ),
-  cutwood: () =>
-    sayResult(playerPlan('add', { firewood: playedHouse().f.house }), 'Added to the plan: cutting firewood.'),
+  cutwood: (d) => {
+    const n = d.n ? +d.n : cutMost(Sim.fireView(st, played())); // from a goal's step (page/ui2goal): all there is to cut
+    ui.cutN = null;
+    sayResult(
+      playerPlan('add', { firewood: playedHouse().f.house, n }),
+      `Added to the plan: cutting firewood, ${n} timber reserved.`,
+    );
+  },
   planadd: (d) => sayResult(playerPlan('add', { key: d.target }), 'Added to the plan.'),
   // the house's Ale evening (page/ui2land aleAct): called for tonight; nobody may wish to come, and then none is held
   aleevening: (d, b, id) => {

@@ -64,15 +64,26 @@ const fellAct = (i, n, max, say) =>
     recipe: actRecipe('wood', { timber: n * Sim.ECON.woodPerTrip }, n * Sim.KINDS.wood.hours, tripLegs(i, n)), // a trip a tree, carried home
     amount: { tile: i, max },
   });
-// Cutting the timber at home into firewood: the timber it takes, the firewood it gives, its hours (a load at a time).
-const cutRecipe = (F) => {
-  const u = Math.round(F.cuttable || 0);
-  return actRecipe(
-    'firewood',
-    u > 0 ? { timber: u, firewood: u } : {},
-    woodLoads(Math.max(1, u)) * Sim.KINDS.firewood.hours,
-  );
-};
+// The most timber a cutting planned now may ask: what is home to cut, else what the planned fellings bring; and the amount on its number,
+// all of it until the player pulls it (ui.cutN). The amount is reserved for the cutting (Kim, 30 Dec 2026).
+function cutMost(F) {
+  if (F.cuttable > 0) return Math.max(1, Math.round(F.cuttable));
+  const fells = (planNow() || { tasks: [] }).tasks.filter((t) => t.key === undefined && t.kind === 'wood');
+  return Math.max(1, Math.round(fells.reduce((u, t) => u + (t.n - t.got), 0) * Sim.ECON.woodPerTrip));
+}
+const cutAmount = (F) => Math.min(cutMost(F), ui.cutN || Infinity);
+// Cutting timber at home into firewood: the timber it takes, the firewood it gives, its hours (a load at a time), and its number.
+function cutAct(F, say, go = {}) {
+  const n = cutAmount(F);
+  return act({ hud: 'cutwood', n }, goodIcon('wood'), 'Cut firewood', {
+    say,
+    group: 'home', // under Home (Kim, 2 Dec)
+    ...go,
+    plan: true,
+    recipe: actRecipe('firewood', { timber: n, firewood: n }, woodLoads(n) * Sim.KINDS.firewood.hours),
+    amount: { tile: playedHouse().f.house, max: cutMost(F), of: 'cut' },
+  });
+}
 // The act of a forest tile (page/ui2place Act): fell here, one load or more; or null, and why not or the task already planned here
 // among the tile's facts (page/ui2land placeView).
 function woodActs(i, f, facts) {
@@ -130,13 +141,7 @@ function fireAct(F, f, facts) {
     const why = `Cut firewood: ${woodTimber(F.cuttable)} at home, cut at the house.`;
     facts.push(recipeFact('firewood', 'mendr'));
     facts.push({ k: 'mend', chip: false, icon: goodIcon('wood'), why });
-    return act({ hud: 'cutwood' }, goodIcon('wood'), 'Cut firewood', {
-      say: why,
-      group: 'home',
-      go: true,
-      plan: true,
-      recipe: cutRecipe(F),
-    });
+    return cutAct(F, why, { go: true });
   }
   const near = woodNear(f),
     want = Math.min(20, woodLoads(Math.max(1, F.goal - F.free - F.timber)));
@@ -183,15 +188,7 @@ function houseWood(F) {
         plan: true,
       }),
     };
-  return {
-    fact,
-    act: act({ hud: 'cutwood' }, goodIcon('wood'), 'Cut firewood', {
-      say: 'Cut firewood',
-      group: 'home', // under Home (Kim, 2 Dec)
-      plan: true,
-      recipe: cutRecipe(F),
-    }),
-  };
+  return { fact, act: cutAct(F, 'Cut firewood') };
 }
 // ---- fishing, hunting and digging: an act on a water tile, on a forest edge with deer near or on a deposit, n trips (sim/drying's fishing, sim/deer's hunting
 // goal; Kim, 11 Dec 2026), with the same number as Fell ----
