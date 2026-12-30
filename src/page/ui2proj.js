@@ -177,6 +177,15 @@ function projBars(v, P) {
       return { s, x, wide, line };
     });
 }
+// Where each but the last of a step's fields ends, a notch at that share of its bar, as on the plan strip's (page/ui2crop)
+function projEnds(s) {
+  const all = s.tasks.reduce((n, x) => n + x.hours, 0);
+  let t = 0;
+  return s.tasks
+    .slice(0, -1)
+    .map((x) => `<s class="u2-lfend" style="left:${(((t += x.hours) / all) * 100).toFixed(1)}%"></s>`)
+    .join('');
+}
 // A bar: its step's icon, the hours it shares with other work of the same hands red on it
 function projBar(v, P, b) {
   const { s, x, wide } = b,
@@ -192,7 +201,7 @@ function projBar(v, P, b) {
       ? `data-b="${esc(s.id)}" tabindex="0" role="slider" aria-label="${esc(`${projOf(P, s.label)}, the day it begins`)}" ` +
         `aria-valuenow="${Math.floor((s.start - v.y0) / Sim.DAY) + 1}" aria-valuetext="${esc(laneDate(s.start))}" `
       : '') +
-    `style="top:${projTop(b)}px;left:${projPx(x)};width:${projPx(wide)}">${hits}${projStepIcon(s)}</i>`
+    `style="top:${projTop(b)}px;left:${projPx(x)};width:${projPx(wide)}">${hits}${projEnds(s)}${projStepIcon(s)}</i>`
   );
 }
 const projTop = (b) => 21 + 32 * b.line;
