@@ -5,7 +5,7 @@
 const assert = require('assert'),
   VB = require('../src/load.js');
 const Sim = VB.sim,
-  { whoGoes, whoLay, HIRED, AWAY } = VB['sim/whogoes'],
+  { whoGoes, whoLay, whoOffer, HIRED, AWAY } = VB['sim/whogoes'],
   Steps = VB['sim/steps'],
   { DAY, YEAR_DAYS } = VB['sim/rules'];
 const { generated } = require('./lib/worlds.js');
@@ -48,6 +48,9 @@ const [c0, h0] = [find(corn[0]), find(hay[0])];
 assert(c0.i < h0.i && h0.starts < c0.starts, 'what waits lets the next go first');
 assert(c0.starts >= c0.from && h0.starts >= h0.from, 'nothing before its time');
 assert.deepStrictEqual(list(a), [hay[0], corn[0]]);
+// the mown hay dries before it is carried home: its mower is free, or at other work, meanwhile
+const at = go().lanes[a].map((c) => c.on.some((j) => go().works[j].task.hay === hay[0].hay));
+assert(at.slice(at.indexOf(true), at.lastIndexOf(true)).includes(false), 'days to dry');
 assert.deepStrictEqual(list(b), [], 'named for one, on one row');
 // two at a place share it and are done sooner; a half day never holds more hours than it has
 const alone = c0.ends;
@@ -89,4 +92,21 @@ assert(gone >= 0, 'someone goes on a journey');
 const L = whoGoes(st, gone, [gone]);
 assert(L.lanes[gone].some((c) => c.on.includes(AWAY)) && HIRED !== AWAY);
 assert.strictEqual(whoGoes(st, -1), null);
+// work that is counted: what a place would be, asked before it is planned; more of it and the undo of that
+const f = st.farmsteads[hh.farmstead],
+  wood = [...VB['sim/hex'].bfs(st.w, f.house, 8, () => true).dist.keys()].find(
+    (i) => st.w.trees[i] >= 6 && VB['sim/kinds'].goalWhy(st, id, 'wood', i) === null,
+  ),
+  asked = whoOffer(st, id, 'wood', wood, 3);
+assert(asked > 0);
+assert.strictEqual(Sim.plan(st, id, 'lay', { tasks: [{ task: { wood, n: 3 }, start: null, hand: [a] }] }), true);
+const fell = () => find({ wood });
+assert.deepStrictEqual([fell().n, fell().who], [3, [a]]);
+assert(Math.abs(fell().hours - asked) < fell().hours / 3, 'about what it was said to be');
+const three = fell().hours,
+  less = act({ wood }, { n: 5 });
+assert.strictEqual(fell().n, 5);
+assert(fell().hours > three);
+less();
+assert.deepStrictEqual([fell().n, fell().who], [3, [a]]);
 console.log('whogoes: ok (who goes where, half day by half day)');

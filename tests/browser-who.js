@@ -17,11 +17,13 @@ assert(html.includes('window.__work'), 'page hook exists');
 const SUMMER = `{ const { hh } = playedHouse(), id = played();
   Sim.setAuto(st, id, true); // its own rules sow the fields and mark the meadows
   const next = Sim.cal(st.t).year + 2; // a game starts in the winter before its first year
-  while (Sim.cal(st.t).year < next || Sim.cal(st.t).season !== 1 || Sim.cal(st.t).sday < 1) Sim.advance(st, Sim.DAY);
-  Sim.setAuto(st, id, false);
+  while (Sim.cal(st.t).year < next || Sim.cal(st.t).sday < 8) Sim.advance(st, Sim.DAY);
+  Sim.setAuto(st, id, false); // the spring's sowing over: from here on nobody of the house sets out on a journey of its own accord
+  while (Sim.cal(st.t).season !== 1 || Sim.cal(st.t).sday < 1) Sim.advance(st, Sim.DAY);
   const pp = planNow();
   for (let i = pp ? pp.tasks.length - 1 : -1; i >= 0; i--) playerPlan('remove', { i });
   const N = Sim.whoGoes(st, id, hh.members);
+  if (hh.members.some((m) => st.agents[m] && st.agents[m].away !== undefined)) throw new Error('someone of the house is away');
   redraw('all');
   JSON.stringify({ home: N.home, men: whoNow().men, works: N.works.map((x) => ({ kind: x.kind, site: x.site, i: x.i })), cal: Sim.cal(st.t) }); }`;
 
@@ -31,7 +33,11 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
     works = async () => JSON.parse(await at('JSON.stringify(whoNow().works)')),
     work = async (tile) => (await works()).find((x) => x.site === tile),
     lane = async (m) =>
-      JSON.parse(await at(`JSON.stringify(whoNow().lanes[${m}].map((c) => c.on.map((j) => whoNow().works[j].site)))`)),
+      JSON.parse(
+        await at(
+          `JSON.stringify(whoNow().lanes[${m}].map((c) => c.on.filter((j) => j >= 0).map((j) => whoNow().works[j].site)))`,
+        ),
+      ),
     spot = async (i) =>
       JSON.parse(
         await at(
@@ -75,7 +81,7 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
     [a, b] = G.men;
   // a face, then places in order
   await face(a);
-  assert.match(await text('.u2-whofoot'), /Tap places on the map, in order/);
+  assert.match(await text('.u2-whofoot'), /Tap places in order/);
   await on(hay[1]);
   await on(hay[0]);
   await on(corn[0]);
@@ -138,8 +144,95 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   assert.strictEqual((await work(hay[1])).i, null);
   await undo();
   assert.deepStrictEqual([(await work(hay[1])).i, (await work(hay[1])).who], [was.i, was.who]);
+  // new work: a tap on a wood offers its work to the person held; more trees, fewer; each act one undo
+  const tasks = () => at(`JSON.stringify(planNow().tasks.map((t) => [t.kind, t.site, t.n]))`),
+    wood =
+      await at(`{ const { f } = playedHouse(), r = stage.getBoundingClientRect(), foot = u2.who.getBoundingClientRect().top;
+      [...VB['sim/hex'].bfs(w, f.house, 6, () => true).dist.keys()].find((i) => {
+        const x = r.left + r.width / 2 + (w.hx[i] - cam.x) * cam.z, y = r.top + r.height / 2 + (w.hy[i] - cam.y) * cam.z;
+        return w.trees[i] >= 5 && x > 100 && x < 330 && y > 190 && y < foot - 40 && whoOffers(i).includes('fire') && !whoAt(whoNow(), i).length;
+      }) ?? -1; }`),
+    before = await tasks();
+  assert.ok(wood >= 0, 'a wood in sight');
+  await press(bar(a, hay[1]));
+  if (!(await page.locator('.u2-whoface[aria-pressed="true"]').count())) await face(a);
+  else {
+    await on(G.home); // whatever is picked, let go
+    await face(a);
+  }
+  await on(wood);
+  assert.match(await text('.u2-whofoot'), /New work here/);
+  assert.strictEqual(await tasks(), before, 'only asked so far');
+  await shot('new.png');
+  await press('[data-hud="whonew"][data-k="fire"]');
+  const fell = await work(wood);
+  assert.deepStrictEqual([fell.kind, fell.who, fell.n], ['wood', [a], 3]);
+  assert.deepStrictEqual((await work(G.home)).who, [a], 'and the cutting is theirs too');
+  await shot('newwork.png');
+  const cutting = (await work(G.home)).n;
+  await press('[data-hud="whocount"][data-by="1"]');
+  assert.strictEqual((await work(wood)).n, 4);
+  assert.ok((await work(G.home)).n > cutting, 'more to cut');
+  await undo();
+  assert.deepStrictEqual([(await work(wood)).n, (await work(G.home)).n], [3, cutting]);
+  await undo();
+  assert.strictEqual(await tasks(), before, 'both gone with one undo');
+  // firewood by one, then timber, then firewood by another: both cut, each felling is counted with its own cutting, the timber is not
+  const near = JSON.parse(
+    await at(`JSON.stringify([...VB['sim/hex'].bfs(w, playedHouse().f.house, 8, () => true).dist.keys()]
+      .filter((i) => w.trees[i] >= 5 && whoOffers(i).includes('fire') && !whoAt(whoNow(), i).length).slice(0, 3))`),
+  );
+  const put = async (who, k, i) => {
+    await at(
+      `{ Object.assign(ui.who, { held: ${who}, sel: null, off: -1, at: ${i} }); UI_CLICKS.whonew({ k: '${k}' }); 1; }`,
+    );
+    await frames();
+  };
+  await put(a, 'fire', near[0]);
+  await put(a, 'timber', near[1]);
+  await put(b, 'fire', near[2]);
+  const house = async () => (await works()).find((x) => x.site === G.home && x.kind === 'firewood');
+  assert.deepStrictEqual([(await house()).n, (await house()).who.sort()], [2 * cutting, [a, b].sort()]);
+  assert.strictEqual(
+    (await works()).filter((x) => x.i !== null).sort((x, y) => y.i - x.i)[0].kind,
+    'firewood',
+    'cut last',
+  );
+  const more = async (i) => {
+    await at(`{ whoCount(whoNow().works.find((x) => x.site === ${i}), 4); 1; }`);
+    await frames();
+    return (await house()).n;
+  };
+  const per = await at('Sim.ECON.woodPerTrip');
+  assert.strictEqual(await more(near[2]), 2 * cutting + per);
+  for (let k = 0; k < 4; k++) await undo();
+  assert.strictEqual(await tasks(), before, 'each act undone');
+  await put(a, 'fire', near[0]);
+  await put(a, 'timber', near[1]);
+  // what is planned at a place says alike what is left of it, trees or trips
+  const facts = JSON.parse(
+    await at(`{ const out = [], { f } = playedHouse(), i = ${near[0]},
+      j = [...VB['sim/hex'].bfs(w, f.house, 12, () => true).dist.keys()].find((x) => whoOffers(x).includes('fish'));
+      woodActs(i, f, out);
+      playerPlan('add', { fishing: j, n: 2 });
+      tripActs('fish', j, out);
+      playerPlan('lay', { tasks: [{ task: { fishing: j }, out: true }] });
+      JSON.stringify(out.map((x) => [x.n, x.why.replace(/.*here: /, '')])); }`),
+  );
+  assert.deepStrictEqual(facts, [
+    ['3', '3 loads still to bring home.'],
+    ['2', '2 trips still to do.'],
+  ]);
+  assert.strictEqual(await more(near[1]), cutting, 'the timber is not cut');
+  assert.strictEqual(await more(near[0]), cutting + per, 'its own felling is');
+  await at(`{ whoPick(whoNow().works.find((x) => x.kind === 'firewood'), ${a}); redraw('who'); 1; }`);
+  await frames();
+  assert.strictEqual(await page.locator('[data-hud="whoshift"]').count(), 2, "the cutting's order");
+  for (let k = 0; k < 4; k++) await undo();
+  assert.strictEqual(await tasks(), before);
   // several works at one place: which one is asked below, and a place far off is brought into sight by its name
   await press(bar(a, hay[1]));
+  assert.strictEqual(await at(`playerPlan('add', { wood: ${near[0]}, n: 3 })`), true); // the timber to cut
   assert.strictEqual(await at(`playerPlan('add', { firewood: ${G.home} })`), true);
   const other = await at(`{ const N = Sim.whoGoes(st, played(), whoNow().men), t = planNow().tasks.length;
     ['stonebase', 'tileroof', 'stonewalls', 'upgrade', 'raise', 'drain'].find((k) => playerPlan('add', { [k]: ${G.home} }) === true) || ''; }`);
@@ -173,6 +266,7 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   await at(`whoMode(); 0`);
   await frames();
   assert.strictEqual(await shown(), 'true,false,false,false');
+  await dismissLife(page); // what befell the house in the days played
   await tap('#u2PlanBtn');
   await frames();
   assert.strictEqual(await page.locator('#u2Who').isVisible(), false);
