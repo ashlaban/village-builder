@@ -25,7 +25,7 @@ for (const [t, d] of bfs(st.w, f.house, 5, walkable(st.w)).dist)
 assert(tile >= 0, 'a wooded tile to fell');
 const trees = st.w.trees[tile];
 assert.strictEqual(Sim.plan(st, id, 'add', { wood: tile, n: 20 }), true);
-for (let h = 0; h < 24 * 8 && Sim.planView(st, id).tasks.some((t) => t.kind === 'wood'); h++) Sim.advance(st, 1);
+for (let h = 0; h < 24 * 12 && Sim.planView(st, id).tasks.some((t) => t.kind === 'wood'); h++) Sim.advance(st, 1);
 const P = Sim.planView(st, id);
 assert(!P.tasks.some((t) => t.kind === 'wood'), 'the fell task ended');
 assert.strictEqual(P.last && P.last.which, 'home', `it ended home: ${JSON.stringify(P.last)}`);

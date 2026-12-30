@@ -1814,7 +1814,7 @@ body:not(.ui2) .u2 {
   color: var(--red);
 }
 /* the Ahead lane (page/ui2ahead): the game days to the season's end, the next six at full width; a task a row, its bar from its start to
-   its end at the middle of its range, striped to the top of it; its deadline a line with an icon; a window with nothing planned dashed */
+   its end at the middle of its range; its deadline a line with an icon; a window with nothing planned dashed */
 .u2-ahead {
   width: min(560px, calc(100vw - 16px));
   box-sizing: border-box;
@@ -1993,11 +1993,8 @@ body:not(.ui2) .u2 {
 }
 .u2 .u2-lbar {
   --bar: #b9d3a8;
-  /* the part done (Kim, 2 Dec), darker over the bar; the rest to the middle of its range solid, then striped to its top */
-  background:
-    linear-gradient(90deg, rgba(31, 42, 38, 0.32) 0 var(--done, 0%), transparent var(--done, 0%)),
-    linear-gradient(90deg, var(--bar) 0 var(--mid, 100%), transparent var(--mid, 100%)),
-    repeating-linear-gradient(135deg, var(--bar) 0 3px, var(--paper) 3px 6px);
+  /* the part done (Kim, 2 Dec), darker over the bar */
+  background: linear-gradient(90deg, rgba(31, 42, 38, 0.32) 0 var(--done, 0%), transparent var(--done, 0%)), var(--bar);
 }
 /* a bar with little room before the next on its lane (page/ui2pins laneRoom): its icon is clipped, not drawn over the next */
 .u2 .u2-lbar[style*='min-width'] {
@@ -4507,6 +4504,10 @@ p.u2-pinfo {
 }
 .u2-abody.u2-lpop::after {
   left: var(--ax, 50%);
+}
+/* a task's card stands before the alerts, which reach down to the plan and covered its left side on a phone */
+.u2 > .u2-dock:has(.u2-lpop:not([hidden])) {
+  z-index: 3;
 }
 .u2-lpop header {
   font: 700 13px/16px var(--body);
