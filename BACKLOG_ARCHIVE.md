@@ -1257,3 +1257,5 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2449](backlog/VB-2449.md) | An unplayed household's planned cutting reserves its timber too | ship | 1 | S | A head's own cutting gets an amount that no building or sale draws on |
 | [VB-2460](backlog/VB-2460.md) | Who goes where is planned on the map | - | 1 | M | A mode under Plan: a face and then places in order, or a place and then faces; the days are laid from the order |
 | [VB-2454](backlog/VB-2454.md) | The animal planning mode: the hay year by year, and the herd that eats it | - | 2 | M | Plan's animal button opens the herd over the hay it eats next winter, on one scale; a tap on a meadow plans its mowing |
+| [VB-2455](backlog/VB-2455.md) | Each farm its own pastures, the herds out day and night | - | 2 | L | A farm holds a region of pasture for its herds, which stay out all summer and are tended once a game week |
+| [VB-2456](backlog/VB-2456.md) | The pasture view of the animal planning mode: pastures drawn on the map, year by year | - | 2 | M | The pasture view: the farm's pastures drawn on the map year by year, with the standard cows their grass feeds |

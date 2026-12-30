@@ -1406,6 +1406,7 @@ console.log(
     'whoLay', // and the lay of the plan, with its undo, that a change on that view is
     'newGround',
     'herdLook',
+    'pastureLook',
     'herdLists',
     'newMeadows',
     'plotProgress',

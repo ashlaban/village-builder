@@ -25,12 +25,12 @@ import { HERD, WORK, DAY, YEAR_DAYS, SEASON_DAYS, BUILD, cal, stallAhead } from 
 import * as M_sim_methods from './methods.ts';
 import { SOIL } from './crops.ts';
 import * as Rules from './registry.ts';
-import { emit } from './events.ts';
+import { emit, on } from './events.ts';
 import { register, issue } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import { hexSteps } from './hex.ts';
 import { log, atFarm, atHousehold, notLivingWhy } from './records.ts';
-import { unherded, milkFactor, unshorn } from './grazing.ts';
+import { unherded, milkFactor, unshorn, milkOut, onPasture } from './grazing.ts';
 import { herdsOf, dailyHay, winterNeed, stalled, years, bullsNear, inMilk } from './herds.ts';
 import { cullPicks } from './herdpicks.ts';
 import { barnFodder, fodderHeld, feed } from './fodder.ts';
@@ -460,22 +460,29 @@ function slaughterDone(st: State, herd: Herd, entry: CattleCull | SheepCull, hh:
 // salt the milk is drunk fresh (Kim, 14 Dec 2026: unsalted butter is not stored).
 function milkDone(st: State, hh: Household, c: Cal) {
   let cows = 0,
+    away = 0,
     lost = 0;
   const f = milkFactor(st, hh); // a crowded pasture lowers the milk (VB-709, sim/grazing)
   for (const herd of herdsOf(st, hh)) {
     if (!toMilk(st, herd, c)) continue;
     herd.milked = c.day;
-    const un = unherded(st, herd, c),
-      n =
-        (inMilk(st, herd, c).length + inMilkEwes(st, herd, c) * (HERD.eweMilk / HERD.milk)) *
-        (1 - Math.min(HERD.leanMax, HERD.leanPer * herd.lean)) *
-        (un ? HERD.herding.milk : 1);
-    cows += n * (un ? 1 : f);
+    const un = unherded(st, herd, c);
+    if (un && onPasture(herd)) continue; // nobody has been out to it in a game week: the calves have it
+    const n =
+      (inMilk(st, herd, c).length + inMilkEwes(st, herd, c) * (HERD.eweMilk / HERD.milk)) *
+      (1 - Math.min(HERD.leanMax, HERD.leanPer * herd.lean)) *
+      (un ? HERD.herding.milk : 1);
+    if (onPasture(herd)) away += n * f;
+    else cows += n * (un ? 1 : f);
     if (!un) lost += n * (1 - f);
   }
   if (lost > 0) Stores.record(st, hh, 'milk', lost * HERD.milk, 'milkbite');
-  const r = cows * HERD.milk,
-    level = Targets.target(st, hh, 'butter'),
+  if (away > 0) milkOut(hh, away * HERD.milk); // on the pasture until its herder brings it home (sim/grazing)
+  milkIn(st, hh, cows * HERD.milk);
+}
+// r rations of milk in the house: part churned to butter that keeps, the rest drunk fresh.
+function milkIn(st: State, hh: Household, r: number) {
+  const level = Targets.target(st, hh, 'butter'),
     butter = Math.max(
       0,
       Math.min(r * HERD.butter, level - Stores.heldOf(hh, 'butter'), Stores.heldOf(hh, 'salt') / HERD.saltPerButter),
@@ -487,6 +494,7 @@ function milkDone(st: State, hh: Household, c: Cal) {
   Stores.take(st, hh, 'salt', butter * HERD.saltPerButter, 'salting');
   Stores.put(st, hh, 'butter', butter, 'butter');
 }
+on('milkHome', 'sim/byre', (st, { household, n }) => milkIn(st, st.households[household], n));
 // Butter and salt meat as made goods (VB-698). Butter's need (Kim, 14 Dec 2026): HERD.butterNeed a member put by for the winter, while
 // the cows are in the byre falling in a line to nothing at the spring's turn-out (butterNeedOf), so that the winter eats it (sim/hunger);
 // the churning is not capped by it (its level: all the milk gives, as far as the salt goes), but by the head's chosen level. Salt meat is what the
@@ -651,13 +659,14 @@ function byreDay(st: State, c: Cal) {
     const herds = herdsOf(st, hh);
     for (const herd of herds) tidy(herd);
     if (!stalled(c)) continue;
-    const need = herds.reduce((s, hd) => s + dailyHay(hd), 0);
+    const need = herds.reduce((s, hd) => s + (onPasture(hd) ? 0 : dailyHay(hd)), 0); // one not led home yet has what grass there is
     if (feed(st, hh, need, stallLeft(c) + 1)) {
       for (const herd of herds) herd.unfed = 0;
-      hh.manure += dungOf(herds);
+      hh.manure += dungOf(herds.filter((hd) => !onPasture(hd)));
     } else {
       const lean = M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'byre') ? 1 : HERD.openLean; // in the open: faster (VB-1665)
       for (const herd of herds) {
+        if (onPasture(herd)) continue;
         herd.unfed++;
         herd.lean += lean;
         if (herd.unfed < HERD.starveDays) continue;
@@ -741,7 +750,7 @@ function shearDone(st: State, hh: Household, c: Cal) {
   }
 }
 // Whether the herd waits at its household's fold: not out with a herder, nor standing at another farm (sim/droving).
-const byFold = (herd: Herd) => herd.herder == null && herd.at === undefined;
+const byFold = (herd: Herd) => herd.herder == null && herd.at === undefined && !onPasture(herd);
 // The fleeces of the household's flocks waiting at its fold on day c.
 const atFold = (st: State, hh: Household, c: Cal) => {
   let n = 0;

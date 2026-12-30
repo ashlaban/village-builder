@@ -14,7 +14,8 @@ const rowOf = (kind: string) => (YOUNG.includes(kind) ? 'young' : kind) as HerdR
 // One year of the plan. `mow`: the tiles of the meadows mown. `cull`: by row, which of its animals go at the autumn count; a row it does
 // not name goes by the count's rule (sim/byre). Of sheep, places in the row. Of cattle, in the plan's first year the ids of heads, and
 // for a calf not born yet −1 less its place among the calves of that spring; in a later year −1 less its place in the row, the oldest first.
-type HerdYear = { mow: number[]; cull: Partial<Record<HerdRow, number[]>> };
+// `land`: the tiles of its pastures as its head has drawn them; absent, they are laid out by the rule (sim/grazing).
+type HerdYear = { mow: number[]; cull: Partial<Record<HerdRow, number[]>>; land?: number[] };
 declare module '../types.ts' {
   interface Household {
     /** @state src/sim/herdpicks.ts: absent, or the head's own plan of its animals: years[0] the year shown `from` (sim/rules shownYearOf) */

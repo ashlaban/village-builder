@@ -6,7 +6,7 @@ import { HERD_ROWS, rowOf, isCattle, counted, mowingOver, placesOf, hayTasks, he
 import { dailyHay, herdsOf, years, bullsNear, ramNear, hayHeld } from './herds.ts';
 import { animals, cullMarks, ruleSends, youngBull } from './byre.ts';
 import { HAY, MEADOW_MAX, hayHours, meadowFert, meadowOptions, meadowWhys } from './meadows.ts';
-import { grassCap } from './grazing.ts';
+import { grassCap, pastureGround } from './grazing.ts';
 import { projectsOf } from './projects.ts';
 import { doyOf } from './windows.ts';
 import { byHand } from './steps.ts';
@@ -41,6 +41,7 @@ type HerdLookYear = {
   goes: number;
   meals: number;
   days: number; // of the winter still to feed
+  land?: number[]; // the pastures its head has drawn
 };
 type MeadowLook = { tile: number; hay: number; hours: number; making: boolean; mow: boolean[]; done: boolean };
 
@@ -269,6 +270,8 @@ function herdLook(st: State, hid: number) {
   const rest = spring ? herdsOf(st, hh).reduce((s, hd) => s + dailyHay(hd), 0) * stallAhead(c) : 0,
     lying = Math.round(hayHeld(st, hh) - heldOf(hh, 'hay'));
   let barn = Math.max(0, Math.round(heldOf(hh, 'hay') - rest));
+  const ground = herdPlanOf(hh)?.years.some((y) => y.land) ? pastureGround(st, hh) : null,
+    drawn = (y: number) => herdPlanOf(hh)?.years[y].land?.filter((t) => ground!.has(t)); // less what became a field since
   const look: HerdLookYear[] = [],
     mows: number[][] = [];
   for (let y = 0; y < n; y++) {
@@ -282,7 +285,7 @@ function herdLook(st: State, hid: number) {
       left = barn + mown - spoils - eaten,
       meals = Math.round(rows.reduce((s, r) => s + r.goes.length * r.meals, 0));
     mows.push(mow);
-    look.push({ barn, mown, spoils, eaten, left, rows, goes: going.size, meals, days });
+    look.push({ barn, mown, spoils, eaten, left, rows, goes: going.size, meals, days, land: drawn(y) });
     barn = Math.max(0, left);
     const kept = herd.filter((b) => !going.has(b));
     herd = afterSpring(kept, part, bull, ram, y + 1);
@@ -301,6 +304,7 @@ function herdLook(st: State, hid: number) {
 // The plan as the verb herdPlan takes it: the look's meadows, and by row the places of the animals the head has picked itself
 function herdLists(L: NonNullable<ReturnType<typeof herdLook>>): HerdYear[] {
   return L.look.map((q, y) => ({
+    ...(q.land ? { land: [...q.land] } : {}),
     mow: L.meadows.filter((m) => m.mow[y]).map((m) => m.tile),
     cull: Object.fromEntries(
       q.rows.filter((r) => r.own).map((r) => [r.k, r.goes.filter((i) => !r.forced.includes(i))]),

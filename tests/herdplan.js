@@ -179,4 +179,86 @@ for (const hand of [false, true]) {
   assert.strictEqual(row(M, 0, 'cow').who[row(M, 0, 'cow').goes[0]].id, second);
   assert.deepStrictEqual(checkState(st), []);
 }
+// ---- the pastures, drawn by the head ----
+{
+  const { pastureLook } = VB['sim/herdland'],
+    G = VB['sim/grazing'],
+    w = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(30))),
+    st = tinyState(w, [{ at: [8, 10], farms: 2, sizes: [5, 5] }], { seed: 7 }),
+    [me, other] = st.farmsteads.map((f) => st.households[f.household]);
+  setClock(st, at(1, 8, 4));
+  for (const hh of [me, other]) {
+    if (!H.herdOf(st, hh, 'cattle')) H.makeHerd(st, hh, 'cattle');
+    H.addHead(st, H.herdOf(st, hh, 'cattle'), 'f', st.t - 5 * YEAR_DAYS * DAY, 'cow');
+    G.todaysPasture(st, hh, cal(st.t));
+  }
+  const P = pastureLook(st, me.id),
+    ruled = [...P.look[0].tiles];
+  assert(!P.over && !P.look[0].drawn && P.look[0].feeds >= P.look[0].herd - 1e-6, 'the rule feeds the herd');
+  assert.deepStrictEqual(P.look[0].shared, [], "no tile in two farms' pastures");
+  assert.strictEqual(P.others.length, 1);
+  const theirs = P.others[0].tiles.find((t) => P.cows.has(t)),
+    free = [...P.cows.keys()].filter((t) => !ruled.includes(t) && !P.by.has(t)).slice(0, 2),
+    mine = [...free, theirs],
+    plan = herdLists(herdLook(st, me.id));
+  assert(!('land' in plan[0]));
+  assert.match(String(lay(st, me, [{ ...plan[0], land: [-1] }])), /graze/);
+  assert.match(String(lay(st, me, [{ ...plan[0], land: [free[0], free[0]] }])), /once/);
+  assert.strictEqual(lay(st, me, [plan[0], { ...plan[1], land: mine }]), true, 'from next year on');
+  assert.deepStrictEqual(pastureLook(st, me.id).look[0].tiles, ruled, 'this year as the rule laid it');
+  assert.strictEqual(
+    lay(
+      st,
+      me,
+      plan.map((y) => ({ ...y, land: mine })),
+    ),
+    true,
+  );
+  const D = pastureLook(st, me.id).look[0];
+  assert(D.drawn && D.shared.length === 1 && D.shared[0] === theirs);
+  const alone = mine.reduce((s, t) => s + P.cows.get(t), 0);
+  assert(Math.abs(D.feeds - (alone - P.cows.get(theirs) / 2)) < 1e-6, 'a shared hex feeds each half');
+  assert(mine.includes(G.todaysPasture(st, me, cal(st.t))), 'the herder takes them there');
+  // the herds already out stand where they were left until a herder comes, who leads them home and to the drawn pasture the next day
+  {
+    const { KINDS } = VB['sim/kinds'],
+      old = ruled.find((t) => !mine.includes(t)),
+      herds = me.herds.map((id) => st.herds[id]),
+      job = { kind: 'herd', key: `herd:h${me.id}`, owner: { type: 'household', id: me.id }, site: old },
+      by = me.members[0];
+    me.pasture = { tile: old, since: 0, fed: null }; // lint-allow: owner a test's herds on the old pasture
+    for (const hd of herds) Object.assign(hd, { afield: true, herded: Math.floor(st.t / DAY) });
+    let posted = 0;
+    KINDS.herd.available(st, me, st.farmsteads[me.farmstead], { ...cal(st.t), hour: 8 }, () => posted++);
+    assert.strictEqual(posted, 1, 'due at once, though tended today');
+    assert.strictEqual(KINDS.herd.draw(st, job), old, 'the herder goes to where they stand');
+    assert.strictEqual(me.pasture.tile, old, 'and they stand there still');
+    KINDS.herd.done(st, job, me, cal(st.t), by);
+    assert(
+      herds.every((hd) => !hd.afield && hd.herder === by),
+      'led off it by the herder',
+    );
+    G.driveHome(st, me, by, true);
+    assert(mine.includes(G.todaysPasture(st, me, cal(st.t))), 'and then to the drawn pasture');
+  }
+  setClock(st, at(1, 20, 6));
+  G.grazingLand(st, me, cal(st.t));
+  assert.deepStrictEqual(pastureLook(st, me.id).look[0].tiles, mine, 'it stays as drawn, short or not');
+  checkState(st);
+  herdPlansTurn(st);
+  assert.deepStrictEqual(
+    herdLook(st, me.id).look.map((y) => y.land),
+    [mine, mine, mine],
+    'the last year again',
+  );
+  st.used.add(mine[0]); // lint-allow: owner a test's new field on the pasture
+  assert.deepStrictEqual(
+    pastureLook(st, me.id).look[0].tiles,
+    mine.slice(1),
+    'a new field is out of the pasture at once',
+  );
+  st.used.delete(mine[0]); // lint-allow: owner a test's new field on the pasture
+  assert.strictEqual(lay(st, me, plan), true);
+  assert.deepStrictEqual(pastureLook(st, me.id).look[0].tiles, ruled, "taken back, the rule's own");
+}
 console.log('herdplan: the head plans its animals and their hay by year, and its work follows');
