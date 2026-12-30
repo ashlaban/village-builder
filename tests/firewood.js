@@ -555,6 +555,17 @@ assert.deepStrictEqual(
   Stores.put(st, hh, 'timber', own + 4, 'felling');
   assert.strictEqual(cutHeld(st, hh), own, 'what was home for it is reserved, not what is still to be felled');
   assert.strictEqual(fill(st, hh, { site: { wood: 0 }, need: 99 }), 4, 'a building takes the rest');
+  // a tree of its felling home: a tree more is reserved, though more is felled than the cutting waits for
+  const fell = Steps.plansIn(st, hh.id)
+      .flatMap((p) => p.tasks)
+      .find((x) => x.kind === 'wood' && x.key === undefined),
+    due = t.due;
+  fell.n += 9;
+  Stores.put(st, hh, 'timber', 3, 'felling');
+  assert.strictEqual(cutHeld(st, hh), own);
+  VB['sim/events'].emit(st, 'timberHome', { household: hh.id, tile: fell.site, loads: 1 });
+  assert.strictEqual(cutting(hh).due, due - 3, 'a tree less is waited for');
+  assert.strictEqual(cutHeld(st, hh), own + 3, 'and a tree more is reserved');
   // the felling home (its tasks away): all of the amount is reserved
   for (const pp of [st.plans.households.get(hh.id), ...hh.members.map((id) => st.plans.pawns?.get?.(id))])
     if (pp?.ahead) pp.ahead = pp.ahead.filter((s) => s.what.goal?.kind !== 'wood');
@@ -565,6 +576,7 @@ assert.deepStrictEqual(
   const i = Steps.householdTasks(st, hh.id, false).tasks.findIndex((x) => x.kind === 'firewood' && x.key === undefined);
   Steps.countTask(st, { type: 'household', id: hh.id }, i, 2);
   assert.strictEqual(cutLeft(st, hh), 2, 'the amount the player sets is all it cuts');
+  assert.strictEqual(cutHeld(st, hh), 2, 'and all of it is reserved');
 }
 console.log(
   'firewood ok: two steps for every household, no cold day in a year; fell and firewood planned by hand, their refusals; the fire read; save and load; the outlook; a fell task of n loads brings n loads, and the timber held closes against its ledger; cut where timber of the household or of nobody lies, not of another; cut and fell on offer whatever the pile, the held-back timber not cut',

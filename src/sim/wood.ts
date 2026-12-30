@@ -592,10 +592,6 @@ const pileOf = (st: State, hh: Household) => {
 };
 // Whether a plan of household hid's members holds a fell task with trips left (timber to come home).
 const fellPlanned = (st: State, hid: number) => felling(st, hid) > 0;
-const dueOf = (st: State, id: number, n: number) => {
-  const hid = st.pawns[id]?.household ?? null;
-  return hid === null ? n : cutDue(st, st.households[hid], n);
-};
 // The cuttings where timber lies (KINDS.cutpile): one for each firewood task off the house of a plan of the household's members, while
 // timber it may cut lies there, whatever the pile holds (VB-1932); and one at the first pile of firewood cut so and set down on its way
 // home (by the household's index of its piles), to bring it home.
@@ -629,11 +625,11 @@ const firewood: GoalKind = {
   },
   mark: null,
   kinds: ['firewood', 'cutpile'],
-  args: (g, st, id) =>
+  args: (g) =>
     g.n === undefined || g.n === null
       ? {}
       : Number.isInteger(g.n) && g.n >= 1
-        ? { n: g.n, got: 0, due: dueOf(st, id, g.n) }
+        ? { n: g.n, got: 0 }
         : `cannot plan ${g.n} timber to cut`,
   which: ['cut', 'full', 'gone'], // 'full' only in a save from before VB-1932, when the task ended at the season's goal
   // at the house; or at a tile where timber lies (`away`, VB-1931) that the household may cut, its own or nobody's (`others`: only
