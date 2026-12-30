@@ -81,7 +81,7 @@ for (const [opt, who] of [
 ])
   assert.strictEqual(R.spokesmanOf(world(opt, { 2: 21 }), 2), who, `${opt}: her spokesman`);
 {
-  // one of other parents: spoken for by the head of the house it came to as a child, not where it came grown (VB-2442)
+  // one of other parents: spoken for by the head of the house it came to as a child, not where it came grown (VB-2444)
   const st = world('consent', { 2: 21, 14: 24 });
   st.pawns[2].father = st.pawns[2].mother = null;
   const lives = st.edges.find((e) => e.role === 'resides' && e.from === 2 && e.until === null),

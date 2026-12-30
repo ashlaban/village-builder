@@ -611,9 +611,9 @@ const farmerOf = (st: State, id: number | OfferSide) => {
 // Who speaks for pawn id in a match (design.md, Marriage as a negotiation: Who negotiates; VB-293): the holder of its household when it
 // lives there as a son or daughter of the house (a child of the holder, of the holder's spouse or of the holder's parent, not in service,
 // and not the holder); otherwise the pawn itself. O(1): the holder, its spouse and its two parents.
-// One who grew up in the house is a son or daughter of it, whoever the parents were (VB-2442).
+// One who grew up in the house is a son or daughter of it, whoever the parents were (VB-2444).
 // Under the custom `matchBy` (VB-826) 'couple' in the pawn's village every pawn speaks for itself.
-// Whether pawn id has lived in household hh since before it was of age: a stepchild, a niece, an orphan taken in (VB-2442). By its live
+// Whether pawn id has lived in household hh since before it was of age: a stepchild, a niece, an orphan taken in (VB-2444). By its live
 // edge of residence, so one who moved out grown and came back is a guest.
 const grewUpIn = (st: State, id: number, hh: number) =>
   Graph.liveFrom(st, 'resides', id).some((k) => {
