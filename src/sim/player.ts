@@ -399,6 +399,7 @@ const HEAD_VERBS = [
   'hireDaywork',
   'rotation',
   'cropPlan',
+  'herdPlan',
   'letField',
   'sowOutOfTurn',
   'dayOrder',

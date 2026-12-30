@@ -107,6 +107,7 @@
   "page/ui2cropplan.js",
   "page/ui2wood.js",
   "page/ui2projadd.js",
+  "page/ui2herd.js",
   "page/ui2give.js",
   "page/ui2stone.js",
   "page/ui2cull.js",

@@ -1036,6 +1036,7 @@ const loneHand = () => {
 };
 UI_CLICKS.planstrip = () => {
   if (ui.crops) return ((ui.planOff = false), cropsMode(false)); // the crop planning mode stood in its place
+  if (ui.herd) return ((ui.planOff = false), herdMode(false)); // or the animals'
   if (ui.proj.on) return planOver(); // the Projects panel stood in its place (page/ui2proj)
   if (ui.planAside) return planAside(false); // asked for again while it stood aside
   ui.planOff = !ui.planOff;

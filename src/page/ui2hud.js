@@ -31,6 +31,10 @@ const ui = {
    *   say: {text: string, until: number} | null, hit: number} | null} on: the year shown (or the farm's total), the crop held, its crops
    *   unfolded, the field picked (and its bin tapped once), what an undo lays again, the shown year that is of, what is said, the field just painted */
   crops: null,
+  // ---- the animal planning mode (page/ui2herd) ----
+  /** @type {{year: number, total: boolean, tool: boolean, sel: number, past: HerdPast[], at: number, say: {text: string, until: number} | null,
+   *   hit: number, swipe: HerdSwipe | null} | null} on: as the crops' (the tool: the scythe held), and the cells of the herd a finger goes over */
+  herd: null,
   // ---- the build menu (page/ui2tray) ----
   bmode: false, // the build mode on
   /** @type {string | null} the part of the tray shown, null when it is folded */
@@ -413,6 +417,7 @@ function drawHud() {
   renderBuild(f);
   renderTray();
   renderCrops();
+  renderHerd();
   perfPiece('market, orders, build');
   landMarks(id, hh, f);
   perfPiece('marks on the land');
@@ -464,6 +469,8 @@ const OPEN_THINGS = [
   [() => !!ui.crops && ui.crops.open, () => UI_CLICKS.cropbrushes()],
   [() => !!ui.crops && ui.crops.sel >= 0, () => ((ui.crops.sel = -1), redraw('crops', 'marks'))],
   [() => !!ui.crops, () => cropsMode(false)],
+  [() => !!ui.herd && ui.herd.sel >= 0, () => ((ui.herd.sel = -1), redraw('herd', 'marks'))],
+  [() => !!ui.herd, () => herdMode(false)],
   [() => !!ui.tab || ui.bmode, () => u2Open(null)],
 ];
 function closeTop() {
