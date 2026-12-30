@@ -75,6 +75,7 @@ assert.match(String(add(church)), /already planned/);
 fac.stones = 170;
 projectsOf(st, 'household', hh.id).find((p) => p.what === 'stonechurch').steps[0].brought = 170;
 until(() => [...st.jobs.values()].some((j) => j.kind === 'wallchurch' && j.done > 0), 12);
+while ([...st.jobs.values()].some((j) => j.kind === 'wallchurch' && j.claims.length)) Sim.advance(st, 1); // nobody at it: a leg under way keeps its length
 projectsOf(st, 'household', hh.id).find((p) => p.what === 'stonechurch').steps[0].hours = 1;
 for (const j of st.jobs.values()) if (j.kind === 'wallchurch') j.hours = j.done + 1;
 until(() => fac.walls === 'stone', 6);

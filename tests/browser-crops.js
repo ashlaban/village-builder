@@ -27,7 +27,7 @@ async function strip(page, { at, plan, tap, drag, frames, shot, G }) {
   // the felling let go behind the line stands after all three, not after the first; and the line let go before it stands first
   const kinds = async () => (await plan()).map((t) => t[0]).join(' '),
     wood = '.u2-ahead .u2-lbar.mine:not([data-is*=" "])';
-  await drag(wood, G.me, 3.1);
+  await drag(wood, G.me, 2.6);
   assert.strictEqual(await kinds(), 'plant plant plant wood');
   assert.strictEqual(await page.locator(`${RUN} .u2-lcount`).textContent(), '×3', 'still one bar');
   await drag(wood, G.me, 0);

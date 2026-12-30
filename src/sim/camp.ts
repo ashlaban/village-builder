@@ -207,12 +207,14 @@ const hoursOf = (steps: Move[]) =>
 const rotShare = (st: State, tile: number) => 1 - keepExpected(st.w, tile, Math.floor(st.t / DAY), 1);
 // The move's kinds of load that spoil lying at the landing (sim/lying PERISH): the grain and the hay; the timber keeps.
 const SPOILING = ['leftGrain', 'leftHay'];
-// The sleeping hours [from, until] of pawn id's plan (sim/steps), the evening's 21 to the morning's 6 where it has none (Kim, 11 Dec).
+// The hours [from, until] pawn id begins no trip in: from the work day's end, or its bedtime if that is earlier, to the morning's work, or
+// the end of its sleep if that is later (sim/controller offHours; Kim, 30 Dec 2026: the played pawn stops at 18:00 like everyone else).
 const bedOf = (st: State, id: number | null): [number, number] => {
   const s = id === null ? null : planOf(st, id)?.sleep;
-  return s ? [s.from, s.until] : [21, 6];
+  if (!s || (s.from < s.until && s.from >= WORK[0])) return [WORK[1], WORK[0]]; // none, or a nap by day
+  return [s.from > s.until ? Math.min(WORK[1], s.from) : WORK[1], Math.max(WORK[0], s.until)];
 };
-// Hour `t` on the move's clock, or the end of the sleeping hours `bed` it falls in.
+// Hour `t` on the move's clock, or the end of the hours `bed` it falls in.
 function afterSleep(t: number, [from, until]: [number, number]) {
   const h = t % DAY,
     asleep = from > until ? h >= from || h < until : h >= from && h < until;
@@ -238,7 +240,7 @@ function tripsWhileSpoiling(left: number, per: number, keeps: number, t: number,
 // farmstead chain takes them: [{kind, trips: [{go, lift, back}]}], the kinds its steps (moveSteps).
 // `rot`: the share of the grain and hay lying at the landing that spoils a game day (rotShare), 0 for none; with it the loads are
 // reckoned trip by trip on the move's clock from `hour` (today's): a step (one kind's trips) goes on through the night once begun, the
-// next waits for the end of the pawn's sleeping hours `bed` (sim/controller WHOLE), and each trip takes from the pile as spoiling has
+// next waits for the end of the hours `bed` in which the pawn begins no trip (bedOf; sim/kinds wholeTrip), and each trip takes from the pile as spoiling has
 // left it (Kim, 12 Dec: with no ox cart the lone settler's move takes days, and its hay wears meanwhile; measured: tests/move.js).
 function moveTrips(o: {
   walk: number;
@@ -598,5 +600,6 @@ export {
   leftAt,
   moveCost,
   moveTrips,
+  bedOf,
   carrierOf,
 };

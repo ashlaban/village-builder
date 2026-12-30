@@ -52,12 +52,12 @@ async function onPhone(name, out, run) {
     const cdp = await page.context().newCDPSession(page),
       touch = (type, x, y) =>
         cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }),
-      // a finger from (x, y) by (dx, dy) in six moves
+      // a finger from (x, y) by (dx, dy) in six moves, sent at once: how long it is down (a tap or a drag) is not the machine's speed
       slide = async (x, y, dx, dy, hold = null) => {
-        await touch('touchStart', x, y);
-        for (let k = 1; k <= 6; k++) await touch('touchMove', x + (dx * k) / 6, y + (dy * k) / 6);
-        if (hold) await shot(hold);
-        await touch('touchEnd');
+        const sent = [touch('touchStart', x, y)];
+        for (let k = 1; k <= 6; k++) sent.push(touch('touchMove', x + (dx * k) / 6, y + (dy * k) / 6));
+        if (hold) (await Promise.all(sent), await shot(hold));
+        await Promise.all([...sent, touch('touchEnd')]);
         await frames();
       },
       // the bar (or the field framed on it) at `sel` taken by its left end and let go with that end `days` along member m's lane

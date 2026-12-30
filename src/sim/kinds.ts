@@ -243,6 +243,11 @@ const carriedOn = (st: State, j: Job) => {
   const v = KINDS[j.kind].rhythm?.vital;
   return v === true || (!!v && v(st, j));
 };
+// The kinds of a trip a goal carries whole (`whole`: the farmstead goal's droving and fetching from the landing, sim/camp), read from the
+// goal kinds once: sim/agents onTrip.
+let WHOLE: Set<string> | null = null;
+const wholeTrip = (k: string) =>
+  (WHOLE || (WHOLE = new Set(Object.values(TASK_GOALS).flatMap((g) => g.whole || [])))).has(k);
 // Whether task j is daily work a household lives by now (VB-1755): a kind of `every` 1, while its `vital` rule, if it has one, holds (the
 // fire: while the house is cold or the pile short, not the woodpile's stocking).
 const dailyNow = (st: State, j: Job) => {
@@ -287,6 +292,7 @@ export type GoalStep = {
   hours?: number; // of one piece; absent: its kind's
   n: number; // pieces: a carrying's loads, else 1
   from: number; // the game hour it may begin while its job is not posted
+  dries?: number; // days after the one the step before it ends on that it may begin, in the morning: the sheaves or the hay dry first
   what?: string; // what `from` waits for
   keys?: string[]; // its jobs, found by key and not at the tile
   posted?: boolean; // listed only while posted
@@ -432,7 +438,8 @@ function goalSteps(st: State, hid: number | null, name: string, tile: number, ta
     else if (js && !where.mark) for (const j of js) if (j.kind === s.kind && j.site === tile) job = j;
     if (!job && s.posted) continue;
     const hours = s.hours ?? KINDS[s.kind].hours;
-    steps.push({ kind: s.kind, job, hours, n: s.n, from: s.from, what: s.what, trip: s.trip, keys: s.keys, share });
+    const { kind, n, from, dries, what, trip, keys } = s;
+    steps.push({ kind, job, hours, n, from, dries, what, trip, keys, share });
   }
   return { where, steps };
 }
@@ -526,6 +533,7 @@ export {
   ASK,
   isOpen,
   carriedOn,
+  wholeTrip,
   dailyNow,
   PLACES,
   THINGS,

@@ -616,6 +616,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
   for (const k of SKILL.trait) P.pawns[0].traits[VB['sim/traits'].IDX[k]] = 0.5;
   assert.strictEqual(Sim.plan(P, P.player.pawn, 'routine', { kinds: ['grind', 'wood'] }), true);
   assert.strictEqual(Sim.plan(P, P.player.pawn, 'sleep', { from: 22, until: 6 }), true);
+  P.jobs.get('clear:f0').hours = 8; // more than the hours the routine leaves of a day, less than those of two
   for (const key of ['clear:f0', 'plow:f0.1']) assert.strictEqual(Sim.plan(P, P.player.pawn, 'add', { key }), true);
   const L = laid(P),
     d0 = Math.floor(P.t / DAY);
@@ -649,7 +650,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     .filter((g) => g.what === 'task')
     .map((g) => g.key);
   assert.deepStrictEqual([...new Set(tasks)], ['clear:f0', 'plow:f0.1'], 'the tasks in order');
-  // each task where the layout puts it: the first begins after the day's routine, broken off at 22 and taken up the next day
+  // each task where the layout puts it: the first begins after the day's routine, broken off at the work day's end, 18 (Kim, 30 Dec 2026), and taken up the next day
   const [T1, T2] = L.plan;
   assert(
     T1.starts > P.t && T1.ends > (d0 + 1) * DAY && T2.starts === T1.ends && T2.ends > T2.starts,
@@ -657,7 +658,13 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
   );
   assert(T1.hours.mid > 0 && T2.deadline && T2.verdict === 'in time', JSON.stringify(T2));
   const work1 = L.days.flat().filter((g) => g.key === 'clear:f0');
-  assert(work1.length >= 2 && Math.abs((work1[0].to % DAY) - 22) < 1e-9, 'the clearing broken off at bedtime');
+  assert(work1.length >= 2 && Math.abs((work1[0].to % DAY) - 18) < 1e-9, 'the clearing broken off at 18');
+  assert(
+    L.days
+      .flat()
+      .every((g) => !['task', 'routine'].includes(g.what) || (g.from % DAY >= 6 && (g.to % DAY || DAY) <= 18 + 1e-9)),
+    'nothing of the plan before 6 or after 18',
+  );
   // the routine's hours a day, each kind from home; the hours owed at each day's end, by VB-1643's rule
   assert.deepStrictEqual(
     L.routine.map((r) => r.kind),
@@ -668,23 +675,45 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     JSON.stringify(L.routine),
   );
   assert.strictEqual(L.owed.length, 3);
-  const awake0 = L.days[0].filter((g) => g.what !== 'sleep').reduce((n, g) => n + g.to - g.from, 0),
-    slept0 = L.days[0].filter((g) => g.what === 'sleep').reduce((n, g) => n + g.to - g.from, 0);
+  const abed = (g) => g.what === 'sleep' || (g.what === 'free' && g.from % DAY >= 18), // an evening free is slept at home
+    awake0 = L.days[0].filter((g) => !abed(g)).reduce((n, g) => n + g.to - g.from, 0),
+    slept0 = L.days[0].filter(abed).reduce((n, g) => n + g.to - g.from, 0);
   assert(
     Math.abs(L.owed[0] - Math.max(0, P.pawns[P.player.pawn].sleep.owed + awake0 * AWAKE - slept0)) < 1e-6,
     `owed on day 0: ${L.owed}`,
   );
 
-  // with no sleeping hours the work is laid through the night, and the hours owed mount
+  // with no sleeping hours the work stops at 18 all the same, and is taken up at 6 (Kim, 30 Dec 2026)
   const N = alone();
   Sim.plan(N, N.player.pawn, 'add', { key: 'clear:f0' });
   N.jobs.get('clear:f0').hours = 40;
   const LN = laid(N);
-  assert(
-    LN.days[1].length === 1 && LN.days[1][0].what === 'task',
-    'a night worked: the next day a task from midnight to midnight',
+  assert.deepStrictEqual(
+    LN.days[1].map((g) => [g.what, g.from % DAY, g.to % DAY || DAY]),
+    [
+      ['free', 0, 6],
+      ['task', 6, 18],
+      ['free', 18, 24],
+    ],
+    'the evening and the night its own',
   );
-  assert(LN.owed[1] > LN.owed[0] && LN.owed[1] > 12, `the hours owed mount: ${LN.owed}`);
+  // the hours of work past(t, h) lays and worked(a, b) counts are each other's inverse, whatever the sleeping hours
+  const { past, worked } = VB['sim/ahead'];
+  for (const s of [
+    null,
+    { from: 21, until: 6 },
+    { from: 17, until: 8 },
+    { from: 9, until: 8 },
+    { from: 11, until: 13 },
+    { from: 2, until: 9 },
+  ])
+    for (const t of [6, 11.5, 12, 18, 20, 25])
+      for (const h of [0.5, 9, 12, 13, 40]) {
+        const to = past(t, h, s);
+        assert(Math.abs(worked(t, to, s) - h) < 1e-6, `${JSON.stringify([s, t, h, to])}`);
+        assert(Math.abs(past(t, h + 1e-6, s) - to) < 1e-3 || worked(to, to + 0.5, s) < 0.5, 'no later than it need be');
+      }
+  assert.strictEqual(past(6, 5, { from: 6, until: 18 }), Infinity, 'asleep all the working day: never done');
   // a command queued by hand goes first; with automatic behaviour on, the plan is not followed
   assert.strictEqual(Sim.queue(N, N.player.pawn, { actor: 0, verb: 'walkTo', target: N.villages[0].center }), true);
   assert.strictEqual(laid(N).days[0][0].what, 'queue');
@@ -912,8 +941,9 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
       `at ${P.t.toFixed(1)} the pawn was on ${did}, the agenda said ${said}, ${off.toFixed(1)} h from a join`,
     );
   }
-  // (0.84 since the head plans its warmth, sim/ways, 17 Dec 2026: the wood as it stands after the first days moved the agreement by a point)
-  assert(same / n > 0.84, `the layout and the feeder agree on ${((100 * same) / n).toFixed(0)}% of the hours`);
+  // (0.84 since the head plans its warmth, sim/ways, 17 Dec 2026: the wood as it stands after the first days moved the agreement by a point;
+  // 0.78 since the work stops at 18, Kim, 30 Dec 2026: three days hold fewer hours of the one clearing, and as many joins)
+  assert(same / n > 0.78, `the layout and the feeder agree on ${((100 * same) / n).toFixed(0)}% of the hours`);
   console.log(
     `agenda ok: ${ag.queue.length} queued, ${ag.open.length} open, a project step leads to ${kinds.join(', ')}; ` +
       `the plan laid into days agrees with the feeder on ${((100 * same) / n).toFixed(0)}% of the hours, ${worst.toFixed(1)} h at most from a join`,
