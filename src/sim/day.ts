@@ -42,7 +42,7 @@ import { act } from './traits.ts';
 import { rateOf, doneOf } from './work.ts';
 import { release } from './agents.ts';
 import { planOf, heads, planOp, planFacade } from './plans.ts';
-import { MORNING } from './plandays.ts';
+import { MORNING, setOutStep } from './plandays.ts';
 import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
 import * as Holy from './holytime.ts';
@@ -1102,11 +1102,13 @@ function allotDays(st: State, ids: Iterable<number>, c: Cal) {
     if (hh && !hh.dissolved) allot(st, hh, c, morning);
   }
 }
-// As work starts (sim/clock step, 6:00, after the player's own queue): each household's day planned in the night begins, its head calling
+// As work starts (sim/clock step, 6:00 to 6:24, after the player's own queue; `turn` the steps since 6:00): the day planned in the night
+// begins for each household whose turn it is to set out (sim/plandays setOutStep), its head calling
 // every member to the first task it was given hours at, as an allotment in the day does (call). So the hand the plan names takes it, not
 // the first to look.
-function* startDay(st: State, c: Cal): Rests {
+function* startDay(st: State, c: Cal, turn: number): Rests {
   for (const hid of st.liveHouseholds ?? []) {
+    if (setOutStep(st, hid) !== turn) continue;
     const day = planOf(st, 'household', hid)?.day;
     if (!day || day.made < c.day * DAY) continue;
     for (const id of Object.keys(day.lists).map(Number)) {

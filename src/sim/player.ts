@@ -398,6 +398,8 @@ const HEAD_VERBS = [
   'fitIronware',
   'hireDaywork',
   'rotation',
+  'cropPlan',
+  'letField',
   'sowOutOfTurn',
   'dayOrder',
   'assign',

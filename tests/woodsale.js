@@ -14,11 +14,12 @@ const st = tinyState(
     { at: [8, 6], farms: 3 },
     { at: [33, 6], farms: 3 },
   ],
+  // 6 since the households set out in turns (Kim, 30 Dec 2026): seeds 1-24 meet an order on 8 before and 8 after (6, 16, 22 both);
   // 3 since a building's felling stands overnight (Kim, 28 Dec 2026): seeds 1-16 meet an order on 8, 6 before, 7 without the head's slack;
   // 5 since threshing is gone (Kim, 27 Dec 2026): seeds 1-24 meet an order on 9 before and 8 after (5 both); 7 before that; 3 since
   // members through their list get ahead (Kim, 14 Dec): 3 of 8 before and after (1 before, 3 both); 1 before that, 4 before house sites
   // were scored from the 3 best fields around them (its far farms spread out and no order was met)
-  { seed: 3 },
+  { seed: 6 },
 );
 const [near, far] = st.villages;
 // the strip has no clay: each household is given cooking pots for the run, so that the cooking's own wear (sim/pottery, VB-2216) leaves
@@ -96,7 +97,7 @@ const pair = () => {
       { at: [8, 6], farms: 2 },
       { at: [33, 6], farms: 2 },
     ],
-    { seed: 3 },
+    { seed: 6 },
   );
   const [seller, buyer] = s.villages.map((v) => s.households[s.farmsteads[v.farmsteads[0]].household]),
     planOf = (hh) => s.plans.households.get(hh.id);

@@ -2,9 +2,10 @@
 import type { Farmstead, Field, HouseholdPlan, PlanBase, Plans, State, VillagePlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { WORK, DAY, TICKS, WEEK_DAYS, reviewAfter } from './rules.ts';
-import { CROPS, ROTATIONS } from './crops.ts';
+import { CROPS, coursesOf } from './crops.ts';
 import * as M_sim_steps from './steps.ts';
 import * as Due from './due.ts';
+import { unplanned } from './records.ts';
 import { heldFarms } from './ownership.ts';
 import { sowOpen, frostSeen, frostExpected } from './weather.ts';
 import * as Workdays from './workdays.ts';
@@ -31,6 +32,17 @@ const FIRST = WORK[0] - 1; // the first review hour, 5:00, before the morning's 
 const MORNING = Object.freeze({ hour: FIRST, from: 1, shares: FIRST * TICKS - 2, last: FIRST * TICKS - 1 });
 // The step of the morning's planning on which household id is reviewed and allotted.
 const morningStep = (id: number) => 1 + (id % MORNING.shares);
+// ---- setting out (Kim, 30 Dec 2026) ----
+// @tunable SETOUT: the households set out to work over the first `steps` steps of the working day (6:00 to 6:24), a share a step by their
+// ids and the day, not all in the one at 6:00, the day's heaviest. A household with a member its player moves (sim/records unplanned: its own
+// logic is off, or a command is queued) sets out at 6:00.
+const SETOUT = Object.freeze({ steps: 5 });
+// Steps after 6:00 at which household id sets out today (0 for a pawn of none). The turns go round by a step a day, so that each
+// household leaves first, and last, one day in `steps`: no one is always late.
+function setOutStep(st: State, id: number | null) {
+  if (id === null || st.households[id].members.some((p) => unplanned(st, p))) return 0;
+  return (id + Math.floor(st.tick / (DAY * TICKS))) % SETOUT.steps;
+}
 // A due-queue entry: [hour, household id, index in WINDOWED] (st.plans.due).
 type DueEntry = Plans['due'][number];
 // Days between a holder's reviews: a household's head plans once a game week, whatever its diligence (Kim, 26 Dec 2026: it planned
@@ -75,9 +87,7 @@ function closing(st: State, c: Cal, plan: PlanBase) {
 function cropClosing(st: State, c: Cal, plan: PlanBase) {
   if (plan.holder.type !== 'household' || !SOWN.some((k) => closes(k, c))) return false;
   return farmsWorked(st, plan.holder.id).some((f) =>
-    f.fields.some((fd: Field) =>
-      ROTATIONS[fd.rotation || 'every'].courses.some((k: string) => SOWN.includes(k) && closes(k, c)),
-    ),
+    f.fields.some((fd: Field) => coursesOf(fd).some((k: string) => SOWN.includes(k) && closes(k, c))),
   );
 }
 // The farms household hid works: its own, and those it holds in trust (VB-309); none without a farm of its own.
@@ -183,6 +193,8 @@ function dequeue(st: State, id: number) {
 export {
   MORNING,
   morningStep,
+  SETOUT,
+  setOutStep,
   reviewHour,
   reviewAfter,
   cadence,

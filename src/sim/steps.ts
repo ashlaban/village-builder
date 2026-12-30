@@ -635,11 +635,18 @@ function startTask(st: State, id: Holder, i: number, start: number | null) {
   if (start === null) delete s.start;
   else s.start = start;
 }
-// Task i with `left` trees, trips or loads still to do of it, those done kept
-function countTask(st: State, id: Holder, i: number, left: number) {
+// Task i with `left` trees, trips or loads still to do of it, those done kept; `due`: of a cutting's, what its fellings bring (sim/cutting)
+function countTask(st: State, id: Holder, i: number, left: number, due?: number) {
   const s = rec(st, id).ahead[goalAt(rec(st, id), i)],
     g = s.what.goal;
-  if (g && g.n !== undefined) s.what = { ...s.what, goal: { ...g, n: Math.floor((g.got ?? 0) + 1e-6) + left } };
+  if (!g || g.n === undefined) return;
+  const goal = { ...g, n: Math.floor((g.got ?? 0) + 1e-6) + left };
+  if (due !== undefined) goal.due = due;
+  else {
+    delete goal.all; // the player's amount is all it cuts, and all of it is reserved
+    delete goal.due;
+  }
+  s.what = { ...s.what, goal };
 }
 // @state step.byAuto: true on a task step whose `by` was reckoned when it was added (sim/authored byOf), not set by the player: it is
 //   reckoned again when the plan's order changes (Kim, 2 Dec: the playtest's Fell 20 "47h" at risk after a reorder). Written here only.
@@ -775,14 +782,31 @@ function goalGot(st: State, hid: number, name: string, tile: number, by = 1, wha
 }
 // A trip of timber is home from `tile` with its `loads` (sim/wood' wood, the event timberHome): a fell task there of a plan of the
 // household's members counts its loads, not its trips (VB-1662: a cart's trip brings several); the first by its pawn's id.
-on('timberHome', 'sim/steps', (st: State, { household, tile, loads }) => {
+function fellHome(st: State, tile: number, household: number, loads: number) {
   const t = taskAt(st, household, 'wood', tile);
-  if (!t) return;
+  if (!t) return false;
   const { n, got } = t; // a fell task's (sim/wood)
   // counted to the part of a load, so a fell task ends with none of its timber left lying (playtest round 5: the rounding ended it
   // with a remnant at the woods); within a hair of n is n
   if (n !== undefined && got !== undefined && got < n) t.got = n - (got + loads) < 1e-6 ? n : got + loads;
-});
+  return true;
+}
+// What the household's cutting waits for of a felled tree is home: reserved from now on (sim/cutting cutHeld).
+function cutHome(st: State, household: number, loads: number) {
+  const f = st.households[household].farmstead;
+  if (f === null) return;
+  const t = taskAt(st, household, 'firewood', st.farmsteads[f].house);
+  if (t?.due) t.due = Math.max(0, t.due - loads * st.ECON.woodPerTrip);
+}
+// before sim/building draws on the pile, which leaves what is reserved (rank -1)
+on(
+  'timberHome',
+  'sim/steps',
+  (st: State, { household, tile, loads }) => {
+    if (fellHome(st, tile, household, loads)) cutHome(st, household, loads);
+  },
+  -1,
+);
 // At a death the pawn's own steps leave its record, with its last task; the record goes if it holds nothing more. Before that the
 // default author (sim/authored, VB-1894) takes back the open tasks, through onGone.
 type Gone = (st: State, id: number) => void;

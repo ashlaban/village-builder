@@ -11,7 +11,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { WORK, SEASON_DAYS, TRAVEL, DAY, YEAR, YEAR_DAYS, SHOWN_DOY, FIELDS, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Methods from './methods.ts';
-import { CROPS, ROTATIONS } from './crops.ts';
+import { CROPS } from './crops.ts';
 import { emit } from './events.ts';
 import { taskAt, byHand } from './steps.ts';
 import { heldFarms } from './ownership.ts';
@@ -663,8 +663,7 @@ function fieldAt(st: State, hid: number | null, tile: number) {
 // The crop the field at `where` is sown with: its own, or for a project's the course a new field beside the farm's would take.
 function plantCrop(st: State, hid: number, where: { f?: Farmstead | null; fd?: Field }) {
   if (where.fd) return where.fd.crop;
-  const { key, i } = courseFor(st, where.f ? where.f.fields : [], st.households[hid]);
-  return ROTATIONS[key].courses[i];
+  return courseFor(st, where.f ? where.f.fields : [], st.households[hid]).crop;
 }
 const sowable = (k: string | number) => !CROPS[k].fallow && !!CROPS[k].sow && CROPS[k].seed > 0;
 // Crop k's sowing window this year, or next year's once this year's has shut: {opens, close (game hours; its first day's start of work,

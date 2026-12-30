@@ -175,6 +175,19 @@ const ROTATIONS: Record<string, Rotation> = {
   oats: { courses: ['barley', 'oats'], label: 'barley and oats by turns' },
   peasRye: { courses: ['peas', 'rye', 'barley'], label: 'peas, rye, barley' },
 };
+// @asks farmstead.fields[].courses, farmstead.fields[].rotation: a field's courses, which sim/courses writes and loads after its readers
+// The courses a field goes through, a year each: its own by its head's hand (`courses`, sim/courses), else its rotation's.
+const coursesOf = (one: { rotation: string; courses?: string[] }) => one.courses ?? ROTATIONS[one.rotation].courses;
+// The courses one of `fields` has of its own, or undefined: they have a rotation's
+const ownCourses = (fields: { courses?: string[] }[]) => fields.find((fd) => fd.courses)?.courses;
+// The courses of a farm's fields together: its rotation's, the same on each; where each field has its own, all of theirs, a course as
+// often as it comes, so that a mean over them is the farm's.
+const farmCourses = (fields: { rotation: string; courses?: string[] }[]) =>
+  ownCourses(fields) ? fields.flatMap(coursesOf) : coursesOf(fields[0]);
+// Whether a farm's fields go through more than one course
+const manyCourses = (fields: { rotation: string; courses?: string[] }[]) => farmCourses(fields).length > 1;
+// Whether courses R sow two crops or more: only then is there another crop to turn to
+const manyCrops = (R: string[]) => new Set(R.filter((k) => !CROPS[k].fallow)).size > 1;
 // @tunable SOIL: soil (VB-137): a field's soil multiplies its yield; each reaped crop wears it by `wear` to `floor`; a load of manure, carted to a field in
 // stubble in spring days 1 to 6 (sday window), raises it by perLoad to `cap`. Fodder collects loads a stall day: a head of cattle, a sheep.
 // The heap loses `rot` of what lies on it in a year (balance review). perLoad 0.02 would make about 3 head of cattle, not 1.5, hold 3 fields, but
@@ -306,6 +319,11 @@ export {
   X_PAGE as PAGE,
   CROPS,
   ROTATIONS,
+  coursesOf,
+  ownCourses,
+  farmCourses,
+  manyCourses,
+  manyCrops,
   SOIL,
   GROUND,
   FIELD_BIOMES,

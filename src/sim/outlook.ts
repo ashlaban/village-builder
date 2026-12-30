@@ -13,7 +13,7 @@ import type {
 import * as VB from '../vb.ts';
 import type { Cal } from './rules.ts';
 import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal, stalled } from './rules.ts';
-import { CROPS, ROTATIONS } from './crops.ts';
+import { CROPS, ROTATIONS, coursesOf } from './crops.ts';
 import { fireOf, burnBySeason } from './house.ts';
 import { targetOf, plansIn } from './steps.ts';
 import { frostSeen, frostExpected, ripeAfter, keepExpected } from './weather.ts';
@@ -228,7 +228,7 @@ const farmOf = (st: State, hh: Household) => {
 // ends on the autumn's first day after a summer it stood (sim/fields). `first`: the present course's crop.
 function cropDays(w: World, fd: Field, c: Cal, end: number, fn: (day: number, crop: string, first: boolean) => void) {
   if (isResting(fd)) return;
-  const R = ROTATIONS[fd.rotation] ? ROTATIONS[fd.rotation].courses : [fd.crop],
+  const R = ROTATIONS[fd.rotation] ? coursesOf(fd) : [fd.crop],
     y0 = c.day - c.doy,
     yearOf = (d: number) => y0 + Math.floor((d - y0) / YEAR_DAYS) * YEAR_DAYS, // the first day of the year of day d
     next = (d: number, season: number, day: number) => {

@@ -1,0 +1,234 @@
+// @suite extended
+// The crop planning mode (page/ui2cropplan; Kim, 30 Dec 2026), in real Chromium by touch on a phone's screen: it opens from Plan and closes
+// again; a crop is held, tapped and stroked over the fields; years are added and taken away; a stroke is one undo; the numbers on the
+// fields add up to the year's and the years' to the farm's; a new field is begun on free ground and given up with the bin; and the sim holds
+// what the map shows. `node tests/browser-cropplan.js OUTDIR` also leaves screenshots in OUTDIR.
+const { builtPage, routeAssets, dismissLife } = require('./lib/page');
+const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path');
+const { chromium } = require('playwright');
+const { browserHTML } = require('./lib/browser');
+const pixi = fs.readFileSync(path.join(__dirname, '..', 'node_modules/pixi.js/dist/pixi.min.js')),
+  out = process.argv[2] || null;
+const HOOK = 'let st = null,\n';
+const html = browserHTML(builtPage().replace(HOOK, 'window.__work = (s) => eval(s);\n' + HOOK));
+assert(html.includes('window.__work'), 'page hook exists');
+// Winter after winter II: a new year on the page, every field's ground free; seed of rye and peas beside the barley
+const WINTER = `{ const id = played(), { f, hh } = playedHouse();
+  Sim.setAuto(st, id, false);
+  while (Sim.cal(st.t).season !== 3 || Sim.cal(st.t).sday < 5) Sim.advance(st, Sim.DAY);
+  hh.grain.rye = 110; hh.grain.peas = 90; hh.grain.barley = Math.max(hh.grain.barley || 0, 320);
+  for (const x of f.fields) { delete x.turn; Object.assign(x, { stage: 'stubble', sown: null, held: 0, rotation: 'every', step: 0, crop: 'barley', bore: 'barley', nutrients: 1 }); }
+  redraw('all');
+  JSON.stringify({ fields: f.fields.map((x) => x.tile), farm: f.id }); }`;
+
+async function mode(page, { at, tap, frames, shot, touch, G }) {
+  const plan = async () => JSON.parse(await at(`JSON.stringify(Sim.cropPlan(st, ${G.farm}))`)),
+    lists = async () => (await plan()).fields.map((q) => q.courses.join()),
+    text = (sel) => page.locator(sel).first().textContent(),
+    // where tile i's centre lies on the screen
+    spot = async (i) =>
+      JSON.parse(
+        await at(
+          `{ const r = stage.getBoundingClientRect(); JSON.stringify([r.left + r.width / 2 + (w.hx[${i}] - cam.x) * cam.z, r.top + r.height / 2 + (w.hy[${i}] - cam.y) * cam.z]); }`,
+        ),
+      ),
+    on = async (i) => {
+      await page.touchscreen.tap(...(await spot(i)));
+      await frames();
+    },
+    press = async (hud, more = '') => {
+      await tap(`.u2-crops [data-hud="${hud}"]${more}`);
+      await frames();
+    },
+    hold = async (k) => {
+      await press('cropbrushes');
+      await press('cropbrush', `[data-k="${k}"]`);
+    },
+    year = (y) => press('cropyear', `[data-k="${y}"]`),
+    number = (s) => Number(s.replace('−', '-').replace(/[^0-9-]/g, '')),
+    // what the fields show, against the tab of the year, and the tabs against the farm's
+    adds = async (what) => {
+      const s = JSON.parse(
+        await page.evaluate(() =>
+          JSON.stringify({
+            fields: [...document.querySelectorAll('.u2-cropf:not(.free) > div > div')].map((e) =>
+              [...e.childNodes]
+                .filter((n) => n.nodeType === 3)
+                .map((n) => n.textContent)
+                .join(''),
+            ),
+            tabs: [...document.querySelectorAll('.u2-croptabs b')].map((e) => e.textContent),
+            on: [...document.querySelectorAll('.u2-croptabs button:not(.u2-cropdel):not(.u2-cropadd)')].findIndex(
+              (e) => e.getAttribute('aria-pressed') === 'true',
+            ),
+          }),
+        ),
+      );
+      const sum = (l) => l.reduce((n, x) => n + (x === 'rest' || x === '' ? 0 : number(x)), 0);
+      assert.strictEqual(sum(s.fields), number(s.tabs[s.on]), `the fields add up to their tab: ${what}`);
+      assert.strictEqual(
+        sum(s.tabs.slice(0, -1)),
+        number(s.tabs[s.tabs.length - 1]),
+        `the years to the farm's: ${what}`,
+      );
+    };
+  // in: from the mode button, Plan, Crop planning
+  await tap('#u2Mode');
+  await tap('#u2Modes [data-mode="plan"]');
+  await tap('#u2Modes [data-sub="crops"]');
+  await frames();
+  assert.ok(await page.locator('#u2Crops').isVisible(), 'the paper is there');
+  assert.strictEqual(await page.locator('#u2Ahead').isVisible(), false, 'the plan strip gives way');
+  assert.strictEqual(await page.locator('.u2-cropf').count(), G.fields.length);
+  assert.strictEqual(await page.locator('[data-hud="croplook"]').getAttribute('aria-pressed'), 'true', 'it only looks');
+  await adds('as it is');
+  await shot('open.png');
+  // looking: a tap opens a field's card, another shuts it, and nothing changes
+  const [a, b, c] = G.fields,
+    was = await lists();
+  await on(a);
+  assert.match(await text('.u2-cropbody'), /This field.*Harvest.*Seed.*Food.*Dung.*Soil/);
+  await shot('field.png');
+  await on(a);
+  assert.match(await text('.u2-cropbody'), /Field work/);
+  assert.deepStrictEqual(await lists(), was);
+  // two years more, and each field its own crops
+  await press('cropyears', '[data-by="1"]');
+  await press('cropyears', '[data-by="1"]');
+  assert.strictEqual((await plan()).years, 3);
+  await adds('three years');
+  await hold('fallow');
+  await year(1);
+  await on(a);
+  await hold('rye');
+  await shot('held.png');
+  await year(2);
+  await on(a);
+  assert.strictEqual((await lists())[0], 'barley,fallow,rye');
+  await adds('a field of its own');
+  // rye for this year is refused in words
+  await year(0);
+  await on(b);
+  assert.match(await text('.u2-croptools p'), /too late for rye this year/i);
+  assert.strictEqual((await lists())[1], 'barley,barley,barley');
+  // a stroke over two fields is one change
+  await hold('peas');
+  const [p, q] = [await spot(b), await spot(c)];
+  await touch('touchStart', ...p);
+  for (let k = 1; k <= 8; k++) await touch('touchMove', p[0] + ((q[0] - p[0]) * k) / 8, p[1] + ((q[1] - p[1]) * k) / 8);
+  await touch('touchEnd');
+  await frames();
+  assert.ok(
+    (await lists()).slice(1, 3).every((l) => l === 'peas,barley,barley'),
+    'both painted',
+  );
+  await shot('painted.png');
+  await adds('painted');
+  await press('cropundo');
+  assert.ok(
+    (await lists()).slice(1, 3).every((l) => l === 'barley,barley,barley'),
+    'one undo for the stroke',
+  );
+  // the farm's total, and a year taken away
+  await year('total');
+  assert.match(await text('.u2-cropbody'), /Whole farm.*Harvest.*Eaten.*Left over/);
+  await shot('total.png');
+  await year(2);
+  await press('cropyears', '[data-by="-1"]');
+  assert.strictEqual((await plan()).years, 2);
+  await press('cropundo');
+  assert.strictEqual((await lists())[0], 'barley,fallow,rye', 'and laid again as it was');
+  // a new field on free ground, its crops with the others'; the bin gives it up, and undo brings it back
+  await year(0);
+  await hold('barley');
+  await shot('ground.png');
+  let free = -1;
+  for (const i of JSON.parse(
+    await at(
+      `JSON.stringify([...u2Anchor.values()].filter((x) => x.el.classList.contains('free')).map((x) => x.tile))`,
+    ),
+  )) {
+    const [x, y] = await spot(i);
+    const clear = ([x, y]) =>
+      [-20, 0, 20].every((d) => document.elementFromPoint(x + d, y + d)?.closest('.u2') === null);
+    if (await page.evaluate(clear, [x, y])) free = i; // under no button
+  }
+  assert.ok(free >= 0, 'free ground in sight');
+  await on(free);
+  let made = (await plan()).fields.find((x) => x.tile === free);
+  assert.ok(made && made.making && made.courses.join() === 'barley,barley,barley', 'begun, and in the plan');
+  assert.ok(await at(`!!cropProject(${free})`), 'a project of the household');
+  await adds('with a new field');
+  await press('croplook');
+  await on(free);
+  await shot('new.png');
+  await press('cropbin');
+  assert.ok(!(await plan()).fields.some((x) => x.tile === free) && !(await at(`!!cropProject(${free})`)), 'given up');
+  await press('cropundo');
+  assert.ok(
+    (await plan()).fields.some((x) => x.tile === free),
+    'and back',
+  );
+  // a field already made is let go only at the bin's second tap
+  await on(c);
+  await press('cropbin');
+  assert.match(await text('.u2-croptools p'), /Tap the bin again/);
+  assert.strictEqual(Number(await at(`playedHouse().f.fields.length`)), G.fields.length);
+  await on(c);
+  // out: the plan strip's button
+  await tap('#u2PlanBtn');
+  await frames();
+  assert.strictEqual(await page.locator('#u2Crops').isVisible(), false);
+  assert.strictEqual(await page.locator('.u2-cropf').count(), 0, "the map's own marks again");
+  await at(`Sim.advance(st, 30 * Sim.DAY); 1`);
+}
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 664 },
+        deviceScaleFactor: out ? 2 : 1,
+        isMobile: true,
+        hasTouch: true,
+      }),
+      errors = [];
+    page.setDefaultTimeout(30000);
+    page.on('pageerror', (e) => errors.push(e.stack || e.message));
+    await routeAssets(page);
+    await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+    await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
+      /pixi(\.min)?\.js/.test(r.request().url())
+        ? r.fulfill({ contentType: 'application/javascript', body: pixi })
+        : r.fulfill({ contentType: 'text/css', body: '' }),
+    );
+    await page.goto('https://village.test/#pt7');
+    await page.waitForSelector('#choose:not([hidden])');
+    await page.locator('button', { hasText: 'Play as' }).first().click();
+    await page.waitForFunction(() => !document.getElementById('u2').hidden);
+    const at = (js) => page.evaluate((s) => window.__work(s), js),
+      frames = async () => {
+        await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+        await page.waitForTimeout(350); // a tap within 300 ms of a drag is the drag's own click
+      },
+      tap = (sel) => page.locator(sel).first().tap(),
+      shot = async (name) => out && page.screenshot({ path: path.join(out, name) });
+    await at('setSpeed(0); stopIntro(); 1');
+    await dismissLife(page);
+    const G = JSON.parse(await at(WINTER));
+    assert.ok(G.fields.length >= 3, 'three fields');
+    await frames();
+    const cdp = await page.context().newCDPSession(page),
+      touch = (type, x, y) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await mode(page, { at, tap, frames, shot, touch, G });
+    assert.deepStrictEqual(errors, [], 'no page errors');
+    console.log('browser-cropplan: ok');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

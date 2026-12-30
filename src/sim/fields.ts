@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
-import { CROPS, SOIL, landFactor, soilFactor, warmthOf } from './crops.ts';
+import { CROPS, SOIL, landFactor, soilFactor, warmthOf, ownCourses } from './crops.ts';
 import { emit } from './events.ts';
 import { next as rnd } from './rng.ts';
 import * as M_sim_ownership from './ownership.ts';
@@ -69,6 +69,7 @@ function unsown(st: State, c: Cal) {
             if (fd.patches && c.doy === (CROPS[k].sow[0] + 1) * SEASON_DAYS) sown(fd, c); // what the player has sown grows, the season out
             continue;
           }
+          if (ownCourses([fd]) && !fd.patches) continue; // a crop its head laid out waits for its next sowing (sim/courses layCrops)
           const day = closed(k, st.w, fd.tile);
           if (day !== c.doy && !(moved.has(fd) && day < c.doy)) continue;
           if (fd.patches) {

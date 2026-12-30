@@ -4,7 +4,7 @@ import type { Field, Household, State, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { YEAR, FIELDS } from './rules.ts';
-import { CROPS, SOIL, ROTATIONS, wetLoss, landFactor, soilFactor, warmthOf } from './crops.ts';
+import { CROPS, SOIL, ROTATIONS, coursesOf, wetLoss, landFactor, soilFactor, warmthOf } from './crops.ts';
 import { isOpen } from './landyear.ts';
 //   VB-718)
 
@@ -30,6 +30,10 @@ const rested = (fd: Field) => {
     throw new Error('rested: fd.rest is not set (sim/fields, a fallow field credited at the year end)');
   fd.nutrients = Math.max(fd.nutrients, Math.min(SOIL.start, fd.nutrients + CROPS.fallow.mend * fd.rest));
 };
+// @asks farmstead.fields[].nutrients, household.manure: for who reckons ahead what dung and crops would do (sim/croplook)
+// A field's soil as it is now, and the loads on a household's heap.
+const soilNow = (fd: Field) => fd.nutrients;
+const heapNow = (hh: Household) => hh.manure;
 // The loads a field has taken this year beyond its soil's need (VB-718): read as 0 when the year is not this one, so nothing resets it.
 // @state farmstead.fields[].nutrients, farmstead.fields[].tilthAt, farmstead.fields[].surplusYear, farmstead.fields[].ditchAt: see farmstead.fields[].tilth
 // @state farmstead.fields[].surplus: loads of surplus dung taken in year surplusYear (absent: none); written only at manuring.
@@ -113,8 +117,7 @@ const AVRAD = { share: 0.3 };
 // turns (a fallow none), each by the field's fertility, wetness, warmth and soil as they are now, at the normal weather (factor 1).
 function medianHarvest(st: State, fd: Field) {
   // @reads farmstead.fields[].rotation: its courses, as sim/hunger reads them for seed; sim/rotations loads after this module
-  const R = ROTATIONS[fd.rotation],
-    courses = R ? R.courses : [fd.crop];
+  const courses = ROTATIONS[fd.rotation] ? coursesOf(fd) : [fd.crop];
   let sum = 0;
   for (const c of courses) {
     const C = CROPS[c];
@@ -132,6 +135,8 @@ export {
   avradOf,
   TILTH,
   DITCH,
+  soilNow,
+  heapNow,
   wearSoil,
   rested,
   surplusOf,
