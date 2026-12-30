@@ -243,6 +243,31 @@ function betrothKids(st, hh) {
   );
 }
 
+// a save with a meadow taken from the menu, which offered one until VB-2461: the meadow goes on, no aim holds it
+{
+  const { st, hh, f, plan } = surplusState(),
+    tile = VB['sim/meadows'].pickMeadow(st, f, hh);
+  assert.ok(
+    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'meadow', tile }, source: 'pawn' }) ===
+      true,
+  );
+  const p = Projects.ownOf(st, hh.id);
+  plan.aim = {
+    year: 1,
+    season: 6,
+    surplus: true,
+    again: false,
+    project: p.id,
+    what: 'claim',
+    since: st.t,
+    shortSince: null,
+  }; // lint-allow: owner as an older save holds it
+  for (const m of VB.MIGRATIONS) if (m.at === 133) m.fn(st, {});
+  assert.strictEqual(plan.aim.project, null);
+  assert.strictEqual(Projects.ownOf(st, hh.id), p, 'the meadow goes on');
+  assert.deepStrictEqual(checkState(st), [], 'invariants after the load');
+}
+
 // dropped, with its reservations released, once the surplus has been gone a whole season
 {
   const { st, hh, f, plan, c } = surplusState();

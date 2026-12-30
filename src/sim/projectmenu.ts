@@ -395,6 +395,12 @@ function tell(st: State, hh: Household, kind: string, text: string) {
   log(st, text, { kind, pawn: hh.holder, ...atHousehold(st, hh) });
   if (kind === 'projectTaken') emit(st, 'headTookProject', { hh }); // its torp days called at once (sim/levies)
 }
+// On load (sim/saves): a meadow taken from the menu while it still offered one (before VB-2461) goes on as the household's project, no aim.
+function meadowAimLoaded(st: State) {
+  for (const { aim: A } of st.plans.households.values())
+    if (A && A.what === 'claim') A.project = A.what = A.since = A.shortSince = null;
+}
+VB.migration(133, meadowAimLoaded);
 function aimOf(plan: HouseholdPlan): Aim {
   if (!plan.aim)
     plan.aim = {
