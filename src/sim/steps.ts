@@ -635,11 +635,16 @@ function startTask(st: State, id: Holder, i: number, start: number | null) {
   if (start === null) delete s.start;
   else s.start = start;
 }
-// Task i with `left` trees, trips or loads still to do of it, those done kept
-function countTask(st: State, id: Holder, i: number, left: number) {
+// Task i with `left` trees, trips or loads still to do of it, those done kept; `due`: of a cutting's, what its fellings bring (sim/cutting)
+function countTask(st: State, id: Holder, i: number, left: number, due?: number) {
   const s = rec(st, id).ahead[goalAt(rec(st, id), i)],
     g = s.what.goal;
-  if (g && g.n !== undefined) s.what = { ...s.what, goal: { ...g, n: Math.floor((g.got ?? 0) + 1e-6) + left } };
+  if (!g || g.n === undefined) return;
+  const goal = { ...g, n: Math.floor((g.got ?? 0) + 1e-6) + left };
+  if (due === undefined)
+    delete goal.all; // the player's amount is all it cuts
+  else goal.due = due;
+  s.what = { ...s.what, goal };
 }
 // @state step.byAuto: true on a task step whose `by` was reckoned when it was added (sim/authored byOf), not set by the player: it is
 //   reckoned again when the plan's order changes (Kim, 2 Dec: the playtest's Fell 20 "47h" at risk after a reorder). Written here only.

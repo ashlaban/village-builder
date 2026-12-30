@@ -20,7 +20,7 @@ import * as M_sim_cottageplan from './cottageplan.ts';
 import * as M_sim_expansion from './expansion.ts';
 import * as Value from './value.ts';
 import { roofless } from './building.ts';
-import { cutLeft, cutHeld } from './cutting.ts';
+import { cutLeft, cutHeld, felling } from './cutting.ts';
 import { kind, jobs, goals } from './tasks.ts';
 //   carry it home (wood; the goal fell), cut it into firewood at the house (firewood) or where it lies (cutpile; the goal firewood, VB-1931),
 //   with the woodpile's reads the other modules take (fuelFree, timberOf, pileOf, fireAmount) and the hours of a load (WOOD_HOURS)
@@ -133,6 +133,8 @@ Stores.follow('walls', (st: State, hh: Household) => timberKept(st, hh));
 // never less than a cutting has reserved.
 const timberFree = (st: State, hh: Household) =>
   timberOf(hh) > 0 ? Math.max(cutHeld(st, hh), timberOf(hh) - timberKept(st, hh)) : 0;
+// Of a cutting of `n`, what is not home to cut yet
+const cutDue = (st: State, hh: Household, n: number) => Math.max(0, n - timberFree(st, hh));
 // The timber home that the planned cutting takes: its reservation timber:cut, following it.
 const cutTakes = (st: State, hh: Household) => Math.min(timberFree(st, hh), cutLeft(st, hh));
 Stores.follow('cut', cutTakes);
@@ -589,12 +591,11 @@ const pileOf = (st: State, hh: Household) => {
   return { free, goal, short: free < goal };
 };
 // Whether a plan of household hid's members holds a fell task with trips left (timber to come home).
-const fellPlanned = (st: State, hid: number) =>
-  plansIn(st, hid).some((pp) =>
-    pp.tasks.some(
-      (t) => t.key === undefined && t.kind === 'wood' && t.got !== undefined && t.n !== undefined && t.got < t.n,
-    ),
-  );
+const fellPlanned = (st: State, hid: number) => felling(st, hid) > 0;
+const dueOf = (st: State, id: number, n: number) => {
+  const hid = st.pawns[id]?.household ?? null;
+  return hid === null ? n : cutDue(st, st.households[hid], n);
+};
 // The cuttings where timber lies (KINDS.cutpile): one for each firewood task off the house of a plan of the household's members, while
 // timber it may cut lies there, whatever the pile holds (VB-1932); and one at the first pile of firewood cut so and set down on its way
 // home (by the household's index of its piles), to bring it home.
@@ -628,11 +629,11 @@ const firewood: GoalKind = {
   },
   mark: null,
   kinds: ['firewood', 'cutpile'],
-  args: (g) =>
+  args: (g, st, id) =>
     g.n === undefined || g.n === null
       ? {}
       : Number.isInteger(g.n) && g.n >= 1
-        ? { n: g.n, got: 0 }
+        ? { n: g.n, got: 0, due: dueOf(st, id, g.n) }
         : `cannot plan ${g.n} timber to cut`,
   which: ['cut', 'full', 'gone'], // 'full' only in a save from before VB-1932, when the task ended at the season's goal
   // at the house; or at a tile where timber lies (`away`, VB-1931) that the household may cut, its own or nobody's (`others`: only
@@ -704,6 +705,7 @@ export {
   timberOf,
   timberKept,
   cutTakes,
+  cutDue,
   timberFree,
   timberSpare,
   pileOf,

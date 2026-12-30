@@ -1159,6 +1159,8 @@ export interface PawnTask {
   site: number;
   n?: number;
   got?: number;
+  all?: boolean; // a cutting of firewood that takes, beyond the `n` it reserves, whatever timber is to spare (sim/cutting)
+  due?: number; // of a cutting's `n`, what was not home when it was planned: its fellings bring it (sim/cutting)
   what?: string;
   from?: number;
   by?: number;
