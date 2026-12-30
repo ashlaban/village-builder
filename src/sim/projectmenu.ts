@@ -25,7 +25,6 @@ import { outbuildingWhy } from './outbuildings.ts';
 import { storehouseWhy, grainLoss } from './storehouse.ts';
 import { tierOf, turnWhy, inWindow } from './rotations.ts';
 import { pickField, freesFields } from './fieldplans.ts';
-import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
 import * as Obligations from './obligations.ts';
 import { OUTER } from './days.ts';
@@ -56,7 +55,7 @@ declare module './events.ts' {
 }
 // season, at its first review and again after the autumn count, a head whose plan's targets are met, whose store holds food beyond the need
 // and the seed and whose hands stood idle over a third of the last season has a surplus, and takes one project from a menu weighed by its
-// values: a field beyond those it needs, a claim on land (a new hay meadow), a farm for its heir, a storehouse, a barn (not while an heir
+// values: a field beyond those it needs, a farm for its heir, a storehouse, a barn (not while an heir
 // waits for a farm); dropped when the surplus is gone
 // a whole season. And once a year the head weighs each small construction (a boat, a cart, a tar pit) by its making's own test (VB-678);
 // all of them begun through the verb project, which the played head has as any head
@@ -88,7 +87,6 @@ const MENU = Object.freeze({
 });
 const KIND = Object.freeze([
   'field',
-  'claim',
   'heir',
   'storehouse',
   'barn',
@@ -235,8 +233,6 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
     const tile = pickField(st, f, hh);
     if (tile >= 0) out.push({ what: 'field', weight: MENU.base * ambition, tile });
   }
-  const meadow = pickMeadow(st, f, hh);
-  if (meadow >= 0) out.push({ what: 'claim', weight: MENU.base * ambition, tile: meadow });
   const heir = heirOf(st, hh);
   if (heir !== null) {
     VB.count.projectMenu++; // a search for the torp's site (sim/torp torpSite), counted with the menus
@@ -347,7 +343,6 @@ function choose(st: State, options: Option[]): Option | null {
 // project began.
 const ARGS: Record<string, (o: Option) => object> = {
   field: (o) => ({ what: 'field', tile: o.tile }),
-  claim: (o) => ({ what: 'meadow', tile: o.tile }),
   heir: (o) => ({ what: 'heirFarm', heir: o.heir }),
   storehouse: () => ({ what: 'storehouse' }),
   barn: () => ({ what: 'barn' }),
@@ -370,7 +365,6 @@ function begin(st: State, hh: Household, o: Option) {
 }
 const TAKEN: Record<string, (st: State, p: ProjectPlan | null, o: Option) => string> = {
   field: () => 'break a new field',
-  claim: () => 'take in a new hay meadow',
   heir: (st, p) => {
     if (p === null || p.intended === undefined) throw new Error('a farm for an heir with no heir named');
     return `build a farm for ${fullName(st.pawns[p.intended])}`;
@@ -386,7 +380,6 @@ const TAKEN: Record<string, (st: State, p: ProjectPlan | null, o: Option) => str
 };
 const DONE: Record<string, string> = {
   field: 'a new field',
-  claim: 'a new hay meadow',
   heir: 'a new farm for its heir',
   storehouse: 'a new storehouse',
   barn: 'a new barn',

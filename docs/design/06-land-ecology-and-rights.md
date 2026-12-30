@@ -37,6 +37,8 @@ A hay meadow is built land: it has to be found, claimed and prepared before it y
 3. **Clear it** of scrub and the worst stones, which takes longer on stony ground.
 4. **Fence it into the infield** where animals graze nearby.
 
+**When:** a farm makes a meadow only when its animals need the hay: when an ordinary year's hay from its meadows would not feed them through the winter with a fifth to spare, or not one cow more while it aims for another. A surplus alone is no reason. (Decided, Kim, 30 Dec; the fifth Proposed)
+
 A meadow is not raked in spring (no *fagning*; Kim, 30 Nov).
 
 After mowing, herds may graze the regrowth (*efterbete*). A meadow left unmown and ungrazed falls under the forest-spread rule.

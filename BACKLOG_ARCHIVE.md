@@ -1258,3 +1258,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2455](backlog/VB-2455.md) | Each farm its own pastures, the herds out day and night | - | 2 | L | A farm holds a region of pasture for its herds, which stay out all summer and are tended once a game week |
 | [VB-2456](backlog/VB-2456.md) | The pasture view of the animal planning mode: pastures drawn on the map, year by year | - | 2 | M | The pasture view: the farm's pastures drawn on the map year by year, with the standard cows their grass feeds |
 | [VB-2451](backlog/VB-2451.md) | A crop's work is cut into pieces, joined and shared between people | - | 1 | M | Edit on the plan strip: cut, slide, join; a face shares the work half and half |
+| [VB-2461](backlog/VB-2461.md) | A farm makes a hay meadow only when its animals need the hay | - | 1 | S | A hay meadow leaves the menu of projects a head with a surplus chooses from |

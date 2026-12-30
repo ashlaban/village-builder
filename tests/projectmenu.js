@@ -162,10 +162,14 @@ function betrothKids(st, hh) {
   for (const [id] of was) aged(st, st.pawns[id], Math.min(st.pawns[id].age, 10));
   const menu = A.menu(st, plan, hh, f),
     by = Object.fromEntries(menu.map((o) => [o.what, o]));
-  assert.ok(by.field && by.claim && by.barn, `field, claim and barn open: ${menu.map((o) => o.what)}`);
+  assert.ok(by.field && by.barn, `field and barn open: ${menu.map((o) => o.what)}`);
+  assert.ok(near(by.field.weight, 1 + ambition), 'the field leans by ambition');
+  // a hay meadow only for the animals' hay, never for the surplus alone (Kim, 30 Dec 2026)
+  const M = VB['sim/meadows'];
+  assert.ok(M.pickMeadow(st, f, hh) >= 0 && f.meadows.length < M.MEADOW_MAX, 'there is ground for another meadow');
   assert.ok(
-    near(by.field.weight, 1 + ambition) && near(by.claim.weight, 1 + ambition),
-    'the field and the claim lean by ambition',
+    !menu.some((o) => M.meadowWhy(st, f, hh, o.tile ?? -1) === null && o.what !== 'field'),
+    'yet none is offered',
   );
   const saved = VB['sim/byre'].hayLoss(st, hh) * VB['sim/rules'].YEAR_DAYS * (1 - BUILD.barn.loss);
   assert.ok(
