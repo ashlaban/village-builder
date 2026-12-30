@@ -136,28 +136,27 @@
       <div id="startInfo"></div>
       <section class="ed-sec" aria-label="Map">
         <h3 data-icon="edgen">Map</h3>
-          <label class="ed-row" data-icon="mapsize"><span>Size</span><select id="genSize">
-            <option value="t">Tiny (120 × 85)</option><option value="s">Small (180 × 130)</option>
-            <option value="m" selected>Medium (280 × 200)</option><option value="l">Large (380 × 270)</option>
+          <!-- each choice's number, measured (Kim, 30 Dec 2026): the tiles of land; the widest water between an island and the next; the days
+               snow lies in a normal winter -->
+          <label class="ed-row" data-icon="mapsize"><span>Land</span><select id="genSize">
+            <option value="t">Tiny (3.4k tiles)</option><option value="s">Small (8k tiles)</option>
+            <option value="m" selected>Medium (19k tiles)</option><option value="l">Large (35k tiles)</option>
           </select></label>
           <label class="ed-row" data-icon="dice"><span>Seed</span><span class="seedrow"><input id="genSeed" type="text" inputmode="numeric" maxlength="9" pattern="[0-9]{1,9}" required
             aria-label="Seed"><button type="button" id="genReroll" data-icon="dice" aria-label="Another seed"></button></span></label>
-          <label class="ed-row" data-icon="landsea"><span>Islands</span><select id="genIsles">
-            <option value="planned" selected>Planned</option><option value="">As they fall</option>
-          </select></label>
-          <label class="ed-row" id="genGapRow" data-good="rowboat"><span>Distance</span><select id="genIsleGap">
-            <option value="0" selected>Close</option><option value="1">Apart</option><option value="2">Far</option>
-            <option value="4">Very far</option><option value="8">Distant</option>
+          <label class="ed-row" data-good="rowboat"><span>Open sea</span><select id="genIsles">
+            <option value="">Narrow (10 tiles)</option><option value="0" selected>Wide (30 tiles)</option>
+            <option value="2">Wider (50 tiles)</option><option value="8">Vast (110 tiles)</option>
           </select></label>
           <label class="ed-row" data-icon="shore"><span>Coast</span><select id="genCoast">
-            <option value="" selected>Along the tiles</option><option value="fine">Finer (trial)</option>
+            <option value="" selected>Hexagon sides</option><option value="fine">Natural (trial)</option>
           </select></label>
-          <label class="ed-row" data-good="ore"><span>Goods</span><select id="genGoods">
-            <option value="" selected>Alike</option><option value="own">Each its own</option>
+          <label class="ed-row" data-good="ore"><span>Ore, clay</span><select id="genGoods">
+            <option value="" selected>On every island</option><option value="own">Differ by island</option>
           </select></label>
-          <label class="ed-row" data-icon="temp"><span>Climate</span><select id="genClimate">
-            <option value="57">Southern (57° N)</option><option value="59" selected>Middle (59° N)</option>
-            <option value="62">Northern (62° N)</option><option value="65">Far north (65° N)</option>
+          <label class="ed-row" data-icon="temp"><span>Winter</span><select id="genClimate">
+            <option value="57">Southern (7 days)</option><option value="59" selected>Middle (13 days)</option>
+            <option value="62">Northern (18 days)</option><option value="65">Far north (22 days)</option>
           </select></label>
       </section>
     </div>
@@ -213,7 +212,7 @@
         </select></label>
         <p class="ed-sub" id="edSizeNote"></p>
         <label class="ed-row" data-icon="landsea">Islands<select id="edIsles">
-          <option value="">As they fall</option><option value="planned">Planned</option>
+          <option value="">By sea level</option><option value="planned">By number</option>
         </select></label>
         <div class="ed-prov" id="edPlan">
         <label class="ed-row ed-range"><span>Large<output id="edLargeOut" for="edLarge"></output></span>
@@ -226,15 +225,15 @@
           <input id="edMain" type="range" min="30" max="90" step="5"></label>
         <label class="ed-row">Distance<select id="edIsleGap"><option value="0">Close</option><option value="1">Apart</option><option value="2">Far</option><option value="4">Very far</option><option value="8">Distant</option></select></label>
         </div>
-        <p class="hint">As they fall: one relief is raised over the whole map, and what stands above the sea is the land. Planned: the islands are decided first, and each is made on its own.</p>
+        <p class="hint">By sea level: one land is raised over the whole map, and what stands above the sea is the islands. By number: you say how many there are, and each is made on its own.</p>
         <label class="ed-row" data-icon="landsea">Coast<select id="edCoast">
-          <option value="">Along the tiles</option><option value="fine">Finer (trial)</option>
+          <option value="">Hexagon sides</option><option value="fine">Natural (trial)</option>
         </select></label>
-        <p class="hint">Finer: the shore runs between small hexes inside the tiles. What a tile is and how it can be used stays the same.</p>
-        <label class="ed-row">Goods in the ground<select id="edGoods">
-          <option value="">Alike</option><option value="own">Each its own</option>
+        <p class="hint">Natural: the shore runs between small hexes inside the tiles. What a tile is and how it can be used stays the same.</p>
+        <label class="ed-row">Ore and clay<select id="edGoods">
+          <option value="">On every island</option><option value="own">Differ by island</option>
         </select></label>
-        <p class="hint">Each island its own: an island has plenty of iron, copper or clay for pots, whichever suits its land, and only a little of the others.</p>
+        <p class="hint">Differ by island: an island has plenty of iron, copper or clay for pots, whichever suits its land, and only a little of the others.</p>
         <label class="ed-row ed-range" data-icon="landsea"><span>Land<output id="edLandOut" for="edLand"></output></span>
           <input id="edLand" type="range" min="15" max="60" step="1"></label>
         <p class="hint">The share of the map that stands above the sea: little gives scattered skerries, much gives a few great islands.</p>

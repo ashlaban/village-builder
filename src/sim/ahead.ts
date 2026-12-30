@@ -1225,5 +1225,7 @@ export {
   deadlineOf,
   patchDays,
   hiredDays,
+  goalParts,
+  keyTask,
   X_PAGE as PAGE,
 };

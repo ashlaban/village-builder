@@ -569,11 +569,11 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     .filter((d) => d.imports.includes('sim/ahead') || d.lookups.some((l) => l.key === 'sim/ahead'))
     .map((d) => d.mod);
   // the facade joins what a module gives the page (VB-1944): sim/strip names the agenda in its PAGE list, a facade over the strip, and no
-  // module but the strip names sim/ahead, its engine (VB-1764)
+  // module but the strip and the map's view of the plan (sim/whogoes, a view too) names sim/ahead, their engine (VB-1764)
   assert.deepStrictEqual(
     readers.filter((m) => m !== 'sim'),
-    ['sim/strip'],
-    `only sim and the strip read sim/ahead, not ${readers.join(', ')}`,
+    ['sim/strip', 'sim/whogoes'],
+    `only sim, the strip and sim/whogoes read sim/ahead, not ${readers.join(', ')}`,
   );
   assert(VB['sim/strip'].PAGE.includes('agenda'), 'sim/strip gives the page its agenda');
 

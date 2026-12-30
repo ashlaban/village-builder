@@ -147,11 +147,11 @@ function runOf(sc) {
 
 // ---- opening, choosing, leaving ----
 // Play a Scenario, or a build that found no room (msg, shown in the bar). A game that is open is kept aside.
-// the Islands choice of the generation screen: 'planned' (gen/isles), or '' as one relief leaves them
+// Its Open sea choice: '' the islands one relief leaves, near each other; else they are planned (gen/isles), the value the sea more between
+// them (IslesShape gap). The number of each is the water from the loneliest island to the next, the middle of maps from four seeds.
 const genIsles = () => /** @type {HTMLSelectElement} */ ($('genIsles'));
-// how much open sea lies between planned islands, as the editor's Distance (gen/isles, IslesShape gap)
-const genGap = () => /** @type {HTMLSelectElement} */ ($('genIsleGap'));
-const showGap = () => ($('genGapRow').hidden = genIsles().value !== 'planned');
+// The Open sea choice for a world with sea `gap` between its islands: the widest offered that is no wider (the editor offers more)
+const seaChoice = ({ isles, gap }) => (isles ? (gap >= 8 ? '8' : gap >= 2 ? '2' : '0') : '');
 // its Coast choice: '' along the tiles' sides, 'fine' the trial of src/coast
 const genCoast = () => /** @type {HTMLSelectElement} */ ($('genCoast'));
 // its Goods choice: '' the ores and the clay alike on all islands, 'own' each island rich in a good of its own (gen/geology RICH)
@@ -159,12 +159,10 @@ const genGoods = () => /** @type {HTMLSelectElement} */ ($('genGoods'));
 function openStart(msg) {
   $('genSeed').value = String(choice.seed);
   $('genSize').value = choice.size;
-  genGap().value = String(choice.gap);
   $('genClimate').value = String(choice.lat);
-  genIsles().value = choice.isles ? 'planned' : '';
+  genIsles().value = seaChoice(choice);
   genCoast().value = choice.coast;
   genGoods().value = choice.goods;
-  showGap();
   $('genMsg').hidden = !msg;
   $('genMsg').textContent = msg || '';
   if (!start) {
@@ -393,7 +391,6 @@ $('startTabs').addEventListener('click', (e) => {
   renderInfo();
   /** @type {HTMLElement} */ ($('startTabs').querySelector(`[data-tab="${k}"]`)).focus({ preventScroll: true });
 });
-$('genIsles').addEventListener('change', showGap);
 $('startCards').addEventListener('click', (e) => {
   const b = e.target.closest('[data-sc]');
   if (b && start && b.dataset.sc !== start.sc) {
