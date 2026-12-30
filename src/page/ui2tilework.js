@@ -13,7 +13,8 @@ function jobStands(j) {
     frac = K.loads || !(whole > 0) ? null : Math.min(1, VB['sim/progress'].doneOf(st, j, whole) / whole);
   return { frac, left: j.claims.length ? VB['sim/estimate'].estimate(st, null, j, j.claims).mid : NaN };
 }
-// The works on tile i, those with people at them first: {icon, name, step (the step a task of the plan is at, and `at` its own share), frac, left, ids (who is given
+// The works on tile i, those with people at them first: {icon, name, step (the step a task of the plan is at, and `at` its own
+// share), frac, left, ids (who is given
 // to it now), given (whom the plan names, nobody being at it), of (whose it is, the played household's own unsaid)}.
 function tileWorks(i, hh) {
   const P = planNow(),
