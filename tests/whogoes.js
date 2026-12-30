@@ -1,0 +1,92 @@
+// @suite integration
+// Who goes where (sim/whogoes; Kim, 30 Dec 2026): the plan laid on its people in half days by the rule they go by: nobody at two places, two
+// at a place share its work, work that waits lets the next go first, the plan's order is each one's list; work in nobody's plan stands on
+// nobody's row; each change is one act, and its undo lays the plan back whole; and looking changes nothing.
+const assert = require('assert'),
+  VB = require('../src/load.js');
+const Sim = VB.sim,
+  { whoGoes, whoLay, HIRED, AWAY } = VB['sim/whogoes'],
+  Steps = VB['sim/steps'],
+  { DAY } = VB['sim/rules'];
+const { generated } = require('./lib/worlds.js');
+const st = Sim.seed(generated(11, { cols: 120, rows: 85 }), 11, 'founders');
+st.naturalDeaths = false;
+Sim.advance(st, 14 * DAY); // early summer: hay to mow within days, the barley ripe in week 3
+const hh = st.households.find((h) => !h.dissolved && h.farmstead !== null),
+  id = hh.holder,
+  men = hh.members.filter((m) => VB['sim/ages'].isHand(st, st.pawns[m])),
+  [a, b] = men;
+for (const m of men) assert.strictEqual(st.agents[m].away, undefined, 'all are at home');
+Sim.setAuto(st, id, false);
+const tasks = () => Steps.taskPlan(st, id)?.tasks ?? [];
+for (let i = tasks().length - 1; i >= 0; i--) assert.strictEqual(Sim.plan(st, id, 'remove', { i }), true);
+const go = () => whoGoes(st, id, men),
+  find = (task) => go().works.find((x) => JSON.stringify(x.task) === JSON.stringify(task)),
+  act = (task, to) => {
+    const L = whoLay(st, id, task, to);
+    assert.strictEqual(Sim.plan(st, id, 'lay', L.lay), true);
+    return () => assert.strictEqual(Sim.plan(st, id, 'lay', L.undo), true);
+  },
+  list = (m) => [...new Set(go().lanes[m].flatMap((c) => c.on))].map((j) => go().works[j].task);
+// nothing planned: the fields and meadows wait, and everybody is free
+const was = JSON.stringify([st.plans.households.get(hh.id), st.households[hh.id], [...st.jobs.keys()]]);
+const N = go();
+assert.strictEqual(
+  JSON.stringify([st.plans.households.get(hh.id), st.households[hh.id], [...st.jobs.keys()]]),
+  was,
+  'only looks',
+);
+const hay = N.works.filter((x) => x.kind === 'hay').map((x) => x.task),
+  corn = N.works.filter((x) => x.kind === 'harvest').map((x) => x.task);
+assert(hay.length >= 2 && corn.length >= 2, 'hay and barley');
+assert(N.works.every((x) => x.i === null && !x.who.length && x.starts === null && x.hours > 0));
+assert(men.every((m) => N.lanes[m].length === N.halves && N.lanes[m].every((c) => !c.on.length)));
+// the barley first on the list, the hay after it: the hay is mown while the barley ripens
+act(corn[0], { hand: [a] });
+act(hay[0], { hand: [a] });
+const [c0, h0] = [find(corn[0]), find(hay[0])];
+assert(c0.i < h0.i && h0.starts < c0.starts, 'what waits lets the next go first');
+assert(c0.starts >= c0.from && h0.starts >= h0.from, 'nothing before its time');
+assert.deepStrictEqual(list(a), [hay[0], corn[0]]);
+assert.deepStrictEqual(list(b), [], 'named for one, on one row');
+// two at a place share it and are done sooner; a half day never holds more hours than it has
+const alone = c0.ends;
+act(corn[0], { hand: [a, b] });
+assert(alone === null || find(corn[0]).ends < alone, 'two are done sooner');
+for (const m of men) for (const c of go().lanes[m]) assert(c.free >= 0 && c.free <= go().half);
+// a list's order is the plan's
+act(hay[1], { hand: [a] });
+assert(find(hay[0]).starts < find(hay[1]).starts);
+const back = act(hay[1], { at: find(hay[0]).i });
+assert(find(hay[1]).starts < find(hay[0]).starts, 'first now');
+back();
+assert(find(hay[0]).starts < find(hay[1]).starts, 'and as it was');
+// an act undone leaves the plan as it was: a hand taken off, work taken off the plan, work put in it
+const plan = () => JSON.stringify(Steps.taskSteps(st, hh.id).map((s) => [s.what, s.who, s.start]));
+for (const [task, to] of [
+  [hay[1], { hand: [b], at: 0 }],
+  [corn[0], { hand: [] }],
+  [corn[0], { out: true }],
+  [corn[1], { hand: [b], at: 1 }],
+]) {
+  const p = plan(),
+    undo = act(task, to);
+  assert.notStrictEqual(plan(), p);
+  undo();
+  assert.strictEqual(plan(), p, JSON.stringify(to));
+}
+// work in the plan named for nobody is whoever's is free: on the rows, first come
+act(hay[1], { hand: [] });
+assert(men.some((m) => list(m).some((t) => JSON.stringify(t) === JSON.stringify(hay[1]))));
+// one away on a journey does nothing here till home
+const { homeBy } = VB['sim/journeys'];
+let gone = -1;
+for (let d = 0; d < 40 && gone < 0; d++) {
+  Sim.advance(st, DAY);
+  gone = st.pawns.findIndex((p) => p.died === null && p.household !== null && homeBy(st, p.id) !== null);
+}
+assert(gone >= 0, 'someone goes on a journey');
+const L = whoGoes(st, gone, [gone]);
+assert(L.lanes[gone].some((c) => c.on.includes(AWAY)) && HIRED !== AWAY);
+assert.strictEqual(whoGoes(st, -1), null);
+console.log('whogoes: ok (who goes where, half day by half day)');
