@@ -6,7 +6,7 @@ import * as Own from './ownership.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
 import * as Land from './land.ts';
-import { CROPS, ROTATIONS, groundClear, SOIL, farmable, fertility, wetLoss, landFactor, warmthOf } from './crops.ts';
+import { CROPS, groundClear, SOIL, farmable, fertility, wetLoss, landFactor, warmthOf } from './crops.ts';
 import { targetOf } from './steps.ts';
 import { bfs } from './hex.ts';
 import { otherHalf } from '../world/yards.ts';
@@ -26,7 +26,7 @@ import { flowerHay } from './grazing.ts';
 import { trusted } from './yields.ts';
 import * as Stores from './stores.ts';
 import { seedPer } from './hunger.ts';
-import { rotationOf, courseFor } from './rotations.ts';
+import { householdCourses, courseFor } from './rotations.ts';
 import { atLeast, rationOf } from './ages.ts';
 
 const REACH = 4,
@@ -80,7 +80,7 @@ function fieldsWorkable(st: State, hh: Household, perHand = FIELDS.perHand) {
 // least 1 sown field. `others` false leaves them out (the fields it would want on its fields alone: the cap on letting fields go).
 // `workable`: fieldsWorkable(st, hh), when the caller has it (the plan's review writes both, sim/plans).
 function fieldsWanted(st: State, hh: Household, workable = fieldsWorkable(st, hh), bias = 1, others = true) {
-  const R = ROTATIONS[rotationOf(st, hh)].courses;
+  const R = householdCourses(st, hh);
   let net = 0,
     n = 0;
   for (const k of R)
@@ -139,7 +139,7 @@ function fieldsSown(st: State, hh: Household) {
   if (!plan || !T) return Math.max(1, fieldsWorkable(st, hh));
   if (hh.farmstead === null || (hh.holder !== null && unplanned(st, hh.holder))) return Math.max(1, T.workable);
   // the fields it wants and holds count those lying fallow in their turn (fieldsWanted); here the sown ones of them
-  const R = ROTATIONS[rotationOf(st, hh)].courses,
+  const R = householdCourses(st, hh),
     share = R.filter((k) => !CROPS[k].fallow).length / R.length,
     sown = (n: number) => Math.floor(n * share + 1e-9);
   let held = 0;
@@ -252,8 +252,7 @@ const REFERENCE = Object.freeze(['barley']);
 function sownCourses(st: State, f: Farmstead) {
   const hh = f.household === null || f.household === undefined ? null : st.households[f.household];
   if (!hh) return REFERENCE;
-  const R = ROTATIONS[rotationOf(st, hh)];
-  const sown = R ? R.courses.filter((c) => !CROPS[c].fallow) : [];
+  const sown = householdCourses(st, hh).filter((c) => !CROPS[c].fallow);
   return sown.length ? sown : REFERENCE;
 }
 // The one rule for a field's site (Kim, 27 Nov: no difference between a farm head and the village generator): the generator, the
@@ -342,8 +341,7 @@ const fieldProject = (st: State, hh: Household, tile: number) => ({
 // field to lie fallow holds none. Barley's is the household's seed a field (seedPer), another crop's its rule's.
 function newFieldSeed(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
-    { key, i } = courseFor(st, f ? f.fields : [], hh),
-    crop = ROTATIONS[key].courses[i];
+    { crop } = courseFor(st, f ? f.fields : [], hh);
   if (CROPS[crop].fallow) return {};
   return { [Stores.grainGood(crop)]: crop === 'barley' ? seedPer(st, hh) : CROPS[crop].seed };
 }

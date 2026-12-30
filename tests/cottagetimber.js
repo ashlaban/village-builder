@@ -36,6 +36,9 @@ assert(walls().wood >= 6, `the walls' timber begun by day ${d} (foundation on da
   const hh = st.households[0],
     s = walls();
   hh.goods.timber = 0; // lint-allow: owner a test's empty pile
+  // no cutting planned: it would have reserved the load for the fire (VB-2449)
+  const plan = st.plans.households.get(hh.id);
+  if (plan) plan.ahead = plan.ahead.filter((x) => x.what.goal?.kind !== 'firewood'); // lint-allow: owner a test's plan
   s.wood = 10; // lint-allow: owner a test's walls half supplied
   s.done = 0; // lint-allow: owner a test's walls not begun
   for (const v of st.villages) v.wood = []; // lint-allow: owner a test's wood is gone

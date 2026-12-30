@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, DAY, SEASON_DAYS, YEAR_DAYS, WORK, BUILD, cal } from './rules.ts';
-import { CROPS, ROTATIONS } from './crops.ts';
+import { CROPS, farmCourses } from './crops.ts';
 import { emit, on } from './events.ts';
 import { plansIn, targetOf } from './steps.ts';
 import { issue, register } from './commands.ts';
@@ -306,7 +306,7 @@ function fairDried(st: State, hh: Household, f: Farmstead) {
 // holds a field's seed of a crop its farm's rotation does not grow tries it on one field; the first such crop of CROPS, or null.
 function trialCrop(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead): string | null {
   if (!f.fields.length || tierOf(Seasonal.headSkill(st, hh.id)) !== 'good') return null;
-  const R = ROTATIONS[f.fields[0].rotation].courses;
+  const R = farmCourses(f.fields);
   for (const k in CROPS)
     if ((CROPS[k].seed ?? 0) > 0 && !R.includes(k) && Stores.grainOf(hh, k) >= (CROPS[k].seed ?? 0)) return k;
   return null;

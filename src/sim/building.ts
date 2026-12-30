@@ -141,9 +141,14 @@ function fetchTimber(v: Village, n: TimberSite | null, post: Post, home = false)
 // barn's walls, VB-255; several at once, VB-1414).
 function timberWork(st: State, holder: unknown, at: unknown, c: Cal, put: Post) {
   const post: Post = (key, site, extra, kind, owner) => {
-    // a trip that stands is for the step its project is at now, which may be a later one than when it was posted
+    // a trip that stands is for the step its project is at now, which may be a later one than when it was posted, and ranks as it does now:
+    // one posted before the slack opened kept its rank, and the walls waited for their timber (VB-2449)
     const j = st.jobs.get(key);
-    if (j && extra) j.timberFor = extra.timberFor;
+    if (j && extra) {
+      j.timberFor = extra.timberFor;
+      if (extra.shelter) j.shelter = true;
+      else delete j.shelter;
+    }
     put(key, site, { ...extra, isle: true }, kind, owner);
   };
   for (const v of st.villages) {
