@@ -236,6 +236,37 @@ async function added(page, { at, tap, box, frames, shot }) {
   await tap('.u2-jundo');
   await frames();
   assert.strictEqual(await plan(), twenty, 'and back');
+  // Cut firewood on the house's ring with no timber home (Kim, 30 Dec 2026): the same picking, Cancel back to the map
+  await tap('.u2-joff');
+  await frames();
+  assert.strictEqual(await plan(), empty, 'off again');
+  const cut = async () => {
+    await page.waitForTimeout(500); // a tap right after a panel shut presses nothing (page/ui2hud)
+    await at(
+      `projOpen(false); ui.planOff = true; centreOn(playedHouse().f.house); ui.at = playedHouse().f.house; ui.ring = null; redraw('all'); 1`,
+    );
+    await frames();
+    await tap('[data-hud="ringgrp"][data-slot="home"]');
+    await tap('[data-hud="cutpick"]');
+    assert.ok(await at('!ui.proj.on'), 'the first tap only names it');
+    await tap('[data-hud="cutpick"]');
+    await page.waitForSelector('.u2-jback');
+    await frames();
+  };
+  await cut();
+  assert.match(await text('.u2-jback'), /Firewood: tap a gold hex/);
+  await tap('[data-hud="projback"]');
+  await frames();
+  assert.ok(
+    await at(`!ui.proj.on && !ui.proj.pick && document.getElementById('u2Proj').hidden`),
+    'cancelled to the map',
+  );
+  assert.strictEqual(await plan(), empty, 'and nothing planned');
+  await cut();
+  await at(`projTap([...ui.proj.pick.tiles][0]); redraw('all'); 1`);
+  await frames();
+  const both = JSON.parse(await plan()).map((t) => t[0].kind);
+  assert.deepStrictEqual(both.sort(), ['firewood', 'wood'], 'felled, and cut');
 }
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });

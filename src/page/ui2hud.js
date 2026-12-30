@@ -104,7 +104,7 @@ const ui = {
    *  the bar held, what a move did (page/ui2projdrag), and whether the last touch let a bar go;
    *  what can be added shown, and the work whose place is being chosen, with the tiles that take it (page/ui2projadd)
    * @type {{on: boolean, sel: string | null, shown: {key: string, tiles: number[]} | null, order: string[] | null, to: 'now' | 'row' | null,
-   *   held: ProjHeld | null, said: ProjSaid | null, let: boolean, adding: boolean, pick: {k: string, tiles: Set<number>} | null}} */
+   *   held: ProjHeld | null, said: ProjSaid | null, let: boolean, adding: boolean, pick: {k: string, tiles: Set<number>, map?: boolean} | null}} */
   proj: {
     on: false,
     sel: null,

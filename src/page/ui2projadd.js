@@ -68,6 +68,14 @@ UI_CLICKS.projadd = (d) => {
   cam.z = zt = Math.max(cam.z, U2_PIN_Z);
   centreOn(tiles.values().next().value);
 };
+// Cut firewood at a house without timber (page/ui2wood houseWood): the trees picked as the panel's Firewood has them; Cancel goes back to
+// the map, where the player came from
+UI_CLICKS.cutpick = () => {
+  closePlace();
+  projOpen(true);
+  UI_CLICKS.projadd({ k: 'fire' });
+  ui.proj.pick.map = true;
+};
 // ---- the place ----
 // The tiles near the house that take work `k`, the nearest first
 function projPlaces(k) {

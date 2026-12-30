@@ -158,7 +158,7 @@ function fireAct(F, f, facts) {
     n = fellAmount(near.tile, max, want); // what the fire wants, unless its number says otherwise
   return fellAct(near.tile, n, max, why);
 }
-// The house's wood: a chip of what lies at home ({fact}), and cutting it when it can be cut ({act}, or null).
+// The house's wood: a chip of what lies at home ({fact}), and cutting it ({act}, or null while a cutting is planned).
 function houseWood(F) {
   if (!F) return { fact: null, act: null };
   const a = fireSeasons(),
@@ -172,7 +172,17 @@ function houseWood(F) {
     why: `${fireTitle(F)}; ${woodTimber(F.timber)} at home to cut.`,
   };
   // Cut on offer whenever timber no building holds back is home (or a felling planned brings it), whatever the pile (VB-1932)
-  if (F.planned.firewood || !(F.cuttable > 0 || F.planned.fell)) return { fact, act: null };
+  if (F.planned.firewood) return { fact, act: null };
+  // none home and none on its way: the trees are picked on the map, and the felling and the cutting planned together (Kim, 30 Dec 2026)
+  if (!(F.cuttable > 0 || F.planned.fell))
+    return {
+      fact,
+      act: act({ hud: 'cutpick' }, goodIcon('wood'), 'Cut firewood', {
+        say: 'Cut firewood: pick the trees to fell',
+        group: 'home',
+        plan: true,
+      }),
+    };
   return {
     fact,
     act: act({ hud: 'cutwood' }, goodIcon('wood'), 'Cut firewood', {

@@ -487,6 +487,14 @@ assert.deepStrictEqual(
     !pileOf(st, hh).short && page.houseWood(Sim.fireView(st, me)).act.data.hud === 'cutwood',
     'the house offers Cut above the goal',
   );
+  // no timber home: still on offer, by way of the trees to fell (Kim, 30 Dec 2026)
+  const none = { ...Sim.fireView(st, me), cuttable: 0, timber: 0 };
+  assert.strictEqual(page.houseWood(none).act.data.hud, 'cutpick', 'Cut without timber picks the trees');
+  assert.strictEqual(
+    page.houseWood({ ...none, planned: { fell: true, firewood: false } }).act.data.hud,
+    'cutwood',
+    'a felling planned: Cut takes its timber',
+  );
   assert.strictEqual(page.woodActs(tile, f, []).data.hud, 'fell', 'a fellable tile offers Fell, the pile full');
   assert.strictEqual(Sim.plan(st, me, 'add', { firewood: f.house }), true);
   assert.strictEqual(page.houseWood(Sim.fireView(st, me)).act, null, 'no Cut while a cut task is planned');
