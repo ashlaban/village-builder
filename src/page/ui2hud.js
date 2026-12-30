@@ -32,8 +32,9 @@ const ui = {
    *   unfolded, the field picked (and its bin tapped once), what an undo lays again, the shown year that is of, what is said, the field just painted */
   crops: null,
   // ---- the animal planning mode (page/ui2herd) ----
-  /** @type {{year: number, total: boolean, tool: boolean, sel: number, past: HerdPast[], at: number, say: {text: string, until: number} | null,
-   *   hit: number, swipe: HerdSwipe | null} | null} on: as the crops' (the tool: the scythe held), and the cells of the herd a finger goes over */
+  /** @type {{view: string, year: number, total: boolean, tool: boolean, sel: number, past: HerdPast[], at: number,
+   *   say: {text: string, until: number} | null, hit: number, swipe: HerdSwipe | null} | null} on: the view, hay or grass; as the crops' (the tool: the
+   *   scythe held), and the cells of the herd a finger goes over */
   herd: null,
   // ---- the build menu (page/ui2tray) ----
   bmode: false, // the build mode on

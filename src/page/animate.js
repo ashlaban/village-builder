@@ -271,7 +271,9 @@ function drawHerds(c, show) {
     const hr = hd.herder !== null && st.agents[hd.herder] && !st.agents[hd.herder].inside ? st.agents[hd.herder] : null;
     const at = hr && !hr.path && hr.job && hr.job.kind === 'herd' ? hr.job.site : -1;
     // a herd left at the landing of a farm placed elsewhere stands there (herd.tile, VB-1667) until it is driven home
-    const stand = hd.tile !== undefined ? hd.tile : hd.home,
+    // one out on its household's pasture stands there day and night (sim/grazing, Kim 30 Dec 2026)
+    const field = hd.afield && hd.household !== null ? st.households[hd.household].pasture : null;
+    const stand = hd.tile !== undefined ? hd.tile : field ? field.tile : hd.home,
       cx = at >= 0 ? w.hx[at] : hr ? drawX[hr.id] - drawFacing[hr.id] * 16 : w.hx[stand],
       cy = at >= 0 ? w.hy[at] : hr ? drawY[hr.id] + 3 : w.hy[stand];
     const on = show && !out && cx > x0 && cx < x1 && cy > y0 && cy < y1;
