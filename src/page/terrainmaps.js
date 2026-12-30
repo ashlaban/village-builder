@@ -167,12 +167,13 @@ function drawSoil() {
       .filter(([, s]) => s.n)
       .map(([code, s]) => {
         const g = C.GROUND.soil[code],
-          field = g ? `field ${Math.round(100 * g.inherent)}` : 'not farmed',
+          field = g ? feedsText(VB['sim/carry'].feeds(g.inherent)) : 'no field',
           step = walk[code] !== undefined && walk[code] !== 1 ? `, walk ×${walk[code]}` : '';
         return bandKeyRow('rock', s.c, `${s.name} <b>${pct(s.n)}</b> ${field}${step}`, s.name.toLowerCase());
       })
       .join('') +
-    '</ul><p>The ground under the plants. Field: its fertility as a field, till 100. Walk: how much slower it is to cross.</p>';
+    '</ul><p>The ground under the plants. Feeds: the grown people a barley field on it feeds all year, on dry ' +
+    'open land. Walk: how much slower it is to cross.</p>';
 }
 function setSoil(on) {
   slOn = on;

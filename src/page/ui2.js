@@ -218,8 +218,12 @@ function u2Init() {
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2ProjBtn" data-hud="projects" aria-pressed="false"></button></div>
       <div class="u2-msets" id="u2Msets" role="group" aria-label="The parts of the build menu" hidden></div>
       <div class="u2-cornerwrap u2-lenscorner"><button type="button" class="u2-corner" id="u2LensBtn" aria-expanded="false"></button>
-        <button type="button" class="u2-keystrip" id="u2KeyBtn" aria-expanded="false" hidden></button>
-        <div class="u2-abody u2-keyp" id="u2Keyp" role="group" aria-label="The key" hidden><header id="u2KeyHead"></header></div>
+        <div class="u2-keybox">
+          <div class="u2-abody u2-keyp" id="u2Keyp" role="group" aria-label="The key" hidden><header id="u2KeyHead"></header></div>
+          <div class="u2-keystrip" id="u2KeyStrip" hidden>
+            <div class="u2-facts" id="u2KeyViews" role="group" aria-label="Views" hidden></div>
+            <div class="u2-facts" id="u2KeyPicks" role="group" hidden></div>
+            <button type="button" id="u2KeyBtn" aria-expanded="false"></button></div></div>
         <div class="u2-fold up" id="u2Lenses" role="group" aria-label="What the map shows" hidden></div></div>
     </div>`;
   root.hidden = true;

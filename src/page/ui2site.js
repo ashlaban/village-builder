@@ -15,7 +15,7 @@ const SITE_LENS = [
     dot: '#2b83ba',
     key: ['near', WATER_RAMP, 'far', '● a well can be dug; the bigger, the shallower'],
   },
-  { id: 'fertility', name: 'Soil', dot: '#a0da39', key: ['poor', FERTILITY_RAMP, 'rich'] },
+  { id: 'fertility', name: 'Soil', dot: '#a0da39', key: ['a field costs seed', FERTILITY_RAMP, 'feeds 2 or more'] },
   { id: 'woodland', name: 'Wood', dot: '#2f6b4f', key: ['bare', WOOD_COLOUR, 'full wood'] },
 ];
 const SITE_ICON = {
