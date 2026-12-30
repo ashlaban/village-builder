@@ -26,6 +26,14 @@ for (const [j, d] of bfs(st.w, f.house, 3, () => true).dist)
     break;
   }
 assert(tile >= 0, 'a field planned');
+// The ground is frozen, and no field is cleared in it (Kim, 30 Dec 2026: "winter and autumn should also be possible, but not frozen ground");
+// from the winter's middle on the frost is taken away here, as in a winter that has none
+const Climate = VB['sim/climate'];
+assert(Climate.frozenAt(st, tile), 'the run starts in frozen ground');
+Sim.advance(st, 2 * 24);
+assert(!f.fields.length, 'not cleared in frozen ground');
+st.climate.day = -1;
+st.climate.year--;
 let cleared = false;
 while (Sim.cal(st.t).season === 3) {
   Sim.advance(st, 6);

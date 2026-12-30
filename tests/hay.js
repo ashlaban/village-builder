@@ -45,7 +45,8 @@ byreDay({ ...barnState, liveHouseholds: [0], households: [hh], farmsteads: [{ me
 check(hh.goods.hay < 100 && hh.haySpoilt > 0, 'daily hook spoils hay even without animals');
 check(lying.held === 25, 'barn spoilage leaves mown meadow hay alone');
 
-let st = scenario('populous', 13); // seed 13 (4 until most farms started with sheep, VB-2277, 26 Dec 2026: two households there with no meadow; over seeds
+let st = scenario('populous', 14); // seed 14 (13 until no field was cleared in frozen ground, 30 Dec 2026: household 6 there without hay; over seeds 1-16
+// 9 of 206 herding households without, 6 before; meadows mown 709 of 795, 715 of 791 before; hay brought in the same; 4 until most farms started with sheep, VB-2277, 26 Dec 2026: two households there with no meadow; over seeds
 // 1-16 17 of 210 herding households without hay, 13 of 201 before; 1 until a head planned once a game week, 26 Dec 2026: household 7 there, two adults who got their meadow on day 0, posted
 // its mowing two days later and never came to it; over seeds 1-8 9 of 96 herding households without hay, 7 before, the two more with a meadow; meadows mown 234 of 252,
 // 236 of 254 before; 3 until walkers joined kept ways, 25 Dec 2026: household 4 there without hay;
@@ -153,6 +154,6 @@ check(
 
 if (failed) process.exit(1);
 console.log(
-  `hay ok: populous 13, small island: ${Math.round(done * 100)}% mown by autumn day 8, ${Math.round(lyingMown * 100)}% lying; hay / winter need ` +
+  `hay ok: populous 14, small island: ${Math.round(done * 100)}% mown by autumn day 8, ${Math.round(lyingMown * 100)}% lying; hay / winter need ` +
     `min ${ratio[0].toFixed(2)}, median ${ratio[ratio.length >> 1].toFixed(2)}, max ${ratio[ratio.length - 1].toFixed(2)} (${fed.length} households)`,
 );

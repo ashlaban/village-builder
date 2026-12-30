@@ -28,8 +28,9 @@ const ui = {
   place: null,
   // ---- the crop planning mode (page/ui2cropplan) ----
   /** @type {{year: number, total: boolean, brush: string | null, open: boolean, sel: number, sure: boolean, past: CropsPast[], at: number,
-   *   say: {text: string, until: number} | null, hit: number} | null} on: the year shown (or the farm's total), the crop held, its crops
-   *   unfolded, the field picked (and its bin tapped once), what an undo lays again, the shown year that is of, what is said, the field just painted */
+   *   season: number | null, say: {text: string, until: number} | null, hit: number} | null} on: the year shown (or the farm's total), the crop held, its crops
+   *   unfolded, the field picked (and its bin tapped once), what an undo lays again, the shown year that is of, what is said, the field just painted;
+   *   season: the one new fields are cleared in (page/ui2cropplan cropSeasons), null until picked */
   crops: null,
   // ---- who goes where (page/ui2who) ----
   /** @type {{held: number, sel: string | null, off: number, at: number, week: number, day: number, past: object[][],

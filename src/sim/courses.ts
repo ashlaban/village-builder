@@ -1,7 +1,7 @@
 // @sys sim/courses [material]: a field's course in its farm's rotation: the next step, a rotation taken and its fields staggered, a new field placed,
 import type { Field, Household, State, Farmstead, Village, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
-import { cal, SEASON_DAYS, YEAR_DAYS, shownYearOf } from './rules.ts';
+import { cal, SEASON_DAYS, YEAR_DAYS, shownYearOf, DAY, YEAR, CLAIMS } from './rules.ts';
 import { CROPS, ROTATIONS, coursesOf, farmCourses, manyCrops } from './crops.ts';
 import { log, atFarm } from './records.ts';
 import { fieldAt, courseFor, worseRests } from './rotations.ts';
@@ -19,6 +19,8 @@ declare module '../types.ts' {
     courses?: string[];
     coursesFrom?: number;
     bare?: boolean[];
+    /** the game hour a new field's making waits for, the start of the season its head chose (layNew); absent: none */
+    opens?: number;
   }
   interface Field {
     /** the courses that go without dung, by its head's hand: one for each of `courses` (sim/crops isBare); absent: none */
@@ -211,11 +213,11 @@ function takenFor(fd: Field, c: Cal) {
 }
 // How many years from this one field fd, its ground free, can first bear course k: a crop whose sowing window has not shut, one sown in
 // autumn for the year after; a fallow whose summer has not begun.
-function soonest(st: State, fd: { tile: number }, k: string, c: Cal) {
+function soonest(st: State, fd: { tile: number }, k: string, c: Cal, at = c) {
   const span = CROPS[k].fallow ? null : (sowSpan(k, st.w, fd.tile) ?? sowSpan(k)),
     last = span ? span[1] : SEASON_DAYS - 1,
     after = span && span[0] >= 2 * SEASON_DAYS ? 1 : 0;
-  return Math.max(0, yearsTo(c.year + after + (doyOf(c) > last ? 1 : 0), c));
+  return Math.max(0, yearsTo(at.year + after + (doyOf(at) > last ? 1 : 0), c));
 }
 // The first year from this one that field fd bears its course in, laid out as `R` from this year on.
 function firstYear(st: State, fd: Field, R: string[], c: Cal) {
@@ -240,21 +242,50 @@ const bareNew = (plan: ProjectPlan, n: number, c: Cal) => {
   return Array.from({ length: n }, (_, j) => B[(((j + past) % B.length) + B.length) % B.length]);
 };
 // The new field of `plan` is to bear `courses`, one a year from this one, once it is made (placeField), those of `bare` without dung.
-function layNew(plan: ProjectPlan, { courses, bare }: Laid, c: Cal) {
+function layNew(st: State, plan: ProjectPlan, { courses, bare, clear }: Laid, c: Cal) {
   plan.courses = [...courses];
   if (bare?.some(Boolean)) plan.bare = [...bare];
   else delete plan.bare;
   plan.coursesFrom = shownYearOf(c.year, c.doy);
+  if (clear === undefined) return;
+  const opens = clear ? opensAt(clear, c) : 0;
+  if (opens > st.t) plan.opens = opens;
+  else delete plan.opens;
 }
-type Laid = { tile: number; courses: string[]; bare?: boolean[] };
+// The game hour season `season` (0 spring, 1 summer, 2 autumn; 3, the winter before its spring) of the year `year` years from this one
+// begins, as the page counts the years
+const opensAt = ({ year, season }: Clear, c: Cal) =>
+  (c.year - 1 + year - yearsTo(c.year, c)) * YEAR + (season === 3 ? -1 : season) * SEASON_DAYS * DAY;
+// When the new field of `plan` is to be cleared, as {year, season}, or null: at once
+function clearOf(st: State, plan: ProjectPlan, c: Cal): Clear | null {
+  if (plan.opens === undefined || plan.opens <= st.t) return null;
+  const { year, season } = cal(plan.opens);
+  return { year: yearsTo(year, c) + (season === 3 ? 1 : 0), season };
+}
+// The first year from this one that the new field of `plan` can bear its course in, laid out as `courses`: from its clearing on
+function fromNew(st: State, plan: ProjectPlan, courses: string[], c: Cal) {
+  const at = clearOf(st, plan, c) ? cal(plan.opens!) : c,
+    n = courses.length;
+  let y = 0;
+  while (y <= 2 * n + 2 && soonest(st, { tile: plan.steps[0].place! }, courses[y % n], c, at) > y) y++;
+  return y;
+}
+// The course the new field of `plan`, its crops laid out (layNew), bears first
+function firstNew(st: State, plan: ProjectPlan) {
+  const c = cal(st.t),
+    R = coursesNew(plan, plan.courses!.length, c);
+  return R[fromNew(st, plan, R, c) % R.length];
+}
+type Clear = { year: number; season: number };
+type Laid = { tile: number; courses: string[]; bare?: boolean[]; clear?: Clear | null };
 type CropPlan = {
   years: number;
-  fields: { tile: number; courses: string[]; bare: boolean[]; from: number; taken: boolean; making?: true }[];
+  fields: (Omit<Laid, 'bare'> & { bare: boolean[]; from: number; taken: boolean; making?: true; begun?: boolean })[];
 };
 // The crops of farm f's fields year by year from this one, as the crop planning mode shows and changes them: {years, fields:
 // [{tile, courses, bare, from, taken, making}]}; bare: the years it goes without dung; from: the first of those years that is still to
 // come on that field (those before it are over), or under way where `taken`. A crop out of turn stands in its year. A field its household is still
-// making comes last, `making`.
+// making comes last, `making`: `clear`, the season its clearing waits for (null: none), `begun` once it is cleared.
 // null for a farm with neither. Computed when asked, stored nowhere.
 function cropPlan(st: State, fid: number): CropPlan | null {
   const f = st.farmsteads[fid],
@@ -277,10 +308,11 @@ function cropPlan(st: State, fid: number): CropPlan | null {
     });
   const making = made.map((plan) => {
     const tile = plan.steps[0].place!,
-      courses = coursesNew(plan, years, c);
-    let from = 0;
-    while (from <= years && soonest(st, { tile }, courses[from % years], c) > from) from++;
-    return { tile, courses, bare: bareNew(plan, years, c), from, taken: false, making: true as const };
+      courses = coursesNew(plan, years, c),
+      clear = clearOf(st, plan, c),
+      from = fromNew(st, plan, courses, c),
+      bare = bareNew(plan, years, c);
+    return { tile, courses, bare, from, taken: false, making: true as const, clear, begun: plan.open > 0 };
   });
   return { years, fields: [...fields, ...making] };
 }
@@ -301,13 +333,15 @@ function cropPlanWhy(st: State, f: Farmstead, fields: Laid[], c: Cal) {
     return 'the crops of every field are named, once each';
   const n = Array.isArray(fields[0].courses) ? fields[0].courses.length : 0;
   if (n < 1 || n > PLAN_YEARS) return `crops are laid out over 1 to ${PLAN_YEARS} years`;
-  for (const { tile, courses, bare } of fields) {
+  for (const { tile, courses, bare, clear } of fields) {
     const fd = fieldAt(f, tile),
       was = now.fields.find((q) => q.tile === tile);
     if (!was) return `${f.name} has no field on tile ${tile}`;
     if (!Array.isArray(courses) || courses.length !== n) return 'every field has its crops over as many years';
     if (bare !== undefined && (!Array.isArray(bare) || bare.length !== n || bare.some((x) => typeof x !== 'boolean')))
       return 'a field goes with dung or without it, year by year';
+    const no = clear ? clearWhy(st, was, clear, c) : null;
+    if (no) return no;
     const odd = courses.find((k) => typeof k !== 'string' || !Object.prototype.hasOwnProperty.call(CROPS, k));
     if (odd !== undefined) return `there is no crop ${odd}`;
     if (fd && taken(fd, c) && courses[takenFor(fd, c) % n] !== fd.crop)
@@ -330,16 +364,28 @@ function cropPlanWhy(st: State, f: Farmstead, fields: Laid[], c: Cal) {
   }
   return null;
 }
+// Why the field `was` of a crop plan cannot wait to be cleared until `clear`, or null: it is one being made, not cleared yet; and its stake
+// would lapse unworked in CLAIMS.years.
+function clearWhy(st: State, was: CropPlan['fields'][number], clear: Clear, c: Cal) {
+  if (!Number.isInteger(clear.year) || ![0, 1, 2, 3].includes(clear.season))
+    return 'a field is cleared in one of the seasons';
+  if (!was.making) return 'the field is made already';
+  if (opensAt(clear, c) <= st.t) return null; // it has come: at once
+  if (was.begun) return 'the field is cleared already';
+  if (opensAt(clear, c) - st.t > (CLAIMS.years - 1) * YEAR)
+    return `ground is claimed for its clearing ${CLAIMS.years - 1} years ahead at most`;
+  return null;
+}
 // Farm f's fields take the courses `fields` (cropPlanWhy holds), by its head's hand, which keeps them against the village's usual
 // rotation (rotationBy). Each field is at the course of the first year it can still bear one in.
 function layCrops(st: State, f: Farmstead, hh: Household, fields: Laid[]) {
   const c = cal(st.t),
     before = f.fields.some((fd) => fd.courses);
-  for (const { tile, courses, bare } of fields) {
+  for (const { tile, courses, bare, clear } of fields) {
     const fd = fieldAt(f, tile);
     if (!fd) {
       const plan = fieldsNew(st, hh.id).find((q) => q.steps[0].place === tile);
-      if (plan) layNew(plan, { tile, courses, bare }, c);
+      if (plan) layNew(st, plan, { tile, courses, bare, clear }, c);
       continue;
     }
     fd.courses = [...courses];
@@ -366,6 +412,7 @@ export {
   fieldsGone,
   joinField,
   outOfTurn,
+  firstNew,
   cropPlan,
   cropPlanWhy,
   layCrops,

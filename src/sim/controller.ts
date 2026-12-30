@@ -12,13 +12,14 @@ import * as Hand from './hand.ts';
 import { cal, WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
+import { MATCH } from './roles.ts';
 import { turns } from './parts.ts';
 import { issue, perform, active, VERBS, register } from './commands.ts';
 import { isLiving, notLivingWhy, fullName } from './records.ts';
 import { KINDS, dailyNow, GOALS, goalOf, goalWhy, goalGone, goalSteps, headCmd } from './kinds.ts';
 import { eligible } from './eligibility.ts';
 import { unbound } from './pose.ts';
-import { release } from './agents.ts';
+import { release, onTrip } from './agents.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -257,13 +258,6 @@ function queueStep(st: State) {
 // ---- the plan's feeder (VB-1646; the pawn's own steps, sim/steps): with automatic behaviour off, the plan feeds the queue when nothing queued by hand
 // waits. A command queued by hand goes first, as an order for now: the plan's commands give way to it (a task left keeps its progress
 // and stays planned). In the sleeping hours the plan's work in hand is left for its sleep; else the plan's command runs to its end.
-// A trip of a kind a goal carries whole (`whole`: the farmstead goal's droving and fetching from the landing, sim/camp) under way is not
-// left for the sleeping hours: it goes on to its end, and the pawn sleeps after (VB-1670: on a way of 7 hours each way, the walk out left
-// at bedtime every evening had the move undone for 50 days, and the frost took the loads). The kinds, read from the goal kinds once.
-let WHOLE: Set<string> | null = null;
-const whole = (k: string) => (WHOLE || (WHOLE = new Set(Object.values(GOALS).flatMap((g) => g.whole || [])))).has(k);
-const onTrip = (st: State, id: number, c: QueuedCommand) =>
-  c.begun !== null && !!c.plan && c.plan.from === 'task' && !!c.plan.kind && whole(c.plan.kind) && !!st.agents[id].job;
 function feed(st: State, id: number) {
   const q = controlOf(st, id).queue;
   if (q.some((c) => !c.plan)) {
@@ -292,7 +286,7 @@ function feed(st: State, id: number) {
   }
   const next = nextOf(st, id);
   if (q.length) {
-    if (!(next && next.plan?.from === 'sleep' && q[0].plan?.from !== 'sleep') || onTrip(st, id, q[0])) return;
+    if (!(next && next.plan?.from === 'sleep' && q[0].plan?.from !== 'sleep') || onTrip(st, id)) return;
     keepOnly(st, id, () => false);
   }
   // the plan above it before its own (Kim, 5 Dec; step 5c-1): out of its sleeping hours and with no vital task, a pawn free of work goes
@@ -645,8 +639,8 @@ const workCmd = (id: number, key: string): Command => ({
 // ---- why a task waits (VB-1651): the one closed list of reasons, each plain data for the page (planView's `waits` and `idle`) ----
 // hand: a command queued by hand goes first (its verb, target and the game hour it was begun, null before); before: an earlier task (i,
 // its index) is what the plan does next or has in hand; routine: a routine kind goes first; vital: a daily task its household's
-// day leaves unmanned goes first (VB-1755); sleep: the sleeping hours, until `until`
-// o'clock; opens: its next step is not posted until game hour t (what: its window opening, its crop ripe, its hay dry); unposted: its
+// day leaves unmanned goes first (VB-1755); sleep: the sleeping hours, or the evening after the work day, until
+// `until` o'clock; opens: its next step is not posted until game hour t (what: its window opening, its crop ripe, its hay dry); unposted: its
 // next step (kind) is open and its job not posted for the household now, `rule` (one of RULES) the household's own rule that holds it
 // back and `text` its words for the page (HOLDS, VB-1652); refused: the verb's own reason (text).
 const WAITS = {
@@ -784,6 +778,13 @@ VB.counter(
   'vitalAsk',
   'Open tasks of its household passed by a pawn on its own plan, for a daily one the day leaves unmanned (sim/controller, VB-1755)',
 );
+// Whether task j may be begun now that the work day is over, as an automatic household's (sim/day eveningCall): a cold house's wood, until
+// MATCH.day.evening. One begun by day is carried to its end (sim/agents mayWork).
+const eveningTask = (st: State, j: Job) => {
+  const ev = KINDS[j.kind].rhythm?.evening,
+    h = cal(st.t).hour;
+  return h >= WORK[1] && h < MATCH.day.evening && (ev === true || (!!ev && ev(st, j)));
+};
 // A task of a kind its household lives by each day (sim/kinds rhythm: the firewood) that stands
 // open, unmanned and not the next task of another member by the household's day (givenTo), and that pawn id
 // may take now, unless its routine is to take that kind today; or null. Due and vital kinds are slotted in before anything authored
@@ -794,15 +795,23 @@ function vitalJob(st: State, id: number, pp: PawnPlan) {
     js = hid === null ? null : st.jobsBy.get(`household:${hid}`);
   if (!js) return null;
   const plan = hid === null ? undefined : st.plans.households.get(hid),
-    day = plan && plan.day;
+    day = plan && plan.day,
+    late = offHours(st);
   for (const j of js) {
     VB.count.vitalAsk++;
+    if (late && !eveningTask(st, j)) continue;
     if (!dailyNow(st, j) || j.claims.length || givenTo(st, day, j.key, id)) continue;
     if (pp.routine.includes(j.kind) && !pp.done.includes(j.kind)) continue; // its routine takes it, in its order
     if (VERBS.work.check(st, workCmd(id, j.key)) === null) return j;
   }
   return null;
 }
+// Whether the work day is over, or not begun: nothing of a plan is begun but its sleep and a cold house's wood (eveningTask; Kim,
+// 30 Dec 2026: the played pawn stops at 18:00 like everyone else). A command by hand is not the plan's, and is done at any hour.
+const offHours = (st: State) => {
+  const h = cal(st.t).hour;
+  return h < WORK[0] || h >= WORK[1];
+};
 // Whether the household's day gives the task of `key` to a member other than pawn id as the one it takes next: the first entry of its
 // list still posted (a later entry waits for the member's present task: the pawn may take it meanwhile).
 function givenTo(st: State, day: { lists: Record<string, string[]> } | null | undefined, key: string, id: number) {
@@ -818,7 +827,7 @@ function givenTo(st: State, day: { lists: Record<string, string[]> } | null | un
 // else a daily task the household's day leaves unmanned (vitalJob); else the first routine kind not begun today with a job of its
 // household it may take; else the first task that may be taken now (taskCmd), of its own and then of its household's (those named
 // for it or for no one). A command queued by hand goes first: with one
-// queued, null. Reads only; writes nothing.
+// queued, null; past the work day's end only the sleep and a cold house's wood (offHours, eveningTask). Reads only; writes nothing.
 function nextOf(st: State, id: number) {
   const pp = planOf(st, id) || (Steps.householdTasks(st, st.pawns[id].household, false) ? NO_PLAN : null);
   if (!pp || !isLiving(st, id) || handOf(st, id)) return null;
@@ -829,6 +838,7 @@ function nextOf(st: State, id: number) {
   }
   const v = vitalJob(st, id, pp);
   if (v) return { ...workCmd(id, v.key), plan: { from: 'vital', kind: v.kind, key: v.key } };
+  if (offHours(st)) return null; // the evening is the pawn's own, as everyone's
   const done = pp.done;
   for (const k of pp.routine) {
     if (done.includes(k)) continue;
@@ -869,6 +879,8 @@ function waitsOf(st: State, id: number) {
     inHand = head && head.plan && head.begun !== null ? head.plan : null,
     next = nextOf(st, id),
     asleep = asleepAt(pp.sleep, cal(st.t).hour),
+    // the work day over: the morning's hour, or the later one its sleep ends at
+    late = !offHours(st) ? null : pp.sleep && asleepAt(pp.sleep, WORK[0]) ? pp.sleep.until : WORK[0],
     first = inHand || (next && next.plan),
     // its tasks where it plans them (a head's are its household's, sim/steps taskPlan); a member's household's beside its own
     mine = Steps.taskPlan(st, id) || NO_PLAN,
@@ -884,6 +896,7 @@ function waitsOf(st: State, id: number) {
       if (!own.verb) return own;
       if (hand) return WAITS.hand(hand);
       if (asleep || (first && first.from === 'sleep')) return WAITS.sleep(pp.sleep ? pp.sleep.until : null);
+      if (late) return WAITS.sleep(late);
       if (first && first.from === 'routine') return WAITS.routine(first.kind);
       if (first && first.from === 'vital') return WAITS.vital(first.kind);
       return k >= 0 ? WAITS.before(k) : kh >= 0 ? WAITS.before(kh, true) : null;

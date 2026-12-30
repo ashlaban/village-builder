@@ -210,6 +210,11 @@ function laneToolsHTML(X, at, off, { before = '', after = '' } = {}) {
       '</div>';
   return h;
 }
+// A task's hours of work in short, on to those it takes if it goes slowly where these read otherwise: "1d", "1–2d", "7h–1d"
+function laneHours(mid, most = mid) {
+  const [a, b] = [mid, Math.max(mid, most || 0)].map((h) => fmtWork(Math.max(1, Math.round(h)), 'short'));
+  return a === b ? a : `${a.at(-1) === b.at(-1) ? a.slice(0, -1) : a}–${b}`;
+}
 function lanePopHTML(key) {
   const X = LANE_POPS[key];
   if (!X) return '';
@@ -220,7 +225,7 @@ function lanePopHTML(key) {
   // its share done, as the ring says: a ring of its own, the number beside it
   if (X.frac > 0.005)
     f += fact(`<span class="u2-lpicon">${progRing(X.frac)}</span>`, `${Math.round(Math.min(1, X.frac) * 100)}%`);
-  if (hours) f += fact(actIcon('clock'), fmtWork(Math.max(1, Math.round(hours)), 'short'));
+  if (hours) f += fact(actIcon('clock'), laneHours(hours, X.most));
   if (W) f += fact(actIcon(W.days ? 'day' : 'clock'), W.when);
   // field work by the patch, a patch one of the field's 49 small hexes: how many the plan has done on the first day it stands on
   if (X.patches && X.patches.days.length) {
@@ -287,20 +292,26 @@ Object.assign(UI_CLICKS, {
 // or is dragged onto another lane, to be given to that member (Kim, 15 Dec: "I can't drag an unassigned task to a pawn").
 // A finger picks a task up as it moves, like a mouse (Kim, 18 Dec: "Tasks should be draggable without long press"); the strip still
 // scrolls from anywhere but a task's bar. A long press selects none of the panel's text (the browser's menu is stopped game-wide, page/input).
-const laneDrag = { el: null, lane: null, x0: 0, y0: 0, y: 0, on: false, at: 0, to: null };
-u2.ahead.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-lp]');
-  if (!b || performance.now() - laneDrag.at < 300) return;
+// A finger's tap slides a little too: a quick touch that ends near where it came down opens the card, though the bar began to follow it
+// (Kim, 30 Dec: "I can’t edit, only drag the task": any slide of 8 px was a drag, let go where it stood).
+const laneDrag = { el: null, lane: null, x0: 0, y0: 0, y: 0, on: false, at: 0, to: null, down: 0, far: 0 },
+  LANE_TAP = { px: 20, ms: 300 };
+function laneTap(b) {
   ui.lpop = ui.lpop === b.dataset.lp ? null : b.dataset.lp;
   ui.lstep = ui.lfield = ui.ledit = null;
   ui.pc = ui.msg = null;
   ui.aheadHTML = '';
   redraw('plan', 'marks'); // the task's pin on the map is ringed with its bar
+}
+u2.ahead.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lp]');
+  if (b && performance.now() - laneDrag.at >= 300) laneTap(b);
 });
 u2.ahead.addEventListener('pointerdown', (e) => {
   const b = e.target.closest('.u2-lbar.mine');
   if (!b || e.button > 0) return;
-  Object.assign(laneDrag, { el: b, x0: e.clientX, y0: e.clientY, y: e.clientY, on: false, to: null });
+  const down = e.pointerType === 'touch' ? performance.now() : -Infinity;
+  Object.assign(laneDrag, { el: b, x0: e.clientX, y0: e.clientY, y: e.clientY, on: false, to: null, down, far: 0 });
 });
 // a task being dragged: the finger moves it, the strip does not scroll. Not before it is on its way: a finger trembles as it taps, and
 // Safari makes no click of a touch whose move was stopped
@@ -378,7 +389,8 @@ addEventListener('pointermove', (e) => {
   if (!D.el) return;
   const dx = e.clientX - D.x0,
     dy = e.clientY - D.y0;
-  if (!D.on && Math.hypot(dx, dy) < 8) return;
+  D.far = Math.max(D.far, Math.hypot(dx, dy));
+  if (!D.on && D.far < 8) return;
   // a field picked in the crop's card comes off the bar alone (page/ui2crop)
   if (!D.on) D.el = laneFieldPiece(D.el, D.x0) || D.el;
   else if (!D.el.isConnected && D.lane) D.lane.appendChild(D.el); // the strip was drawn anew meanwhile
@@ -409,6 +421,11 @@ addEventListener('pointerup', () => {
   const lane = b.closest('.u2-lane'),
     onto = laneDropAt(lane, D.y);
   D.to = null;
+  if (!b.dataset.f && D.far < LANE_TAP.px && D.at - D.down < LANE_TAP.ms) {
+    b.style.transform = '';
+    b.classList.remove('drag');
+    return laneTap(b);
+  }
   if (LANE_POPS[b.dataset.lp] && LANE_POPS[b.dataset.lp].fields) {
     laneCropDrop(b, lane, onto);
     b.style.transform = '';

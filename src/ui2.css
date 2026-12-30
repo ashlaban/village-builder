@@ -1814,7 +1814,7 @@ body:not(.ui2) .u2 {
   color: var(--red);
 }
 /* the Ahead lane (page/ui2ahead): the game days to the season's end, the next six at full width; a task a row, its bar from its start to
-   its end at the middle of its range, striped to the top of it; its deadline a line with an icon; a window with nothing planned dashed */
+   its end at the middle of its range; its deadline a line with an icon; a window with nothing planned dashed */
 .u2-ahead {
   width: min(560px, calc(100vw - 16px));
   box-sizing: border-box;
@@ -1993,11 +1993,8 @@ body:not(.ui2) .u2 {
 }
 .u2 .u2-lbar {
   --bar: #b9d3a8;
-  /* the part done (Kim, 2 Dec), darker over the bar; the rest to the middle of its range solid, then striped to its top */
-  background:
-    linear-gradient(90deg, rgba(31, 42, 38, 0.32) 0 var(--done, 0%), transparent var(--done, 0%)),
-    linear-gradient(90deg, var(--bar) 0 var(--mid, 100%), transparent var(--mid, 100%)),
-    repeating-linear-gradient(135deg, var(--bar) 0 3px, var(--paper) 3px 6px);
+  /* the part done (Kim, 2 Dec), darker over the bar */
+  background: linear-gradient(90deg, rgba(31, 42, 38, 0.32) 0 var(--done, 0%), transparent var(--done, 0%)), var(--bar);
 }
 /* a bar with little room before the next on its lane (page/ui2pins laneRoom): its icon is clipped, not drawn over the next */
 .u2 .u2-lbar[style*='min-width'] {
@@ -4507,6 +4504,10 @@ p.u2-pinfo {
 }
 .u2-abody.u2-lpop::after {
   left: var(--ax, 50%);
+}
+/* a task's card stands before the alerts, which reach down to the plan and covered its left side on a phone */
+.u2 > .u2-dock:has(.u2-lpop:not([hidden])) {
+  z-index: 3;
 }
 .u2-lpop header {
   font: 700 13px/16px var(--body);
@@ -10180,6 +10181,17 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   height: 12px;
   font: 700 11px/12px var(--body);
 }
+.u2-cropf em svg {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  vertical-align: -3px;
+}
+.u2-cropbody .u2-cropdung svg {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
 .u2-cropf em.up {
   color: #1d5a3c;
 }
@@ -10393,17 +10405,65 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   align-content: center;
   gap: 3px 6px;
 }
+/* a row more than the paper is tall for: the work of now, a new field's clearing */
+.u2-cropbody.tight .u2-cropwork {
+  height: 33px;
+  gap: 2px 6px;
+}
+.u2-cropbody.tall {
+  height: auto;
+}
+.u2-cropbody.tight .u2-croprow,
+.u2-cropbody.tight .u2-croprow > .on {
+  height: 19px;
+  line-height: 19px;
+}
 .u2-cropwork > span {
   display: flex;
   gap: 12px;
   overflow: hidden;
   white-space: nowrap;
 }
+.u2-cropwork > span.two {
+  gap: 8px;
+  font-size: 12px;
+}
 .u2-cropwork em {
   font-style: normal;
 }
 .u2-cropwork b {
   font-weight: 800;
+}
+/* a farm with no field yet: the seasons alone, side by side */
+.u2-cropfirst {
+  display: flex;
+  gap: 8px;
+  padding: 8px 0 10px;
+}
+.u2-cropfirst > button {
+  flex: 1;
+}
+/* a season as the button that has new fields cleared then */
+.u2 .u2-cropwhen {
+  position: relative;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--ink2);
+  border-radius: 7px;
+  background: var(--paper);
+  color: #1f2a26;
+  font: 800 13px/20px var(--body);
+}
+.u2 .u2-cropwhen::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+.u2 .u2-cropwhen[aria-pressed='true'] {
+  background: #8bb277;
+}
+.u2 .u2-cropwhen:disabled {
+  opacity: 0.4;
 }
 .u2-cropwork u {
   grid-column: 1 / -1;

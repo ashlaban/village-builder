@@ -651,7 +651,19 @@ function normalDates(w: World, i: number) {
       const v = td.dates[6 * i + DATES.indexOf(x)];
       return v === NONE ? null : v;
     };
-  return { frost: at('frost'), open: at('open'), shuts: at('soundShut') !== null };
+  return { frost: at('frost'), thaw: at('thaw'), open: at('open'), shuts: at('soundShut') !== null };
+}
+// Whether tile i's ground is frozen now: from its frost to its thaw
+const frozenAt = (st: State, i: number) => (groundOf(st, i) & G.snow) !== 0;
+// The hour from which tile i's ground can be dug, `t` or later: at the thaw where it is frozen now, or is expected to be at t. Reckoned by a
+// normal winter's dates (principle "The future is someone's estimate"), never this winter's.
+function digsFrom(st: State, i: number, t: number) {
+  const { frost, thaw } = normalDates(st.w, i),
+    now = t <= st.t,
+    k = (((Math.floor(t / DAY) - AUTUMN) % YEAR_DAYS) + YEAR_DAYS) % YEAR_DAYS;
+  if (now ? !frozenAt(st, i) : frost === null || thaw === null || k < frost || k >= thaw) return t;
+  const days = thaw !== null && thaw > k ? thaw - k : 1; // a thaw later than usual: any day now
+  return (Math.floor(t / DAY) + days) * DAY;
 }
 // The tiles' dates this winter and in a normal one, six a tile in DATES' order, and the last day fallen: what tileState and normalDates
 // read a tile at a time, for a pass over the whole map. Null with no climate yet.
@@ -685,6 +697,8 @@ export {
   hasClimate,
   normalState,
   normalDates,
+  frozenAt,
+  digsFrom,
   stateNo,
   winterDates,
   firstDate,

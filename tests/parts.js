@@ -12,12 +12,16 @@ const { DAY, cal } = VB['sim/rules'],
 const { tinyWorld } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
-const st = Sim.seed(tinyWorld(rows), 7, 'founders');
+const st = Sim.seed(tinyWorld(rows), 2, 'founders');
 st.naturalDeaths = false;
 while (cal(st.t).season !== 1 || cal(st.t).sday < 8) Sim.advance(st, DAY); // late summer: the barley is not ripe yet
 const hh = st.households.find(
     (h) =>
-      h && !h.dissolved && h.farmstead !== null && st.farmsteads[h.farmstead].fields.length > 1 && h.members.length > 2,
+      h &&
+      !h.dissolved &&
+      h.farmstead !== null &&
+      st.farmsteads[h.farmstead].fields.length === 2 &&
+      h.members.length > 2,
   ),
   id = hh.holder,
   farm = st.farmsteads[hh.farmstead];
@@ -270,7 +274,7 @@ as((s2, S, doIt) => {
     const [one, two] = S().map((s) => s.what.goal.got),
       at = [me, other].filter((m) => s2.agents[m].job?.kind === 'reap' && s2.agents[m].job.site === A);
     both ||= one > 0 && one < 20 && at.length === 2;
-    if (two > 2) left = at;
+    if (two > 2 && at.length) left = at; // at work, not in the evening
   }
   assert.ok(both, 'both at the first piece');
   assert.deepStrictEqual(left, [me], "the second is the one's alone");

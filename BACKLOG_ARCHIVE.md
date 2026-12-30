@@ -1260,3 +1260,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2451](backlog/VB-2451.md) | A crop's work is cut into pieces, joined and shared between people | - | 1 | M | Edit on the plan strip: cut, slide, join; a face shares the work half and half |
 | [VB-2461](backlog/VB-2461.md) | A farm makes a hay meadow only when its animals need the hay | - | 1 | S | A hay meadow leaves the menu of projects a head with a surplus chooses from |
 | [VB-2460](backlog/VB-2460.md) | Who goes where is planned on the map | - | 1 | M | A mode under Plan: a face and then places in order, or a place and then faces; the days are laid from the order |
+| [VB-2452](backlog/VB-2452.md) | The played pawn stops at 18:00, and a bar of the plan strip says how long its work is | - | 1 | M | The plan's work stops at 18:00 for whoever is played; a bar keeps its length, moves on when its hour passes, has no stripes and no false red |
