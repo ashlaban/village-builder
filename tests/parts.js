@@ -406,13 +406,28 @@ const part = (tile, who) => {
   while (cal(st.t).season !== 0 || !farm.fields.some((f) => f.stage === 'stubble')) Sim.advance(st, DAY);
   clear();
   const F = farm.fields.find((f) => f.stage === 'stubble');
+  F.nutrients = 1; // its soil asks dung: the first step of the ploughing, shared as the ploughing is
+  hh.manure = 9;
   assert.strictEqual(act('add', { plant: F.tile, hand: me }), true);
   assert.strictEqual(cut([15], [[me], [other]]), true);
+  const goal = (s) => VB['sim/kinds'].goalSteps(st, hh.id, 'plant', F.tile, s.what.goal).steps,
+    dungs = [];
+  let bare = null;
   const sown = {};
   for (let k = 0; k < 120 && steps().length; k++) {
     Sim.advance(st, 2);
+    const j = [...st.jobs.values()].find((x) => x.kind === 'manure' && x.site === F.tile);
+    if (j && steps().length === 2) {
+      dungs.push(steps().flatMap((s) => goal(s).filter((x) => x.kind === 'manure')));
+      assert.deepStrictEqual([...j.named].sort(), [me, other].sort(), 'the dung is for the people of both parts');
+    }
+    if (F.patches && bare === null) bare = F.nutrients;
     for (const s of steps()) if (!Parts.leftOf(s.what.goal)) sown[s.who[0]] = F.patches ?? 0;
   }
   assert.ok(!steps().length, 'both parts are done');
   assert.strictEqual(F.stage, 'sown');
+  assert.ok(dungs.length, 'the dung was asked for');
+  for (const two of dungs)
+    assert.ok(two.length === 2 && Math.abs(two[0].share + two[1].share - 1) < 1e-9, 'counted once over both parts');
+  assert.ok(bare > 1.1, `ploughed after its dung (${bare})`);
 }

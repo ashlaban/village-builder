@@ -96,9 +96,12 @@ check(
 fresh.nutrients = 1.3;
 fresh.stage = 'stubble';
 hh.manure = 10;
-for (const q of f.fields) if (q !== fresh) q.nutrients = S.cap;
+for (const q of f.fields) {
+  q.crop = 'barley';
+  if (q !== fresh) q.nutrients = S.cap;
+}
 {
-  const w = VB['sim/soil'].manureWanted(st, f, hh, cal(2));
+  const w = VB['sim/soil'].dungWanted(st, f, hh, cal(2))[0];
   check(w && w[2] === true, 'a field above the cap is wanted for surplus dung only');
 }
 VB['sim/soil'].manureDone(st, fresh, hh, 2);

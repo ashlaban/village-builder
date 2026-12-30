@@ -78,6 +78,7 @@ type Then = {
   deadline: Deadline | null;
   verdict: Verdict | null;
   ends?: number;
+  toil: number; // the steps' own hours, as a plan entry's
 };
 // A task's entry, queued or open (entry), or as the layout puts it in the plan (layout's plan, with its steps left).
 type Entry = {
@@ -99,6 +100,7 @@ type PlanEntry = Omit<Entry, 'walk' | 'starts' | 'ends' | 'key' | 'kind'> & {
   starts: number | null;
   ends: number | null;
   step?: string | null;
+  toil?: number; // its own hours of work left, by one hand at the norm: they fall only as it is worked, whoever is given it (the strip's share done)
   part?: number; // which part of its field (sim/parts)
   rough?: boolean;
   steps?: { kind: string; key: string | null | undefined; hours: Range; rough: boolean; from: number; what?: string }[];
@@ -172,13 +174,15 @@ function thenOf(
     C = CROPS[crop];
   const steps: Then['steps'] = [],
     lay = (s: { hours: Range }, mid: number, hi: number) => [after(mid, s.hours.mid), after(hi, s.hours.hi)];
-  let [mid, hi] = [from, fromHi];
+  let [mid, hi] = [from, fromHi],
+    toil = 0;
   for (const s of plan.steps.slice(plan.open + 1)) {
     const e = estimate(st, who, step(s.kind, workStep(s).hours, hid), [id]);
     steps.push({ kind: s.kind, hours: { lo: e.lo, mid: e.mid, hi: e.hi }, rough: false });
+    toil += e.toil;
     [mid, hi] = lay(steps[steps.length - 1], mid, hi);
   }
-  if (C.fallow || !C.sow) return { steps, crop, deadline: null, verdict: null };
+  if (C.fallow || !C.sow) return { steps, crop, deadline: null, verdict: null, toil };
   // the window this year, else the next: it opens on its first day (the thaw, a draw, is not reckoned) and closes with its last
   const span = sowSpan(crop, st.w, j.site);
   if (span === null) throw new Error(`thenOf: ${crop} sows and has no window`);
@@ -186,9 +190,10 @@ function thenOf(
   [mid, hi] = [Math.max(mid, win.opens), Math.max(hi, win.opens)];
   const e = estimate(st, who, step('plow', C.hours.plow + C.hours.sow, hid), [id]);
   steps.push({ kind: 'plow', hours: { lo: e.lo, mid: e.mid, hi: e.hi }, rough: true });
+  toil += e.toil;
   [mid, hi] = lay(steps[steps.length - 1], mid, hi);
   const deadline = { t: win.close, what: `the end of the ${crop} sowing${win.later ? ' next year' : ''}` };
-  return { steps, crop, deadline, ends: mid, verdict: verdict(deadline, mid, hi) };
+  return { steps, crop, deadline, ends: mid, verdict: verdict(deadline, mid, hi), toil };
 }
 // ---- the entries ----
 // The entry for job j begun at game hour `starts` from tile `at`: its key, kind, tile, hours, walk, starts and ends, deadline, verdict,
@@ -278,7 +283,7 @@ type Segment = {
 type Part = {
   kind: string;
   key: string | null | undefined;
-  e: { lo: number; mid: number; hi: number };
+  e: { lo: number; mid: number; hi: number; toil: number };
   rough: boolean;
   from: number;
   trip?: number;
@@ -310,7 +315,7 @@ function goalParts(
       return {
         kind: x.kind,
         key: x.job ? x.job.key : null,
-        e: { lo: one * x.n, mid: one * x.n, hi: one * x.n },
+        e: { lo: one * x.n, mid: one * x.n, hi: one * x.n, toil: one * x.n },
         rough: !x.job,
         from: x.job ? -Infinity : x.from,
         trip: one,
@@ -338,19 +343,25 @@ function goalParts(
   });
   return { parts, deadline: GOALS[tk.kind].deadline(st, hid, s.where, frost) };
 }
+// The parts' estimate together: their hours (null for none), and their own hours of work
+function summed(ps: Part[]) {
+  const sum = (k: keyof Part['e']) => ps.reduce((n, x) => n + x.e[k], 0);
+  return { hours: ps.length ? { lo: sum('lo'), mid: sum('mid'), hi: sum('hi') } : null, toil: sum('toil') };
+}
 // A task by key of pawn id's plan as the layout takes it: its one part (its job's, by the estimate of `who`, with the hands it is given),
 // the hours of it left, and its entry not yet laid.
 function keyTask(st: State, id: number, who: number | null, tk: PawnTask, nm: number[], barred: boolean, c: Cal) {
   const j = tk.key === undefined ? undefined : st.jobs.get(tk.key),
     w = j ? estimate(st, who, j, nm.length ? handsOn(nm, j.kind) : handsFor(st, j, id)) : null,
     back = j ? legsHours(homeLeg(st, j, routeHours)) : 0, // its walks home laden, as goalParts
-    e = w ? { ...w, lo: w.lo + back, mid: w.mid + back, hi: w.hi + back } : null,
+    e = w ? { ...w, lo: w.lo + back, mid: w.mid + back, hi: w.hi + back, toil: w.toil + back } : null,
     entry: PlanEntry = {
       key: tk.key,
       kind: tk.kind,
       site: tk.site,
       stands: !!j,
       hours: e ? { lo: e.lo, mid: e.mid, hi: e.hi } : null,
+      toil: e ? e.toil : 0,
       starts: null,
       ends: null,
       deadline: j ? deadlineOf(st, j, c) : null,
@@ -909,17 +920,17 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
       const nm = named(plan.length);
       if (goalOf(tk)) {
         const { parts: ps, deadline } = goalParts(st, id, hid, tk, frost, who, nm),
-          sum = (k: keyof Range) => ps.reduce((n, x) => n + x.e[k], 0);
+          sum = summed(ps);
         parts.push(barred[parts.length] ? ps.map((x) => ({ ...x, from: Infinity })) : ps);
         part.push(0);
         pleft.push(ps.length ? ps[0].e.mid : 0);
-        left.push(sum('mid'));
+        left.push(sum.hours ? sum.hours.mid : 0);
         plan.push({
           ...placed(tk),
           key: ps.length ? ps[0].key : null,
           step: ps.length ? ps[0].kind : null,
           stands: ps.length > 0 && !ps[0].rough,
-          hours: ps.length ? { lo: sum('lo'), mid: sum('mid'), hi: sum('hi') } : null,
+          ...sum,
           starts: null,
           ends: null,
           deadline,

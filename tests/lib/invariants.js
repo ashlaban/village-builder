@@ -825,6 +825,8 @@ function checkHerds(st, bad) {
     for (const fd of f.fields) rotOk(fd, `farmsteads[${f.id}].fields[${fd.id}]`, f.fields[0].rotation);
   for (const f of st.farmsteads) {
     const n = f.fields.map((fd) => (fd.courses ? fd.courses.length : 0));
+    if (f.fields.some((fd) => fd.bare && fd.bare.length !== fd.courses?.length))
+      bad.push(`farmsteads[${f.id}]: a field without dung in other years than it has crops`);
     if (n.some((x) => x !== n[0] || x > 5) || f.fields.some((fd) => fd.courses?.some((k) => !VB['sim/crops'].CROPS[k])))
       bad.push(`farmsteads[${f.id}]: courses ${JSON.stringify(f.fields.map((fd) => fd.courses))}`);
   }
