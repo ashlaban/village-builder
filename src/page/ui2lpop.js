@@ -237,6 +237,7 @@ function lanePopHTML(key) {
   const top = `<header><span class="u2-lpicon">${X.icon}${progRing(X.frac || 0)}</span><b>${esc(X.name)}</b></header>`;
   if (ui.ledit && X.work) return top + laneEditHTML(X);
   let h = top + (f ? `<div class="u2-facts">${f}</div>` : '') + (X.fields ? laneFieldsHTML(X) : laneStepsHTML(X));
+  if (X.sown) h += `<p class="u2-lsay">${esc(X.sown)}</p>`;
   if (X.say) h += `<p class="u2-lsay">${esc(X.say)}</p>`; // a problem explained (Kim, 4 Dec): an overlap, a household task running late
   if (X.fields)
     h += laneFieldHTML(X, key) || laneToolsHTML(X, `data-k="${esc(key)}"`, 'lcropoff', { after: laneEditButton(X) });

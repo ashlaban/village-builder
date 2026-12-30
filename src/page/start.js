@@ -1,5 +1,5 @@
 // @sys page/start: the start of a new game (VB-340): the built scenarios as picture cards; the chosen one on the showcase island re-seeded
-// with it, in a framed view of the stage; what it starts with, its people by age and the story archetypes, as ranges over many maps
+// with it, on the stage beside the panel; what it starts with in tabs (the land, the people, a farm's stores, the first year)
 // ======== the start ========
 // The start is page state, never saved. The showcase island of DEMO.start's seed is raised once for each scenario (its world, run and
 // painted overview), the chosen one shown on the stage; a game that is open is kept aside meanwhile (`aside`) and comes back with Back.
@@ -9,63 +9,106 @@
 let start = null,
   aside = null;
 const START_ORDER = ['founders', 'solo', 'heirs', 'populous'];
-// What holds on every map of a scenario: its name, a line, the year ahead in four steps and its stores.
+// What holds on every map of a scenario: its name, a card's shorter one, a line, and the work of its first year, a season each from the
+// late winter it begins in: [icon, words].
 const START_WORDS = {
   founders: {
     name: 'Founders',
     line: 'Strangers, a few houses, and land no one has broken.',
     year: [
-      ['Late winter', 'Land, cut wood, wait for the thaw'],
-      ['Spring', 'Break fields, sow'],
-      ['Summer', 'Clear meadows, make hay'],
-      ['Autumn', 'A small first harvest, then winter on stores'],
+      [['chop', 'Fell timber']],
+      [
+        ['hoe', 'Break fields'],
+        ['sow', 'Sow'],
+      ],
+      [
+        ['stump', 'Clear meadows'],
+        ['hay', 'Make hay'],
+      ],
+      [['sickle', 'A small first harvest']],
     ],
-    stores: 'A year’s grain to eat and seed to sow, and next to no fields or meadows',
   },
   solo: {
     name: 'Solo',
     line: 'One young settler, alone: no roof, and land no one has broken.',
     year: [
-      ['Late winter', 'Land, make camp, wait for the thaw'],
-      ['Spring', 'Raise a booth, break a field, sow'],
-      ['Summer', 'Clear a meadow, make hay, lay a foundation'],
-      ['Autumn', 'Reap it all alone; the cottage by winter'],
+      [
+        ['flag', 'Choose a site'],
+        ['flame', 'Make camp'],
+      ],
+      [
+        ['hoe', 'Break a field'],
+        ['sow', 'Sow'],
+      ],
+      [
+        ['hay', 'Make hay'],
+        ['build', 'Lay a foundation'],
+      ],
+      [
+        ['sickle', 'Reap'],
+        ['home', 'A cottage'],
+      ],
     ],
-    stores: 'A year’s grain for one, seed to sow, a few beasts; no house, no fields or meadows',
   },
   heirs: {
     name: 'Heirs and empty farms',
+    short: 'Heirs',
     line: 'Old villages with long memories, and more heirs than farms.',
     year: [
-      ['Now', 'Grown heirs wait'],
-      ['The round', 'An empty farm, a ruin'],
-      ['The meeting', 'Who may inherit?'],
-      ['Soon', 'A holder with no heir'],
+      [['married', 'Match the heirs']],
+      [
+        ['sow', 'Sow'],
+        ['emptyfarm', 'Claim an empty farm'],
+      ],
+      [['hay', 'Make hay']],
+      [['sickle', 'Reap']],
     ],
-    stores: null,
   },
   populous: {
     name: 'Populous Villages',
+    short: 'Populous',
     line: 'A settled archipelago, already full of neighbours.',
     year: [
-      ['Now', 'Grown children at home'],
-      ['The round', 'Service, a farm, new land'],
-      ['The gathering', 'Trade and marriages'],
-      ['Later', 'Land runs short'],
+      [['married', 'Match the grown children']],
+      [
+        ['sow', 'Sow'],
+        ['people', 'Hire hands'],
+      ],
+      [['hay', 'Make hay']],
+      [
+        ['sickle', 'Reap'],
+        ['scales', 'Trade'],
+      ],
     ],
-    stores: null,
   },
 };
-// What is counted at the start: [count of START_FACTS, icon, one, many].
-const START_COUNTS = [
-  ['people', () => sign('people'), 'Person', 'People'],
-  ['villages', () => actIcon('village'), 'Village', 'Villages'],
-  ['farms', () => actIcon('home'), 'Farm', 'Farms'],
-  ['empty', () => actIcon('emptyfarm'), 'Empty farm', 'Empty farms'],
-  ['fields', () => goodIcon('field'), 'Field', 'Fields'],
-  ['gens', () => ICON.family, 'Generation', 'Generations'],
+const START_SEASONS = [
+  [3, 'Winter'],
+  [0, 'Spring'],
+  [1, 'Summer'],
+  [2, 'Autumn'],
 ];
-const START_CARD = ['people', 'farms']; // those a card shows
+// What is counted at the start, k the count of START_FACTS; one marked `some` is left out where a scenario never has it.
+const START_COUNTS = [
+  { k: 'people', icon: () => sign('people'), name: 'People' },
+  { k: 'villages', icon: () => actIcon('village'), name: 'Villages' },
+  { k: 'farms', icon: () => actIcon('home'), name: 'Farms' },
+  { k: 'empty', icon: () => actIcon('emptyfarm'), name: 'Empty farms', some: true },
+  { k: 'fields', icon: () => goodIcon('field'), name: 'Fields' },
+  { k: 'gens', icon: () => ICON.family, name: 'Generations' },
+];
+// The sides of what it starts with, a tab each, with its sections
+const START_TABS = [
+  { k: 'land', icon: () => actIcon('village'), name: 'Start', html: () => landHTML() },
+  {
+    k: 'people',
+    icon: () => sign('people'),
+    name: 'People',
+    html: () => agesHTML(),
+  },
+  { k: 'stores', icon: () => actIcon('barn'), name: 'Stores', html: () => holdsHTML() },
+  { k: 'year', icon: () => ICON.calendar, name: 'Year', html: () => yearHTML() },
+];
 const rangeText = ([lo, hi]) => (lo === hi ? String(lo) : `${lo}–${hi}`);
 const factsOf = (sc) => START_FACTS[$('genSize').value][sc];
 const startOpen = () => !!start && !$('genScreen').hidden;
@@ -106,6 +149,9 @@ function runOf(sc) {
 // Play a Scenario, or a build that found no room (msg, shown in the bar). A game that is open is kept aside.
 // the Islands choice of the generation screen: 'planned' (gen/isles), or '' as one relief leaves them
 const genIsles = () => /** @type {HTMLSelectElement} */ ($('genIsles'));
+// how much open sea lies between planned islands, as the editor's Distance (gen/isles, IslesShape gap)
+const genGap = () => /** @type {HTMLSelectElement} */ ($('genIsleGap'));
+const showGap = () => ($('genGapRow').hidden = genIsles().value !== 'planned');
 // its Coast choice: '' along the tiles' sides, 'fine' the trial of src/coast
 const genCoast = () => /** @type {HTMLSelectElement} */ ($('genCoast'));
 // its Goods choice: '' the ores and the clay alike on all islands, 'own' each island rich in a good of its own (gen/geology RICH)
@@ -113,10 +159,12 @@ const genGoods = () => /** @type {HTMLSelectElement} */ ($('genGoods'));
 function openStart(msg) {
   $('genSeed').value = String(choice.seed);
   $('genSize').value = choice.size;
+  genGap().value = String(choice.gap);
   $('genClimate').value = String(choice.lat);
   genIsles().value = choice.isles ? 'planned' : '';
   genCoast().value = choice.coast;
   genGoods().value = choice.goods;
+  showGap();
   $('genMsg').hidden = !msg;
   $('genMsg').textContent = msg || '';
   if (!start) {
@@ -124,8 +172,8 @@ function openStart(msg) {
       sc: choice.scenario,
       seed: startSeed(),
       runs: new Map(),
-      look: null,
-      pressed: null,
+      tab: 'land',
+      about: false,
       shown: null,
       place: null,
       off: null,
@@ -148,7 +196,6 @@ function openStart(msg) {
 // A card chosen: the island is shown with that scenario (raised first, the first time), then the others are raised behind it.
 function chooseScenario(sc) {
   start.sc = sc;
-  start.look = start.pressed = null;
   $('genScenario').value = sc;
   renderStart();
   onStage(async () => {
@@ -227,97 +274,126 @@ function onStage(fn) {
 
 // ---- what the start shows ----
 // All of it is known before any land is raised, so it stands at once and follows the map size; only the picture waits for its island.
-function countHTML([key, icon, one, many], n) {
-  return `<span class="count">${icon()}<b>${rangeText(n)}</b><small>${n[1] === 1 ? one : many}</small></span>`;
-}
+// It is made of the game's own pieces: a tile panel's sections and rows (page/ui2place), the stores' rows (page/ui2anchor), a panel's bar.
 function renderStart() {
   if (!start) return;
-  const f = factsOf(start.sc),
-    words = START_WORDS[start.sc];
+  const words = START_WORDS[start.sc];
   $('startCards').innerHTML = START_ORDER.map(
     (k) =>
       `<button type="button" class="card scard" data-sc="${k}" aria-pressed="${k === start.sc}">` +
-      `<img class="spic" src="assets/start/${k}.webp" alt="" width="520" height="300"><b>${esc(START_WORDS[k].name)}</b>` +
-      `<span class="counts">${START_COUNTS.filter((c) => START_CARD.includes(c[0]))
-        .map((c) => countHTML(c, factsOf(k).n[c[0]]))
-        .join('')}</span></button>`,
+      `<img class="spic" src="assets/start/${k}.webp" alt="" width="520" height="300">` +
+      `<b>${esc(START_WORDS[k].short || START_WORDS[k].name)}</b></button>`,
   ).join('');
+  $('startName').textContent = words.name;
   $('startLine').textContent = words.line;
-  $('startCounts').innerHTML = START_COUNTS.map((c) => countHTML(c, f.n[c[0]])).join('');
-  $('startYear').innerHTML = words.year.map(([a, b]) => `<div><b>${esc(a)}</b>${esc(b)}</div>`).join('');
-  $('startRows').innerHTML = [...(words.stores ? [['sack', words.stores]] : []), ['scroll', customsText(f)]]
-    .map(([ic, t]) => `<li>${sign(ic)}<span>${esc(t)}</span></li>`)
-    .join('');
-  renderStories();
-  renderAges();
+  renderInfo();
 }
-// The customs the scenario's villages keep where they are not the old Nordic ones, and in how many of its villages.
-function customsText(f) {
+function renderInfo() {
+  const open = START_TABS.find((x) => x.k === start.tab);
+  $('startTabs').innerHTML =
+    START_TABS.map(
+      ({ k, icon, name }) =>
+        `<button type="button" class="u2-fact" data-tab="${k}" aria-pressed="${k === open.k}">${icon()}<b>${name}</b></button>`,
+    ).join('') +
+    `<button type="button" class="u2-fact" data-tab="about" aria-pressed="${start.about}" aria-label="About these numbers">${ICON.info}</button>`;
+  $('startInfo').innerHTML =
+    (start.about
+      ? '<p class="start-about">Counted over many archipelagos of this map size: a range is the fewest and the most; ' +
+        'the bars and what a farm holds are averages.</p>'
+      : '') + open.html();
+}
+const landHTML = () => {
+  const f = factsOf(start.sc);
+  return (
+    placeSeg(
+      'start',
+      actIcon('village'),
+      'At the start',
+      START_COUNTS.filter((x) => !x.some || f.n[x.k][1] > 0)
+        .map((x) => placeRow(x.icon(), x.name, rangeText(f.n[x.k])))
+        .join(''),
+    ) + placeSeg('customs', sign('scroll'), 'Customs', customRows(f))
+  );
+};
+// What a farm holds on average, in the rows of the stores panel: the food with the seasons it lasts, the rest its amount
+function holdsHTML() {
+  const { farm } = factsOf(start.sc),
+    few = (n) => String(n < 10 ? +n.toFixed(1) : Math.round(n)),
+    amount = (n, unit = '') => `<span class="u2-anum">${few(n)}${unit && `<i class="u2-unit">${unit}</i>`}</span>`,
+    rows = STORE_GOODS.map((g) =>
+      g.k === 'food'
+        ? storeRow(
+            g,
+            amount(farm.food, g.unitIcon()),
+            `<span class="u2-aday ${farm.seasons >= 4 ? 'v0' : 'v1'}" title="Seasons it lasts" ` +
+              `aria-label="lasts ${anchorSeasons(farm.seasons)} seasons">${storeSeasons({ ahead: farm.seasons })}</span>`,
+          )
+        : storeRow(g, amount(g.k === 'fuel' ? farm.wood : farm.hay, g.unitIcon()), ''),
+    ),
+    beasts = [
+      ['cow', 'Cattle', farm.cattle],
+      ['sheep', 'Sheep', farm.sheep],
+    ].map(([icon, name, n]) => storeRow({ icon, name }, amount(n), ''));
+  return (
+    `<section class="u2-aseg"><h3>${actIcon('home')}<span>${factsOf(start.sc).n.farms[1] > 1 ? 'A farm holds' : 'The farm holds'}</span></h3>` +
+    `<ul class="u2-alist u2-astore">${rows.join('')}${beasts.join('')}</ul></section>`
+  );
+}
+const yearHTML = () =>
+  placeSeg(
+    'year',
+    ICON.calendar,
+    'The first year',
+    START_WORDS[start.sc].year
+      .map((acts, k) =>
+        placeRow(
+          seasonIcon(START_SEASONS[k][0]),
+          START_SEASONS[k][1],
+          acts.map(([icon, words]) => `<span class="start-do">${actIcon(icon)}${esc(words)}</span>`).join(' '),
+        ),
+      )
+      .join(''),
+  );
+// The customs the scenario's villages keep: the old Nordic ones, a row for each that is not, and in how many of its villages.
+function customRows(f) {
   const odd = f.customs.map(([key, opt, lo, hi]) => {
     const d = Customs.DIMS.find((x) => x.key === key),
       all = lo === f.n.villages[0] && hi === f.n.villages[1];
-    const name = `${d.label.toLowerCase()}: ${d.opts.find((o) => o[0] === opt)[1].toLowerCase()}`;
-    return all ? name : `${name} (${rangeText([lo, hi])} of ${rangeText(f.n.villages)} villages)`;
+    return placeRow(
+      sign('scroll'),
+      esc(d.label),
+      esc(d.opts.find((o) => o[0] === opt)[1]) +
+        (all ? '' : ` <small>${rangeText([lo, hi])} of ${rangeText(f.n.villages)} villages</small>`),
+    );
   });
-  return `Old Nordic customs${odd.length ? `, but ${odd.join('; ')}` : ''}`;
-}
-// The story archetypes the scenario names, each with how many hold it; its line is a tap in.
-function renderStories() {
-  const { who } = factsOf(start.sc);
-  $('startStories').innerHTML = `<div class="stories">${STORIES[start.sc]
-    .filter(([key]) => who[key].n[1] > 0)
-    .map(([key, label, sug]) => {
-      const on = start.pressed === key;
-      return (
-        `<button type="button" class="card story" data-story="${key}" aria-pressed="${on}">${sign(POS_ICON[key])}` +
-        `<b>${esc(label)}${sug ? ` ${SUGGESTED}` : ''}</b><span class="held">${rangeText(who[key].n)}</span>` +
-        `${on ? `<small>${esc(LIFE_LINE[key])}</small>` : ''}</button>`
-      );
-    })
-    .join('')}</div>`;
+  return odd.join('') + placeRow(sign('scroll'), odd.length ? 'All others' : 'All', 'Old Nordic');
 }
 // Who starts: the people by age, women to the left and men to the right: a bar their mean, the number beside it the least and the most.
-// The archetype looked at lights its share of each bar.
-function renderAges() {
-  const f = factsOf(start.sc),
-    cur = start.look || start.pressed,
-    held = cur && f.who[cur] ? f.who[cur].ages : null;
+function agesHTML() {
+  const f = factsOf(start.sc);
   const max = Math.max(...f.ages.flat().map((x) => x[2]));
-  const bar = (b, sex) => {
-    const mean = f.ages[b][sex][2],
-      on = held && mean ? Math.min(100, (held[b][sex] / mean) * 100) : 0;
-    return `<span class="pb${sex ? '' : ' l'}"><i style="width:${((mean / max) * 100).toFixed(1)}%;--on:${on.toFixed(1)}%"></i></span>`;
-  };
-  $('startWho').innerHTML =
+  const bar = (b, sex) =>
+    `<span class="pb${sex ? '' : ' l'}"><i style="width:${((f.ages[b][sex][2] / max) * 100).toFixed(1)}%"></i></span>`;
+  return (
+    `<section class="u2-aseg"><h3>${sign('people')}<span>By age</span></h3>` +
     `<div class="pyr"><span></span><span class="sx l">Women</span><span class="lab">Age</span><span class="sx">Men</span><span></span>` +
     `${AGE_BANDS.map(
       ([, label], b) =>
         `<span class="n f">${rangeText(f.ages[b][0])}</span>${bar(b, 0)}<span class="lab">${label}</span>` +
         `${bar(b, 1)}<span class="n">${rangeText(f.ages[b][1])}</span>`,
-    ).join('')}</div>`;
+    ).join('')}</div></section>`
+  );
 }
-// An archetype is a look: pointing at it, or a tap that stays until the next, lights its share of Who starts; nothing is chosen.
-function lookAt(key) {
-  if (!start || start.look === key) return;
-  start.look = key;
-  renderAges();
-}
-$('startStories').addEventListener('pointerover', (e) => {
-  const b = e.target.closest('[data-story]');
-  if (b && e.pointerType === 'mouse') lookAt(b.dataset.story);
-});
-$('startStories').addEventListener('pointerout', (e) => {
-  const b = e.target.closest('[data-story]');
-  if (b && !b.contains(e.relatedTarget)) lookAt(null);
-});
-$('startStories').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-story]');
+$('startTabs').addEventListener('click', (e) => {
+  const b = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('[data-tab]'));
   if (!b || !start) return;
-  start.pressed = start.pressed === b.dataset.story ? null : b.dataset.story;
-  renderStories();
-  renderAges();
-  $('startStories').querySelector(`[data-story="${b.dataset.story}"]`).focus({ preventScroll: true });
+  const k = b.dataset.tab;
+  if (k === 'about') start.about = !start.about;
+  else start.tab = k;
+  renderInfo();
+  /** @type {HTMLElement} */ ($('startTabs').querySelector(`[data-tab="${k}"]`)).focus({ preventScroll: true });
 });
+$('genIsles').addEventListener('change', showGap);
 $('startCards').addEventListener('click', (e) => {
   const b = e.target.closest('[data-sc]');
   if (b && start && b.dataset.sc !== start.sc) {
@@ -335,45 +411,13 @@ $('genReroll').addEventListener('click', () => {
 });
 
 // ---- the framed view: the camera keeps the frame's world in the picture (page/frame) ----
-// With a mouse the picture is a hole in the page: the map shows through it, can be dragged in it, and the camera follows it as the page
-// scrolls. Under a finger the browser scrolls the page ahead of the script, and a map that follows comes late (Kim, 25 Dec 2026): there
-// the picture is a canvas of the page's own, which each frame is given the middle of the stage. The same widths as in styles/screens.css.
-const START_CARRIED = matchMedia('(max-width: 859px), (pointer: coarse)');
-function carryPicture() {
-  if (!startOpen() || !START_CARRIED.matches) return;
-  const c = /** @type {HTMLCanvasElement} */ ($('startPic')),
-    v = c.getBoundingClientRect();
-  if (!v.width || v.bottom < 0 || v.top > innerHeight) return;
-  const res = app.renderer.resolution,
-    W = Math.round(v.width * res),
-    H = Math.round(v.height * res),
-    from = app.canvas,
-    g = c.getContext('2d');
-  if (c.width !== W || c.height !== H) {
-    c.width = W;
-    c.height = H;
-  }
-  g.drawImage(from, Math.round((from.width - W) / 2), Math.round((from.height - H) / 2), W, H, 0, 0, W, H);
-  // the dusk and the dark lie over the stage, not in it (page/setup dayLight)
-  g.globalAlpha = Number(dayLight.style.opacity);
-  g.fillStyle = dayLight.style.backgroundColor;
-  g.fillRect(0, 0, W, H);
-  g.globalAlpha = 1;
-}
-// as soon as the stage is drawn: its picture is gone when the frame is over
-app.renderer.runners.postrender.add({
-  postrender: ({ container }) => {
-    if (container === app.stage) carryPicture();
-  },
-});
+// The picture is the part of the stage the panel leaves free: the map itself, dragged and zoomed there. The panel scrolls within itself,
+// so the map stands still under a finger that scrolls it (Kim, 25 Dec 2026: a map that follows lags).
 function startCamera() {
   const v = $('startView').getBoundingClientRect(),
     r = stage.getBoundingClientRect();
   if (!v.width || !v.height) return clampCam();
-  // where the picture scrolls with the page, the map stands still behind it, its frame at the middle of the stage
-  const off = START_CARRIED.matches
-    ? { x: 0, y: 0 }
-    : { x: v.left + v.width / 2 - (r.left + r.width / 2), y: v.top + v.height / 2 - (r.top + r.height / 2) };
+  const off = { x: v.left + v.width / 2 - (r.left + r.width / 2), y: v.top + v.height / 2 - (r.top + r.height / 2) };
   const b = start.place;
   if (b) {
     const z = clamp(
@@ -389,7 +433,7 @@ function startCamera() {
   } else if (start.off) {
     cam.x -= (off.x - start.off.x) / cam.z;
     cam.y -= (off.y - start.off.y) / cam.z;
-  } // the picture scrolled or moved
+  } // the window changed its shape
   start.off = off;
   cam.z = clamp(cam.z, zMin(), zMax);
   const mx = cam.x + off.x / cam.z,

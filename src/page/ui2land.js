@@ -107,10 +107,10 @@ function fieldPin(fd) {
     open = c.doy >= span[0] && c.doy <= span[1],
     left = span[1] - c.doy + 1;
   return [
-    actIcon('hoe'),
+    actIcon('sow'),
     open ? left : '',
     open ? (left <= 3 ? 2 : 1) : 0,
-    `${fd.patches ? 'Being' : 'Waits to be'} hoed and sown with ${fd.crop}` +
+    `${fd.patches ? 'Being' : 'Waits to be'} ploughed and sown with ${fd.crop}` +
       (open
         ? `: ${fmtDays(left)} of the sowing ${left === 1 ? 'is' : 'are'} left (the number).`
         : ': the sowing is not open now.'),
@@ -687,6 +687,8 @@ function placeView(i, id, hh, f) {
     acts.unshift(first);
   }
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
+  const work = tileWorkSeg(i, hh, !!theirs || !!otherFarm(i, f)); // the work on the tile, whoever's (page/ui2tilework; Kim, 30 Dec 2026)
+  body += work;
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
   const gv = i === f.house ? forgeView(hh) : null; // the forge's panel, open from its act (page/ui2forge)
@@ -694,12 +696,13 @@ function placeView(i, id, hh, f) {
   const farm = otherFarm(i, f),
     pv = farm ? keeperView(i, farm, hh) : null; // the trade in animals, open from its act (page/ui2keeper)
   if (pv) return { ...pv, acts };
-  // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in tabs of its own, first in the bar
+  // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in tabs of its own, first in the bar; none stands
+  // open where the panel tells of a field or of work
   return {
     name: title,
     aside,
     body,
-    facts: i === f.house ? facts : [...placeTabs(i, fi < 0 && !(theirs && theirs.field)), ...facts],
+    facts: i === f.house ? facts : [...placeTabs(i, fi < 0 && !work && !(theirs && theirs.field)), ...facts],
     acts,
   };
 }
@@ -758,6 +761,7 @@ function landMarks(id, hh, f) {
       wantMarksKey(),
       isleMarksKey(),
       lyingKey(hh),
+      workKey(ui.at),
       groupLevel(),
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
       occOn()

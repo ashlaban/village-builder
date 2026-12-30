@@ -61,7 +61,7 @@ const want = rate(ags[0]) * T.rate + rate(ags[1]);
 check(Math.abs(j.rate - want) < 1e-9, `with oxen: ${j.rate.toFixed(4)} hours an hour, wanted ${want.toFixed(4)}`);
 check(
   Sim.describe(st, ags[0].id) === 'Ploughing with the oxen' &&
-    Sim.describe(st, ags[1].id) === 'Hoeing and sowing a field',
+    Sim.describe(st, ags[1].id) === 'Ploughing and sowing a field',
   'the pawn panel lines',
 );
 // a second field: the team stays in the first

@@ -36,7 +36,7 @@ const laneDeadIcon = (d) =>
 // The task's name as the subject of a sentence ("The harvest becomes late for the frost").
 const LANE_NOUN = {
   melting: 'The melting',
-  plant: 'The planting',
+  plant: 'The ploughing and sowing',
   hay: 'The haymaking',
   harvest: 'The harvest',
   farmstead: 'The farmstead',
@@ -738,7 +738,7 @@ function laneNow() {
 // A task's short name, a label: "Harvest", "Cottage".
 const LANE_SHORT = {
   melting: 'Melt down',
-  plant: 'Plant',
+  plant: 'Plough and sow', // one job, each patch of the field sown as it is ploughed (sim/fieldwork)
   hay: 'Hay',
   harvest: 'Harvest',
   farmstead: 'Farmstead',
