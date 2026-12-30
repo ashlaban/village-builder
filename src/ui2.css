@@ -7215,9 +7215,10 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-cull li.gone > span:not(.u2-cctl) {
   opacity: 0.55;
 }
-/* the forge's rows (page/ui2forge): what to make, who works, how many; each one line, scrolled sideways where it is longer */
+/* the forge's rows (page/ui2forge, page/ui2melt): what to make or melt, who works, how many */
 .u2-forge > div {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
   margin-top: 5px;

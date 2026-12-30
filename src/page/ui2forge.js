@@ -74,30 +74,34 @@ function forgeFacts(V, W, n) {
     },
   ];
 }
+// The row of those who may work, for the head to pick from; nothing for another member
+const forgeCrew = (hh, V) =>
+  hh.holder === st.player.pawn && V.hands.length
+    ? `<div role="group" aria-label="Who works at the forge">${forgeFaces(V.hands, forgeWho(V.hands))}</div>`
+    : '';
+// A step of the count, by d pieces
+const forgeStep = (d, off) =>
+  `<button type="button" class="u2-chip u2-cstep" data-hud="forgestep" data-d="${d}"${off ? ' disabled' : ''} ` +
+  `aria-label="${Math.abs(d) === 1 ? 'One' : Math.abs(d)} ${d > 0 ? 'more' : 'fewer'}">${d > 0 ? '+' : '−'}</button>`;
 // The house's panel as the forge's while it is open: {name, body, facts}, or null.
 function forgeView(hh) {
+  if (ui.forge?.melt) return meltView(hh); // the same panel, melting down what is spare (page/ui2melt)
   const V = ui.forge && Sim.forgingView(st, hh.id);
   if (!V) return null;
   const W = forgeWares(V).find((x) => x.what === ui.forge.what) || V.wares[0],
     { n } = ui.forge,
     t = forgeTasks().find((x) => x.what === W.what),
     held = Math.floor(VB['sim/stores'].heldOf(hh, W.good) + 1e-9),
-    head = hh.holder === st.player.pawn && V.hands.length > 0,
-    step = (d, sign, off) =>
-      `<button type="button" class="u2-chip u2-cstep" data-hud="forgestep" data-d="${d}"${off ? ' disabled' : ''} ` +
-      `aria-label="${d > 0 ? 'One more' : 'One fewer'}">${sign}</button>`,
     plan = t
       ? `<span class="u2-fact" title="In the plan: ${t.got} of ${t.n} made">${actIcon('queue')}<b>${t.got}/${t.n}</b></span>`
-      : `${step(-1, '−', n <= 1)}<b>${n}</b>${step(1, '+', n >= VB['sim/forging'].FORGING_MAX)}` +
+      : `${forgeStep(-1, n <= 1)}<b>${n}</b>${forgeStep(1, n >= VB['sim/forging'].FORGING_MAX)}` +
         `<button type="button" class="u2-chip go" data-hud="forgeplan">${actIcon('plus')}Plan</button>`;
   return {
     name: `Forge ${forgeName(W).toLowerCase()}`,
     body:
       `<div class="u2-forge"><div role="group" aria-label="What to forge">${forgePicks(V)}</div>` +
-      (head && !t
-        ? `<div role="group" aria-label="Who works at the forge">${forgeFaces(V.hands, forgeWho(V.hands))}</div>`
-        : '') +
-      `<div>${plan}</div></div>`,
+      (t ? '' : forgeCrew(hh, V)) +
+      `<div>${plan}${forgeTurn(hh)}</div></div>`,
     facts: [
       {
         k: 'store',
@@ -128,7 +132,10 @@ Object.assign(UI_CLICKS, {
     ui.cinfo = ui.cull = null;
   },
   forgepick: (d) => (ui.forge.what = d.what),
-  forgestep: (d) => (ui.forge.n = Math.max(1, Math.min(VB['sim/forging'].FORGING_MAX, ui.forge.n + +d.d))),
+  forgestep: (d) =>
+    (ui.forge.n = ui.forge.melt
+      ? meltStep(ui.forge.n, +d.d)
+      : Math.max(1, Math.min(VB['sim/forging'].FORGING_MAX, ui.forge.n + +d.d))),
   forgewho: (d) => (ui.forge.who = +d.pawn),
   forgeplan: () => forgePlan(),
 });

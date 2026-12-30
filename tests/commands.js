@@ -1441,6 +1441,7 @@ console.log(
     'placeWhy',
     'stoneKind', // how stone is got on a tile, and
     'stoneLies', // the loads it gives (sim/building; the tile's Pick or Quarry, page/ui2wood)
+    'meltingView', // the pieces its own smithy can melt down, and what they give back (sim/melting; page/ui2melt)
     'forgingView', // what the household's own smithy can make, and of what (sim/forging; the Forge act, page/ui2forge)
     'greenWhy', // why the played alderman may not lay out the village's green at a tile (sim/routines; the build mode)
     'wellWhy', // why the played alderman may not order the village's well (sim/routines; the build mode)
