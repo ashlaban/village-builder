@@ -111,9 +111,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
           b = document.querySelector(`.u2-ahead .u2-lbar.mine[data-i="${i}"]`).getBoundingClientRect();
         return { left: b.left, right: b.right };
       }, kind),
-    lovers = () => page.locator('.u2-ahead .u2-lover').count(),
-    were = await lovers(), // the other member's own work may meet already
-    over = async () => (await lovers()) - were;
+    lovers = () => page.locator('.u2-ahead .u2-lover').evaluateAll((els) => els.map((e) => e.style.left)),
+    were = await lovers(), // before anything is put: the other member mends the fence, the fishing not yet given its hour
+    over = async () => (await lovers()).filter((x) => !were.includes(x)).length;
   assert.strictEqual(await page.locator('.u2-ahead .u2-lspan').innerText(), '1w', "a week's span");
   // 1. let go anywhere in a morning: it begins with the morning (the planting out of its way first)
   await drag('plant', who.me, 3, 0.05);
