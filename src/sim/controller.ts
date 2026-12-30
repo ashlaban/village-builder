@@ -12,6 +12,7 @@ import * as Hand from './hand.ts';
 import { cal, WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
+import { turns } from './parts.ts';
 import { issue, perform, active, VERBS, register } from './commands.ts';
 import { isLiving, notLivingWhy, fullName } from './records.ts';
 import { KINDS, dailyNow, GOALS, goalOf, goalWhy, goalGone, goalSteps, headCmd } from './kinds.ts';
@@ -381,7 +382,13 @@ function addWhy(st: State, k: Side, c: OpCmd) {
     // the call names it or as the goal tells it from the ground (sim/publicwork)
     const more = GOALS[name].args ? GOALS[name].args(g, st, id) : null,
       what = (more && typeof more === 'object' && more.what) || g.what;
-    if (pp.tasks.some((x, i) => goalOf(x) === name && x.site === tile && x.what === what && !adoptedAt(pp, i)))
+    // ... nor for another part of its field (sim/parts)
+    const apart = (x: PawnTask) => !!more?.part && x.part !== undefined && x.part !== more.part;
+    if (
+      pp.tasks.some(
+        (x, i) => goalOf(x) === name && x.site === tile && x.what === what && !adoptedAt(pp, i) && !apart(x),
+      )
+    )
       return `the ${GOALS[name].noun} at ${tile} is already planned`;
     return placeWhy(g, pp.tasks.length) || (typeof more === 'string' ? more : null) || handWhy(st, id, g);
   }
@@ -824,7 +831,7 @@ function nextOf(st: State, id: number) {
   }
   const hp = Steps.householdTasks(st, st.pawns[id].household, false); // then its household's tasks for it, or for no one named
   if (hp)
-    for (let i = 0; i < hp.tasks.length; i++) {
+    for (const i of turns(hp.steps)) {
       const cmd = ownCmd(st, id, hp, i);
       if (cmd.verb) return cmd;
     }

@@ -116,6 +116,8 @@ function planByKey(st: State, key: string) {
   return planFor(st, key.slice(0, i), Number(key.slice(i + 1)));
 }
 const NONE: never[] = [];
+// The id the next step made will have
+const nextStep = (st: State) => st.plans.stepSeq + 1;
 // The record's lists on a plan made for body {type, id} (its agent and review are its maker's, sim/plans; a household's season list
 // sim/seasonal's: a village's and a pawn's plan has none until one is planned).
 function record<T extends object>(plan: T, type: string, id: number) {
@@ -635,6 +637,47 @@ function startTask(st: State, id: Holder, i: number, start: number | null) {
   if (start === null) delete s.start;
   else s.start = start;
 }
+// @state step.cut: true on a task step the player cut off from the one before it on the plan strip (Kim, 29 Dec 2026): the two are pieces
+//   of their own though the same work follows for the same people; absent: joined to it where they meet. Written here only.
+function standAlone(st: State, id: Holder, i: number, on: boolean) {
+  const plan = rec(st, id),
+    s = plan.ahead[goalAt(plan, i)];
+  if (on) s.cut = true;
+  else delete s.cut;
+}
+// The tasks `steps` of a plan, in this order, laid anew as `pieces`: each its tasks (`from` the one it comes of, `n` and `got` its part of
+// the field, sim/parts, absent: all of it), its people `who` and the hour `start` it is set to begin (null: behind the one before it). Each
+// is cut off from the one before it, and stands where the task `place` stood, or right behind that piece; the first where its first did.
+type Piece = {
+  of: { from: RecordStep; n?: number; got?: number }[];
+  who: number[];
+  start: number | null;
+  place?: RecordStep;
+};
+function layPieces(st: State, id: Holder, steps: RecordStep[], pieces: Piece[]) {
+  const plan = rec(st, id),
+    head = steps[0].cut,
+    used = new Set<RecordStep>(),
+    at = new Map<RecordStep, RecordStep[]>(steps.map((s) => [s, []])); // what stands where a task stood
+  let out = at.get(steps[0])!;
+  pieces.forEach((p, k) => {
+    if (p.place) out = at.get(p.place)!;
+    p.of.forEach(({ from, n, got }, i) => {
+      const s = used.has(from) ? { ...from, id: ++st.plans.stepSeq } : from,
+        { n: _n, got: _got, part, ...goal } = from.what.goal,
+        own = used.has(from) ? undefined : part; // the first of a task's parts is still the one it was
+      used.add(from);
+      s.what = { ...from.what, goal: n === undefined ? goal : { ...goal, part: own ?? s.id, n, got: got ?? 0 } };
+      s.who = [...p.who];
+      delete s.start;
+      delete s.cut;
+      if (i === 0 && p.start !== null) s.start = p.start;
+      if (i === 0 && (k > 0 || head)) s.cut = true;
+      out.push(s);
+    });
+  });
+  plan.ahead = plan.ahead.flatMap((s) => at.get(s) ?? [s]);
+}
 // Task i with `left` trees, trips or loads still to do of it, those done kept
 function countTask(st: State, id: Holder, i: number, left: number) {
   const s = rec(st, id).ahead[goalAt(rec(st, id), i)],
@@ -822,6 +865,7 @@ export {
   setRoutine,
   goalTaskOf,
   taskSteps,
+  nextStep,
   setSleep,
   addTask,
   byHand,
@@ -838,6 +882,8 @@ export {
   dateTask,
   startTask,
   countTask,
+  layPieces,
+  standAlone,
   startsAt,
   openFrom,
   handStep,

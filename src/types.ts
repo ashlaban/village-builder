@@ -886,6 +886,7 @@ export interface Job {
   // still to reap when it was posted (reapJob)
   patches?: number;
   part?: number; // a hoeing of part of its field (partial sowing, Kim, 7 Dec); a mowing of part of its meadow (sim/meadows mowPart)
+  parted?: number[]; // sim/work: the hands whose part of the field is done
   /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
   claim?: { by: number; since: number };
   cottage?: boolean;
@@ -1159,6 +1160,7 @@ export interface PawnTask {
   site: number;
   n?: number;
   got?: number;
+  part?: number; // a part of its field's work, one of several there: which (sim/parts: @state goal.part)
   what?: string;
   from?: number;
   by?: number;
@@ -1182,6 +1184,7 @@ export interface RecordStep {
   byAuto?: boolean; // sim/steps autoBy: @state step.byAuto
   begun?: number;
   start?: number; // sim/steps startTask: @state step.start
+  cut?: boolean; // sim/steps layPieces: @state step.cut
 }
 // What every standing plan has: its holder, its review hours and days, its stores' flag, reservations and their reasons, and its
 // record of steps (sim/steps: body, year, ahead; a household's season too).

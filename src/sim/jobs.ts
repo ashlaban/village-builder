@@ -21,7 +21,8 @@ import {
 import { trustOf, heldFarms } from './ownership.ts';
 import { onProject, projectsOf } from './projects.ts';
 import { builtTiles } from './fieldplans.ts';
-import { KINDS, ASK, GOALS, rule as ruleOf, goalSteps } from './kinds.ts';
+import { KINDS, ASK, GOALS, rule as ruleOf, goalSteps, carriesAny } from './kinds.ts';
+import { handsOf } from './parts.ts';
 import { afterLoad } from './registry.ts';
 import type { AskRule } from './kinds.ts';
 import { ownerKey } from './work.ts';
@@ -115,8 +116,6 @@ const stepOfGoal = (st: State, hid: number, key: string): RecordStep | null =>
     const S = goalSteps(st, hid, g.kind, g.site, g);
     return !!S && S.steps.some((y) => (!!y.job && y.job.key === key) || (!!y.keys && y.keys.includes(key)));
   });
-// Whether a task of goal kind g carries a job of kind k (any goal kind: the farmstead's booth, a rung's building, a gift's carrying).
-const carriesAny = (g: string, k: string) => !!GOALS[g] && GOALS[g].kinds.includes(k);
 // Whether job `key` is of a farm household hid clears for a child (a project plan `plot` of its own: sim/torp, sim/expansion plotJobs and
 // plotTimber): its head's project, whose felling, grubbing and clearing are no field's, and whose cottage's timber no separate task's.
 const plotOf = (st: State, hid: number, key: string) =>
@@ -208,15 +207,21 @@ function handed(st: State, j: Job, s: true | RecordStep | typeof SUGGEST): Job {
     return j;
   }
   drawnAt(s, j.key, j.site); // an adopted task by key: at its job's drawn tile
-  if (!s.who.length) {
+  const who = j.owner?.type === 'household' ? handsOf(st, j.owner.id, j.kind, s) : s.who; // a field cut into parts: theirs
+  if (!who.length) {
     delete j.named;
     return j;
   }
-  const hs = (j.named = [...s.who]);
+  const hs = (j.named = [...who]);
   for (const id of [...j.claims])
     if (!hs.includes(id) && st.agents[id] && st.agents[id].job === j) release(st, st.agents[id]);
   return j;
 }
+// A part of a field is done (sim/work) or its work cut anew (sim/laying): its job is for the hands of the parts still open
+on('partsNew', 'sim/jobs', (st: State, j) => {
+  const s = j.owner?.type === 'household' ? taskStep(st, j.owner.id, j.key, j.kind, j.site, carriesAny, false) : null;
+  if (s && st.jobs.get(j.key) === j) handed(st, j, s);
+});
 // A suggestion the household's head planned by its key (sim/controller's op add, the event keyPlanned) is open to its hands at once; the
 // review the edit asks for names its hands (handed above).
 on('keyPlanned', 'sim/jobs', (st: State, { household, key }) => {

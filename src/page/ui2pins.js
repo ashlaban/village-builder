@@ -9,9 +9,9 @@
 // before its pinned end shrinks to its finish and stays on the lane, all done, to the day's end (Kim: "shrink"). Page state only
 // (ui.lanePins), laid again from the estimate after a reload (Kim, 2 Dec).
 // A bar's id: its kind, tile and job; a task at a tile (a goal kind's) by its kind and tile alone, as its job is posted after it is planned
-// and its steps' jobs follow one another (its bar was laid afresh the moment its first job was posted).
+// and its steps' jobs follow one another (its bar was laid afresh the moment its first job was posted). A part of a field (sim/parts) by its number too.
 const lanePinId = (t) =>
-  VB['sim/kinds'].GOALS[t.kind] ? `${t.kind}:${t.site}:` : `${t.kind}:${t.site}:${t.key ?? ''}`;
+  VB['sim/kinds'].GOALS[t.kind] ? `${t.kind}:${t.site}:${t.part ?? ''}` : `${t.kind}:${t.site}:${t.key ?? ''}`;
 function lanePinsFor(P) {
   const { hh } = playedHouse(),
     plan = hh ? st.plans.households.get(hh.id) : null,
@@ -86,7 +86,7 @@ function lanePin(pins, id, t0, t1, left, key = null, start = undefined) {
   if (pins.drawn) pins.drawn.add(id);
   const end = t0 > st.t + 1e-6 ? laneShift(t0, t1, p.t0, sleep) : t1;
   if (end > p.t1) p.t1 = end;
-  if (Number.isFinite(left) && p.total > 0) p.frac = Math.min(1, Math.max(p.frac, 1 - left / p.total));
+  lanePinDone(p, left);
   return p;
 }
 // Whether the task of pin `id` has been given to others (`by`) than when it was laid: it then takes the hours they need, not those the hands

@@ -5,30 +5,8 @@
 // is put earlier, or dragged off the bar to another member alone; a face ticked gives them all, Remove takes them all out; the pins on
 // the map open the bar at their field; the Projects panel has the marks too, and moves them in the same order. Fields of another crop are
 // a line of their own. `node tests/browser-crops.js OUTDIR` also leaves screenshots in OUTDIR.
-const { builtPage, routeAssets, dismissLife } = require('./lib/page');
-const assert = require('assert'),
-  fs = require('fs'),
-  path = require('path');
-const { chromium } = require('playwright');
-const { browserHTML } = require('./lib/browser');
-const pixi = fs.readFileSync(path.join(__dirname, '..', 'node_modules/pixi.js/dist/pixi.min.js')),
-  out = process.argv[2] || null;
-const HOOK = 'let st = null,\n';
-const html = browserHTML(builtPage().replace(HOOK, 'window.__work = (s) => eval(s);\n' + HOOK));
-assert(html.includes('window.__work'), 'page hook exists');
-// Spring, the household planned by hand, its three fields barley to sow; in the plan a felling and the sowing of the three, all the played pawn's
-const SPRING = `{ const id = played();
-  while (Sim.cal(st.t).season !== 0) Sim.advance(st, Sim.DAY);
-  const { f } = playedHouse(), far = (t) => Math.hypot(w.hx[t] - w.hx[f.house], w.hy[t] - w.hy[f.house]);
-  Sim.setAuto(st, id, false);
-  playerPlan('sleep', SLEEP_HOURS);
-  for (const x of f.fields) Object.assign(x, { crop: 'barley', stage: 'stubble' });
-  for (let i = VB['sim/steps'].taskPlan(st, id).tasks.length; i--; ) playerPlan('remove', { i });
-  [...Array(w.N).keys()].sort((a, b) => far(a) - far(b)).some((t) => playerPlan('add', { wood: t, n: 3 }) === true);
-  for (const x of f.fields) playerPlan('add', { plant: x.tile });
-  for (let i = 0; i < 4; i++) playerPlan('hand', { i, hand: [id] });
-  ui.slip = null; ui.planOff = false; ui.aheadHTML = null; redraw('all');
-  JSON.stringify({ fields: f.fields.map((x) => x.tile), me: id, other: playedHouse().hh.members.find((m) => m !== id), day: Math.floor(st.t / 24) }); }`;
+const assert = require('assert');
+const { onPhone, SPRING } = require('./lib/phone');
 const RUN = '.u2-ahead .u2-lbar.mine[data-is*=" "]';
 
 async function strip(page, { at, plan, tap, drag, frames, shot, G }) {
@@ -119,16 +97,20 @@ async function strip(page, { at, plan, tap, drag, frames, shot, G }) {
   // given back by a drag of its own bar behind them: the line is whole again
   await drag(`.u2-lane[data-m="${G.other}"] .u2-lbar.mine`, G.me, 1.1);
   assert.strictEqual(await page.locator(`${RUN} .u2-lcount`).textContent(), '×3', 'one line again');
-  // a face ticked on the card: at all of them; and their pins on the map open the bar at the field
+  // a face ticked on the card: that member has a part of its own, half of it all, on its own lane (tests/browser-pieces.js); ticked again,
+  // it is off it; and the pins on the map open the bar at their field
+  const face = `.u2-lpop [data-hud="lhand"][data-hand="${G.other}"]`,
+    of = async (m) => (await crop()).filter((t) => t[3].includes(m)).reduce((n, t) => n + (t[4] ?? 49), 0);
   await tap(RUN);
   await tap('.u2-lpop [data-hud="lhands"]');
-  await tap(`.u2-lpop [data-hud="lhand"][data-hand="${G.other}"]`);
+  await tap(face);
   await frames();
-  assert.ok(
-    (await crop()).every((t) => t[3].length === 2 && t[3].includes(G.other)),
-    'both at every field',
-  );
-  assert.strictEqual(await page.locator(`${RUN}.ghost`).count(), 1, 'a ghost of the one bar on the other lane');
+  assert.deepStrictEqual([await of(G.me), await of(G.other)], [74, 73], 'half each');
+  assert.strictEqual(await page.locator(`.u2-lane[data-m="${G.other}"] .u2-lbar.mine:not(.ghost)`).count(), 1);
+  await tap(face);
+  await frames();
+  assert.deepStrictEqual([await of(G.me), await of(G.other)], [147, 0]);
+  assert.strictEqual(await page.locator(`${RUN} .u2-lcount`).textContent(), '×3');
   await at(`ui.lpop = ui.lhands = null; planPinTap(planNow().tasks.findIndex((t) => t.site === ${B})); 1`);
   await frames();
   assert.strictEqual(await at('ui.lfield'), `plant:${B}:`, 'the pin of a field opens the bar at that field');
@@ -198,72 +180,14 @@ async function anew(page, { at, tap, frames, G }) {
   const done = JSON.parse(await at(`JSON.stringify([...ui.lanePins.map.values()].map((p) => p.frac))`));
   assert.ok(done.length === 3 && done.every((x) => x < 0.5), `none of them is done: ${done}`);
 }
-(async () => {
-  const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
-  try {
-    const page = await browser.newPage({
-        viewport: { width: 390, height: 664 },
-        deviceScaleFactor: out ? 2 : 1,
-        isMobile: true,
-        hasTouch: true,
-      }),
-      errors = [];
-    page.setDefaultTimeout(30000);
-    page.on('pageerror', (e) => errors.push(e.stack || e.message));
-    await routeAssets(page);
-    await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
-    await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
-      /pixi(\.min)?\.js/.test(r.request().url())
-        ? r.fulfill({ contentType: 'application/javascript', body: pixi })
-        : r.fulfill({ contentType: 'text/css', body: '' }),
-    );
-    await page.goto('https://village.test/#pt7');
-    await page.waitForSelector('#choose:not([hidden])');
-    await page.locator('button', { hasText: 'Play as' }).first().click();
-    await page.waitForFunction(() => !document.getElementById('u2').hidden);
-    const at = (js) => page.evaluate((s) => window.__work(s), js),
-      frames = async () => {
-        await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
-        await page.waitForTimeout(350); // a tap within 300 ms of a drag is the drag's own click
-      },
-      tap = (sel) => page.locator(sel).first().tap(),
-      shot = async (name) => out && page.screenshot({ path: path.join(out, name) }),
-      plan = async () =>
-        JSON.parse(
-          await at(
-            `JSON.stringify(VB['sim/steps'].taskPlan(st, played()).steps.map((s) => [s.what.goal.kind, s.what.goal.site, s.start ?? null, s.who]))`,
-          ),
-        );
-    await at('setSpeed(0); stopIntro(); 1');
-    await dismissLife(page);
-    const G = JSON.parse(await at(SPRING));
-    assert.strictEqual(G.fields.length, 3, 'three fields');
-    await frames();
-    const cdp = await page.context().newCDPSession(page),
-      touch = (type, x, y) =>
-        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }),
-      // the bar (or the field framed on it) at `sel` taken by its left end and let go with that end `days` along member m's lane
-      drag = async (sel, m, days, hold = null) => {
-        const b = await page.locator(sel).first().boundingBox(),
-          L = await page.locator(`.u2-lane[data-m="${m}"]`).boundingBox(),
-          [x, y] = [b.x + 10, b.y + b.height / 2],
-          [dx, dy] = [L.x + (days * L.width) / 4 - b.x, L.y + 16 - y];
-        await touch('touchStart', x, y);
-        for (let k = 1; k <= 6; k++) await touch('touchMove', x + (dx * k) / 6, y + (dy * k) / 6);
-        if (hold) await shot(hold);
-        await touch('touchEnd');
-        await frames();
-      },
-      T = { at, plan, tap, drag, frames, shot, G };
-    await strip(page, T);
-    await projects(page, T);
-    await anew(page, T);
-    assert.deepStrictEqual(errors, [], 'no page errors');
-    console.log('browser-crops: ok');
-  } finally {
-    await browser.close();
-  }
-})().catch((e) => {
+onPhone('browser-crops', process.argv[2] || null, async (page, T) => {
+  const G = JSON.parse(await T.at(SPRING));
+  assert.strictEqual(G.fields.length, 3, 'three fields');
+  await T.frames();
+  await strip(page, { ...T, G });
+  await projects(page, { ...T, G });
+  await anew(page, { ...T, G });
+}).catch((e) => {
   console.error(e);
   process.exit(1);
 });

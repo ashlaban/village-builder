@@ -290,6 +290,7 @@ export type GoalStep = {
   keys?: string[]; // its jobs, found by key and not at the tile
   posted?: boolean; // listed only while posted
   trip?: any;
+  share?: number; // how much of it is the task's, a part of its field (sim/parts); absent: all of it
 };
 // A goal's act, as the player is offered it on a tile's ring and reads it in the plan (page/ui2land, page/ui2plan): its name, its short
 // label on the ring (absent: the name), its icon ('act:NAME' or 'good:NAME', page/icons), what the ring offers (fresh: on a free tile, a
@@ -310,6 +311,7 @@ export type GoalKind = {
   mark: string | null; // the land project a marked or a free tile begins: 'field' or 'meadow'
   project?: (st: State, hh: Household, tile: number) => any; // the project it would make, read only
   kinds: string[]; // the job kinds that carry it
+  parts?: number; // its task may be a part of it, its `n` of so many (sim/parts)
   which: string[]; // why its task leaves
   // its own args, or why not
   args?: (g: any, st: State, id: number) => any;
@@ -331,6 +333,8 @@ export type GoalKind = {
 };
 // The goal kinds, as their modules declare them (sim/tasks goals); sim/upgrade's are declared after this module loads.
 const GOALS: Record<string, GoalKind> = TASK_GOALS;
+// Whether a task of goal kind g carries a job of kind k (any goal kind: the farmstead's booth, a rung's building, a gift's carrying).
+const carriesAny = (g: string, k: string) => !!GOALS[g] && GOALS[g].kinds.includes(k);
 // The goal kind of task t (a task at a tile: no key), or null for a task by key.
 const goalOf = (t: PawnTask) => (t.key === undefined && GOALS[t.kind] ? t.kind : null);
 const homeOf = (st: State, hid: number) => {
@@ -398,8 +402,9 @@ function goalWhy(st: State, id: number, name: string, tile: number) {
 }
 // The steps left of goal kind `name` at `tile` for household hid's task there, in the order the work goes: a project's (begun, or the
 // one a marked or free tile would begin) at their own hours, then the kind's: {where, steps: [{kind, job (its job posted at the tile or
-// by its keys, or null), hours, n, from, what (what its `from` waits for, or absent), trip}]}; null where nothing of the household's
-// stands there. A step whose job is not posted now and that is listed only while posted (`posted`) is left out. Reads only.
+// by its keys, or null), hours, n, from, what (what its `from` waits for, or absent), trip, share}]}; null where nothing of the
+// household's stands there. A task that is a part has its share of each step, and none whose share it has done. A step
+// whose job is not posted now and that is listed only while posted (`posted`) is left out. Reads only.
 function goalSteps(st: State, hid: number | null, name: string, tile: number, task: PawnTask | null = null) {
   const where = goalWhere(st, hid, name, tile, true, task);
   if (!where || hid === null) return null;
@@ -409,21 +414,24 @@ function goalSteps(st: State, hid: number | null, name: string, tile: number, ta
     if (!C.project) throw new Error(`sim/kinds: goal kind ${name} marks a tile but has no project`);
     p = C.project(st, st.households[hid], tile);
   }
-  const first: GoalStep[] = p
-    ? p.steps
-        .slice(where.plan ? p.open : 0)
-        .map((s: PlanStep) => ({ kind: s.kind, hours: s.hours, n: 1, from: -Infinity }))
-    : [];
+  const whole = C.parts && task && task.n !== undefined ? task.n / C.parts : 1,
+    first: GoalStep[] = p
+      ? p.steps
+          .slice(where.plan ? p.open : 0)
+          .map((s: PlanStep) => ({ kind: s.kind, hours: s.hours, n: 1, from: -Infinity }))
+      : [];
   const js = st.jobsBy.get(`household:${hid}`),
     steps = [];
   for (const s of [...first, ...C.steps(st, hid, where)]) {
+    const share = s.share ?? whole;
+    if (!(share > 0)) continue;
     let job = null;
     if (s.keys)
       for (const k of s.keys) job = job || st.jobs.get(k) || null; // jobs found by key (the timber at the wood)
     else if (js && !where.mark) for (const j of js) if (j.kind === s.kind && j.site === tile) job = j;
     if (!job && s.posted) continue;
     const hours = s.hours ?? KINDS[s.kind].hours;
-    steps.push({ kind: s.kind, job, hours, n: s.n, from: s.from, what: s.what, trip: s.trip, keys: s.keys });
+    steps.push({ kind: s.kind, job, hours, n: s.n, from: s.from, what: s.what, trip: s.trip, keys: s.keys, share });
   }
   return { where, steps };
 }
@@ -524,6 +532,7 @@ export {
   goalOf,
   goalWhy,
   goalSteps,
+  carriesAny,
   goalGone,
   headCmd,
 };

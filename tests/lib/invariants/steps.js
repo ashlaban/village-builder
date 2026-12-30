@@ -4,7 +4,7 @@ module.exports = function check(st, bad, $) {
   // a pawn's own plan (VB-1646; its plan record's steps since VB-1754, sim/steps): absent until it first plans for itself; at most
   // PLAN_MAX kinds of sim/kinds in its routine, each once, begun on a day not after today; one sleeping hours' step of two distinct hours
   // of the day; at most PLAN_MAX tasks of distinct keys, a task at a tile (VB-1649, VB-1650) a tile under its chain's name, one a chain a
-  // tile and a `what` (VB-1668), a dated one's days in order; each step the pawn's own, in the order routine, sleep, tasks; and its last
+  // tile and a `what` (VB-1668), or a part of its field (VB-2449), a dated one's days in order; each step the pawn's own, in the order routine, sleep, tasks; and its last
   // task null or one that left
   if (st.plans && st.plans.pawns)
     for (const [id, rec] of st.plans.pawns) {
@@ -26,7 +26,7 @@ module.exports = function check(st, bad, $) {
         own.every((s) => s.what.routine === undefined || s.begun === undefined || s.begun * 24 <= st.t) &&
         (pp.sleep === null || (hr(pp.sleep.from) && hr(pp.sleep.until) && pp.sleep.from !== pp.sleep.until)) &&
         pp.tasks.length <= PP.PLAN_MAX &&
-        new Set(pp.tasks.map((x) => (x.key === undefined ? `${x.kind} ${x.site} ${x.what}` : x.key))).size ===
+        new Set(pp.tasks.map((x) => (x.key === undefined ? `${x.kind} ${x.site} ${x.what} ${x.part}` : x.key))).size ===
           pp.tasks.length &&
         pp.tasks.every((x) =>
           x.key === undefined

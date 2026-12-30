@@ -839,9 +839,12 @@ function landMarks(id, hh, f) {
           ? A.queue.map((e) => ({ ...e, e }))
           : [];
   // a task's share done, as the plan strip's pin of it holds it (page/ui2pins): a green ring round the pin (Kim, 14 Dec)
+  // (a field in parts, sim/parts: of all of them, by their patches)
   const done = (t) => {
-    const p = ui.lanePins && ui.lanePins.map.get(lanePinId(t));
-    return p ? p.frac : 0;
+    const of = t.part === undefined ? [t] : list.filter((x) => x.part !== undefined && x.site === t.site),
+      frac = (x) => ui.lanePins?.map.get(lanePinId(x))?.frac ?? 0,
+      n = (x) => x.n ?? 1;
+    return of.reduce((k, x) => k + frac(x) * n(x), 0) / of.reduce((k, x) => k + n(x), 0);
   };
   // the pin of the task whose panel is open in the strip is ringed as its bar is
   // (a crop's bar: of each of its fields, or the one picked in its card, page/ui2crop)
@@ -1019,7 +1022,7 @@ function planPinTap(i) {
     shut = ui.lpop === key && (!f || ui.lfield === f.id);
   ui.lpop = shut ? null : key;
   ui.lfield = f && !shut ? f.id : null;
-  ui.lhands = ui.lstep = ui.pc = null;
+  ui.lhands = ui.lstep = ui.ledit = ui.pc = null;
   ui.aheadHTML = '';
   if (ui.lpop) bars[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   redraw('plan', 'marks');

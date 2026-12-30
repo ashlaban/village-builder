@@ -30,7 +30,8 @@ import * as Workmanship from './workmanship.ts';
 import { remember } from './relations.ts';
 import { GOODS } from './goods.ts';
 import * as Offers from './offers.ts';
-import { KINDS, isOpen, carriedOn, dutyTypes } from './kinds.ts';
+import { KINDS, isOpen, carriedOn, carriesAny, dutyTypes } from './kinds.ts';
+import * as Parts from './parts.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
 import * as Hiring from './hiring.ts';
@@ -233,6 +234,7 @@ function weighDay(st: State, hh: Household, c: Cal, view = false) {
   const plan = planOf(st, 'household', hh.id);
   byNeeds(st, hh, pairs);
   pairs.sort((x, y) => y[0] - x[0] || x[2].id - y[2].id || x[1] - y[1]);
+  inPlanOrder(st, hh, pairs);
   if (plan) dutyFirst(st, plan, members, pairs);
   vitalFirst(st, hh, pairs, view);
   const H = Estimate.headOf(st, hh),
@@ -603,6 +605,48 @@ function byNeeds(st: State, hh: Household, pairs: Pair[]) {
   const w = needWeight && needWeight(st, hh);
   if (w) for (const p of pairs) p[0] *= w(p[2]);
 }
+// The members of a household planned by hand who are given a part of a field (sim/parts) by name
+const parted = (st: State, hh: Household) =>
+  new Set(
+    Steps.byHand(st, hh.id)
+      ? Steps.taskSteps(st, hh.id).flatMap(({ who, what: { goal: g } }) => (Parts.isPart(g) ? who : []))
+      : [],
+  );
+// The place in household hh's plan of the first task that gives member id job j, their part of it not done
+const turns = (st: State, hh: Household) => {
+  const steps = Steps.taskSteps(st, hh.id);
+  return (id: number, j: Job) => {
+    const i = steps.findIndex(({ who, what: { goal: g } }) =>
+      who.includes(id) && g.key !== undefined
+        ? g.key === j.key
+        : who.includes(id) && g.site === j.site && carriesAny(g.kind, j.kind) && !Parts.over(g, j.kind),
+    );
+    return i < 0 ? steps.length : i;
+  };
+};
+// The work such a member is given by name is done in the plan's order (Kim, 30 Dec 2026: a person does the piece given, then goes on to the
+// next): its fits for it change places, the best to the first of them in the plan. `pairs` sorted, the best fit first.
+function inPlanOrder(st: State, hh: Household, pairs: Pair[]) {
+  const of = parted(st, hh);
+  if (!of.size) return;
+  const turn = turns(st, hh),
+    at = new Map<number, number[]>();
+  pairs.forEach(([, id, j], i) => {
+    if (of.has(id) && j.named?.includes(id)) at.set(id, [...(at.get(id) ?? []), i]);
+  });
+  for (const places of at.values()) {
+    const own = places.map((i) => pairs[i]),
+      fits = own.map((p) => p[0]);
+    own.sort((x, y) => turn(x[1], x[2]) - turn(y[1], y[2]));
+    places.forEach((i, k) => (pairs[i] = [fits[k], own[k][1], own[k][2]]));
+  }
+}
+// Whether job j's place among its hands' other work is the plan's (inPlanOrder)
+const inTurn = (st: State, hh: Household, j: Job) => {
+  if (!j.named?.length) return false;
+  const of = parted(st, hh);
+  return j.named.some((id) => of.has(id));
+};
 // A list's entries, their fits and their hours (plan.day.fits, plan.day.hours): the fit is null at its head (a fetch, a task with a
 // deadline today), the fit a task was given hands at in the first pass (> 0, best first), less than 0 for the rest (minus the fit, best
 // first); the hours, those of the member's day the entry was given (0 for the rest). A task given hands goes after the first pass's
@@ -670,7 +714,9 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       continue;
     }
     const r = Estimate.rateFor(st, H, id, j, m[1] === 0),
-      [h, walks] = r > 0 && L ? loadsIn(L, room - w, (left - m[0]) / r) : [0, 0];
+      // no more than its part of a field cut into parts
+      want = Math.min(left - m[0], Parts.hoursFor(st, j, id)),
+      [h, walks] = r > 0 && L ? loadsIn(L, room - w, want / r) : [0, 0];
     const had = capOf(ctx, id);
     cap.set(id, Math.max(0, had - h - w - walks));
     if (j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, L?.home ?? j.site);
@@ -866,7 +912,7 @@ function lastSite(st: State, list: string[] | undefined) {
 function slotIn(st: State, hh: Household, j: Job, c: Cal, force = false) {
   const plan = planOf(st, 'household', hh.id),
     day = plan && plan.day;
-  if (!day || !day.fits || !day.hours || !day.free || hh.farmstead === null) return false;
+  if (!day || !day.fits || !day.hours || !day.free || hh.farmstead === null || inTurn(st, hh, j)) return false;
   const members = slotMembers(st, hh, day);
   if (!members) return false;
   // the task's key out of the lists, its hours back to the member, where a task of that key stood before (an earlier one gone)
@@ -1073,6 +1119,23 @@ function lostHolder(st: State, id: number, c = cal(st.t)) {
     if (j && !slotIn(st, hh, j, c, true)) return allot(st, hh, c);
   }
 }
+// A part of a field is done, or its work cut anew: the day's lists of those given parts are in the plan's order as it stands now
+on('partsNew', 'sim/day', (st: State, { owner }) => {
+  const hh = owner?.type === 'household' ? st.households[owner.id] : null,
+    day = hh && planOf(st, 'household', hh.id)?.day;
+  if (!hh || !day?.hours) return;
+  const turn = turns(st, hh);
+  for (const id of parted(st, hh)) {
+    const list: string[] = day.lists[id] ?? [],
+      hours = day.hours[id],
+      own = list.flatMap((key, i) => {
+        const j = st.jobs.get(key);
+        return j?.named?.includes(id) ? [{ i, key, h: hours[i], at: turn(id, j) }] : [];
+      }),
+      places = own.map((x) => x.i);
+    own.sort((x, y) => x.at - y.at).forEach((x, k) => ((list[places[k]] = x.key), (hours[places[k]] = x.h)));
+  }
+});
 on('died', 'sim/day', (st: State, d) => lostHolder(st, d.pawn));
 on('leftDay', 'sim/day', (st: State, d) => lostHolder(st, d.pawn));
 // An illness keeps its pawn from work (sim/fit allotted): it lets its task go and goes home, where it keeps to bed (abed), and its

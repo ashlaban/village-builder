@@ -61,6 +61,10 @@ const ACT_PATHS = {
   back: '<path d="M14 6l-6 6 6 6"/>',
   next: '<path d="M10 6l6 6-6 6"/>',
   no: '<path d="M6 6l12 12M18 6L6 18"/>',
+  snip: '<circle cx="6" cy="6.5" r="2.7"/><circle cx="6" cy="17.5" r="2.7"/><path d="M8.3 8.2L20.5 18M8.3 15.8L20.5 6"/>',
+  link:
+    '<path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.2 1.2"/>' +
+    '<path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2"/>',
   emptyfarm: '<path d="M4 11l8-7 8 7M6 10v9h12v-9"/>', // a house with no door: no one lives there
   ruin: '<path d="M3 20h18M6 20v-9l3 2.5V9l3 3M18 20v-5l-3-2v7"/>', // broken walls
   green:
@@ -226,6 +230,12 @@ const ACT_STEN = {
   back: '<path class="l" d="M14.5 5.5L8 12l6.5 6.5"/>',
   next: '<path class="l" d="M9.5 5.5L16 12l-6.5 6.5"/>',
   no: '<path class="l" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  snip:
+    '<circle class="l" cx="6" cy="6.5" r="2.7"/><circle class="l" cx="6" cy="17.5" r="2.7"/>' +
+    '<path class="l" d="M8.3 8.2L20.5 18M8.3 15.8L20.5 6"/>',
+  link:
+    '<path class="l" d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.2 1.2"/>' +
+    '<path class="l" d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2"/>',
   // a roof over open walls: no one lives there
   emptyfarm: '<path d="M2.5 12L12 3.5l9.5 8.5h-3.8L12 7l-5.7 5z"/><path class="l" d="M6 13.5v7h12v-7"/>',
   ruin: '<path class="l" d="M3 20.5h18"/><path d="M5 19.5v-9l3.5 2.8V9l3.5 3.5v7z"/><path d="M14.5 19.5V12l4.5 2.8v4.7z"/>',

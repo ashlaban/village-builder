@@ -1010,7 +1010,8 @@ function laneKnock(op, args) {
   if (Sim.plan(c, id, op, args) !== true) return [];
   const P2 = Sim.planView(c, id),
     A2 = Sim.agenda(c, id),
-    same = (a, b) => a.kind === b.kind && a.site === b.site && (a.key === b.key || !!TILE_CHAINS[a.kind]),
+    same = (a, b) =>
+      a.kind === b.kind && a.site === b.site && a.part === b.part && (a.key === b.key || !!TILE_CHAINS[a.kind]),
     out = [];
   P.tasks.forEach((t) => {
     const j = P2.tasks.findIndex((u) => same(t, u)),

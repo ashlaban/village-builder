@@ -275,15 +275,15 @@ function handsFor(st: State, j: Pick<Job, 'key' | 'claims'>, id: number | null |
 // Pawn `who`'s estimate of one step x of household hid's task at `tile` (sim/kinds goalSteps), with the hands given it: its work, by the
 // job posted or else as the step would stand once posted (its kind's hours, on its field `on`), and its walks home laden and out again
 // between its loads (homeLeg, by the route: Kim, 3 Dec: a task's steps are the walk, the work and the carry home); n times over, but
-// for a posted job of a kind that goes on load after load, which counts the loads it still wants already (loadsOf). The one reckoning of
-// a step: the menu's work, the plan laid ahead (sim/ahead) and the head's choices read it alike (17 Dec: the plan strip had counted a
-// felling's loads twice and its walks by the crow).
+// for a posted job of a kind that goes on load after load, which counts the loads it still wants already (loadsOf); and as much of it as
+// is the task's (`share`, sim/parts). The one reckoning of a step: the menu's work, the plan laid ahead (sim/ahead) and the head's choices
+// read it alike (17 Dec: the plan strip had counted a felling's loads twice and its walks by the crow).
 function stepEstimate(
   st: State,
   who: number | null,
   hid: number | null,
   tile: number,
-  x: { kind: string; hours: number; n: number; job: Job | null },
+  x: { kind: string; hours: number; n: number; job: Job | null; share?: number },
   on: Record<string, unknown> | null,
   hands: number[],
 ) {
@@ -299,7 +299,7 @@ function stepEstimate(
     }) as Job,
     w = estimate(st, who, j, hands),
     back = legsHours(homeLeg(st, j, routeHours)),
-    k = x.n === 1 || (x.job && KINDS[x.kind].loads) ? 1 : x.n;
+    k = (x.n === 1 || (x.job && KINDS[x.kind].loads) ? 1 : x.n) * (x.share ?? 1);
   return { ...w, lo: (w.lo + back) * k, mid: (w.mid + back) * k, hi: (w.hi + back) * k };
 }
 // Pawn id's estimate of a task at a tile tk ({kind, site, ...}, a goal's: sim/kinds GOALS) of household hid: the sum of its steps left
