@@ -27,7 +27,7 @@ const herdSim = () => Sim.herdLook(st, playedHouse().hh.id);
 function herdMode(on = true) {
   if (on === !!ui.herd) return;
   ui.herd = on
-    ? { year: 0, total: false, tool: false, sel: -1, past: [], at: 0, say: null, hit: -1, swipe: null }
+    ? { view: 'hay', year: 0, total: false, tool: false, sel: -1, past: [], at: 0, say: null, hit: -1, swipe: null }
     : null;
   if (on) {
     ui.tab = ui.msg = null;
@@ -127,7 +127,8 @@ function herdYears(by) {
     was = Sim.herdLists(herdSim()),
     n = was.length + by;
   if (n < 1 || n > Sim.HERD_YEARS) return;
-  const plan = by < 0 ? was.slice(0, n) : [...was, { mow: [...was[was.length - 1].mow], cull: {} }];
+  const plan =
+    by < 0 ? was.slice(0, n) : [...was, { ...was[was.length - 1], mow: [...was[was.length - 1].mow], cull: {} }];
   if (!herdLay(plan, was)) return;
   C.year = by > 0 ? n - 1 : Math.min(C.year, n - 1);
   C.total = false;
@@ -153,7 +154,7 @@ Object.assign(UI_CLICKS, {
     redraw('herd', 'marks');
   },
   herdundo: () => herdUndo(),
-  herdbin: () => herdBin(),
+  herdbin: () => (ui.herd.view === 'grass' ? grassBin() : herdBin()),
   herdmow: (d) => {
     const i = ui.herd.sel,
       y = +d.y,
@@ -168,6 +169,7 @@ Object.assign(UI_CLICKS, {
 // ---- on the map ----
 // The marks of the mode, in place of the map's others (page/ui2land landMarks)
 function herdMarks() {
+  if (ui.herd.view === 'grass') return grassMarks();
   if (!needsRead('marks')) return;
   const C = ui.herd,
     L = herdSim();
@@ -220,6 +222,7 @@ function herdYearIn(L) {
 }
 // A tap on the map in the mode: tile i
 function herdTap(i) {
+  if (ui.herd.view === 'grass') return grassTap(i);
   const C = ui.herd,
     L = herdSim(),
     own = L && L.meadows.find((m) => m.tile === i);
@@ -236,7 +239,7 @@ function herdTap(i) {
 // With the scythe held, a press on a meadow not mown is a stroke that mows those it goes over, as one change; elsewhere the map moves
 const herdEdGrab = mapGrab;
 mapGrab = (sx, sy) => {
-  if (!ui.herd || !u2Live()) return herdEdGrab(sx, sy);
+  if (!ui.herd || ui.herd.view === 'grass' || !u2Live()) return herdEdGrab(sx, sy);
   const C = ui.herd,
     L = C.tool && !C.total && herdSim(),
     under = (x, y) => loc(...toWorld(x, y), [0, 0]),
@@ -430,16 +433,27 @@ function herdAllBody(L) {
     row('Meals', (q) => q.meals, true),
   ].join('');
 }
-function herdTabs(L) {
+// The chips of the hay view's tabs, [what they say, short], and its last tab's name and chip
+function hayChips(L) {
+  const lack = addUp(L.look.map((q) => Math.min(0, q.left)));
+  return {
+    chips: L.look.map((q) => [hayNet(q.left), q.left < 0]),
+    last: ['All years', hayNet(lack || L.look[L.years - 1].left), !!lack],
+  };
+}
+const herdView = (k, name, icon) =>
+  `<button type="button" data-hud="herdview" data-k="${k}" aria-pressed="${ui.herd.view === k}">${icon}${name}</button>`;
+const herdViews = () =>
+  `<div class="u2-herdviews">${herdView('hay', 'Hay', goodIcon('hay'))}${herdView('grass', 'Pasture', ICON.grazing)}</div>`;
+function herdTabs(L, { chips, last }) {
   const C = ui.herd,
-    many = L.years > 3,
-    lack = addUp(L.look.map((q) => Math.min(0, q.left)));
+    many = L.years > 3;
   let out = '';
-  L.look.forEach((q, y) => {
+  chips.forEach(([say, bad], y) => {
     const on = !C.total && y === C.year;
     out +=
       `<span><button type="button" data-hud="herdyear" data-k="${y}" aria-pressed="${on}">${yearName(y, many)}` +
-      `<b class="${q.left < 0 ? 'bad' : ''}">${hayNet(q.left)}</b></button>` +
+      `<b class="${bad ? 'bad' : ''}">${say}</b></button>` +
       (on && y === L.years - 1 && L.years > 1
         ? '<button type="button" class="u2-cropdel" data-hud="herdyears" data-by="-1" aria-label="Remove this year">×</button>'
         : '') +
@@ -451,25 +465,26 @@ function herdTabs(L) {
       '<button type="button" class="u2-cropadd" data-hud="herdyears" data-by="1" aria-label="Add a year">+</button>';
   return (
     `<div class="u2-croptabs" style="grid-template-columns:repeat(${L.years},minmax(0,1fr)) ${more ? '38px ' : ''}84px">${out}` +
-    `<button type="button" data-hud="herdyear" data-k="total" aria-pressed="${C.total}">All years` +
-    `<b class="${lack ? 'bad' : ''}">${hayNet(lack || L.look[L.years - 1].left)}</b></button></div>`
+    `<button type="button" data-hud="herdyear" data-k="total" aria-pressed="${C.total}">${last[0]}` +
+    `<b class="${last[2] ? 'bad' : ''}">${last[1]}</b></button></div>`
   );
 }
 function herdTools() {
   const C = ui.herd,
+    grass = C.view === 'grass',
     corner = (hud, label, icon, more = '') =>
       `<button type="button" class="u2-corner" data-hud="${hud}" data-key="${hud}" aria-label="${label}" title="${label}"${more}>${icon}</button>`;
   return (
     `<div class="u2-croptools">${C.say ? `<p role="status">${esc(C.say.text)}</p>` : ''}` +
     (C.past.length ? corner('herdundo', 'Undo', ICON.undo) : '') +
     '<span></span>' +
-    (C.sel >= 0 ? corner('herdbin', 'Take this meadow out', ICON.trash) : '') +
+    (C.sel >= 0 ? corner('herdbin', `Take this ${grass ? 'pasture' : 'meadow'} out`, ICON.trash) : '') +
     corner('herdlook', 'Look around', ICON.eye, ` aria-pressed="${!C.tool}"`) +
     corner(
       'herdscythe',
-      'Mow meadows',
-      actIcon(KIND_ICON.mow),
-      ` aria-pressed="${C.tool}"${C.tool ? ` style="--c:${HAY_HUE}"` : ''}`,
+      grass ? 'Draw the pasture' : 'Mow meadows',
+      grass ? ICON.grazing : actIcon(KIND_ICON.mow),
+      ` aria-pressed="${C.tool}"${C.tool ? ` style="--c:${grass ? GRASS_HUE : HAY_HUE}"` : ''}`,
     ) +
     '</div>'
   );
@@ -488,14 +503,15 @@ function renderHerd() {
   const L = herdSim();
   if (!L) return patchHTML(u2.herd, '');
   herdYearIn(L);
-  const m = L.meadows.find((q) => q.tile === C.sel);
-  if (!m) C.sel = -1;
+  const G = C.view === 'grass' ? grassPaper(grassSim()) : null,
+    m = !G && L.meadows.find((q) => q.tile === C.sel);
+  if (!G && !m) C.sel = -1;
   // as tall as the year with the most rows, so that the paper does not jump from one to the next
-  const tall = Math.max(190, 21 + 38 + 21 + 26 * Math.max(...L.look.map((q) => q.rows.length)));
+  const tall = Math.max(176, 38 + 21 + 26 * Math.max(...L.look.map((q) => q.rows.length)));
   patchHTML(
     u2.herd,
     herdTools() +
-      `<div class="u2-croppaper">${herdTabs(L)}<div class="u2-cropbody" style="--n:${L.years};--h:${tall}px">` +
-      `${m ? herdMeadowBody(L, m) : C.total ? herdAllBody(L) : herdYearBody(L)}</div></div>`,
+      `<div class="u2-croppaper">${herdViews()}${herdTabs(L, G || hayChips(L))}<div class="u2-cropbody" style="--n:${L.years};--h:${tall}px">` +
+      `${G ? G.body : m ? herdMeadowBody(L, m) : C.total ? herdAllBody(L) : herdYearBody(L)}</div></div>`,
   );
 }

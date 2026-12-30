@@ -1,5 +1,5 @@
 // @suite integration
-// Milk and butter (VB-135): a cow that calved this spring is in milk from turn-out to the byre; a day's milking, no task of anyone's, gives
+// Milk and butter (VB-135): a cow that calved this spring is in milk from turn-out to the byre; a day's milking gives
 // 0.5 rations a cow, less for the winter's lean days; 40% is churned to butter that keeps a year, the rest is drunk within the day; no milk in the byre.
 const VB = require('../src/load.js'),
   G = VB.gen,
@@ -125,10 +125,18 @@ check(
   `at the turn-out: ${L.larderOf(hh)} rations, wanted the full ${cows * HD.milk}`,
 );
 
-// --- a whole year: every day out of the byre is milked; fresh milk does not spoil (it is drunk), butter is in the larder in autumn
+// --- a whole year: every day out of the byre is milked, and the milk of the herds on their pastures carried home once a game week by who tends
+// them (Kim, 30 Dec 2026, sim/grazing); fresh milk does not spoil (it is drunk), butter is in the larder in autumn
 st = Sim.seed(world(4), 4, 'founders', null, { spring: true });
-Sim.advance(st, 33 * Sim.DAY);
-// milk and butter are yearly totals (VB-204): one movement of each a milking, so a total's count is its days milked
+Sim.advance(st, 10 * Sim.DAY);
+// the animals in milk in early summer, the ewes as the cows they give as much as (the farms' herds change by the autumn)
+const giving = st.households.reduce(
+  (n, h) => n + H.milkCows(st, h, cal(10)) + (Y.milkEwes(st, h, cal(10)) * HD.eweMilk) / HD.milk,
+  0,
+);
+Sim.advance(st, 23 * Sim.DAY);
+// milk and butter are yearly totals (VB-204): one movement of each a milking, so a total's count is its days of milk come in
+const WEEK = VB['sim/rules'].WEEK_DAYS;
 let fresh = 0,
   churned = 0,
   milkings = 0,
@@ -139,7 +147,7 @@ for (const h of st.households)
   for (const x of h.totals) {
     if (x.kind === 'milk') {
       fresh += x.n;
-      if (x.count >= (HD.stall[0] - HD.stall[1]) / 2) {
+      if (x.count >= (HD.stall[0] - HD.stall[1]) / WEEK / 2) {
         milkings += x.count;
         herds++;
       }
@@ -149,32 +157,30 @@ for (const h of st.households)
 for (const h of st.households) if (H.milkCows(st, h, cal(10)) > 0) inMilk += H.milkCows(st, h, cal(10));
 const outDays = HD.stall[0] - HD.stall[1],
   milked = milkings / Math.max(1, herds);
+// fetched by the week, not the day: no more milkings than half as many again as there are game weeks (daily it would be four times)
+check(milked <= (1.5 * outDays) / WEEK, `milk came home ${milked} times in ${outDays} days on the pasture`);
 // an outcome of the whole village's year, so a target, not a gate (docs/testing.md, rule 3): what else the heads do that year moves it
-require('./lib/targets.js').target('milk/days-milked', {
+require('./lib/targets.js').target('milk/milk-home', {
   where: 'tests/milk.js: founders seed 4, year 1, a household with cows in milk',
   unit: 'days',
   dir: 'min',
-  target: outDays - 2,
+  target: Math.floor(outDays / WEEK) - 1, // once a game week, but one missed
   measured: milked,
 });
 // churned as far as the salt goes (Kim, 14 Dec 2026: unsalted, the milk is drunk fresh): at most the butter share
 check(churned / (fresh + churned) <= HD.butter + 1e-6, `butter share ${churned / (fresh + churned)}`);
-// the day's milk comes at midnight before its meal, which drinks it first: a summer night's milk is booked and none of it is left
+// the milk carried home is drunk with the next meals, and what no meal takes keeps a day: over a summer's days little of it spoils
 {
   const s2 = Sim.seed(world(4), 4, 'founders', null, { spring: true });
   Sim.advance(s2, 15 * Sim.DAY + 22 - s2.t); // day 15 (summer), 22:00
   const sum = (h, kind) => h.totals.filter((x) => x.good === 'milk' && x.kind === kind).reduce((s, x) => s + x.n, 0),
-    was = s2.households.map((h) => [sum(h, 'milk'), sum(h, 'meal')]);
-  Sim.advance(s2, 2.5);
-  const got = s2.households.map((h, i) => [sum(h, 'milk') - was[i][0], was[i][1] - sum(h, 'meal')]);
-  check(
-    got.some(([n]) => n > 0),
-    'no household milked over a summer midnight',
-  );
-  check(
-    got.every(([n, drunk], i) => Math.abs(n - drunk) < 1e-9 && L.larderOf(s2.households[i], 'milk') < 1e-9),
-    `the milk drunk with the day's meal: ${JSON.stringify(got)}`,
-  );
+    all = (kind) => s2.households.reduce((n, h) => n + sum(h, kind), 0),
+    was = [all('milk'), all('meal')];
+  Sim.advance(s2, 6 * Sim.DAY);
+  const come = all('milk') - was[0],
+    drunk = was[1] - all('meal') + s2.households.reduce((n, h) => n + L.larderOf(h, 'milk'), 0); // or still to drink
+  check(come > 0, 'no milk carried home over six summer days');
+  check(drunk > 0.9 * come, `${drunk} rations of the ${come} of milk come home drunk with the meals or in the larder`);
 }
 check(
   st.households.some((h) => L.larderOf(h, 'butter') > 1),
@@ -281,14 +287,14 @@ if (sh) {
   const stillIn = (day) => s4.households.some((h) => Y.milkEwes(s4, h, cal(day)) > 0);
   check(stillIn(HD.eweEnd - 1) && !stillIn(HD.eweEnd), 'ewes in milk across the end of summer');
 }
-const perCow = (fresh + churned) / Math.max(1, inMilk);
+const perCow = (fresh + churned) / Math.max(1, giving);
 check(
   perCow > 0.8 * HD.milk * HD.herding.milk * outDays && perCow <= HD.milk * outDays + 1e-6,
-  `${perCow.toFixed(1)} rations a cow in milk, wanted from ${HD.milk * HD.herding.milk * outDays} to ${HD.milk * outDays}`,
+  `${perCow.toFixed(1)} rations a cow in milk, wanted from ${0.8 * HD.milk * HD.herding.milk * outDays} to ${HD.milk * outDays}`,
 );
 
 console.log(
-  `milk ok: founders 4, year 1: ${inMilk} cows in milk, ${milked.toFixed(0)} of ${outDays} days milked, ${(fresh + churned).toFixed(1)} rations ` +
+  `milk ok: founders 4, year 1: ${inMilk} cows in milk, milk come home ${milked.toFixed(0)} times in ${outDays} days, ${(fresh + churned).toFixed(1)} rations ` +
     `(${churned.toFixed(1)} butter), ${perCow.toFixed(1)} a cow; ewes: 4 ewes give ${eweRations.toFixed(2)} a day to the end of summer, ${fleeces} fleeces on summer day 1`,
 );
 // salted butter, a count since Kim's 14 Dec 2026 keeping rule, still goes to the fair: a dealer packs the butter beyond the winter's need

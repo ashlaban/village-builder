@@ -14,13 +14,15 @@ export type Role = {
   prio?: Record<string, number>;
   ranks?: Record<string, number>[];
 };
-// @tunable ROLES: roles and work: each role ranks types of work from 0 to 10 (`work`), with exceptions for single job kinds (`except`); sim/kinds gives
-// every kind its type and fills in `prio`, each role's rank of every kind. Herding (VB-136; Kim, 31 Oct): child 8, daughter 6, son 5,
-// retired 4, farmhand 3, farmer 2, and none for the mistress and the maid. Hunting (VB-139) is foraging for the men alone: none for the
-// women, the retired and children. A village duty (VB-058: the green and its well; Kim, 30 Oct): farmhand and son 6, farmer 5, mistress, maid
-// and daughter 3, below the farm's own work; none for the retired and children. A village work day (VB-120; Kim, 10 Nov): 8 for every
-// adult whatever the role (WORKDAY.prio), none for children. Crafts (VB-121: the mending of the tools; slice 6's plan, VB-185):
-// farmhand and son 7, farmer 6, retired 5, mistress 2, maid and daughter 1, none for children. Jobs carry an owner that decides who may take them ----
+// @tunable ROLES: roles and work: each role ranks types of work from 0 to 10 (`work`), with exceptions for single job kinds (`except`);
+// sim/kinds gives every kind its type and fills in `prio`, each role's rank of every kind. Herding (VB-136; Kim, 31 Oct): child 8, daughter 6,
+// son 5, retired 4, farmhand 3, farmer 2; none for the mistress and the maid while the herds were herded daily; mistress 5, maid 6 since they
+// are tended once a game week (Kim, 30 Dec: the tending is a milking, and a farm of small children has nobody else). Hunting
+// (VB-139) is foraging for the men alone: none for the women, the retired and children. A village duty (VB-058: the green and its well; Kim,
+// 30 Oct): farmhand and son 6, farmer 5, mistress, maid and daughter 3, below the farm's own work; none for the retired and children. A
+// village work day (VB-120; Kim, 10 Nov): 8 for every adult whatever the role (WORKDAY.prio), none for children. Crafts (VB-121: the mending
+// of the tools; slice 6's plan, VB-185): farmhand and son 7, farmer 6, retired 5, mistress 2, maid and daughter 1, none for children. Jobs
+// carry an owner that decides who may take them ----
 const ROLES: Record<string, Role> = {
   farmer: {
     title: 'Farmer',
@@ -56,6 +58,7 @@ const ROLES: Record<string, Role> = {
       household: 9,
       husbandry: 9,
       foraging: 4,
+      herding: 5,
     },
     except: { reap: 7, mow: 4, slaughter: 2, fish: 2, hunt: 0, grind: 7 },
   },
@@ -93,6 +96,7 @@ const ROLES: Record<string, Role> = {
       household: 10,
       husbandry: 10,
       foraging: 5,
+      herding: 6,
     },
     except: { reap: 7, mow: 4, slaughter: 2, fish: 2, hunt: 0, grind: 7 },
   },

@@ -563,8 +563,8 @@ const CALENDAR: Entry[] = [
   {
     every: 'day',
     owner: 'sim/grazing',
-    note: 'every herd back by its farm for the night (VB-136)',
-    run: (st: State) => herdsBack(st),
+    note: 'the herds on the pasture have grazed the day; one left on the road is back by its farm (VB-136)',
+    run: (st: State, c: Cal) => herdsBack(st),
   },
   {
     every: 'year',

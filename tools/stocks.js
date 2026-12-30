@@ -237,6 +237,15 @@ const QUANTITIES = [
     none: 'stalled animals go unfed: they grow lean and, after HERD.starveDays, the weakest die (sim/byre); the autumn count culls to the hay (sim/byre)',
   },
   {
+    id: 'pasturemilk',
+    of: 'household',
+    name: 'the milk at the pasture, and on its way home',
+    unit: 'rations',
+    fields: ['household.grazing'],
+    kinds: ['herd'],
+    none: 'no milk comes home with the herder: the household eats its other food (sim/hunger)',
+  },
+  {
     id: 'manure',
     of: 'household',
     name: 'the manure heap',

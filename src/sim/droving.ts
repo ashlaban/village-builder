@@ -12,6 +12,7 @@ import { route, routeCost, hasRoute } from './routes.ts';
 import { log, atHousehold, atFarm } from './records.ts';
 import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam, byreRoom } from './herds.ts';
 import { canSpare } from './fodder.ts';
+import { offPasture } from './grazing.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import { passed } from './traffic.ts';
@@ -40,6 +41,7 @@ function standAway(st: State, herd: Herd, owner: Household | null, at: number, t
   else herd.tile = tile;
   herd.home = homeTile(st, st.farmsteads[at], tile);
   herd.herder = null; // left by the farm where it stands
+  offPasture(herd);
   herd.cull = [];
   if (!st.herdsAway) st.herdsAway = [];
   if (!st.herdsAway.includes(herd.id)) st.herdsAway.push(herd.id);
