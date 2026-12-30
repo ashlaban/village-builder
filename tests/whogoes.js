@@ -48,6 +48,9 @@ const [c0, h0] = [find(corn[0]), find(hay[0])];
 assert(c0.i < h0.i && h0.starts < c0.starts, 'what waits lets the next go first');
 assert(c0.starts >= c0.from && h0.starts >= h0.from, 'nothing before its time');
 assert.deepStrictEqual(list(a), [hay[0], corn[0]]);
+// the mown hay dries before it is carried home: its mower is free, or at other work, meanwhile
+const at = go().lanes[a].map((c) => c.on.some((j) => go().works[j].task.hay === hay[0].hay));
+assert(at.slice(at.indexOf(true), at.lastIndexOf(true)).includes(false), 'days to dry');
 assert.deepStrictEqual(list(b), [], 'named for one, on one row');
 // two at a place share it and are done sooner; a half day never holds more hours than it has
 const alone = c0.ends;

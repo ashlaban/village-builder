@@ -15,7 +15,7 @@ import { turns } from './parts.ts';
 import { projectsView, wasLaid } from './projectview.ts';
 import { homeBy } from './journeys.ts';
 import type { Laid } from './laying.ts';
-import { goalParts, hiredDays, keyTask, walk } from './ahead.ts';
+import { goalParts, hiredDays, keyTask, opensAfter, walk } from './ahead.ts';
 
 const HALF = (WORK[1] - WORK[0]) / 2, // half a working day, what the week is planned by (Kim, 29 Dec 2026)
   WEEKS = 4,
@@ -42,7 +42,7 @@ type Work = {
   ends: number | null;
   late: boolean;
 };
-type Part = { kind: string; hours: number; from: number };
+type Part = { kind: string; hours: number; from: number; dries?: number }; // dries: the days it stands to dry after the part before (sim/ahead)
 type Item = { w: Work; parts: Part[]; at: number };
 // A half day of a member: the works shown in it (their places in `works`; HIRED: at work for another
 // farm; AWAY: on a journey), and its hours with nothing to do
@@ -66,7 +66,7 @@ function itemOf(
           const k = keyTask(st, id, id, t, [id], false, cal(st.t));
           return { parts: k.parts, deadline: k.entry.deadline };
         })(),
-    parts = one.parts.map((part) => ({ kind: part.kind, hours: part.e.mid, from: part.from })),
+    parts = one.parts.map((part) => ({ kind: part.kind, hours: part.e.mid, from: part.from, dries: part.dries })),
     from = parts.length ? parts[0].from : -Infinity,
     { kind, site, key = null, what, part } = t,
     w: Work = {
@@ -198,7 +198,11 @@ function whoGoes(st: State, id: number, ids: number[] = [id]) {
         else did[k][h].set(j, (did[k][h].get(j) ?? 0) + STEP);
       });
       for (const x of planned)
-        while (x.at < x.parts.length && x.parts[x.at].hours <= 1e-6) if (++x.at === x.parts.length) x.w.ends = t + STEP;
+        while (x.at < x.parts.length && x.parts[x.at].hours <= 1e-6) {
+          const part = x.parts[++x.at];
+          if (part) part.from = opensAfter(part, t + STEP);
+          else x.w.ends = t + STEP;
+        }
     }
   }
   const end = halfAt(st, HALVES);
