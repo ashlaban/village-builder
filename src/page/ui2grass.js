@@ -42,7 +42,6 @@ const grassPick = (tiles, sel) => (sel >= 0 && grassParts(tiles).find((p) => p.i
 const grassFarm = (hid) => st.farmsteads[st.households[hid].farmstead].name;
 
 // ---- the claims ----
-const GRASS_CLAIM = '#c4572f';
 // The farm's claims, and those on its land, that lie in this year's pastures; none beside a later year's
 const grassClaimed = (G) => (grassYear(G) ? [] : Sim.grassClaims(st, playedHouse().hh.id));
 const grassClaimAt = (G, i) => grassClaimed(G).find((c) => c.tiles.includes(i)) || null;
