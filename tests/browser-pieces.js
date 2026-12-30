@@ -36,8 +36,21 @@ onPhone('browser-pieces', process.argv[2] || null, async (page, { at, plan, tap,
   assert.ok(third !== null, 'three hands');
 
   // ---- cut ----
-  const x0 = await left(own(G.me));
-  await go(own(G.me));
+  const x0 = await left(own(G.me)),
+    bar = await page.locator(own(G.me)).boundingBox();
+  // a finger's tap slides a little, and opens the card all the same; the card stands before the alerts, which reach down to it
+  await slide(bar.x + 30, bar.y + 14, 11, 6);
+  assert.strictEqual(await page.locator(card('ledit')).count(), 1, 'a tap that slid opens the card');
+  assert.strictEqual((await crop())[0][2], null, 'and moves nothing');
+  const over = await page.evaluate(() => {
+    const [c, ...alerts] = ['#u2Lpop', '#u2Acol > *'].flatMap((q) => [...document.querySelectorAll(q)]),
+      r = c.getBoundingClientRect(),
+      on = alerts.map((x) => x.getBoundingClientRect()).filter((b) => b.right > r.left + 8 && b.bottom > r.top + 8);
+    return on.every((b) =>
+      c.contains(document.elementFromPoint((Math.max(b.left, r.left) + b.right) / 2, b.bottom - 4)),
+    );
+  });
+  assert.ok(over, 'the card before the alerts');
   await go(card('ledit'));
   assert.deepStrictEqual(await row(), [147]);
   assert.deepStrictEqual(await acts(), [73, 74], 'the scissors in the middle');
@@ -111,7 +124,11 @@ onPhone('browser-pieces', process.argv[2] || null, async (page, { at, plan, tap,
   assert.deepStrictEqual(await people(), all([G.me, G.other]), 'both at all of it: one bar');
   assert.strictEqual(await pressed(), 2, 'the card is open still, both faces ticked');
   assert.deepStrictEqual([await page.locator(own(G.me)).count(), await ghost(G.me), await ghost(G.other)], [1, 0, 1]);
-  assert.ok(Math.abs((await left(own(G.me))) - (await left(own(G.other)))) < 1, 'the same bar on the lane of each');
+  const [his, hers] = await Promise.all([own(G.me), own(G.other)].map((x) => page.locator(x).first().boundingBox()));
+  assert.ok(
+    hers.x > his.x - 1 && hers.x < his.x + 30 && Math.abs(hers.x + hers.width - his.x - his.width) < 1,
+    'the same bar on the lane of each, on hers from when the rite is over',
+  );
   await shot('shared.png');
   await go(face(third));
   assert.deepStrictEqual(await people(), all([G.me, G.other, third]));

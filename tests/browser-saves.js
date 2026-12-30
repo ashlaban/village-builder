@@ -1,7 +1,7 @@
 // @suite extended
 // Saves in the page (VB-214, VB-260), in real Chromium; verify only. On a tiny map with a played pawn: save to slots and to a file, reload and
-// continue, a save of another build (refused; Delete it; Start a new game), Delete archipelago, a file round trip and a file of another
-// build, the auto slot when the page is hidden, Main menu then Resume, and no console errors.
+// continue, a save of another format (refused; Delete it; Start a new game), one of another build and one on another land, Delete archipelago, a file
+// round trip and a file of another format, the auto slot when the page is hidden, Main menu then Resume, and no console errors.
 // `node tests/browser-saves.js OUTDIR` also leaves screenshots (landing, saves overlay, generation screen; desktop and phone) in OUTDIR.
 const { builtPage, setPace, mainMenu, dismissLife, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
@@ -14,7 +14,8 @@ const root = path.join(__dirname, '..'),
   tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'vb-saves-'));
 const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
 const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
-const OTHER = 'Made by another build of the game; it cannot be loaded';
+const OTHER = 'Made by another version of the game; it cannot be loaded';
+const VB_FORMAT = +/const FORMAT = (\d+)/.exec(fs.readFileSync(path.join(root, 'src/sim/saves.ts'), 'utf8'))[1];
 const P7 = 'populous-7-120x85';
 const errors = [],
   fail = (m) => {
@@ -91,6 +92,7 @@ const check = (ok, m) => {
     throw new Error('timed out: ' + f);
   };
   const keys = async () => (await page.evaluate(() => window.__play.listSaves())).map((l) => l.key).sort();
+  const byHand = async () => (await keys()).filter((k) => !k.endsWith(':auto'));
   const landing = async () => {
     await page.waitForFunction(() => !!window.__play && !document.getElementById('landing').hidden);
     await page.waitForTimeout(300);
@@ -256,12 +258,20 @@ const check = (ok, m) => {
       (k) =>
         window.__play.saveTx('readwrite', (m) => {
           const q = m.get(k);
-          q.onsuccess = () => m.put({ ...q.result, build: 'old0000000' });
+          q.onsuccess = () => m.put({ ...q.result, build: 'old0000000', format: 1 });
         }),
       key,
     );
   await oldBuild(`${P7}:3`);
-  await oldBuild(`${P7}:auto`);
+  // a second one, by hand: there is one auto slot, which this game's takes when its page is left (tests/browser-reopen.js)
+  await page.evaluate(
+    ([from, key]) =>
+      window.__play.saveTx('readwrite', (m) => {
+        const q = m.get(from);
+        q.onsuccess = () => m.put({ ...q.result, key, slot: '2' });
+      }),
+    [`${P7}:3`, `${P7}:2`],
+  );
 
   // 5. Reload: Load archipelago and Continue match; another build's save is refused, Delete it removes it, Start a new game regenerates.
   // With no game open the showcase island plays behind the menu (VB-307): it is no game to go back to or to save.
@@ -320,8 +330,8 @@ const check = (ok, m) => {
   await savesOpen();
   await page.click(`#savesBody [data-del="${P7}:3"]`);
   await until(async (k) => !(await window.__play.listSaves()).some((x) => x.key === k), `${P7}:3`);
-  check((await keys()).includes(`${P7}:auto`), 'Delete it removed another save: ' + (await keys()));
-  await page.click(`#savesBody [data-new="${P7}:auto"]`);
+  check((await keys()).includes(`${P7}:2`), 'Delete it removed another save: ' + (await keys()));
+  await page.click(`#savesBody [data-new="${P7}:2"]`);
   await done();
   await pause();
   await page.waitForSelector('#choose:not([hidden])');
@@ -331,7 +341,7 @@ const check = (ok, m) => {
     (await world()) === h0,
     'Start a new game did not generate the same archipelago: ' + (await world()) + ' against ' + h0,
   );
-  check((await keys()).includes(`${P7}:auto`), 'Start a new game deleted the save');
+  check((await keys()).includes(`${P7}:2`), 'Start a new game deleted the save');
 
   // 6. Delete archipelago removes one archipelago's saves and no other's.
   await mainMenu(page);
@@ -339,17 +349,18 @@ const check = (ok, m) => {
   await savesOpen();
   await page.click('#savesBody [data-delarch="founders-11-120x85"]');
   await until(async () => !(await window.__play.listSaves()).some((x) => x.arch.startsWith('founders')));
-  check((await keys()).join() === `${P7}:1,${P7}:auto`, 'Delete archipelago: ' + (await keys()));
+  check((await byHand()).join() === `${P7}:1,${P7}:2`, 'Delete archipelago: ' + (await keys()));
 
   // 7. A file loads to the state it was saved from and takes no slot; a file of another build is refused.
-  const before = await keys();
+  const before = await byHand();
   await pickFile(file);
   await done();
   await pause();
   check((await hash()) === h3, 'File round trip: ' + (await hash()) + ' against ' + h3);
-  check((await keys()).join() === before.join(), 'A loaded file took a slot: ' + (await keys()));
+  check((await byHand()).join() === before.join(), 'A loaded file took a slot: ' + (await keys()));
   const d = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)));
   d.build = 'old0000000';
+  d.save.format = 1;
   const other = path.join(tmp, 'other.json');
   fs.writeFileSync(other, JSON.stringify(d));
   await mainMenu(page);
@@ -362,6 +373,24 @@ const check = (ok, m) => {
     'a file of another build: no message',
   );
   await shot('saves-other-build.png');
+  // a file of another build with this format is loaded (Kim, 30 Dec 2026), and one whose land this build raises otherwise is refused
+  d.save.format = VB_FORMAT;
+  fs.writeFileSync(other, JSON.stringify(d));
+  await pickFile(other);
+  await done();
+  await pause();
+  check((await hash()) === h3, "another build's file: " + (await hash()) + ' against ' + h3);
+  d.land = 1;
+  fs.writeFileSync(other, JSON.stringify(d));
+  await mainMenu(page);
+  await landing();
+  await savesOpen();
+  await pickFile(other);
+  await page.waitForSelector('#genMsg:not([hidden])');
+  check((await page.locator('#genMsg').innerText()).includes('another version'), 'a save on another land: no message');
+  await page.click('#genMenu');
+  await landing();
+  await savesOpen();
 
   // Screenshots: the generation screen, and the phone.
   if (out) {

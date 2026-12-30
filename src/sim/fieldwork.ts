@@ -847,6 +847,7 @@ const harvest: GoalKind = {
         hours: haul,
         n: loads(standing(st, fd), TRAVEL.load),
         from: ripe + dry * DAY,
+        dries: dry,
         what: 'the sheaves dry',
         share,
       },

@@ -48,7 +48,7 @@ function laneCropsHand(tasks, sleep) {
       if (!set || (near && one)) {
         const t0 = set ? Math.max(part.t0, L.t1) : L.t1,
           { t0: a, t1: b } = set || !x.e ? part : { t0: x.e.starts, t1: x.e.ends }, // the hours its work is laid in
-          long = Math.max(set ? 0 : x.pin.long || 0, laneAwake(a, b, sleep)); // it only takes longer, as every bar (page/ui2pins)
+          long = Math.max(set ? 0 : x.pin.long || 0, VB['sim/ahead'].worked(a, b, sleep)); // it only takes longer, as every bar (page/ui2pins)
         part = { x, t0, t1: VB['sim/ahead'].past(t0, long, sleep) };
         joins = one;
         if (!set) Object.assign(x.pin, { t0, t1: part.t1, long, follows: true });
@@ -74,7 +74,7 @@ function laneSooner(L, x, sleep) {
     return;
   let t = at;
   for (const p of L.parts) {
-    const t1 = VB['sim/ahead'].past(t, laneAwake(p.t0, p.t1, sleep), sleep);
+    const t1 = VB['sim/ahead'].past(t, VB['sim/ahead'].worked(p.t0, p.t1, sleep), sleep);
     (Object.assign(p, { t0: t, t1 }), Object.assign(p.x.pin, { t0: t, t1 }), (t = t1));
   }
   ((L.t0 = at), (L.t1 = t));
@@ -143,7 +143,7 @@ function laneCrop(parts, m) {
     total = (x) => (x.pin && x.pin.total > 0 ? x.pin.total : 1),
     frac = sum((x) => (x.pin ? x.pin.frac * total(x) : 0)) / sum(total),
     { t0 } = parts[0],
-    { t1, x: tail } = parts.at(-1),
+    { t1 } = parts.at(-1),
     pin = t0 === null ? null : { t0, t1, frac, next: parts.at(-1).b ? parts.at(-1).b.pin.next : undefined },
     n = xs.length,
     name = laneCropName(head);
@@ -162,17 +162,8 @@ function laneCrop(parts, m) {
     name: `${name}, ${laneFieldsWord(head, n)}`,
     keep: xs.every((y) => y.keep) ? head.keep : '',
     doneWord: frac >= 0.01 ? `, ${Math.round(frac * 100)}% done` : '',
-    // the top of its range: what each field may take beyond its middle, one after another
-    hiT:
-      pin && tail.hiT !== null
-        ? VB['sim/ahead'].past(
-            t1,
-            sum((y) => (y.e && y.e.hours ? Math.max(0, y.e.hours.hi - y.e.hours.mid) : 0)),
-            (planNow() || {}).sleep,
-          )
-        : null,
     pin,
-    bars: m === null ? null : [{ m, pin, first: parts.some((p) => p.b.first), last: parts.at(-1).b.last }],
+    bars: m === null ? null : [{ m, pin, first: parts.some((p) => p.b.first) }],
   };
   if (m === null && pin) for (const y of xs) if (y.pin) y.pin.lanes = head.lanes;
   x.pop = {
@@ -184,6 +175,7 @@ function laneCrop(parts, m) {
     start: (head.s && head.s.start) ?? null, // the hour the player gave the first
     hands: head.pop.hands.filter((h) => fields.every((f) => f.pop.hands.includes(h))),
     hours: sum((y) => y.pop.hours),
+    most: sum((y) => y.pop.most),
     patches: lanePatches(fields),
     t0: pin ? t0 : undefined,
     t1: pin ? t1 : undefined,
