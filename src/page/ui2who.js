@@ -139,9 +139,15 @@ function whoWaits(x) {
   );
 }
 // ---- new work, from a tap on a place that has none (Kim, 30 Dec 2026: "continue") ----
-// What the Projects panel adds with a place (page/ui2projadd), and stone; what is built has its own menu
+// What the Projects panel adds with a place (page/ui2projadd), stone, and at the house brewing and the cutting of timber at home; what is built has its own menu
+const WHO_CUT = {
+  name: 'Cut firewood',
+  icon: () => goodIcon('wood'),
+  goal: 'firewood',
+  takes: (i, f) => i === f.house && Sim.fireView(st, played()).cuttable > 0,
+};
 let whoNews = null; // made at its first use: the pieces it is of are read later than this
-const whoNewOf = () => (whoNews ||= { ...PROJ_ADD, stone: projTrips('stone') });
+const whoNewOf = () => (whoNews ||= { ...PROJ_ADD, stone: projTrips('stone'), brew: projTrips('brew'), cut: WHO_CUT });
 // The kinds of work tile i would take now
 function whoOffers(i) {
   const { f } = playedHouse(),
@@ -151,13 +157,28 @@ function whoOffers(i) {
     return A.goal && !(A.wait && A.wait()) && A.takes(i, f) && why(st, played(), A.goal, i) === null;
   });
 }
-// New work k at tile i: last on the list of the person held, or in the plan with nobody named yet
+// New work k at tile i: last on the list of the person held, or in the plan with nobody named yet. A cutting in the plan already takes the new
+// trees too, behind their felling, with the person held beside those who cut
 function whoNew(k, i) {
   const W = ui.who,
     A = whoNewOf()[k],
-    { tasks, undo } = projWork(A, i),
-    hand = W.held >= 0 ? [W.held] : [],
-    r = playerPlan('lay', { tasks: tasks.map((x) => ('n' in x ? x : { ...x, start: null, hand })) });
+    N = whoNow(),
+    held = W.held >= 0 ? [W.held] : [],
+    { tasks } = projWork(A, i),
+    lay = [],
+    undo = [];
+  for (const x of tasks) {
+    const old = N.works.find((y) => y.i !== null && y.kind in x.task && y.site === x.task[y.kind]),
+      L = Sim.whoLay(
+        st,
+        played(),
+        old ? old.task : x.task,
+        old ? { hand: [...new Set([...old.who, ...held])], at: planNow().tasks.length, n: x.n } : { hand: held },
+      );
+    lay.push(...L.lay.tasks);
+    undo.push(...L.undo.tasks);
+  }
+  const r = playerPlan('lay', { tasks: lay });
   if (r !== true) return whoSay(`${cap(plainWords(String(r)))}.`);
   W.past.push([{ tasks: undo }]);
   W.at = -1;
@@ -168,19 +189,29 @@ function whoNew(k, i) {
 const whoTrip = (x) => Object.values(TRIPS).find((T) => T.goal === x.kind);
 const whoUnit = (x) => (x.kind === 'wood' ? 'tree' : (whoTrip(x) || { unit: 'load' }).unit);
 const whoMost = (x) => (x.kind === 'wood' ? fellMax(x.site) : whoTrip(x) ? whoTrip(x).max() : 0);
-// Work x made n trees or trips; the timber of a felling that is all to be cut is cut with it, more or less (as page/ui2projdrag)
+// Whether the cutting planned takes the timber of felling x: it takes that of the fellings nearest before it in the plan, as many as it cuts
+function whoCut(x) {
+  const cut = cutPlan(),
+    all = planNow().tasks,
+    at = all.findIndex((t) => ofTile(t) && t.kind === 'firewood' && cut && t.site === cut.site);
+  if (!cut || cut.n === undefined) return null;
+  let left = cutTo(cut, 0);
+  for (let i = at - 1; i >= 0 && left > 0; i--) {
+    if (all[i].kind !== 'wood') continue;
+    if (i === x.i) return cut;
+    left -= cutTo(all[i], 0) * Sim.ECON.woodPerTrip;
+  }
+  return null;
+}
+// Work x made n trees or trips, and the cutting of its timber as much more or less; the order and the hands stay as they are
 function whoCount(x, n) {
   if (n < 1 || n > whoMost(x)) return;
-  const L = Sim.whoLay(st, played(), x.task, { n }),
-    cut = x.kind === 'wood' ? cutPlan() : null,
-    per = Sim.ECON.woodPerTrip,
-    trees = planNow().tasks.reduce((a, t) => a + (t.kind === 'wood' ? Math.ceil(t.n - t.got) : 0), 0);
-  // here the order and the hour stay as they are
-  const lay = [{ task: x.task, n }],
-    back = [{ task: x.task, n: L.undo.tasks[0].n }];
-  if (cut && cut.n !== undefined && cutTo(cut, 0) >= trees * per) {
+  const cut = x.kind === 'wood' ? whoCut(x) : null,
+    lay = [{ task: x.task, n }],
+    back = [{ task: x.task, n: x.n }];
+  if (cut) {
     const task = { firewood: cut.site };
-    lay.push({ task, n: cutTo(cut, (n - x.n) * per) });
+    lay.push({ task, n: cutTo(cut, (n - x.n) * Sim.ECON.woodPerTrip) });
     back.push({ task, n: cutTo(cut, 0) });
   }
   const r = playerPlan('lay', { tasks: lay });
@@ -527,10 +558,11 @@ const whoChip = (x, on = false) =>
   `<button type="button" class="u2-whochip${x.who.length ? '' : ' none'}" data-hud="whowork" data-key="${esc(whoRef(x))}" data-k="${esc(whoRef(x))}" ` +
   `style="--c:${x.who.length ? whoHue(x) : ''}" aria-pressed="${on}" aria-label="${esc(whoName(x))}">${whoIcon(x)}${whoDays(x.hours)} d</button>`;
 const whoNewChip = (k) => {
-  const A = whoNewOf()[k];
+  const A = whoNewOf()[k],
+    hours = Sim.whoOffer(st, played(), A.goal, ui.who.at, A.n) + (A.cut ? A.n * Sim.KINDS.firewood.hours : 0); // a tree is a load to cut
   return (
     `<button type="button" class="u2-whochip none" data-hud="whonew" data-key="new/${k}" data-k="${k}">${A.icon()}${A.name}` +
-    `<small>${whoDays(Sim.whoOffer(st, played(), A.goal, ui.who.at, A.n))} d</small></button>`
+    `<small>${whoDays(hours)} d</small></button>`
   );
 };
 function whoPicked(N, x) {
@@ -556,7 +588,7 @@ function whoPicked(N, x) {
         `<span class="u2-whon"><b>${x.n}</b>${whoUnit(x)}${x.n === 1 ? '' : 's'}</span>` +
         btn('whocount', 'More', '+', ` data-by="1"${x.n < whoMost(x) ? '' : ' disabled'}`)
       : '') +
-    (k >= 0 && list.length > 1 && x.n === undefined
+    (k >= 0 && list.length > 1 && !(x.n !== undefined && whoMost(x))
       ? btn('whoshift', 'Earlier', '◂', ` data-by="-1"${k ? '' : ' disabled'}`) +
         btn('whoshift', 'Later', '▸', ` data-by="1"${k < list.length - 1 ? '' : ' disabled'}`)
       : '') +

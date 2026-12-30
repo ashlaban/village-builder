@@ -170,6 +170,45 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   assert.deepStrictEqual([(await work(wood)).n, (await work(G.home)).n], [3, cutting]);
   await undo();
   assert.strictEqual(await tasks(), before, 'both gone with one undo');
+  // firewood by one, then timber, then firewood by another: both cut, each felling is counted with its own cutting, the timber is not
+  const near = JSON.parse(
+    await at(`JSON.stringify([...VB['sim/hex'].bfs(w, playedHouse().f.house, 8, () => true).dist.keys()]
+      .filter((i) => w.trees[i] >= 5 && whoOffers(i).includes('fire') && !whoAt(whoNow(), i).length).slice(0, 3))`),
+  );
+  const put = async (who, k, i) => {
+    await at(
+      `{ Object.assign(ui.who, { held: ${who}, sel: null, off: -1, at: ${i} }); UI_CLICKS.whonew({ k: '${k}' }); 1; }`,
+    );
+    await frames();
+  };
+  await put(a, 'fire', near[0]);
+  await put(a, 'timber', near[1]);
+  await put(b, 'fire', near[2]);
+  const house = async () => (await works()).find((x) => x.site === G.home && x.kind === 'firewood');
+  assert.deepStrictEqual([(await house()).n, (await house()).who.sort()], [2 * cutting, [a, b].sort()]);
+  assert.strictEqual(
+    (await works()).filter((x) => x.i !== null).sort((x, y) => y.i - x.i)[0].kind,
+    'firewood',
+    'cut last',
+  );
+  const more = async (i) => {
+    await at(`{ whoCount(whoNow().works.find((x) => x.site === ${i}), 4); 1; }`);
+    await frames();
+    return (await house()).n;
+  };
+  const per = await at('Sim.ECON.woodPerTrip');
+  assert.strictEqual(await more(near[2]), 2 * cutting + per);
+  for (let k = 0; k < 4; k++) await undo();
+  assert.strictEqual(await tasks(), before, 'each act undone');
+  await put(a, 'fire', near[0]);
+  await put(a, 'timber', near[1]);
+  assert.strictEqual(await more(near[1]), cutting, 'the timber is not cut');
+  assert.strictEqual(await more(near[0]), cutting + per, 'its own felling is');
+  await at(`{ whoPick(whoNow().works.find((x) => x.kind === 'firewood'), ${a}); redraw('who'); 1; }`);
+  await frames();
+  assert.strictEqual(await page.locator('[data-hud="whoshift"]').count(), 2, "the cutting's order");
+  for (let k = 0; k < 4; k++) await undo();
+  assert.strictEqual(await tasks(), before);
   // several works at one place: which one is asked below, and a place far off is brought into sight by its name
   await press(bar(a, hay[1]));
   assert.strictEqual(await at(`playerPlan('add', { firewood: ${G.home} })`), true);

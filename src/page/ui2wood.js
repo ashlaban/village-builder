@@ -270,9 +270,9 @@ function tripActs(of, i, facts) {
     facts.push({
       k: T.goal,
       icon: icon + actIcon('queue'),
-      n: `${t.got}/${t.n}`,
+      n: `${t.n - t.got}`, // as a felling's: what is left (Kim: never "x of y")
       label: `${T.noun} is in the plan`,
-      why: `${T.noun} is in the plan here: ${t.got} of ${plural(t.n, T.unit)} done.`,
+      why: `${T.noun} is in the plan here: ${plural(t.n - t.got, T.unit)} still to do.`,
     });
     return null;
   }
