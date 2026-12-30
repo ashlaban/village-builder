@@ -610,6 +610,7 @@ function placeView(i, id, hh, f) {
       const a = tripActs(of, i, facts);
       if (a) acts.push(a);
     }
+    if (hh.holder === id) acts.push(...saltActs(hh, i, facts)); // the far spring (page/ui2salt)
   }
   const here = (V.projects || []).find((p) => p.tile === i) || null; // the project under way on this tile, of several (VB-1651)
   // a free tile the head's own check takes for a field or a meadow: a task there begins it in its turn, beside any other (VB-1651)
