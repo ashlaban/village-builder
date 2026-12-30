@@ -1034,6 +1034,9 @@ body:not(.brushing) .ed-fold {
 .start .u2-aplace .u2-anum {
   font-size: 14px;
 }
+.start [data-seg='year'] li {
+  grid-template-columns: 22px auto minmax(0, 1fr);
+}
 .start-do {
   display: inline-flex;
   white-space: nowrap;

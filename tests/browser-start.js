@@ -156,6 +156,15 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   ]) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(400);
+    // every tab of every scenario fits the panel's width
+    for (const sc of cards) {
+      await page.click(`[data-sc="${sc}"]`);
+      for (const k of ['land', 'people', 'stores', 'year']) {
+        await tab(k);
+        if (await page.$eval('.start-body', (e) => e.scrollWidth > e.clientWidth))
+          fail(`${sc}: the tab ${k} is too wide at ${width} by ${height}`);
+      }
+    }
     const at = await page.evaluate(() => {
       const box = (q) => document.querySelector(q).getBoundingClientRect(),
         v = box('#startView'),

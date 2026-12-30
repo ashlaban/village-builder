@@ -55,10 +55,10 @@ const START_WORDS = {
     short: 'Heirs',
     line: 'Old villages with long memories, and more heirs than farms.',
     year: [
-      [['married', 'Find the heirs a match']],
+      [['married', 'Match the heirs']],
       [
         ['sow', 'Sow'],
-        ['emptyfarm', 'Take up an empty farm'],
+        ['emptyfarm', 'Claim an empty farm'],
       ],
       [['hay', 'Make hay']],
       [['sickle', 'Reap']],
@@ -69,7 +69,7 @@ const START_WORDS = {
     short: 'Populous',
     line: 'A settled archipelago, already full of neighbours.',
     year: [
-      [['married', 'Find the grown children a match']],
+      [['married', 'Match the grown children']],
       [
         ['sow', 'Sow'],
         ['people', 'Hire hands'],
@@ -356,7 +356,7 @@ const yearHTML = () =>
         placeRow(
           seasonIcon(START_SEASONS[k][0]),
           START_SEASONS[k][1],
-          acts.map(([icon, words]) => `<span class="start-do">${actIcon(icon)}${esc(words)}</span>`).join(''),
+          acts.map(([icon, words]) => `<span class="start-do">${actIcon(icon)}${esc(words)}</span>`).join(' '),
         ),
       )
       .join(''),
