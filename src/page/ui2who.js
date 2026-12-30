@@ -7,7 +7,8 @@
 // named for. A bar goes along its row, or to another's. What is shown is reckoned by the sim from the plan (sim/whogoes) and every change is
 // one act on it (the plan op lay), which can be undone: nothing is kept here but what is open.
 /** @typedef {{task: object, i: number | null, kind: string, site: number, key: string | null, who: number[], hours: number, way: number,
- *   from: number | null, due: {t: number, what: string} | null, starts: number | null, ends: number | null, late: boolean, what?: string}} WhoWork */
+ *   from: number | null, n?: number, due: {t: number, what: string} | null, starts: number | null, ends: number | null,
+ *   late: boolean, what?: string}} WhoWork */
 const WHO_HUES = [
   ['#cddc92', ['hay', 'mow']],
   ['#cfa981', ['wood', 'firewood', 'timber', 'leftTimber', 'poles']],
@@ -137,6 +138,55 @@ function whoWaits(x) {
     `${word} ${laneDate(x.from)}, so it stands in ${k < WHO_WEEKS.length ? WHO_WEEKS[k].toLowerCase() : 'a later week'}.`,
   );
 }
+// ---- new work, from a tap on a place that has none (Kim, 30 Dec 2026: "continue") ----
+// What the Projects panel adds with a place (page/ui2projadd), and stone; what is built has its own menu
+let whoNews = null; // made at its first use: the pieces it is of are read later than this
+const whoNewOf = () => (whoNews ||= { ...PROJ_ADD, stone: projTrips('stone') });
+// The kinds of work tile i would take now
+function whoOffers(i) {
+  const { f } = playedHouse(),
+    why = VB['sim/kinds'].goalWhy;
+  return Object.keys(whoNewOf()).filter((k) => {
+    const A = whoNewOf()[k];
+    return A.goal && !(A.wait && A.wait()) && A.takes(i, f) && why(st, played(), A.goal, i) === null;
+  });
+}
+// New work k at tile i: last on the list of the person held, or in the plan with nobody named yet
+function whoNew(k, i) {
+  const W = ui.who,
+    A = whoNewOf()[k],
+    { tasks, undo } = projWork(A, i),
+    hand = W.held >= 0 ? [W.held] : [],
+    r = playerPlan('lay', { tasks: tasks.map((x) => ('n' in x ? x : { ...x, start: null, hand })) });
+  if (r !== true) return whoSay(`${cap(plainWords(String(r)))}.`);
+  W.past.push([{ tasks: undo }]);
+  W.at = -1;
+  const x = whoNow().works.find((y) => y.i !== null && y.kind === A.goal && y.site === i);
+  if (x) whoPick(x, W.held);
+}
+// The most trees or trips of work x at once, and what they are counted in
+const whoTrip = (x) => Object.values(TRIPS).find((T) => T.goal === x.kind);
+const whoUnit = (x) => (x.kind === 'wood' ? 'tree' : (whoTrip(x) || { unit: 'load' }).unit);
+const whoMost = (x) => (x.kind === 'wood' ? fellMax(x.site) : whoTrip(x) ? whoTrip(x).max() : 0);
+// Work x made n trees or trips; the timber of a felling that is all to be cut is cut with it, more or less (as page/ui2projdrag)
+function whoCount(x, n) {
+  if (n < 1 || n > whoMost(x)) return;
+  const L = Sim.whoLay(st, played(), x.task, { n }),
+    cut = x.kind === 'wood' ? cutPlan() : null,
+    per = Sim.ECON.woodPerTrip,
+    trees = planNow().tasks.reduce((a, t) => a + (t.kind === 'wood' ? Math.ceil(t.n - t.got) : 0), 0);
+  // here the order and the hour stay as they are
+  const lay = [{ task: x.task, n }],
+    back = [{ task: x.task, n: L.undo.tasks[0].n }];
+  if (cut && cut.n !== undefined && cutTo(cut, 0) >= trees * per) {
+    const task = { firewood: cut.site };
+    lay.push({ task, n: cutTo(cut, (n - x.n) * per) });
+    back.push({ task, n: cutTo(cut, 0) });
+  }
+  const r = playerPlan('lay', { tasks: lay });
+  if (r !== true) return whoSay(`${cap(plainWords(String(r)))}.`);
+  ui.who.past.push([{ tasks: back }]);
+}
 // Person m goes to work x, last on their list so far, or no longer goes
 function whoToggle(m, x) {
   if (x.who.includes(m)) return whoLay(x, { hand: x.who.filter((y) => y !== m) });
@@ -211,13 +261,30 @@ Object.assign(UI_CLICKS, {
     const x = whoSel(whoNow());
     if (x && ui.who.off >= 0) whoShift(ui.who.off, x, +d.by);
   },
+  whonew: (d) => whoNew(d.k, ui.who.at),
+  whocount: (d) => {
+    const x = whoSel(whoNow());
+    if (x) whoCount(x, x.n + +d.by);
+  },
   whogone: (d) => whoSay(`${d.say}.`),
   whobin: () => {
     const x = whoSel(whoNow());
     if (x && whoLay(x, { out: true })) ui.who.sel = null;
   },
 });
-for (const k of ['whoweek', 'whoday', 'whoundo', 'whoface', 'whobar', 'whowork', 'whoshift', 'whobin', 'whogone']) {
+for (const k of [
+  'whoweek',
+  'whoday',
+  'whoundo',
+  'whoface',
+  'whobar',
+  'whowork',
+  'whoshift',
+  'whobin',
+  'whonew',
+  'whocount',
+  'whogone',
+]) {
   const act = UI_CLICKS[k];
   UI_CLICKS[k] = (d) => {
     if (ui.who) act(d);
@@ -309,6 +376,16 @@ function whoMarks() {
   u2Marks([
     ...(W.held >= 0 ? whoWay(N, W.held) : []),
     ...[...new Set(N.works.map((x) => x.tile))].filter((i) => i >= 0).map((i) => whoMark(N, i, there)),
+    ...(W.at >= 0 && !whoAt(N, W.at).length
+      ? [
+          {
+            id: 'whonew',
+            tile: W.at,
+            cls: 'u2-whop none sel',
+            html: `<div><div><span class="w">${actIcon('plus')}</span></div></div>`,
+          },
+        ]
+      : []),
   ]);
 }
 // A tap on the map in the mode: tile i
@@ -318,11 +395,15 @@ function whoTap(i) {
     xs = N ? whoAt(N, i) : [];
   W.say = null;
   if (!xs.length) {
-    if (W.at >= 0 || W.sel !== null) ((W.at = W.off = -1), (W.sel = null));
-    else W.held = -1;
+    const open = W.at >= 0 || W.sel !== null,
+      takes = N && W.at !== i && whoOffers(i).length;
+    W.off = -1;
+    W.sel = null;
+    W.at = takes ? i : -1;
+    if (!takes && !open) whoSay('No work to plan here.');
   } else if (xs.length > 1)
     ((W.at = W.at === i ? -1 : i), (W.sel = null)); // which work: asked below
-  else if (W.held >= 0) ((W.at = -1), whoToggle(W.held, xs[0]));
+  else if (W.held >= 0) ((W.at = -1), (W.sel = null), whoToggle(W.held, xs[0]));
   else whoPick(xs[0]);
   redraw('who', 'marks');
   return true;
@@ -445,6 +526,13 @@ function whoRow(N, m) {
 const whoChip = (x, on = false) =>
   `<button type="button" class="u2-whochip${x.who.length ? '' : ' none'}" data-hud="whowork" data-key="${esc(whoRef(x))}" data-k="${esc(whoRef(x))}" ` +
   `style="--c:${x.who.length ? whoHue(x) : ''}" aria-pressed="${on}" aria-label="${esc(whoName(x))}">${whoIcon(x)}${whoDays(x.hours)} d</button>`;
+const whoNewChip = (k) => {
+  const A = whoNewOf()[k];
+  return (
+    `<button type="button" class="u2-whochip none" data-hud="whonew" data-key="new/${k}" data-k="${k}">${A.icon()}${A.name}` +
+    `<small>${whoDays(Sim.whoOffer(st, played(), A.goal, ui.who.at, A.n))} d</small></button>`
+  );
+};
 function whoPicked(N, x) {
   const { off } = ui.who,
     list = off >= 0 ? whoList(N, off) : [],
@@ -463,7 +551,12 @@ function whoPicked(N, x) {
   return (
     `<p>${esc(whoName(x))}, ${whoDays(x.hours)} ${x.hours < 3 * LANE_HALF ? 'day' : 'days'}<small class="${late ? 'bad' : ''}">${done}${late}` +
     `${x.way >= 0.5 && !late ? `. Walk ${halfHours(x.way)} h` : ''}</small></p>` +
-    (k >= 0 && list.length > 1
+    (x.n !== undefined && whoMost(x)
+      ? btn('whocount', 'Fewer', '−', ` data-by="-1"${x.n > 1 ? '' : ' disabled'}`) +
+        `<span class="u2-whon"><b>${x.n}</b>${whoUnit(x)}${x.n === 1 ? '' : 's'}</span>` +
+        btn('whocount', 'More', '+', ` data-by="1"${x.n < whoMost(x) ? '' : ' disabled'}`)
+      : '') +
+    (k >= 0 && list.length > 1 && x.n === undefined
       ? btn('whoshift', 'Earlier', '◂', ` data-by="-1"${k ? '' : ' disabled'}`) +
         btn('whoshift', 'Later', '▸', ` data-by="1"${k < list.length - 1 ? '' : ' disabled'}`)
       : '') +
@@ -480,7 +573,10 @@ function whoFoot(N) {
   if (W.say) return `<p role="status">${esc(W.say.text)}</p>`;
   if (W.at >= 0 && whoAt(N, W.at).length > 1) return `<p class="lead">Which work?</p>${many(whoAt(N, W.at))}`;
   if (x) return whoPicked(N, x);
-  if (W.held >= 0) return `<p>${esc(st.pawns[W.held].given)} goes<small>Tap places on the map, in order</small></p>`;
+  if (W.at >= 0)
+    return `<p class="lead">New work here</p><div class="many">${whoOffers(W.at).map(whoNewChip).join('')}</div>`;
+  if (W.held >= 0)
+    return `<p>${esc(st.pawns[W.held].given)} goes<small>Tap places in order, or any other for new work</small></p>`;
   if (open.length) return `<p class="lead">Nobody goes here yet</p>${many(open)}`;
   return `<p>${N.works.length ? 'All work is in the plan' : 'No work is waiting'}<small>Tap a face, then places</small></p>`;
 }

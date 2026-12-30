@@ -74,7 +74,7 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
     [a, b] = G.men;
   // a face, then places in order
   await face(a);
-  assert.match(await text('.u2-whofoot'), /Tap places on the map, in order/);
+  assert.match(await text('.u2-whofoot'), /Tap places in order/);
   await on(hay[1]);
   await on(hay[0]);
   await on(corn[0]);
@@ -137,6 +137,39 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   assert.strictEqual((await work(hay[1])).i, null);
   await undo();
   assert.deepStrictEqual([(await work(hay[1])).i, (await work(hay[1])).who], [was.i, was.who]);
+  // new work: a tap on a wood offers its work to the person held; more trees, fewer; each act one undo
+  const tasks = () => at(`JSON.stringify(planNow().tasks.map((t) => [t.kind, t.site, t.n]))`),
+    wood =
+      await at(`{ const { f } = playedHouse(), r = stage.getBoundingClientRect(), foot = u2.who.getBoundingClientRect().top;
+      [...VB['sim/hex'].bfs(w, f.house, 6, () => true).dist.keys()].find((i) => {
+        const x = r.left + r.width / 2 + (w.hx[i] - cam.x) * cam.z, y = r.top + r.height / 2 + (w.hy[i] - cam.y) * cam.z;
+        return w.trees[i] >= 5 && x > 100 && x < 330 && y > 190 && y < foot - 40 && whoOffers(i).includes('fire') && !whoAt(whoNow(), i).length;
+      }) ?? -1; }`),
+    before = await tasks();
+  assert.ok(wood >= 0, 'a wood in sight');
+  await press(bar(a, hay[1]));
+  if (!(await page.locator('.u2-whoface[aria-pressed="true"]').count())) await face(a);
+  else {
+    await on(G.home); // whatever is picked, let go
+    await face(a);
+  }
+  await on(wood);
+  assert.match(await text('.u2-whofoot'), /New work here/);
+  assert.strictEqual(await tasks(), before, 'only asked so far');
+  await shot('new.png');
+  await press('[data-hud="whonew"][data-k="fire"]');
+  const fell = await work(wood);
+  assert.deepStrictEqual([fell.kind, fell.who, fell.n], ['wood', [a], 3]);
+  assert.deepStrictEqual((await work(G.home)).who, [a], 'and the cutting is theirs too');
+  await shot('newwork.png');
+  const cutting = (await work(G.home)).n;
+  await press('[data-hud="whocount"][data-by="1"]');
+  assert.strictEqual((await work(wood)).n, 4);
+  assert.ok((await work(G.home)).n > cutting, 'more to cut');
+  await undo();
+  assert.deepStrictEqual([(await work(wood)).n, (await work(G.home)).n], [3, cutting]);
+  await undo();
+  assert.strictEqual(await tasks(), before, 'both gone with one undo');
   // several works at one place: which one is asked below, and a place far off is brought into sight by its name
   await press(bar(a, hay[1]));
   assert.strictEqual(await at(`playerPlan('add', { firewood: ${G.home} })`), true);

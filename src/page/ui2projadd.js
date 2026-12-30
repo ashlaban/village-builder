@@ -120,29 +120,35 @@ function projFree(v, own, crew, long, at) {
 // The cutting planned at the house, or undefined; and what it has left to cut with `by` more timber
 const cutPlan = () =>
   (planNow() || { tasks: [] }).tasks.find(
-    (t) => t.key === undefined && t.kind === 'firewood' && t.site === playedHouse().f.house,
+    (t) => ofTile(t) && t.kind === 'firewood' && t.site === playedHouse().f.house,
   );
 const cutTo = (t, by) => Math.max(1, Math.ceil(t.n - t.got) + by);
-function projPut(k, i) {
-  const A = PROJ_ADD[k],
-    { f } = playedHouse(),
-    before = projTroubles(Sim.projectsView(st, played())),
+// Work A (as a row of PROJ_ADD) new at tile i, as the tasks laid for it (`tasks`) and what takes them off again (`undo`): firewood is the
+// trees and their cutting
+function projWork(A, i) {
+  const { f } = playedHouse(),
     task = { [A.goal]: i, ...(A.n ? { n: A.n } : {}) },
     old = cutPlan(),
     u = A.cut ? A.n * Sim.ECON.woodPerTrip : 0; // the timber felled is reserved for the cutting (Kim, 30 Dec 2026)
-  Object.assign(ui.proj, { pick: null, adding: false });
   const cut =
       u && (!old || old.n !== undefined)
         ? [{ task: { firewood: f.house, n: u }, ...(old && { n: cutTo(old, u) }) }]
         : [],
-    added = [{ task }, ...cut],
-    r = playerPlan('lay', { tasks: added });
+    tasks = [{ task }, ...cut],
+    undo = tasks.map(({ task: t }) =>
+      old && 'firewood' in t ? { task: t, n: cutTo(old, 0) } : { task: t, out: true },
+    );
+  return { tasks, undo };
+}
+function projPut(k, i) {
+  const A = PROJ_ADD[k],
+    before = projTroubles(Sim.projectsView(st, played())),
+    { tasks, undo } = projWork(A, i);
+  Object.assign(ui.proj, { pick: null, adding: false });
+  const r = playerPlan('lay', { tasks });
   if (r !== true) projSay({ text: cap(plainWords(String(r))), tone: 'new', undo: null, rows: [] });
   else {
-    const undo = added.map(({ task: t }) =>
-        old && 'firewood' in t ? { task: t, n: cutTo(old, 0) } : { task: t, out: true },
-      ),
-      rest = projLand(A.goal, i);
+    const rest = projLand(A.goal, i);
     projDid(before, `✓ ${A.name} is in the plan`, { tasks: [...undo, ...rest] });
   }
   const P = Sim.projectsView(st, played()).projects.find(

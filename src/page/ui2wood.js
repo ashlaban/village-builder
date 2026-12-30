@@ -47,8 +47,10 @@ function woodNear(f) {
     if (d < best.d && w.trees[j] > 0 && woodWhy(j, f) === null) best = { key, tile: j, d };
   return (ui.woodNear = best);
 }
+// Whether task t of the plan as the page reads it (planNow) is work at a tile, and not a job named by its key: a tile's says its next step
+const ofTile = (t) => t.step !== undefined;
 const fellTask = (i) =>
-  (planNow() || { tasks: [] }).tasks.find((t) => t.key === undefined && t.kind === 'wood' && t.site === i) || null;
+  (planNow() || { tasks: [] }).tasks.find((t) => ofTile(t) && t.kind === 'wood' && t.site === i) || null;
 // The most trees one fell task at tile i may take: the trees standing, and no more than a task plans (sim/wood FELL_MAX).
 const fellMax = (i) => Math.max(1, Math.min(VB['sim/wood'].FELL_MAX, Math.floor(w.trees[i])));
 // The amount of trees to fell at tile i: the one chosen on its number (ui.fellAt), else `n`; never past `max`.
@@ -68,7 +70,7 @@ const fellAct = (i, n, max, say) =>
 // all of it until the player pulls it (ui.cutN). The amount is reserved for the cutting (Kim, 30 Dec 2026).
 function cutMost(F) {
   if (F.cuttable > 0) return Math.max(1, Math.round(F.cuttable));
-  const fells = (planNow() || { tasks: [] }).tasks.filter((t) => t.key === undefined && t.kind === 'wood');
+  const fells = (planNow() || { tasks: [] }).tasks.filter((t) => ofTile(t) && t.kind === 'wood');
   return Math.max(1, Math.round(fells.reduce((u, t) => u + (t.n - t.got), 0) * Sim.ECON.woodPerTrip));
 }
 const cutAmount = (F) => Math.min(cutMost(F), ui.cutN || Infinity);
@@ -90,12 +92,13 @@ function woodActs(i, f, facts) {
   if (!(w.trees[i] > 0) || !planNow()) return null;
   const t = fellTask(i);
   if (t) {
+    const left = Math.max(0, t.n - Math.floor(t.got + 1e-6)); // loads home are counted to the part of a load (sim/steps)
     facts.push({
       k: 'fell',
       icon: actIcon('chop') + actIcon('queue'),
-      n: `${Math.floor(t.got + 1e-6)}/${t.n}`, // loads home are counted to the part of a load (sim/steps)
+      n: `${left}`,
       label: 'Felling is in the plan',
-      why: `Felling is in the plan here: ${Math.floor(t.got + 1e-6)} of ${plural(t.n, 'load')} home.`,
+      why: `Felling is in the plan here: ${plural(left, 'load')} still to bring home.`,
     });
     return null;
   }

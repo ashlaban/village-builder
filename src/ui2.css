@@ -11068,3 +11068,19 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2 .u2-whobtn[disabled] {
   opacity: 0.3;
 }
+.u2-whochip small {
+  font-weight: 600;
+  color: var(--soft);
+}
+.u2-whon {
+  flex: none;
+  min-width: 34px;
+  display: grid;
+  justify-items: center;
+  font: 600 11px/1.1 var(--body);
+  color: var(--soft);
+}
+.u2-whon b {
+  font: 800 16px/1 var(--body);
+  color: var(--ink2);
+}

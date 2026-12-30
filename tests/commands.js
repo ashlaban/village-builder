@@ -1404,6 +1404,7 @@ console.log(
     'cropLook',
     'whoGoes', // who goes where over the four weeks to come, for the plan's map view (sim/whogoes; Kim, 30 Dec 2026)
     'whoLay', // and the lay of the plan, with its undo, that a change on that view is
+    'whoOffer', // the hours of work a place is asked for on it
     'newGround',
     'herdLook',
     'pastureLook',
