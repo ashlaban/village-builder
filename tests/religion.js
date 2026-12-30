@@ -99,6 +99,65 @@ assert.deepStrictEqual(st.villages[0].teaching, st.villages[1].teaching);
   assert.deepStrictEqual(st.pawns[kid].taught, st.pawns[kid].creed);
 }
 
+// the young are taught what sets their parish apart from the rest, and a parish far from it long enough parts, its people with it
+{
+  const s = state(),
+    { lasting, part } = { lasting: 4 * Faith.FAITH.part.years, part: Faith.FAITH.part },
+    of = (v) => VB['sim/records'].membersOf(s, v),
+    keepAt = () => [0.4, 0.8].forEach((x, v) => of(v).forEach((p) => p.age >= 14 && (p.creed = [x, x]))),
+    turn = (n) => {
+      for (let i = 0; i < n; i++) {
+        keepAt();
+        Faith.season(s, own);
+      }
+    };
+  Faith.FAITH.part = { ...part, least: 1 };
+  const kid = of(1)[0]; // of the smaller parish, or of as large a one
+  for (const p of of(1).slice(1, 3)) p.age = 30;
+  for (const p of of(0)) if (p !== of(0)[0]) p.age = 30;
+  kid.age = 8;
+  delete kid.creed;
+  delete kid.taught;
+  turn(1);
+  assert.strictEqual(s.villages[1].apart, 1);
+  assert.strictEqual(s.villages[0].apart, 0, 'the larger part of the faith never leaves it');
+  const at = 0.5;
+  kid.creed = [at, at];
+  kid.age = 8;
+  turn(1);
+  const pull = 1 - Math.exp(-Faith.FAITH.school / 4);
+  near(
+    kid.creed[0],
+    at + pull * (Math.min(1, 0.8 + Faith.FAITH.sharpen * 0.4) - at),
+    'the lesson, sharper than its elders',
+  );
+  turn(lasting - 3);
+  assert.strictEqual(s.faiths.length, 1, 'not before its time');
+  turn(1);
+  assert.deepStrictEqual(s.faiths[1], { id: 1, name: `The way of ${s.villages[1].name}`, from: 0, since: s.t });
+  assert.ok(of(1).every((p) => p.faith === 1) && of(0).every((p) => p.faith === 0));
+  assert.deepStrictEqual([s.villages[0].faith, s.villages[1].faith, s.villages[1].apart], [0, 1, 0]);
+  assert.strictEqual(s.record.filter((e) => e && e.kind === 'parted').length, 1);
+  // each goes to its own faith's rites: a large church beside it is no seat for the other
+  const { parishes } = VB['sim/venues'],
+    b = s.villages[1];
+  VB['sim/facilities'].found(s, 'church', b.center + 2, { type: 'village', id: b.id }).built = s.t;
+  s.villageHours = [[0, 1], [1, 0]]; // prettier-ignore
+  assert.notStrictEqual(parishes(s)[0], 1);
+  b.faith = 0;
+  assert.deepStrictEqual(parishes(s), [1, 1], 'of one faith they would share it');
+  b.faith = 1;
+  // one who comes to live among them takes their faith as its own beliefs come near theirs, not before
+  const p = of(1)[1];
+  p.faith = 0;
+  p.creed = [0.4, 0.4];
+  const q = of(1)[2];
+  q.faith = 0;
+  Faith.season(s, own);
+  assert.deepStrictEqual([p.faith, q.faith], [0, 1]);
+  Faith.FAITH.part = part;
+}
+
 // alms: the stricter the giver holds it, the more it would give to one who asks; half way, nothing is added or taken
 {
   const [a, b] = st.households.filter((h) => !h.dissolved),

@@ -8,7 +8,7 @@ import * as Traits from './traits.ts';
 import { ofAge } from './ages.ts';
 import { unplanned } from './records.ts';
 import { churchRule } from './customs.ts';
-import { faithOf } from './faith.ts';
+import { faithOf, faithAt } from './faith.ts';
 import { handsOf, seasonKey } from './grants.ts';
 
 // A holy day of a parish's season as its villages' plans hold it: its game day, what it is, in whose village, and the working hours it
@@ -53,9 +53,9 @@ function working(from: number, to: number, at = from) {
 }
 // The working hours a gathering from hour `from` to `to` of a day takes of one who walks `walk` hours to it.
 const hoursOf = (from: number, to: number, walk: number) => working(from - walk, to + walk, from);
-// The holy days of village vid's season `at` (its parish's plan) laid on its record: of the one shared faith, until a parish parts from it.
+// The holy days of village vid's season `at` (its parish's plan) laid on its record: of the faith its people keep (sim/faith).
 function plan(st: State, vid: number, at: number, days: HolyDay[]) {
-  st.villages[vid].holy = { at, faith: 0, days: [...days].sort((a, b) => a.day - b.day) };
+  st.villages[vid].holy = { at, faith: faithAt(st, vid), days: [...days].sort((a, b) => a.day - b.day) };
 }
 // Household hh's village's plan of season `at`, or null.
 function planFor(st: State, hh: Household, at: number) {
@@ -72,7 +72,7 @@ function toCome(d: HolyDay, t: number) {
   return d.hours > 0 ? Math.min(1, Math.max(0, (end - t) / d.hours)) : 0;
 }
 // The hours the faith is reckoned to claim of household hh on each holy day of season `at` from game day `from` on: [[day, hours]], each
-// of its adults of that faith's hours by the chance it goes, times its hands (`hands`). Given a game hour `now`, only the hours of each
+// of its adults' hours (at a rite, those of that faith) by the chance it goes, times its hands (`hands`). Given a game hour `now`, only the hours of each
 // still to come by then (toCome): of a holy day gone by since the morning, nothing.
 function claims(st: State, hh: Household, at: number, from: number, hands: (p: Pawn) => number, now = -Infinity) {
   const H = planFor(st, hh, at),
@@ -84,7 +84,7 @@ function claims(st: State, hh: Household, at: number, from: number, hands: (p: P
       let n = 0;
       for (const id of hh.members) {
         const p = st.pawns[id];
-        if (!p.alive || !ofAge(st, p) || faithOf(p) !== H.faith) continue;
+        if (!p.alive || !ofAge(st, p) || (d.kind === 'rite' && faithOf(p) !== H.faith)) continue;
         VB.count.holyReckoned++;
         n += Math.min(1, comes(st, id, d.kind, vid)) * d.hours * hands(p);
       }
