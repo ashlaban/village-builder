@@ -17,7 +17,7 @@ const ui = {
   /** a tile's panel shows the engine's data of the tile behind a bug in its bar (the debug menu's tick; page/ui2place engineFact) */
   engine: false,
   /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'market' | 'want' | 'isle' | 'note' | 'hall' | 'crop', tile: number, over: string | null,
-   *   down?: boolean, id?: number, good?: string | null, more?: number, rows?: number} | null}
+   *   down?: boolean, sided?: boolean, id?: number, good?: string | null, more?: number, rows?: number} | null}
    * the panel anchored in the world (page/ui2anchor); the market's lists show `rows` goods at a time (0: as many as it may), `more` the taps for the next */
   panel: null,
   /** @type {string | null} the good the Wanted lens shows (page/ui2want), null until one is chosen */

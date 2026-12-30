@@ -85,6 +85,7 @@ function u2Marks(list) {
     a.off = m.off || null; // [dx, dy]: where it stands from its tile's centre, in pixels at the zoom U2_PANEL_Z (scaled with the map)
     a.world = !!m.world; // a set size on the landscape, as the anchored panels (the house's gauges; Kim)
     a.anchor = m.anchor || null;
+    a.panel = !!m.panel; // ui.panel's own (page/ui2anchor anchorMark), whose side is chosen as it opens
     if (a.html !== m.html || a.el.className !== `u2-mark ${m.cls || ''}`) {
       a.html = m.html;
       a.el.className = `u2-mark ${m.cls || ''}`;
@@ -163,7 +164,21 @@ function u2Place() {
       : (cam.z / U2_PANEL_Z) * (a.el.classList.contains('place') && U2_FINE.matches ? U2_PLACE_FINE : 1);
     a.el.style.transformOrigin = '0 0';
     a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(3)}) translate(-50%, ${down ? '0' : '-100%'})`;
+    if (ui.panel && !ui.panel.sided && a.panel)
+      panelSide(a.el.offsetHeight * s, fr ? fr.top : y, fr ? fr.bottom : y + (down ? -1.1 : 1.1) * hex, down);
   }
+}
+// The side of its mark a panel just opened unfolds on (Kim, 30 Dec 2026: the map does not move for it): its usual one where it fits there
+// between the top bar and the plan strip, else the one with more room. Chosen once, so that it does not turn over while the map is dragged
+// or a chip unfolds. `h` its height, `top` and `foot` those of what it unfolds from, in px of the screen.
+const U2_TOP_FOOT = 76; // the foot of the top bar, and a little air
+function panelSide(h, top, foot, down) {
+  const up = top - U2_TOP_FOOT,
+    under = (u2.ahead.hidden ? innerHeight - 70 : u2.ahead.getBoundingClientRect().top) - foot;
+  ui.panel.sided = true;
+  if (h <= (down ? under : up) || (down ? under >= up : up >= under)) return;
+  ui.panel.down = !down;
+  redraw('marks');
 }
 function u2Init() {
   const root = document.createElement('div');
