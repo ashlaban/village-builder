@@ -370,8 +370,7 @@ function renderSell(hh, f) {
 // the plan strip gets more room: the strip stands aside for the Trade tab, the market's lists show fewer rows. The map stays where the
 // player put it (Kim, 30 Dec 2026: no panel moves it; the player drags a panel into sight).
 const SELL_FIT_MS = 120,
-  SELL_FIT_LAST = 4000, // a panel that never came is waited for no longer
-  SELL_TOP = 76; // the foot of the top bar, and a little air
+  SELL_FIT_LAST = 4000; // a panel that never came is waited for no longer
 function sellFit(f) {
   const since = performance.now() - ui.sell.fit;
   if (!ui.sell.fit || since < SELL_FIT_MS) return;
@@ -387,7 +386,7 @@ function sellFit(f) {
     frame = /** @type {HTMLElement} */ (body.offsetParent),
     z = frame.getBoundingClientRect().width / frame.offsetWidth,
     foot = (u2.ahead.hidden ? innerHeight - 70 : u2.ahead.getBoundingClientRect().top) - (home ? 12 : 40), // a mark under it
-    over = z * body.offsetHeight - (foot - SELL_TOP);
+    over = z * body.offsetHeight - (foot - U2_TOP_FOOT);
   // the plan's strip makes room for a trip too tall to stand over it, and comes back when the panel is closed
   if (home && !u2.ahead.hidden && over > 0) planAside(true);
   else marketShorter(over / z); // laid again with fewer rows, then measured again
