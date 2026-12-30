@@ -55,11 +55,11 @@ declare module '../types.ts' {
 // (HERD.saltPerRation), a household's year of slaughter at most; seasons: the seasons a household boils in (spring to autumn: the fire
 // is kept outdoors); urgency: a side craft's (MATCH.urgency's scale), as digging's and tar's: done in the household's slack.
 // The salt trip (Kim, 6 Dec: the village nearest the spring boils for the others; option a): a household whose spring lies beyond `reach`
-// but within `far` walking hours of its house (four days' walk, TRAVEL.dayWalk a day) sends one pawn to stay there (sim/journeys's lodge,
-// under a booth it raises), to boil until it carries `trip` measures (a back load is TRAVEL.load) or what its household wants, and
-// carry them home at the stay's end. A trip sets out in `tripSeasons` (summer: the sowing done, the harvest not begun) from a household
-// whose spare food covers `tripSpare` days or more (FISH.secondDays': a household short of food keeps its hands at home) and with no
-// field ripe (the harvest first).
+// but within `far` walking hours of its house (four days' walk) sends one pawn to stay there (sim/journeys's lodge,
+// under a booth it raises: a journey of its plan, sim/salttrip), to boil until it carries `trip` measures (a back load is TRAVEL.load)
+// or what its household wants, and carry them home at the stay's end. A head not played plans one in `tripSeasons` (summer: the sowing
+// done, the harvest not begun) while its household's spare food covers `tripSpare` days or more (FISH.secondDays': a household short of
+// food keeps its hands at home) and no field is ripe (the harvest first).
 const SALT = {
   reach: 12,
   hours: 10,
@@ -79,11 +79,11 @@ VB.counter(
   'saltGround',
   'Tiles within reach of a house searched for its salt spring, when its want opens, at most once a year (sim/saltpan; VB-700)',
 );
-// @state household.saltAt: {house, year, tile, far?, walk?, weighed?} or undefined: the household's salt spring, searched from its house
+// @state household.saltAt: {house, year, tile, far?, walk?} or undefined: the household's salt spring, searched from its house
 //   in the game year named,
 //   the nearest spring tile it may use within SALT.reach walking steps (-1 with none). Searched when the want opens and kept (rule 4):
 //   again only for a new house, a new year with none found, or a spring no longer the household's to use. far: the far spring of its salt
-//   trip (-1 none) and walk the hours there, searched that year (farSpring); weighed: the game day it last weighed a salt trip (saltTrips).
+//   trip (-1 none) and walk the hours there, searched that year (farSpring).
 function search(st: State, hh: Household, f: Farmstead) {
   const w = st.w,
     { dist } = bfs(w, f.house, SALT.reach, walkable(w)),
@@ -143,70 +143,9 @@ const tripOf = (st: State, hh: Household): Stay | null =>
   st.away.find((s) => s.why === 'salt' && s.from === hh.farmstead) || null;
 // The salt the stay carries now.
 const carried = (s: Stay) => (s.carry && s.carry.salt) || 0;
-// What a salt trip brings home: the household's want (its target less what it holds), at most SALT.trip.
-const tripWant = (st: State, hh: Household) => Math.min(SALT.trip, Targets.target(st, hh, 'salt') - held(hh));
-VB.counter(
-  'saltTrip',
-  'Households weighing a salt trip to a far spring, once a day in the boiling seasons (sim/saltpan)',
-);
-// The salt trips set out (sim/clock, beside the sites' lodgers): in the first hours of the working day in the boiling seasons, a free
-// pawn of working age of a household of two working hands or more that wants salt, has no spring in reach and a far one, and no one
-// away for salt already, lodges at
-// the far spring (the verb lodge, its pack for the walk there and back and the boilings) with the boiling there as its stay's task.
-// Weighed once a day a household (saltAt.weighed). The pawns not set out. It rests (sim/rests) after each search and each setting out:
-// the way to a far spring is among the longest there are, and on the boiling season's first day many households look for it at once.
-function* saltTrips(st: State, idle: Agent[], c: Cal): Rests<Agent[]> {
-  if (c.hour < WORK[0] || c.hour >= WORK[0] + 2 || !SALT.tripSeasons.includes(c.season)) return idle;
-  const day = today(st);
-  let out: Agent[] | null = null;
-  for (let i = 0; i < idle.length; i++) {
-    const a = idle[i],
-      keep = () => out && out.push(a),
-      p = st.pawns[a.id],
-      hh = a.away === undefined && p && p.household !== null ? st.households[p.household] : null,
-      f = hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
-    if (!hh || !f || (hh.saltAt && hh.saltAt.weighed === day)) {
-      keep();
-      continue;
-    }
-    if (!atLeast(st, p, 'youth') || atLeast(st, p, 'old')) {
-      keep();
-      continue;
-    }
-    VB.count.saltTrip++;
-    const near = springOf(st, hh, f); // sets saltAt, searched at most once a year
-    hh.saltAt.weighed = day;
-    const want = near < 0 && wants(st, hh) ? tripWant(st, hh) : 0;
-    // one hand goes while another stays to keep the farm: a household of one working hand sends nobody
-    const far =
-      want > 0 &&
-      near < 0 &&
-      !tripOf(st, hh) &&
-      Targets.hands(st, hh) >= 2 &&
-      spareDays(st, hh) >= SALT.tripSpare &&
-      !f.fields.some((fd) => fd.stage === 'ripe') // the harvest first
-        ? farSpring(st, hh, f)
-        : { tile: -1, walk: 0 };
-    yield;
-    if (far.tile < 0 || fuelTile(st, hh, f, far.tile) < 0 || !leaves(st, a.id)) {
-      keep();
-      continue;
-    }
-    const walkDays = Math.ceil(far.walk / TRAVEL.dayWalk),
-      days = 2 * walkDays + Math.ceil(want / SALT.yield) + 2, // the pack is AWAY.pack days at most (sim/journeys)
-      args = { why: 'salt', days, jobs: [`boilaway:h${hh.id}`], walk: far.walk };
-    // its bed at the spring, else beside it (another household's booth there is not its to sleep in: it raises its own)
-    const beds = [
-      far.tile,
-      ...[0, 1, 2, 3, 4, 5].map((k) => st.w.nb[far.tile * 6 + k]).filter((t) => t >= 0 && passable(st.w, t)),
-    ];
-    if (beds.some((t) => issue(st, { actor: a.id, verb: 'lodge', target: t, args, source: 'planner' }) === true))
-      out ||= idle.slice(0, i);
-    else keep();
-    yield;
-  }
-  return out || idle;
-}
+// What a salt trip brings home: the household's want (its target less what it holds), a boiling at least, at most SALT.trip.
+const tripWant = (st: State, hh: Household) =>
+  Math.max(SALT.yield, Math.min(SALT.trip, Targets.target(st, hh, 'salt') - held(hh)));
 // The tile whose tree a boiling at spring s burns: the spring's, else the nearest (by steps, in the grid's order) within SALT.fuel steps
 // with trees standing that the household may cut on (its wood carried to the pan); -1 with none (the spring is not boiled at until
 // the wood grows back).
@@ -228,6 +167,27 @@ function fuelTile(st: State, hh: Household, f: Farmstead, s: number) {
     ring = next;
   }
   return -1;
+}
+// What a salt trip of household hh would be now: `near`, a spring within its own reach (no trip is needed); the far spring's tile (-1 none)
+// and the walking hours there; the salt it would bring; whether wood stands there to burn; and the pawn away on one already, or null.
+// It searches the ground and the ways at most once a year; tripKnown: that is done, and asking writes nothing.
+function tripNow(st: State, hh: Household) {
+  const f = st.farmsteads[hh.farmstead],
+    near = springOf(st, hh, f) >= 0,
+    { tile, walk } = near ? { tile: -1, walk: 0 } : farSpring(st, hh, f);
+  return {
+    near,
+    tile,
+    walk,
+    salt: Math.ceil(tripWant(st, hh) / SALT.yield) * SALT.yield,
+    wood: tile >= 0 && fuelTile(st, hh, f, tile) >= 0,
+    away: tripOf(st, hh)?.pawn ?? null,
+  };
+}
+function tripKnown(st: State, hh: Household) {
+  const at = hh.saltAt;
+  if (!at || hh.farmstead === null || at.house !== st.farmsteads[hh.farmstead].house || at.tile >= 0) return false;
+  return at.far !== undefined && at.year === Math.floor(today(st) / YEAR_DAYS);
 }
 const held = (hh: Household) => Stores.heldOf(hh, 'salt');
 // Whether household hh wants salt: it holds less than its head's target (by default SALT.stock while it keeps animals, none without).
@@ -338,14 +298,18 @@ const KINDS: Record<string, JobKind> = {
       hours: SALT.hours,
       hands: 1,
       type: 'upkeep',
+      // its boiler's alone, and planned as its journey was (sim/salttrip)
+      away: true,
+      who: (st: State, j) =>
+        j.owner?.type === 'household' ? (tripOf(st, st.households[j.owner.id])?.pawn ?? null) : null,
     },
     find: {
+      window: { from: WORK[0] + 1 }, // each morning; and as its boiler sets out (sim/salttrip), not at the household's next review
       // while a pawn of the household stays at the spring for salt and carries less than the trip's want; a tree beside it to burn
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         const s = tripOf(st, hh),
           spring = hh.saltAt ? hh.saltAt.far : -1;
-        if (!s || s.back || spring === undefined || spring < 0 || carried(s) >= Math.max(SALT.yield, tripWant(st, hh)))
-          return;
+        if (!s || s.back || spring === undefined || spring < 0 || carried(s) >= tripWant(st, hh)) return;
         const fuel = fuelTile(st, hh, f, spring);
         if (fuel >= 0) post(`boilaway:h${hh.id}`, spring, { farm: f, fuel });
       },
@@ -375,4 +339,4 @@ M_sim_methods.trip(KINDS.boilsalt, 'salt', {
   },
 });
 jobs('sim/saltpan', KINDS, { boilsalt: [720, ['farmAfterPlans', 320]], boilaway: [730, ['farmAfterPlans', 330]] });
-export { SALT, KINDS, isSpring, springs, springOf, wants, farSpring, saltTrips, tripOf };
+export { SALT, KINDS, isSpring, springs, farSpring, tripOf, wants, tripNow, tripKnown };

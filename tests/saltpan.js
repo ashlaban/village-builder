@@ -27,8 +27,6 @@ const check = (ok, m) => {
     console.error('SALT FAIL:', m);
   }
 };
-// the trips set out, run whole (sim/rests)
-const trips = (...args) => VB['sim/rests'].finish(S.saltTrips(...args));
 const { SALT } = S,
   { DEPOSIT, ENDLESS } = VB['world/geology'],
   SEED = 6; // 5 until the seed's wind blew from the south-west to west (21 Dec 2026), 7 until rivers laid silt (20 Dec 2026)
@@ -191,15 +189,16 @@ if (far) {
   check(hands.length >= 2, `household ${far.id} has two working hands or more`);
   const a = st.agents[hands[hands.length - 1]],
     c = { season: 1, sday: 3, doy: 15, day: 15, hour: 6 };
-  check(trips(st, [], c).length === 0, 'nobody idle: nobody sets out');
-  check(trips(st, [a], { ...c, season: 3 }).length === 1 && !S.tripOf(st, far), 'no salt trip in winter');
-  const left = trips(st, [a], c),
-    s = S.tripOf(st, far);
-  check(
-    left.length === 0 && s && s.pawn === a.id && s.why === 'salt',
-    `the pawn lodges for salt: ${JSON.stringify(s)}`,
-  );
-  check(trips(st, [a], c).length === 1, 'weighed once a day');
+  // its lodging, as its journey sets it out (sim/salttrip; tests/salttrip.js plays the whole way)
+  VB['sim/commands'].issue(st, {
+    actor: a.id,
+    verb: 'lodge',
+    target: F.tile,
+    args: { why: 'salt', days: 1, jobs: [`boilaway:h${far.id}`], walk: F.walk },
+    source: 'planner',
+  });
+  const s = S.tripOf(st, far);
+  check(s && s.pawn === a.id && s.why === 'salt', `the pawn lodges for salt: ${JSON.stringify(s)}`);
   if (s) {
     check(
       s.jobs.includes(`boilaway:h${far.id}`) &&

@@ -15,7 +15,7 @@ import { turns } from './parts.ts';
 import { projectsView, wasLaid } from './projectview.ts';
 import { homeBy } from './journeys.ts';
 import type { Laid } from './laying.ts';
-import { goalParts, hiredDays, keyTask, walk } from './ahead.ts';
+import { goalParts, hiredDays, keyTask, opensAfter, walk } from './ahead.ts';
 
 const HALF = (WORK[1] - WORK[0]) / 2, // half a working day, what the week is planned by (Kim, 29 Dec 2026)
   WEEKS = 4,
@@ -33,6 +33,7 @@ type Work = {
   key: string | null;
   what?: string;
   who: number[];
+  n?: number; // the trees or trips still to do, of work that is counted
   hours: number;
   way: number;
   from: number | null;
@@ -41,7 +42,7 @@ type Work = {
   ends: number | null;
   late: boolean;
 };
-type Part = { kind: string; hours: number; from: number };
+type Part = { kind: string; hours: number; from: number; dries?: number }; // dries: the days it stands to dry after the part before (sim/ahead)
 type Item = { w: Work; parts: Part[]; at: number };
 // A half day of a member: the works shown in it (their places in `works`; HIRED: at work for another
 // farm; AWAY: on a journey), and its hours with nothing to do
@@ -65,7 +66,7 @@ function itemOf(
           const k = keyTask(st, id, id, t, [id], false, cal(st.t));
           return { parts: k.parts, deadline: k.entry.deadline };
         })(),
-    parts = one.parts.map((part) => ({ kind: part.kind, hours: part.e.mid, from: part.from })),
+    parts = one.parts.map((part) => ({ kind: part.kind, hours: part.e.mid, from: part.from, dries: part.dries })),
     from = parts.length ? parts[0].from : -Infinity,
     { kind, site, key = null, what, part } = t,
     w: Work = {
@@ -78,6 +79,7 @@ function itemOf(
       key,
       ...(what === undefined ? {} : { what }),
       who: [...who],
+      ...(t.n !== undefined && part === undefined ? { n: Math.max(1, Math.ceil(t.n - (t.got ?? 0))) } : {}),
       hours: parts.reduce((n, part) => n + part.hours, 0),
       way: 0,
       from: from > st.t && Number.isFinite(from) ? from : null,
@@ -196,7 +198,11 @@ function whoGoes(st: State, id: number, ids: number[] = [id]) {
         else did[k][h].set(j, (did[k][h].get(j) ?? 0) + STEP);
       });
       for (const x of planned)
-        while (x.at < x.parts.length && x.parts[x.at].hours <= 1e-6) if (++x.at === x.parts.length) x.w.ends = t + STEP;
+        while (x.at < x.parts.length && x.parts[x.at].hours <= 1e-6) {
+          const part = x.parts[++x.at];
+          if (part) part.from = opensAfter(part, t + STEP);
+          else x.w.ends = t + STEP;
+        }
     }
   }
   const end = halfAt(st, HALVES);
@@ -209,10 +215,19 @@ function whoGoes(st: State, id: number, ids: number[] = [id]) {
   });
   return { from: halfAt(st, 0), halves: HALVES, weeks: WEEKS, half: HALF, home, works: items.map((x) => x.w), lanes };
 }
-// Sim.whoLay(st, id, task, {hand, at, out}): `task` (as a Work names it) given to the members `hand`, set at place `at` of the plan, or taken
-// off it, as the args of the op lay (sim/laying): {lay, undo (that lays the plan back)}. The hour it was set to on the plan strip goes: here
+// Sim.whoOffer(st, id, kind, site, n): about the hours of one hand that new work of goal kind `kind` at tile `site` would be, `n` trees or
+// trips of it (a kind's steps know the amount only of what is planned, so it is n times one), its walks home laden with them. Reads only.
+const whoOffer = (st: State, id: number, kind: string, site: number, n = 1) =>
+  n * itemOf(st, id, st.pawns[id].household, { kind, site }, null, [], frostExpected(st)).w.hours;
+// Sim.whoLay(st, id, task, {hand, at, n, out}): `task` (as a Work names it) given to the members `hand`, set at place `at` of the plan, made `n` trees
+// or trips, or taken off it, as the args of the op lay (sim/laying): {lay, undo (that lays the plan back)}. The hour it was set to on the plan strip goes: here
 // a list is an order, and its people come to it when what is before it is done. Reads only.
-function whoLay(st: State, id: number, task: Laid['task'], to: { hand?: number[]; at?: number; out?: boolean }) {
+function whoLay(
+  st: State,
+  id: number,
+  task: Laid['task'],
+  to: { hand?: number[]; at?: number; n?: number; out?: boolean },
+) {
   const pp = taskPlan(st, id),
     i = pp
       ? pp.tasks.findIndex((t) =>
@@ -220,12 +235,15 @@ function whoLay(st: State, id: number, task: Laid['task'], to: { hand?: number[]
             ? task[t.kind] === t.site && t.part === task.part && t.what === task.what
             : t.key === task.key,
         )
-      : -1;
+      : -1,
+    was = i < 0 ? null : wasLaid(pp!.steps[i], i, task);
   return {
     lay: { tasks: [to.out ? { task, out: true } : { task, start: null, ...to }] },
-    undo: { tasks: [i < 0 ? { task, out: true } : wasLaid(pp!.steps[i], i, task)] },
+    undo: {
+      tasks: [i < 0 ? { task, out: true } : { ...was, ...(to.n === undefined ? {} : { n: was!.task.n as number }) }],
+    },
   };
 }
-const X_PAGE = ['whoGoes', 'whoLay'] as const;
-export { whoGoes, whoLay, HIRED, AWAY, X_PAGE as PAGE };
+const X_PAGE = ['whoGoes', 'whoLay', 'whoOffer'] as const;
+export { whoGoes, whoLay, whoOffer, HIRED, AWAY, X_PAGE as PAGE };
 export type { Work };

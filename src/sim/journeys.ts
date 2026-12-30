@@ -663,8 +663,10 @@ function dayAway(st: State, idle: Agent[]) {
         break;
       }
     }
-    // its work is done, or none is open; one whose booth is staked at its bed waits for its wood and its raising to be posted (VB-1172)
-    if (got || M_sim_building.stakedAt(st, s.bed)) continue;
+    // its work is done, or none is open; one whose booth is staked at its bed waits for its wood and its raising to be posted (VB-1172),
+    // but not for another household's
+    const staked = M_sim_building.stakedAt(st, s.bed);
+    if (got || (staked && (s.why !== 'salt' || s.jobs?.includes(`booth:o${staked.booth}`)))) continue;
     // over the sea: not while one of the crew still works, nor too late in the day to row home (it sleeps there once more)
     const crew = crewOf(st, s);
     if (crew.some((x) => st.agents[x.pawn].job) || (crew.length && (st.t % DAY) + (s.walk ?? 0) > WORK[1])) continue;

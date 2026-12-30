@@ -118,6 +118,7 @@
   "page/ui2well.js",
   "page/ui2cookpot.js",
   "page/ui2smith.js",
+  "page/ui2salt.js",
   "page/ui2forge.js",
   "page/ui2melt.js",
   "page/ui2sell.js",

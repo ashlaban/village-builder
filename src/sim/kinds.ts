@@ -124,6 +124,7 @@ export type JobKind = {
   minAge?: number; // years
   least?: number; // the level of its `craft` (sim/skills) under which a pawn may not take it (sim/eligibility)
   who?: (st: State, j: Partial<Job>) => number | null; // the one pawn that does the task, or null for any who may (sim/eligibility)
+  away?: boolean; // the work of a stay its pawn is out on: planned with its journey, so no suggestion where a head plans by hand (sim/jobs)
   accrues?: boolean; // its yield accrues with its hours (fishing, hunting, gathering): cut at its work, it makes the share done
   rate?: number; // watched by the clock, not laboured (the herd): each hand does `rate` hours of it a game hour, whatever its age or tools
   led?: boolean; // its load is an animal led: let go on the road, nothing lies (sim/doing)

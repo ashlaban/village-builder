@@ -381,6 +381,7 @@ const KIND_ICON = {
   hired: 'people',
   sell: 'walk',
   smith: 'walk',
+  salttrip: 'salt',
   visit: 'walk',
   errand: 'walk',
   party: 'walk',

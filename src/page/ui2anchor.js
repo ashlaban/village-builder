@@ -235,7 +235,7 @@ function anchorStores(hh) {
   }
   return {
     title: 'Stores',
-    html: `<ul class="u2-alist u2-astore">${rows}${storeHangings(hh)}${storeTools(hh)}</ul>${smithWay(hh)}`,
+    html: `<ul class="u2-alist u2-astore">${rows}${storeHangings(hh)}${storeTools(hh)}</ul>${smithWay(hh)}${saltWay(hh)}`,
   };
 }
 // The farm's five tools (VB-2243): each its icon, its name, the spare ones held and its condition in hundredths, red when it is worn below

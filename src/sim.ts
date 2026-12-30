@@ -103,6 +103,7 @@ import * as M_sim_venues from './sim/venues.ts';
 import * as M_sim_holytime from './sim/holytime.ts';
 import * as M_sim_selling from './sim/selling.ts';
 import * as M_sim_mending from './sim/mending.ts';
+import * as M_sim_salttrip from './sim/salttrip.ts';
 import * as M_sim_market from './sim/market.ts';
 import * as M_sim_notices from './sim/notices.ts';
 import * as M_sim_trading from './sim/trading.ts';
@@ -220,6 +221,7 @@ const PAGE_MODULES = [
   ['sim/holytime', M_sim_holytime],
   ['sim/selling', M_sim_selling],
   ['sim/mending', M_sim_mending],
+  ['sim/salttrip', M_sim_salttrip],
   ['sim/market', M_sim_market],
   ['sim/notices', M_sim_notices],
   ['sim/trading', M_sim_trading],
