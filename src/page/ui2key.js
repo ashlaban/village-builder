@@ -3,7 +3,7 @@
 //   page/overlays), taken into the new interface. Every mark stands above its colour, centred (Kim, 16-17 Dec 2026): a qualitative
 //   key's rows carry a short word each (li data-word: "strong", "lee", "granite"), set upright; a number or a time (li data-mark, or
 //   read from the row) stays level, unless the strip is crowded, when all go upright. A row with data-group and no colour heads the
-//   colours after it (the woodland's "broadleaf", "pine"). A lens of several views (Soil and Fertility) switches between them on the
+//   colours after it (the woodland's "broadleaf", "pine"). A lens of several views (Fertility and Soil) switches between them on the
 //   strip itself, in one tap; an overlay with a choice of its own (`picks`: the Fertility's crop) has it there too (Kim, 30 Dec 2026).
 const KEY_SWATCHES = 16; // at most this many colours on the strip; all are in the unfolded key
 // The short mark under a colour, from its row of the key: a number or a time, ">" beyond the last, "∞" for none.
@@ -86,7 +86,7 @@ function renderKey() {
   u2.keybtn.innerHTML = `<b>${icon}</b>${sw.join('')}${sw.length ? '' : keyRamp(o.keyEl)}`;
   u2.keybtn.setAttribute('aria-label', `The key: ${o.name}`);
   u2.keyhead.innerHTML = `<b>${icon}</b><h2>${L ? L.name : o.name}</h2>`;
-  // a lens of several views (Paths: wear and walks; Wind: wind and air pressure; Soil: soil and fertility; Kim, 20 Dec 2026)
+  // a lens of several views (Paths: wear and walks; Wind: wind and air pressure; Fertility: fertility and soil; Kim, 20 Dec 2026)
   u2.keyviews.hidden = views.length < 2;
   u2.keyviews.innerHTML = u2.keyviews.hidden
     ? ''
