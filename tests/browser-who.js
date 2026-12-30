@@ -17,11 +17,13 @@ assert(html.includes('window.__work'), 'page hook exists');
 const SUMMER = `{ const { hh } = playedHouse(), id = played();
   Sim.setAuto(st, id, true); // its own rules sow the fields and mark the meadows
   const next = Sim.cal(st.t).year + 2; // a game starts in the winter before its first year
-  while (Sim.cal(st.t).year < next || Sim.cal(st.t).season !== 1 || Sim.cal(st.t).sday < 1) Sim.advance(st, Sim.DAY);
-  Sim.setAuto(st, id, false);
+  while (Sim.cal(st.t).year < next || Sim.cal(st.t).sday < 8) Sim.advance(st, Sim.DAY);
+  Sim.setAuto(st, id, false); // the spring's sowing over: from here on nobody of the house sets out on a journey of its own accord
+  while (Sim.cal(st.t).season !== 1 || Sim.cal(st.t).sday < 1) Sim.advance(st, Sim.DAY);
   const pp = planNow();
   for (let i = pp ? pp.tasks.length - 1 : -1; i >= 0; i--) playerPlan('remove', { i });
   const N = Sim.whoGoes(st, id, hh.members);
+  if (hh.members.some((m) => st.agents[m] && st.agents[m].away !== undefined)) throw new Error('someone of the house is away');
   redraw('all');
   JSON.stringify({ home: N.home, men: whoNow().men, works: N.works.map((x) => ({ kind: x.kind, site: x.site, i: x.i })), cal: Sim.cal(st.t) }); }`;
 
@@ -31,7 +33,11 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
     works = async () => JSON.parse(await at('JSON.stringify(whoNow().works)')),
     work = async (tile) => (await works()).find((x) => x.site === tile),
     lane = async (m) =>
-      JSON.parse(await at(`JSON.stringify(whoNow().lanes[${m}].map((c) => c.on.map((j) => whoNow().works[j].site)))`)),
+      JSON.parse(
+        await at(
+          `JSON.stringify(whoNow().lanes[${m}].map((c) => c.on.filter((j) => j >= 0).map((j) => whoNow().works[j].site)))`,
+        ),
+      ),
     spot = async (i) =>
       JSON.parse(
         await at(
@@ -226,6 +232,7 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   assert.strictEqual(await tasks(), before);
   // several works at one place: which one is asked below, and a place far off is brought into sight by its name
   await press(bar(a, hay[1]));
+  assert.strictEqual(await at(`playerPlan('add', { wood: ${near[0]}, n: 3 })`), true); // the timber to cut
   assert.strictEqual(await at(`playerPlan('add', { firewood: ${G.home} })`), true);
   const other = await at(`{ const N = Sim.whoGoes(st, played(), whoNow().men), t = planNow().tasks.length;
     ['stonebase', 'tileroof', 'stonewalls', 'upgrade', 'raise', 'drain'].find((k) => playerPlan('add', { [k]: ${G.home} }) === true) || ''; }`);
@@ -259,6 +266,7 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   await at(`whoMode(); 0`);
   await frames();
   assert.strictEqual(await shown(), 'true,false,false,false');
+  await dismissLife(page); // what befell the house in the days played
   await tap('#u2PlanBtn');
   await frames();
   assert.strictEqual(await page.locator('#u2Who').isVisible(), false);
