@@ -808,9 +808,10 @@ function checkHerds(st, bad) {
     }
   // VB-350: a field's rotation is a known key, the same on every field of its farm (and barley every year on a village's common field);
   // its step is inside the rotation, and the field's crop is the step's course; a village's usual rotation is a known key
-  const { ROTATIONS } = VB['sim/crops'];
+  // (its own courses in its rotation's place where its head laid them out: on every field of the farm, as many on each, one to five)
+  const { ROTATIONS, farmCourses, manyCrops } = VB['sim/crops'];
   const rotOk = (fd, at, only) => {
-    const R = ROTATIONS[fd.rotation];
+    const R = fd.courses ? fd : ROTATIONS[fd.rotation];
     if (!R || (only && fd.rotation !== only)) bad.push(`${at}: rotation ${fd.rotation}`);
     else if (
       !(Number.isInteger(fd.step) && fd.step >= 0 && fd.step < R.courses.length) ||
@@ -821,6 +822,11 @@ function checkHerds(st, bad) {
   };
   for (const f of st.farmsteads)
     for (const fd of f.fields) rotOk(fd, `farmsteads[${f.id}].fields[${fd.id}]`, f.fields[0].rotation);
+  for (const f of st.farmsteads) {
+    const n = f.fields.map((fd) => (fd.courses ? fd.courses.length : 0));
+    if (n.some((x) => x !== n[0] || x > 5) || f.fields.some((fd) => fd.courses?.some((k) => !VB['sim/crops'].CROPS[k])))
+      bad.push(`farmsteads[${f.id}]: courses ${JSON.stringify(f.fields.map((fd) => fd.courses))}`);
+  }
   for (const f of st.farmsteads) {
     // VB-355: the household whose head chose the farm's rotation to keep; VB-353: the farm's first rotation, the crops it keeps seed of
     if (f.firstRotation !== undefined && !VB['sim/crops'].ROTATIONS[f.firstRotation])
@@ -840,7 +846,7 @@ function checkHerds(st, bad) {
         LOADED['sim/stores'].CROP_LIST.includes(f.failed.crop) &&
         Number.isInteger(f.failed.year) &&
         f.fields.length &&
-        ROTATIONS[f.fields[0].rotation].courses.filter((k) => VB['sim/crops'].CROPS[k].seed > 0).length >= 2
+        manyCrops(farmCourses(f.fields))
       )
     )
       bad.push(`farmsteads[${f.id}]: failed ${JSON.stringify(f.failed)}`);

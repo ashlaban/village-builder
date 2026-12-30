@@ -17,7 +17,7 @@ import type { Cal } from './rules.ts';
 import type { OpCmd, PlanOp } from './controller.ts';
 import * as VB from '../vb.ts';
 import { TICKS, DAY, HERD, cal } from './rules.ts';
-import { ROTATIONS } from './crops.ts';
+import { farmCourses } from './crops.ts';
 import * as Steps from './steps.ts';
 import { issue, register, VERBS } from './commands.ts';
 import { emit, on } from './events.ts';
@@ -34,7 +34,7 @@ import { reviewWant } from './exchange.ts';
 import { reviewBuy } from './woodsale.ts';
 import { rotationWhy, turnWhy, swapWhy, fieldsChoice, rotationChoice } from './rotations.ts';
 import { fieldsWanted, fieldWhy, pickField, beginField, letGoWhy, fieldToLetGo } from './fieldplans.ts';
-import { takeRotation, outOfTurn, swapSteps } from './courses.ts';
+import { takeRotation, outOfTurn, swapSteps, cropPlanWhy, layCrops } from './courses.ts';
 import { letGo } from './fields.ts';
 import { meadowWhy, pickMeadow, beginMeadow, wantsMeadow, wantsCowMeadow } from './meadows.ts';
 import { buildStep } from './building.ts';
@@ -110,7 +110,7 @@ const WALLS = 'timber:walls',
 // that sow it next (sim/hunger's seedNeed, which the stores follow between reviews); a crop it no longer sows is no longer held back.
 function reserveSeed(st: State, hh: Household, plan: HouseholdPlan) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
-    R = f && f.fields.length ? ROTATIONS[f.fields[0].rotation].courses : [];
+    R = f && f.fields.length ? farmCourses(f.fields) : [];
   Stores.reserve(st, hh, plan, SEED, f ? seedNeed(st, hh, SEED_CROP) : 0, 'seed');
   for (const k of OTHER_CROPS) {
     const g = Stores.grainGood(k);
@@ -613,6 +613,7 @@ const making = (what: string) => makingOf(what) || `there is no project ${what}`
 declare module '../types.ts' {
   interface VerbArgs {
     courses: { a?: any; b?: any };
+    cropPlan: { fields: { tile: number; courses: string[] }[] };
     dropProject: { hold?: any; id?: any };
     letField: { field?: any };
     plan: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any; routine?: any; on?: any };
@@ -765,6 +766,22 @@ register('rotation', {
   run: (st: State, c) => {
     const hh = st.households[c.target];
     takeRotation(st, st.farmsteads[hh.farmstead], hh, c.args.rotation, c.args);
+  },
+});
+// cropPlan({fields: [{tile, courses}]}): each field of the household's farm goes through courses of its own, one to five years from this one
+// and then again (Kim, 30 Dec 2026; sim/courses layCrops, its checks cropPlanWhy: every field, as many years on each, what stands stays);
+// kept until its head takes a rotation again (the verb rotation).
+register('cropPlan', {
+  name: 'Lay out the crops',
+  does: 'The head says what each field bears, year by year.',
+  check: (st: State, c) => {
+    const why = heads(st, c) || farmOf(st, c);
+    if (why || !c.args) return why || 'the crops are named';
+    return cropPlanWhy(st, st.farmsteads[st.households[c.target].farmstead], c.args.fields, cal(st.t));
+  },
+  run: (st: State, c) => {
+    const hh = st.households[c.target];
+    layCrops(st, st.farmsteads[hh.farmstead], hh, c.args.fields);
   },
 });
 // sowOutOfTurn({tile, crop}): the field on `tile` bears `crop` this year in place of its course, and then goes on in its rotation
