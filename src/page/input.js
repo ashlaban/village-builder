@@ -232,7 +232,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     setSpeed(speed === 0 ? lastSpeed : 0);
   }
-  const pace = [...PACES, Infinity][+k - 1]; // 1 to 3 are the corner's buttons, 4 runs as fast as it goes
+  const pace = [...PACES, Infinity][+k - 1]; // 1 to 4 are the corner's buttons, 5 runs as fast as it goes
   if (pace) setSpeed(pace);
   if (k === '+' || k === '=' || k === '-') {
     stopIntro();
@@ -295,8 +295,9 @@ document.querySelectorAll('.sheet-expand').forEach((button) =>
   }),
 );
 let lastSpeed = 1;
-const PACES = [1, 10, 30]; // a day at 1× is a slow walk; a week wants 10×; the corner's buttons and their keys both read this
-// Pause and the paces (page/ui2's corner, the keys Space and 1-4): the speed the run goes at.
+// a day at 1× is a slow walk, a week wants 10×; 5× between (Kim, 30 Dec 2026). The corner's buttons and their keys both read this.
+const PACES = [1, 5, 10, 30];
+// Pause and the paces (page/ui2's corner, the keys Space and 1-5): the speed the run goes at.
 function setSpeed(v) {
   if (v > 0) lastSpeed = v;
   speed = v;

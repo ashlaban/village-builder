@@ -3,7 +3,8 @@
 // The first step towards panels that live on the map rather than in sheets (Kim: sheets are not the main way to convey info).
 // ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ' | 'hall' | 'crop' | 'note',
 // tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
-// (the village's, for a green)}, or null. Page state only, never saved. Its contents are icons with a number; each chip's words are a
+// (the village's, for a green), down (it hangs under its mark), sided (its side is chosen: page/ui2 panelSide)},
+// or null. Page state only, never saved. Its contents are icons with a number; each chip's words are a
 // tap on it away (slot ui.ainfo, page/ui2land factChips). page/ui2 u2Place puts it above its anchor, unclamped: it moves with the map
 // and leaves the screen with its anchor.
 // What a tap on the map opens here, or null: the stores' gauges (a mark), a field's crop mark, the farmstead's hex,
@@ -38,9 +39,8 @@ function anchorTap(pin, i, f) {
   ui.ainfo = null;
   if (ui.panel && ui.panel.kind === 'market') {
     ui.ainfo = 'want'; // its first tab open
-    ui.sell.fit = performance.now(); // the map slides to show it whole (page/ui2sell sellFit)
+    ui.sell.fit = performance.now(); // its lists as long as there is room for (page/ui2sell sellFit)
   }
-  if (ui.panel && ['want', 'isle', 'stores', 'hall'].includes(ui.panel.kind)) ui.sell.fit = performance.now();
   ui.at = -1; // one thing open on the map at a time
   ui.band = null;
   ui.tapAt = performance.now();
@@ -124,6 +124,7 @@ function anchorMark(hh, f) {
     tile: P.tile,
     cls: `u2-anch ${P.kind}${P.down ? ' down' : ''}`,
     anchor: { over: P.over, down: !!P.down },
+    panel: true,
     html,
   };
 }

@@ -49,4 +49,23 @@ const routeAssets = (page) =>
       return r.fulfill({ status: 404, body: '' });
     return r.fulfill({ path: file });
   });
-module.exports = { builtPage, setPace, pause, mainMenu, dismissLife, routeAssets };
+// The map dragged, as a player would, until the panel `sel` stands clear of the bars, its foot first: no panel moves the map itself (Kim,
+// 30 Dec 2026). `pan(dx, dy)` moves the map by px of the screen, in the page.
+const PAN = '(dx, dy) => { stopIntro(); vel.x = vel.y = 0; cam.x -= dx / cam.z; cam.y -= dy / cam.z; }';
+const dragTo = async (page, sel, pan) => {
+  await page.waitForSelector(sel);
+  await page.waitForTimeout(400); // unfolded, and the plan strip aside if it must
+  const [dx, dy] = await page.evaluate((s) => {
+    const b = document.querySelector(s).getBoundingClientRect(),
+      strip = document.getElementById('u2Ahead'),
+      foot = (strip.hidden ? innerHeight - 70 : strip.getBoundingClientRect().top) - 12,
+      up = Math.max(0, 77 - b.top);
+    return [
+      b.left < 8 ? 8 - b.left : Math.min(0, innerWidth - 8 - b.right),
+      b.bottom + up > foot ? foot - b.bottom : up,
+    ];
+  }, sel);
+  await pan(dx, dy);
+  await page.waitForTimeout(200);
+};
+module.exports = { builtPage, setPace, pause, mainMenu, dismissLife, routeAssets, dragTo, PAN };

@@ -283,7 +283,7 @@ const shot = async (page, name) => {
     await showing(null, '0');
     // the paces keep their digits: the second of page/input PACES
     await page.keyboard.press('2');
-    assert.strictEqual(await page.evaluate(() => window.__ov.speed()), 10, 'the digit 2 is the second pace, 10x');
+    assert.strictEqual(await page.evaluate(() => window.__ov.speed()), 5, 'the digit 2 is the second pace, 5x');
     await setPace(page, 0);
     assert.deepStrictEqual(errors, [], 'no console error');
     await page.close();
@@ -349,7 +349,17 @@ const shot = async (page, name) => {
             return { id, x: r.left, y: r.top, r: r.right, b: r.bottom };
           },
           key = box('u2Keyp'),
-          others = ['u2Face', 'u2Ways', 'u2Dbg', 'u2Acol', 'u2Menu', 'u2KeyStrip', 'u2LensBtn'].map(box);
+          others = [
+            'u2Face',
+            'u2Ways',
+            'u2Dbg',
+            'u2Acol',
+            'u2Menu',
+            'u2KeyStrip',
+            'u2LensBtn',
+            'u2Wantgoods',
+            'u2Isleviews',
+          ].map(box);
         return {
           key,
           strip: box('u2KeyStrip'),

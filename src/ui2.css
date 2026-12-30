@@ -265,6 +265,10 @@ body:not(.ui2) .u2 {
   align-items: flex-end;
   gap: 8px;
   z-index: 3;
+  pointer-events: none; /* its buttons are touched, the map shows between and beside them */
+}
+.u2-fold > * {
+  pointer-events: auto;
 }
 .u2 .u2-fold button {
   display: flex;
@@ -288,8 +292,29 @@ body:not(.ui2) .u2 {
   width: 22px;
   height: 22px;
 }
-.u2-fold b .u2-chev {
-  width: auto;
+.u2-pacechev {
+  max-width: 42px; /* the uncapped pace's five chevrons keep inside the corner */
+}
+#u2Paces b {
+  width: 58px;
+  height: 58px;
+}
+#u2Paces b svg {
+  width: 28px;
+  height: 28px;
+}
+#u2Paces span {
+  font-size: 16px;
+}
+@media (max-height: 420px) {
+  /* a phone on its side: the paces in a row, their labels under them, as a column would run off the screen */
+  #u2Paces {
+    flex-direction: row;
+  }
+  .u2 #u2Paces button {
+    flex-direction: column-reverse;
+    gap: 4px;
+  }
 }
 .u2-fold span {
   background: var(--glass);
@@ -6263,6 +6288,11 @@ p.u2-pinfo {
   display: grid;
   justify-items: end;
   gap: 10px;
+  /* open, it is as wide as the panel: beside the button a finger reaches what is seen there, the map and the faith's button (Kim, 30 Dec) */
+  pointer-events: none;
+}
+.u2 > .u2-dbgwrap > * {
+  pointer-events: auto;
 }
 /* the lens list (12 rows since the 11 overlays) reaches the debug corner on a phone: the corner steps aside while it is open (playtest round 5) */
 .u2:has(#u2Lenses:not([hidden])) > .u2-dbgwrap {

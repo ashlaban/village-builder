@@ -3,7 +3,7 @@
 // over its green, the days until it at its shoulder, with the map far out too; a tap unfolds what its farms want, a good a row, whose tap
 // shows the buyers; the bar's next tab what they have to spare; the catchment is outlined while it is open, and gone with it; what is
 // ready leads on to the round. VB_SHOTS=folder keeps a picture of each step.
-const { builtPage, dismissLife, routeAssets } = require('./lib/page');
+const { builtPage, dismissLife, routeAssets, dragTo, PAN } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -90,15 +90,15 @@ assert(html.includes('window.__mkt'), 'page hook exists');
     const panel = page.locator('.u2-anch.market .u2-abody');
     await panel.waitFor();
     await page.waitForFunction(() => window.__mkt('ui.sell.fit === 0'));
-    await page.waitForFunction(
-      () => document.querySelector('.u2-anch.market .u2-abody').getBoundingClientRect().top >= 76,
-    );
+    const drag = () => dragTo(page, '.u2-anch.market .u2-abody', (x, y) => run(`(${PAN})(${x}, ${y})`));
+    await drag();
     const whole = async (what) => {
       await page.waitForFunction(
         () =>
           window.__mkt('ui.sell.fit === 0') &&
           !document.querySelector('.u2-anch.market .u2-abody').getAnimations().length,
       );
+      await drag();
       const b = await panel.boundingBox(),
         foot = await run('u2.ahead.getBoundingClientRect().top');
       assert(
@@ -123,14 +123,14 @@ assert(html.includes('window.__mkt'), 'page hook exists');
       first = await rows(),
       seen = [...first];
     await shot('want');
-    for (let k = 0; k < 5 && M.wants.length > seen.length; k++) {
+    for (let k = 0; k < 5 && M.wants.length > new Set(seen).size; k++) {
       await panel.locator('[data-hud="mktmore"]').tap();
       await page.waitForTimeout(100);
       await whole('the goods after the first');
       seen.push(...(await rows()));
     }
     assert.deepStrictEqual(
-      seen,
+      [...new Set(seen)], // a page with a row of two lines holds fewer, and starts with one already seen (marketShorter)
       M.wants.map((x) => x.good),
       'a row for each good wanted, the most worth first',
     );
@@ -161,7 +161,9 @@ assert(html.includes('window.__mkt'), 'page hook exists');
     await whole('what they want again');
     assert.deepStrictEqual(await rows(), first, 'as many goods as before another list was open');
     // round to the first goods again, then less room: the first of them still shown
-    await run(`ui.panel.rows = 8, ui.panel.more = 2, ui.sell.fit = performance.now(), redraw('marks')`);
+    await run(
+      `ui.panel.rows = 8, ui.panel.more = ${Math.ceil(M.wants.length / 8)}, ui.sell.fit = performance.now(), redraw('marks')`,
+    );
     await whole('a list too long for its room');
     assert.strictEqual((await rows())[0], first[0], 'shortened from the goods that were shown');
     // one good over the six its room holds is not shown with them: the panel would be laid again without end

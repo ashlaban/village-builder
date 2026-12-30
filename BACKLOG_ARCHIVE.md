@@ -1249,3 +1249,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2443](backlog/VB-2443.md) | Icons on the build menu's part buttons, and a second tap folds it | ship | 1 | S | The three part buttons carry icons instead of words, and the button of the part shown folds the menu |
 | [VB-2442](backlog/VB-2442.md) | The fields of one crop are one line of the plan | - | 1 | M | One bar in the week view for the fields of a crop, a mark where each ends; moved, given and removed as one; same marks and order in Projects |
 | [VB-2181](backlog/VB-2181.md) | The church gathering's card | ship | 3 | S | After a rite the played household went to, an alert opens a card: who came, the couples read out, the story told, whom one met |
+| [VB-2445](backlog/VB-2445.md) | A master barely within three generations | - | 1 | S | Being taught counts more slowly, so that a line practising on purpose has its first master in the third generation |

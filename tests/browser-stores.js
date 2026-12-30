@@ -3,7 +3,7 @@
 // thin list over the farmstead: a row for each good its head reckons (food, firewood, hay; Sim.supplyOutlook), each with a chip of the
 // seasons the store lasts, whose tap unfolds the reckoning under it and whose second tap folds it. The village's table of the old
 // interface has no place in the new one yet (its Village submode is not built).
-const { builtPage, setPace, routeAssets } = require('./lib/page');
+const { builtPage, setPace, routeAssets, dragTo, PAN } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -15,7 +15,8 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
 const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
-    ' window.__storesTest = { get st() { return st; }, get Sim() { return Sim; }, get VB() { return VB; }, played: () => played(), alerts: () => (alertsStale(), alertsPlayed()) };',
+    ` window.__storesTest = { pan: ${PAN},` +
+    ' get st() { return st; }, get Sim() { return Sim; }, get VB() { return VB; }, played: () => played(), alerts: () => (alertsStale(), alertsPlayed()) };',
 );
 const html = browserHTML(rawHTML);
 assert(html.includes('window.__storesTest'), 'page hook exists');
@@ -56,11 +57,14 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
       return ['food', 'fuel', 'hay'].filter((k) => O[k] && O[k].state !== 'none').length;
     });
     assert(want >= 2, `the household reckons food and firewood at least: ${want}`);
+    const drag = () =>
+      dragTo(page, '.u2-anch.stores', (x, y) => page.evaluate((d) => window.__storesTest.pan(...d), [x, y]));
     // Social, then Household
     await page.click('#u2Mode');
     await page.click('#u2Modes [data-mode="social"]');
     await page.click('#u2Modes [data-sub="household"]');
     await page.waitForSelector('.u2-astore li');
+    await drag();
     await page.waitForTimeout(500); // a tap that soon after the one that opened the panel presses nothing in it (page/ui2hud)
     const rows = await page.locator('.u2-astore li:has(.u2-aday)').count();
     assert.strictEqual(rows, want, 'a row for each good the head reckons');
@@ -97,7 +101,10 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
       hh.stitching = { done: 9, skill: 4, order: false };
       return VB['sim/hangings'].MOTIFS;
     });
-    for (const kind of ['food-amount', 'food-amount']) await page.locator(`.u2-astore [data-k="${kind}"]`).click(); // paused, drawn again
+    for (const kind of ['food-amount', 'food-amount']) {
+      await drag(); // the kinds unfolded make the panel taller
+      await page.locator(`.u2-astore [data-k="${kind}"]`).click(); // paused, drawn again
+    }
     await page.waitForFunction(() => document.querySelectorAll('.u2-astore [data-hanging]').length === 6);
     const hung = page.locator('.u2-astore [data-hanging]');
     assert.deepStrictEqual(
@@ -152,13 +159,14 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
         VB['sim/toolset'].setCondition(hh, 'axe', 1);
       };
     });
-    // (paused, the panel is drawn again, and the map slid to show it whole, as it is opened)
+    // (paused, the panel is drawn again)
     const again = async () => {
       for (const sub of ['household', 'household']) {
         await page.click('#u2Mode');
         await page.click('#u2Modes [data-mode="social"]');
         await page.click(`#u2Modes [data-sub="${sub}"]`);
       }
+      await drag();
     };
     await again();
     await page.waitForSelector('[data-hud="tosmith"]');
