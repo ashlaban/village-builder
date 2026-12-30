@@ -2,7 +2,7 @@
 // Selling what was ordered, by taps on a phone's screen (Kim, 22 Dec 2026; page/ui2sell, VB-2224): the status icon beside the portrait says
 // what is ready; a tap opens the round on the farm; each buyer pays as chosen; the trip planned is a bar in the plan; while it is out the
 // icon says so; home again, a card tells who took what and gave what, and leads to who owes. VB_SHOTS=folder keeps a picture of each step.
-const { builtPage, setPace, routeAssets, dismissLife } = require('./lib/page');
+const { builtPage, setPace, routeAssets, dismissLife, dragTo, PAN } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -16,6 +16,7 @@ const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
     ' window.__sellTest = { get st() { return st; }, get Sim() { return Sim; }, get VB() { return VB; }, played: () => played(),' +
+    ` pan: ${PAN},` +
     ' redraw: () => { u2Epoch++; redraw("all"); } };',
 );
 const html = browserHTML(rawHTML);
@@ -103,7 +104,8 @@ assert(html.includes('window.__sellTest'), 'page hook exists');
     // the icon opens the round, on the farm
     await tap('#u2Job');
     await shot('round');
-    // the whole panel is in view, the plan strip standing aside if it must (Kim, 25 Dec 2026), and the strip back once it is closed
+    // the whole panel has room, the plan strip standing aside if it must (Kim, 25 Dec 2026), and the strip back once it is closed
+    await dragTo(page, '.u2-anch:has(.u2-sellb)', (x, y) => page.evaluate((d) => window.__sellTest.pan(...d), [x, y]));
     await page.waitForFunction(() => {
       const el = [...document.querySelectorAll('.u2-anch')].find((x) => x.querySelector('.u2-sellb'));
       if (!el) return false;

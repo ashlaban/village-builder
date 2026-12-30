@@ -265,6 +265,10 @@ body:not(.ui2) .u2 {
   align-items: flex-end;
   gap: 8px;
   z-index: 3;
+  pointer-events: none; /* its buttons are touched, the map shows between and beside them */
+}
+.u2-fold > * {
+  pointer-events: auto;
 }
 .u2 .u2-fold button {
   display: flex;
@@ -6388,6 +6392,11 @@ p.u2-pinfo {
   display: grid;
   justify-items: end;
   gap: 10px;
+  /* open, it is as wide as the panel: beside the button a finger reaches what is seen there, the map and the faith's button (Kim, 30 Dec) */
+  pointer-events: none;
+}
+.u2 > .u2-dbgwrap > * {
+  pointer-events: auto;
 }
 /* the lens list (12 rows since the 11 overlays) reaches the debug corner on a phone: the corner steps aside while it is open (playtest round 5) */
 .u2:has(#u2Lenses:not([hidden])) > .u2-dbgwrap {

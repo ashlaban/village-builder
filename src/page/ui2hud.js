@@ -426,7 +426,7 @@ function panelTab(tab) {
     const { f } = playedHouse(),
       open = ui.panel && ui.panel.kind === 'stores';
     ui.panel = open || !f ? null : { kind: 'stores', tile: f.house, over: 'house', down: true };
-    if (ui.panel) ui.sell.fit = performance.now(); // the map slides to show it whole (page/ui2sell sellFit)
+    if (ui.panel) centreOn(f.house, false); // asked for off the map: gone to only where the farm is out of sight
     ui.ainfo = null;
     ui.at = -1;
   } else return false;
@@ -502,10 +502,11 @@ const UI_CLICKS = {
     ui.alertGone.add(d.k); // an event dismissed from the column (page/ui2alerts)
     ui.yinfo = null;
   },
-  // a crosshair in a list (the farmstead's fields, page/ui2anchor farmLandRows): the map centred on the tile, its panel open
+  // a crosshair in a list (the farmstead's fields, page/ui2anchor farmLandRows): the map centred on the tile, its panel open; `still`: only
+  // where the tile is out of sight (page/ui2sell selljob)
   gotile: (d) => {
     const t = +d.tile;
-    centreOn(t);
+    centreOn(t, !d.still);
     ui.panel = null;
     ui.at = t;
     ui.band = null;
@@ -520,9 +521,7 @@ const UI_CLICKS = {
     ui[k] = ui[k] === d.k ? null : d.k;
     if (k === 'finfo') ui.oweAsk = ui.oweEach = ui.oweSaid = null;
     if (k === 'finfo') ui.letAll = false;
-    if (k !== 'ainfo' || !ui.panel) return;
-    if (ui.panel.kind === 'green') ui.sell.fit = performance.now(); // its lists are tall
-    if (ui.panel.kind !== 'market') return;
+    if (k !== 'ainfo' || !ui.panel || ui.panel.kind !== 'market') return;
     ui.panel.rows = ui.panel.more = 0; // another of its lists, as long as there is room for: page/ui2sell sellFit
     ui.sell.fit = performance.now();
   },
@@ -545,7 +544,6 @@ const UI_CLICKS = {
   boardtab: (d) => {
     ui.board = d.k;
     ui.panel.more = 0;
-    ui.sell.fit = performance.now(); // its lists are of different heights
   },
   boardmore: () => {
     ui.panel.more = (ui.panel.more || 0) + 1; // the next rows of its tab
