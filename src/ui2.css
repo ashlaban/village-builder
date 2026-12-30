@@ -422,145 +422,95 @@ body:not(.ui2) .u2 {
 }
 .u2-herd {
   width: min(560px, calc(100vw - 16px));
-  box-sizing: border-box;
-  padding: 8px 12px;
-  background: #f7f0df;
+  height: auto;
+  max-height: min(43vh, 420px);
 }
-.u2-herd svg {
-  width: 20px;
-  height: 20px;
-  flex: none;
+.u2-jrow.herd {
+  height: 44px;
 }
-.u2-herd header,
-.u2-herd footer {
+.u2-jrow:is(.herd, .haxis) .u2-jtrk {
+  background-image: none;
+}
+.u2-jrow.haxis {
+  height: 24px;
+  border: 0;
+}
+.u2-jrow.haxis > b {
+  padding-left: 12px;
+  border-right: 1px solid #0003;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
+  gap: 4px;
+  font-size: 14px;
+  white-space: nowrap;
 }
-.u2-herd header b {
-  display: flex;
-  align-items: center;
-  gap: 3px;
+.u2-jrow.haxis svg {
+  width: 17px;
+  height: 17px;
 }
-.u2-hsum {
-  margin-left: auto;
-  font-size: 18px;
+/* where the hay ends: its name on a flag, and a line down the rows */
+.u2-jrow.haxis em {
+  bottom: 0;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 7px 7px 0 0;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 13px/18px var(--body);
+  white-space: nowrap;
 }
-.u2-hsum.v2 {
-  color: var(--red);
+.u2-jrow.haxis em.late {
+  background: var(--red);
 }
-.u2-hsum.v0 {
-  color: var(--good);
-}
-.u2-hrow {
-  position: relative;
-  height: 56px;
-}
-.u2 .u2-hbeast {
-  position: absolute;
-  top: 0;
-  height: 56px;
-  padding: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border: var(--line);
-  border-radius: 9px;
-  background: #fffaf0;
-  line-height: 1.1;
-}
-.u2-hbeast > span {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-.u2-hbeast > * {
-  position: relative;
-  text-shadow:
-    0 0 3px #fffaf0,
-    0 0 3px #fffaf0;
-}
-.u2-hbeast > i {
-  position: absolute;
-  right: 0;
+.u2-hend {
   top: 0;
   bottom: 0;
-  border-left: 1.5px dashed var(--red);
-  background: repeating-linear-gradient(135deg, rgba(168, 57, 43, 0.3) 0 5px, rgba(168, 57, 43, 0.08) 5px 10px);
+  z-index: 3;
+  margin-left: -1px;
+  border-left: 2.5px solid var(--ink);
 }
-.u2 .u2-hbeast.out {
-  color: var(--red);
+.u2-hend.late {
   border-color: var(--red);
-  background: repeating-linear-gradient(135deg, #f6ddd3 0 5px, #fbeee6 5px 10px);
 }
-/* sent off by the autumn count whatever the hay */
-.u2 .u2-hbeast.goes {
-  border-style: dashed;
-  background: none;
-  opacity: 0.6;
-}
-/* the reserve the count wants beyond the herd's need */
-.u2-hspare {
-  position: absolute;
-  top: 0;
-  height: 56px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1.5px dashed currentColor;
-  border-radius: 9px;
-  font-size: 13px;
-  font-weight: 700;
-}
-.u2-hbeast.on {
-  box-shadow: inset 0 0 0 2px var(--ink2);
-}
-.u2-hbeast small {
-  font-weight: 700;
-}
-.u2-hbar {
-  position: relative;
+.u2-jrow.herd .u2-jbar {
+  top: 7px;
   height: 30px;
-  margin-top: 3px;
-  border-radius: 7px;
-  background: rgba(31, 42, 38, 0.09);
-}
-.u2-hhay {
-  position: absolute;
-  top: 0;
-  height: 30px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
   justify-content: center;
   gap: 3px;
   overflow: hidden;
-  border: var(--line);
-  border-radius: 7px;
-  background: #d9a93a;
-  font-weight: 800;
 }
-.u2-hhay.lie {
-  background: #e6c36f;
+.u2-jrow.herd .u2-jbar b {
+  position: relative;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #fff9;
+  font-size: 14px;
+  line-height: 18px;
 }
-.u2-hhay.corn {
-  background: #e8dcae;
+.u2-jbar.hay {
+  background: #e2b64c;
 }
-.u2-hhay.plan {
+.u2-jbar.hay.corn {
+  background: #ead9a0;
+}
+.u2-jbar.hay.plan,
+.u2-jbar.spare {
   border-style: dashed;
-  background: repeating-linear-gradient(135deg, #ecd08a 0 6px, #f5e3b4 6px 12px);
+  background: #e2b64c55;
 }
-.u2-hhay.none {
-  color: var(--red);
-  background: none;
-  border: 1.5px dashed var(--red);
+.u2-hgoes {
+  top: 14px;
+  left: 8px;
+  color: var(--soft);
+  font-weight: 700;
+  font-size: 14px;
 }
-.u2-herd footer {
-  margin-top: 6px;
+.u2-jrow.goes .u2-hend {
+  display: none;
+}
+.u2-hmore {
+  padding: 8px 14px 10px 50px;
+  background: var(--paper2);
 }
 /* the hay a hex gives, on it */
 .u2 .u2-mark.u2-round.u2-hlab {

@@ -1,6 +1,6 @@
 // @suite extended
 // Plan's animal mode (Kim, 30 Dec 2026; page/ui2herd): the animal button in the mode corner opens the herd over its winter's hay; a tap on
-// a meadow plans its mowing and its hay joins the bar, a second takes it back; an animal tapped shows its own numbers; the plan's other
+// a meadow plans its mowing and its hay joins the bar, a second takes it back; a row tapped shows its own numbers; the plan's other
 // panels return by their buttons.
 const { builtPage, routeAssets, dismissLife } = require('./lib/page');
 const assert = require('assert'),
@@ -52,7 +52,7 @@ assert(html.includes('window.__keep'), 'page hook exists');
       s.ewes = 6;
       const S = VB['sim/stores']; { const n = S.heldOf(hh, 'hay'); if (n > 0) S.take(st, hh, 'hay', n, 'fodder'); }
       S.put(st, hh, 'hay', 30, 'mow');
-      cam.z = zt = 1; centreOn(f.house); redraw('all');
+      cam.z = zt = 1; centreOn(f.house); cam.y += 150; redraw('all');
       return { meadows: f.meadows.map((m) => [m.tile, m.stage]), plan: planNow().tasks.filter((t) => t.kind === 'hay').map((t) => t.site), cal: Sim.cal(st.t) };
     })()`);
     await page.waitForTimeout(400);
@@ -64,30 +64,23 @@ assert(html.includes('window.__keep'), 'page hook exists');
       await page.locator(`[data-sub="${sub}"]`).click();
     };
     await mode('animals');
-    await page.waitForSelector('.u2-herd:not([hidden]) .u2-hbeast');
+    await page.waitForSelector('.u2-herd:not([hidden]) .u2-jrow.herd');
     await page.waitForTimeout(400);
     await shot('1-herd');
-    const sums = async () => (await page.locator('.u2-hsum').innerText()).split('/').map((x) => +x);
-    const beasts = await page
-      .locator('.u2-hbeast')
-      .evaluateAll((els) => els.map((e) => [e.offsetLeft, e.offsetWidth, e.className]));
-    assert.equal(beasts.length, 5, `an ox, two cows, a heifer and the ewes: ${JSON.stringify(own)}`);
+    const row = (k) => page.locator(`.u2-jrow.herd[data-key="${k}"]`),
+      chip = (k) => row(k).locator('.u2-jchip').innerText(),
+      sums = async () => (await chip('hay')).split(' of ').map((x) => +x);
+    const keys = await page.locator('.u2-jrow.herd').evaluateAll((els) => els.map((e) => e.dataset.key));
+    // the order the count keeps them in: the ox past its years, sent whatever the hay, last
+    assert.deepEqual(keys, ['hay', 'cow', 'heifer', 'ewe', 'spare', 'ox goes'], JSON.stringify(own));
     const need = await run(`VB['sim/rules'].stallAhead(Sim.cal(st.t)) * (1 + 1 + 0.6 + 6 * 0.2) * 1.1`),
       [hay, eats] = await sums();
     assert.equal(eats, Math.round(need), 'the winter of the herd, by the rates of the rules');
-    assert(hay < eats && (await page.locator('.u2-hhay.none').count()) === 1, 'short, and the bar says so');
-    assert(
-      beasts.slice(1).every((b, i) => b[0] > beasts[i][0]),
-      'side by side',
+    assert.match(await page.locator('.u2-hsum').innerText(), new RegExp(`^${eats - hay} hay short$`));
+    assert.deepEqual(
+      [await chip('cow'), await chip('heifer'), await chip('ewe'), await chip('ox goes')],
+      ['1 of 2 fed', 'not fed', 'not fed', 'too old'],
     );
-    assert(
-      beasts[3][2].includes('out') || (await page.locator('.u2-hbeast i').count()) === 1,
-      'the hay ends within the herd',
-    );
-    const kinds = await page.locator('.u2-hbeast').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
-    assert.match(kinds[4], /slaughter/, `the old ox goes, last: ${kinds}`);
-    assert.match(kinds[3], /^6 ewes/i, 'of those that stay, the ewes go first');
-    assert.match(kinds[2], /: 13 hay/, 'then the heifer');
     // a tap on a hex with hay plans its mowing, and its hay joins the bar
     const at = JSON.parse(
       await run(`(() => {
@@ -107,9 +100,14 @@ assert(html.includes('window.__keep'), 'page hook exists');
     assert(Math.abs((await sums())[0] - hay - at.hay) <= 1, 'its hay joins the bar');
     assert.equal(await cam(), before, 'the map keeps still');
     await shot('2-mown');
-    await page.locator('.u2-hbeast').first().click();
+    assert.equal(await chip('cow'), 'fed', 'and feeds both the cows');
+    await row('cow').locator('.u2-jname').click();
     await page.waitForTimeout(300);
-    assert.match(await page.locator('.u2-herd footer').innerText(), /cow, \d+ years/, 'an animal tapped: what it is');
+    assert.match(
+      await page.locator('.u2-hmore').innerText(),
+      /21[\s\S]*10 meals[\s\S]*4 years/,
+      'a row tapped: what one eats and gives, and who they are',
+    );
     await shot('3-cow');
     await page.touchscreen.tap(at.x, at.y);
     await page.waitForTimeout(700);
@@ -132,6 +130,10 @@ assert(html.includes('window.__keep'), 'page hook exists');
     await mode('animals');
     await page.waitForTimeout(400);
     assert(await page.locator('#u2Proj').isHidden());
+    await page.locator('[data-hud="herdoff"]').click();
+    await page.waitForTimeout(400);
+    assert(await page.locator('.u2-herd').isHidden(), 'its own button closes it');
+    await mode('animals');
     await mode('crops');
     await page.waitForTimeout(400);
     assert(await page.locator('.u2-herd').isHidden(), 'and the crop button');

@@ -11,7 +11,6 @@
 // made a new meadow. The mode is the tab 'animals' (page/ui2modes).
 const herdOn = () => ui.tab === 'animals' && played() >= 0;
 const HERD_NEAR = 8; // steps from the house a new meadow is offered within, as the Projects panel's places
-const HERD_CHIP = 34; // the width in pixels a number needs under its icon
 
 // ---- the reckoning ----
 // The tasks of the plan that make hay: Map tile -> its task
@@ -52,7 +51,7 @@ function herdNew(hh, f, own, mown) {
   herdNewAt = { st, key, tiles };
   return tiles;
 }
-// The herd and the hay: {days (in the byre, to come), herd: [{id, icon, name, age, n, hay (what they eat), meat}] in the order kept,
+// The herd and the hay: {days (in the byre, to come), herd: [{k, name, age, old, n, hay (what they eat), one (what one eats), meat}] in the order kept,
 // goes (sent off by the count whatever the hay),
 // need (of those that stay), spare (what the count wants beyond it), store, lying, grain (as hay), mown: [hay a planned meadow], soon (it is
 // mown before the winter reckoned), hours (of the mowing and the carting planned)}
@@ -68,13 +67,12 @@ function herdView(hh, places) {
     goal = VB['sim/kinds'].GOALS.hay,
     herd = VB['sim/byre'].countOrder(st, hh).map((a) => {
       const k = a.head ? a.head.kind : a.sheep,
-        [icon, label] = CULL_KINDS[k];
+        label = CULL_KINDS[k][1];
       return {
-        id: a.head ? `${a.herd.id}.${a.head.id}` : `${a.herd.id}.${k}${a.value}${a.goes ? 'g' : ''}`,
+        k,
         goes: a.goes && before,
-        icon,
         name: a.head ? a.head.name : label,
-        kind: a.head ? label : '',
+        old: !!a.head && !!R.HERD.old[k] && H.years(st, a.head) >= R.HERD.old[k],
         age: a.head ? Math.floor(H.years(st, a.head)) : null,
         n: a.n,
         hay: a.hay * a.n * days,
@@ -104,113 +102,186 @@ function herdView(hh, places) {
 }
 
 // ---- the panel ----
+// It is drawn as the Projects panel (page/ui2proj; its `u2-j` pieces): a head with what matters, then a row a kind of animal, its name
+// and how many of it are fed to the left, its hay as a bar on the track to the right. The bars stand one after another on one scale of
+// hay, so a line down the track, where the hay ends, parts the fed from the unfed (Kim, 30 Dec 2026, of the first panel, whose numbers
+// had no names: "the style is wrong and the information is unclear").
+const HERD_ONE = {
+  bull: 'Bull',
+  ox: 'Ox',
+  cow: 'Cow',
+  heifer: 'Heifer',
+  steer: 'Steer',
+  calf: 'Calf',
+  ewe: 'Ewe',
+  ram: 'Ram',
+  lamb: 'Lamb',
+};
+// The animals of one kind that stand together, in the order kept: {k, goes, n, hay, all: the entries}
+function herdRows(herd) {
+  const rows = [];
+  for (const a of herd) {
+    const last = rows[rows.length - 1],
+      key = `${a.k}${a.goes ? ' goes' : ''}`;
+    if (last && last.key === key) ((last.n += a.n), (last.hay += a.hay), last.all.push(a));
+    else rows.push({ key, k: a.k, goes: a.goes, n: a.n, hay: a.hay, all: [a] });
+  }
+  return rows;
+}
 function herdHTML(V) {
-  const parts = [
-      ['', 'hay', V.store, 'in the barn'],
-      ['lie', 'hay', V.lying, 'mown and lying out'],
-      ['corn', 'grain', V.grain, 'as grain to spare'],
-      ...(V.soon ? V.mown : []).map((n) => ['plan', 'hay', n, 'from a meadow in the plan']),
+  const round = (n) => String(Math.round(n)),
+    parts = [
+      ['', goodIcon('hay'), V.store, 'In the barn'],
+      ['', goodIcon('hay'), V.lying, 'Mown, lying out'],
+      ['corn', goodIcon('grain'), V.grain, 'Grain to spare, as hay'],
+      ['plan', actIcon(KIND_ICON.mow), V.soon ? V.mown.reduce((s, n) => s + n, 0) : 0, 'To be mown'],
     ].filter((p) => p[2] >= 0.5),
     hay = parts.reduce((s, p) => s + p[2], 0),
     need = V.need + V.spare,
     short = need - hay,
-    span = Math.max(V.herd.reduce((s, a) => s + a.hay, V.spare) * 1.05, 1),
-    width = Math.min(innerWidth - 16, 560) - 26,
+    lacks = short >= 0.5,
+    span = Math.max(need, hay, 1) * 1.04,
+    width = Math.min(innerWidth - 16, 560) - 132,
     px = (n) => (n / span) * width,
-    box = (from, n) => `left:${((from / span) * 100).toFixed(2)}%;width:calc(${((n / span) * 100).toFixed(2)}% - 2px)`,
-    round = (n) => String(Math.round(n));
-  let x = 0;
-  const draw = (a) => {
-    const lack = a.goes ? 0 : Math.max(0, Math.min(a.hay, x + a.hay - hay)),
-      all = lack > a.hay - 0.05,
-      wide = px(a.hay),
-      many = a.n > 1 ? `<small>×${a.n}</small>` : '',
-      eats = a.goes ? actIcon(KIND_ICON.slaughter) : `<b>${round(a.hay)}</b>`,
-      fate = a.goes ? 'to slaughter at the autumn count' : `${round(a.hay)} hay`,
-      want = lack < 0.05 ? '' : all ? ', none for them' : `, ${round(lack)} short`,
-      words = `${a.n > 1 ? `${a.n} ` : ''}${a.name}: ${fate}${want}`,
-      html =
-        `<button type="button" class="u2-hbeast${all ? ' out' : ''}${a.goes ? ' goes' : ''}${ui.herd === a.id ? ' on' : ''}" data-key="${a.id}" ` +
-        `data-hud="herdone" data-k="${a.id}" style="${box(x, a.hay)}" aria-label="${esc(words)}" aria-pressed="${ui.herd === a.id}">` +
-        (lack >= 0.05 && !all ? `<i style="width:${((lack / a.hay) * 100).toFixed(1)}%"></i>` : '') +
-        (wide >= HERD_CHIP + 16
-          ? `<span>${goodIcon(a.icon)}${many}</span>${eats}`
-          : `<span>${goodIcon(a.icon)}</span>${a.n > 1 ? many : eats}`) +
-        '</button>';
-    x += a.hay;
-    return html;
-  };
-  const herd = V.herd.filter((a) => !a.goes).map(draw);
-  if (V.spare >= 0.5) {
-    herd.push(
-      `<span class="u2-hspare" data-key="spare" style="${box(x, V.spare)}" ` +
-        `title="${round(V.spare)} hay in reserve at the autumn count">+${round(V.spare)}</span>`,
-    );
-    x += V.spare;
-  }
-  herd.push(...V.herd.filter((a) => a.goes).map(draw));
+    at = (from, n) => `left:${((from / span) * 100).toFixed(2)}%;width:${((n / span) * 100).toFixed(2)}%`,
+    line = `<span class="u2-hend${lacks ? ' late' : ''}" style="left:${((hay / span) * 100).toFixed(2)}%"></span>`,
+    row = (cls, key, icon, n, name, tone, chip, trk, more = '') => {
+      const open = ui.herd === key,
+        tap = `data-hud="herdone" data-k="${key}"`;
+      return (
+        `<div class="u2-jrow herd${cls}${open ? ' open' : ''}" data-key="${key}">` +
+        `<button type="button" class="u2-jname" ${tap} aria-expanded="${open}"><i>${icon}${n > 1 ? `<s>×${n}</s>` : ''}</i>` +
+        `<span><b>${name}</b><span class="u2-jchip${tone}">${chip}</span></span></button><div class="u2-jtrk" ${tap}>${trk}${line}</div></div>` +
+        (open && more ? `<div class="u2-hmore" data-key="${key}more"><dl class="u2-jfacts">${more}</dl></div>` : '')
+      );
+    },
+    fact = (name, what) => `<dt>${name}</dt><dd>${what}</dd>`;
   let y = 0;
-  const bar = parts.map(([cls, icon, n, words]) => {
-    const from = y,
-      seen = Math.min(n, Math.max(0, span - from));
-    y += n;
-    return seen < 0.5
-      ? ''
-      : `<span class="u2-hhay ${cls}" style="${box(from, seen)}" title="${round(n)} hay ${words}">` +
-          `${px(seen) >= HERD_CHIP + 10 ? goodIcon(icon) : ''}${px(seen) >= 20 ? round(n) : ''}</span>`;
-  });
-  if (short >= 0.5)
-    bar.push(
-      `<span class="u2-hhay none" style="${box(hay, short)}">${px(short) >= 30 ? `−${round(short)}` : ''}</span>`,
+  const bar = parts
+      .map(([cls, icon, n]) => {
+        const from = y;
+        y += n;
+        return `<span class="u2-jbar hay ${cls}" style="${at(from, n)}">${px(n) >= 48 ? icon : ''}${px(n) >= 24 ? `<b>${round(n)}</b>` : ''}</span>`;
+      })
+      .join(''),
+    rows = [
+      row(
+        '',
+        'hay',
+        goodIcon('hay'),
+        0,
+        'Hay',
+        lacks ? ' red' : '',
+        `${round(hay)} of ${round(need)}`,
+        bar,
+        parts.map(([, icon, n, name]) => fact(name, `${icon}<b>${round(n)}</b>`)).join('') +
+          (V.hours ? fact('Work to mow and cart it', `<b>${fmtWork(V.hours)}</b>`) : '') +
+          (V.mown.length && !V.soon
+            ? fact(
+                'Planned for the winter after',
+                `${goodIcon('hay')}<b>${round(V.mown.reduce((s, n) => s + n, 0))}</b>`,
+              )
+            : ''),
+      ),
+    ];
+  let x = 0;
+  const goes = [];
+  for (const r of herdRows(V.herd)) {
+    const [icon, many] = CULL_KINDS[r.k],
+      one = r.all[0],
+      name = r.n > 1 ? many : HERD_ONE[r.k],
+      facts =
+        fact('Hay one eats', `${goodIcon('hay')}<b>${Math.round(one.one * 10) / 10}</b>`) +
+        fact('Meat of one', `${goodIcon('meat')}<b>${plural(one.meat, 'meal')}</b>`) +
+        r.all
+          .filter((a) => a.age !== null)
+          .map((a) => fact(esc(a.name), a.age ? plural(a.age, 'year') : 'born this year'))
+          .join('');
+    if (r.goes) {
+      const why = r.all.every((a) => a.old) ? 'too old' : 'not needed';
+      goes.push(
+        row(
+          ' goes',
+          r.key,
+          goodIcon(icon),
+          r.n,
+          name,
+          ' no',
+          why,
+          '<span class="u2-hgoes">Slaughter in autumn</span>',
+          facts,
+        ),
+      );
+      continue;
+    }
+    const lack = Math.max(0, Math.min(r.hay, x + r.hay - hay)),
+      fed = lack < 0.05 ? r.n : Math.max(0, Math.floor((r.n * (r.hay - lack)) / r.hay + 0.01)),
+      chip = fed === r.n ? ['', 'fed'] : fed ? [' tight', `${fed} of ${r.n} fed`] : [' red', 'not fed'];
+    rows.push(
+      row(
+        '',
+        r.key,
+        goodIcon(icon),
+        r.n,
+        name,
+        ...chip,
+        `<span class="u2-jbar${lack > r.hay - 0.05 ? ' clash' : ''}" style="${at(x, r.hay)}">` +
+          `${lack >= 0.05 ? `<u style="right:0;width:${((lack / r.hay) * 100).toFixed(1)}%"></u>` : ''}<b>${round(r.hay)}</b></span>`,
+        facts,
+      ),
     );
-  const one = V.herd.find((a) => a.id === ui.herd),
-    fact = (icon, n, words) =>
-      `<span class="u2-fact" title="${words}" aria-label="${words}: ${String(n).replace(/<.*/s, '')}">${icon}<b>${n}</b></span>`,
-    foot = one
-      ? `<b class="u2-hname">${esc(one.name)}${one.n > 1 ? ` ×${one.n}` : ''}</b>` +
-        (one.age === null
-          ? ''
-          : `<small>${one.kind.replace(/s$/, '').replace('Oxen', 'Ox').replace('Calve', 'Calf').toLowerCase()}, ${plural(one.age, 'year')}</small>`) +
-        fact(
-          goodIcon('cold') + goodIcon('hay'),
-          (Math.round(one.one * 10) / 10).toString(),
-          'Hay one eats this winter',
-        ) +
-        (one.goes ? fact(actIcon(KIND_ICON.slaughter), seasonIcon(2), 'To slaughter at the autumn count') : '') +
-        fact(goodIcon('meat'), String(one.meat), 'Meat one gives, in days of food')
-      : fact(goodIcon('cold'), `${V.days}d`, 'Days in the byre to come') +
-        (V.hours
-          ? fact(actIcon(KIND_ICON.mow), fmtWork(V.hours, 'icon'), 'Days of one person’s work, mowing and carting') +
-            (V.soon
-              ? ''
-              : fact(
-                  goodIcon('hay'),
-                  `+${round(V.mown.reduce((s, n) => s + n, 0))}`,
-                  'Hay planned, for the winter after',
-                ))
-          : '');
+    x += r.hay;
+  }
+  if (V.spare >= 0.5)
+    rows.push(
+      row(
+        '',
+        'spare',
+        goodIcon('cold'),
+        0,
+        'Reserve',
+        hay >= need - 0.5 ? '' : ' tight',
+        hay >= need - 0.5 ? 'kept' : 'short',
+        `<span class="u2-jbar spare" style="${at(x, V.spare)}"><b>${round(V.spare)}</b></span>`,
+        fact('Kept back at the autumn count', `${goodIcon('hay')}<b>${round(V.spare)}</b>`),
+      ),
+    );
+  const end = (hay / span) * 100, // the flag stands on the side of its line with room for it
+    flag = end > 50 ? `right:${(100 - end).toFixed(2)}%` : `left:${end.toFixed(2)}%`;
   return (
-    `<header><b>${goodIcon('cold')}${goodIcon('beast')}</b><b class="u2-hsum ${short >= 0.5 ? 'v2' : 'v0'}" ` +
-    `aria-label="${round(hay)} hay of the ${round(need)} wanted for the winter">${goodIcon('hay')}${round(hay)} / ${round(need)}</b></header>` +
-    (V.herd.length ? `<div class="u2-hrow">${herd.join('')}</div>` : '<p class="u2-anone">No animals</p>') +
-    `<div class="u2-hbar">${bar.join('')}</div><footer>${foot}</footer>`
+    `<div class="u2-jhead">${goodIcon('beast')}<b>Animals</b>` +
+    `<span class="u2-jchip${lacks ? ' red' : ''} u2-hsum">${lacks ? `${round(short)} hay short` : 'enough hay'}</span>` +
+    `<button type="button" class="u2-jclose" data-hud="herdoff" aria-label="Close the animals"><i>${actIcon('no')}</i></button></div>` +
+    `<div class="u2-jscroll"><div class="u2-jrow haxis"><b>${seasonIcon(3)}Winter, ${V.days}d</b><div class="u2-jtrk">` +
+    `<em class="${lacks ? 'late' : ''}" style="${flag}">Hay ends</em></div></div>` +
+    `${rows.concat(goes).join('')}${V.herd.length ? '' : '<p class="u2-anone">No animals</p>'}</div>`
   );
 }
 function renderHerd() {
   const on = herdOn();
   u2.dock.classList.toggle('herd', on);
   u2.herd.hidden = !on;
-  if (!on) return herdMark([]);
+  // the alerts' column ends above the panel, drawn again as the panel's height changes
+  const tall = () => needsDraw('herdtall', on ? String(u2.herd.offsetHeight) : '') && redraw('year');
+  if (!on) {
+    tall();
+    return herdMark([]);
+  }
   if (!needsRead('herd')) return herdMark(ui.herdAt || []);
   const { hh, f } = playedHouse(),
     places = herdPlaces(hh, f);
   ui.herdAt = places;
   patchHTML(u2.herd, herdHTML(herdView(hh, places)));
+  tall();
   herdMark(places);
 }
 UI_CLICKS.herdone = (d) => {
-  ui.herd = ui.herd === d.k ? null : d.k; // an animal's own numbers, at the panel's foot
+  ui.herd = ui.herd === d.k ? null : d.k; // a row's own numbers unfold under it
   redraw('herd');
+};
+UI_CLICKS.herdoff = () => {
+  ui.tab = null;
+  redraw('herd', 'marks', 'plan');
 };
 
 // ---- the map ----
