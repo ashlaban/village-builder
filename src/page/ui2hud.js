@@ -26,6 +26,11 @@ const ui = {
   face: null,
   /** @type {string | null} what is being placed on the map (page/ui2build) */
   place: null,
+  // ---- the crop planning mode (page/ui2cropplan) ----
+  /** @type {{year: number, total: boolean, brush: string | null, open: boolean, sel: number, sure: boolean, past: CropsPast[], at: number,
+   *   say: {text: string, until: number} | null, hit: number} | null} on: the year shown (or the farm's total), the crop held, its crops
+   *   unfolded, the field picked (and its bin tapped once), what an undo lays again, the shown year that is of, what is said, the field just painted */
+  crops: null,
   // ---- the build menu (page/ui2tray) ----
   bmode: false, // the build mode on
   /** @type {string | null} the part of the tray shown, null when it is folded */
@@ -405,6 +410,7 @@ function drawHud() {
   u2.acol.classList.toggle('empty', empty);
   renderBuild(f);
   renderTray();
+  renderCrops();
   perfPiece('market, orders, build');
   landMarks(id, hh, f);
   perfPiece('marks on the land');
@@ -453,6 +459,9 @@ const OPEN_THINGS = [
   ],
   [() => !!ui.tpick, () => trayPick(null)],
   [() => ui.bmode && ui.thex >= 0, () => trayHex(-1)],
+  [() => !!ui.crops && ui.crops.open, () => UI_CLICKS.cropbrushes()],
+  [() => !!ui.crops && ui.crops.sel >= 0, () => ((ui.crops.sel = -1), redraw('crops', 'marks'))],
+  [() => !!ui.crops, () => cropsMode(false)],
   [() => !!ui.tab || ui.bmode, () => u2Open(null)],
 ];
 function closeTop() {

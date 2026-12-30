@@ -715,6 +715,7 @@ function pinRow(marks, house) {
 }
 function landMarks(id, hh, f) {
   notesTick();
+  if (ui.crops) return cropMarks();
   if (!needsRead('marks')) return;
   const O = Sim.supplyOutlook(st, hh.id),
     V = Sim.headView(st, hh.id),
@@ -1050,6 +1051,7 @@ function mapTap(sx, sy) {
   if (id < 0 || !f) return false;
   if (ui.tpick) return trayTap(loc(...toWorld(sx, sy), [0, 0])); // the build menu's card is open
   if (projPicking()) return projTap(loc(...toWorld(sx, sy), [0, 0])); // a place for work being added
+  if (ui.crops && ui.yinfo === null) return cropTap(loc(...toWorld(sx, sy), [0, 0])); // the crop planning mode
   // an alert's bubble or the season's open: a tap on the land shuts it, with the tile or panel under it, and opens nothing else (Kim, 30 Dec
   // 2026: the bubble stayed until its own mark was tapped again)
   if (ui.yinfo !== null) {
