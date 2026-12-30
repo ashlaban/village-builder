@@ -570,7 +570,6 @@ u2.isleviews.addEventListener('click', (e) => {
   const b = e.target.closest('[data-isle]');
   if (!b) return;
   isleView = b.dataset.isle; // an open village stays open: its facts and lines change
-  if (isleSel() >= 0) ui.sell.fit = performance.now(); // the taller panel slid clear of the alerts (page/ui2sell sellFit)
   layIslesKey();
   refreshIsles();
   redraw('marks');

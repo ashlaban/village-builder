@@ -1,0 +1,136 @@
+// @suite extended
+// No panel moves the map (Kim, 30 Dec 2026): each panel of the land is opened by a tap where it does not fit on a phone's screen, each of
+// its chips is tapped, and the map stands where the player put it. (A Show or a Jump button still takes the map to its place.)
+const { builtPage, routeAssets, dismissLife } = require('./lib/page');
+const assert = require('assert'),
+  fs = require('fs'),
+  path = require('path');
+const { chromium } = require('playwright');
+const { browserHTML } = require('./lib/browser');
+const root = path.join(__dirname, '..'),
+  shots = process.env.VB_SHOTS, // a folder for pictures, when named
+  pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
+const HOOK = 'let st = null,\n';
+const html = browserHTML(builtPage().replace(HOOK, 'window.__still = (s) => eval(s);\n' + HOOK));
+assert(html.includes('window.__still'), 'page hook exists');
+const WAIT = 700; // ms: longer than a panel takes to be laid and measured (page/ui2sell sellFit)
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 700 },
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: 'reduce',
+      }),
+      errors = [],
+      run = (s) => page.evaluate((x) => window.__still(x), s);
+    page.setDefaultTimeout(90000);
+    page.on('pageerror', (e) => errors.push(e.message));
+    await routeAssets(page);
+    await page.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+    await page.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
+      /pixi(\.min)?\.js/.test(r.request().url())
+        ? r.fulfill({ contentType: 'application/javascript', body: pixi })
+        : r.fulfill({ contentType: 'text/css', body: '' }),
+    );
+    await page.goto('https://village.test/#pt7');
+    await page.waitForSelector('#choose:not([hidden])');
+    await page.locator('button', { hasText: 'Play as' }).first().click();
+    await page.waitForFunction(() => !document.getElementById('u2').hidden);
+    await dismissLife(page);
+    await run('setSpeed(0)');
+    const cam = () => run('[cam.x, cam.y, cam.z, stage.scrollLeft, stage.scrollTop, scrollX, scrollY].join()'),
+      // the map with `tile` at (x, y) of the screen, nothing open
+      look = async (tile, x, y, z = 1.3) => {
+        await run(`{ stopIntro(); followPlayed = false; vel.x = vel.y = 0; closePlace(); u2Fold(null); ui.panel = null;
+          ui.yinfo = ui.ainfo = ui.cinfo = null; cam.z = zt = ${z}; const r = stage.getBoundingClientRect();
+          cam.x = w.hx[${tile}] - (${x} - r.left - r.width / 2) / cam.z;
+          cam.y = w.hy[${tile}] - (${y} - r.top - r.height / 2) / cam.z; redraw('all'); }`);
+        await page.waitForTimeout(WAIT);
+      },
+      tapAt = async (tile) => {
+        const [x, y] = await run(`{ const r = stage.getBoundingClientRect();
+          [r.left + r.width / 2 + (w.hx[${tile}] - cam.x) * cam.z, r.top + r.height / 2 + (w.hy[${tile}] - cam.y) * cam.z] }`);
+        await page.touchscreen.tap(x, y);
+      },
+      tapMark = async (id) => {
+        await page.waitForFunction((k) => window.__still(`u2Anchor.has('${k}')`), id);
+        const b = await run(`{ const q = u2Anchor.get('${id}').el.getBoundingClientRect();
+          [q.left + q.width / 2, q.top + q.height / 2] }`);
+        await page.touchscreen.tap(...b);
+      };
+    let k = 0;
+    // `open` opens the panel `sel`; then each of its chips is tapped
+    const still = async (name, sel, open) => {
+      const was = await cam();
+      await open();
+      await page.waitForSelector(sel);
+      await page.waitForTimeout(WAIT);
+      if (shots) await page.screenshot({ path: path.join(shots, `${++k}-${name}.png`) });
+      assert.strictEqual(await cam(), was, `${name}: opened, the map stands still`);
+      const chips = await page.locator(`${sel} [data-hud="pinfo"]`).evaluateAll((L) => L.map((b) => b.dataset.k));
+      for (const c of new Set(chips)) {
+        await page.evaluate(
+          ([s, key]) => {
+            const b = [...document.querySelectorAll(`${s} [data-hud="pinfo"]`)].find((x) => x.dataset.k === key);
+            if (b) b.click();
+          },
+          [sel, c],
+        );
+        await page.waitForTimeout(300);
+        assert.strictEqual(await cam(), was, `${name}: its ${c} unfolded, the map stands still`);
+      }
+      console.log(`  ${name}: still, ${new Set(chips).size} chips`);
+      return was;
+    };
+    const house = await run('playedHouse().f.house'),
+      green = await run('st.villages.find((v) => v.green && v.center >= 0).center'),
+      // the gathering's place is chosen in the first autumn, and its mark stands until it begins
+      host =
+        await run(`{ for (let i = 0; i < 48 && !marketsAll().some((x) => st.t < x.start); i++) Sim.advance(st, Sim.DAY);
+        redraw('all'); const g = marketsAll().find((x) => st.t < x.start); g ? g.host : -1 }`);
+    await dismissLife(page);
+    // the stores, low on the screen, from their gauges and from the Social mode
+    await look(house, 330, 480);
+    await still('stores', '.u2-anch.stores', () => tapMark('house'));
+    await look(house, 60, 560);
+    await still('stores-mode', '.u2-anch.stores', () => run(`panelTab('stores')`));
+    // the farmstead and a green, high on the screen
+    await look(house, 230, 230);
+    await still('farm', '.u2-anch.place', () => tapAt(house));
+    await look(green, 230, 230);
+    await still('green', '.u2-anch.green', () => tapAt(green));
+    if (await page.locator('[data-hud="boardtab"]').count()) {
+      const was = await cam();
+      await run(`UI_CLICKS.boardtab({ k: 'buy' }); redraw('marks')`);
+      await page.waitForTimeout(WAIT);
+      assert.strictEqual(await cam(), was, 'another tab of the notice board: the map stands still');
+    }
+    // the market of a gathering
+    assert(host >= 0, 'a gathering to come');
+    await look(await run(`st.villages[${host}].center`), 300, 230, 0.6);
+    await still('market', '.u2-anch.market', () => tapMark(`mkt${host}`));
+    // the portrait's panel
+    await look(house, 195, 350);
+    await still('portrait', '#u2Facep', () => page.locator('#u2Face').tap());
+    // the status icon: the farm in sight stays where it is, and one out of sight is gone to
+    await look(house, 60, 300);
+    await still('trade', '.u2-anch.place', () => run(`UI_CLICKS.selljob({ k: 'orders' }); redraw('all')`));
+    for (const [what, go] of [
+      ['the round', `UI_CLICKS.selljob({ k: 'orders' }); redraw('all')`],
+      ['the stores', `panelTab('stores')`],
+    ]) {
+      await look(house, -900, 300);
+      await run(go);
+      assert(await run('Math.abs(cam.x - w.hx[playedHouse().f.house]) < 1'), `${what}: a farm out of sight is gone to`);
+    }
+    assert.deepStrictEqual(errors, []);
+    console.log('browser-mapstill ok: no panel moves the map');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
