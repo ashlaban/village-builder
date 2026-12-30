@@ -24,6 +24,7 @@ import { spareDays } from './hunger.ts';
 import { leaves, age } from './records.ts';
 import { kind, jobs } from './tasks.ts';
 import { atLeast } from './ages.ts';
+import type { Rests } from './rests.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -152,8 +153,9 @@ VB.counter(
 // pawn of working age of a household of two working hands or more that wants salt, has no spring in reach and a far one, and no one
 // away for salt already, lodges at
 // the far spring (the verb lodge, its pack for the walk there and back and the boilings) with the boiling there as its stay's task.
-// Weighed once a day a household (saltAt.weighed). The pawns not set out.
-function saltTrips(st: State, idle: Agent[], c: Cal) {
+// Weighed once a day a household (saltAt.weighed). The pawns not set out. It rests (sim/rests) after each search and each setting out:
+// the way to a far spring is among the longest there are, and on the boiling season's first day many households look for it at once.
+function* saltTrips(st: State, idle: Agent[], c: Cal): Rests<Agent[]> {
   if (c.hour < WORK[0] || c.hour >= WORK[0] + 2 || !SALT.tripSeasons.includes(c.season)) return idle;
   const day = today(st);
   let out: Agent[] | null = null;
@@ -185,6 +187,7 @@ function saltTrips(st: State, idle: Agent[], c: Cal) {
       !f.fields.some((fd) => fd.stage === 'ripe') // the harvest first
         ? farSpring(st, hh, f)
         : { tile: -1, walk: 0 };
+    yield;
     if (far.tile < 0 || fuelTile(st, hh, f, far.tile) < 0 || !leaves(st, a.id)) {
       keep();
       continue;
@@ -200,6 +203,7 @@ function saltTrips(st: State, idle: Agent[], c: Cal) {
     if (beds.some((t) => issue(st, { actor: a.id, verb: 'lodge', target: t, args, source: 'planner' }) === true))
       out ||= idle.slice(0, i);
     else keep();
+    yield;
   }
   return out || idle;
 }
