@@ -68,6 +68,14 @@ UI_CLICKS.projadd = (d) => {
   cam.z = zt = Math.max(cam.z, U2_PIN_Z);
   centreOn(tiles.values().next().value);
 };
+// Cut firewood at a house without timber (page/ui2wood houseWood): the trees picked as the panel's Firewood has them; Cancel goes back to
+// the map, where the player came from
+UI_CLICKS.cutpick = () => {
+  closePlace();
+  projOpen(true);
+  UI_CLICKS.projadd({ k: 'fire' });
+  ui.proj.pick.map = true;
+};
 // ---- the place ----
 // The tiles near the house that take work `k`, the nearest first
 function projPlaces(k) {
@@ -109,18 +117,31 @@ function projFree(v, own, crew, long, at) {
     from = [at, ...busy.map((s) => s.end)].filter((t) => t >= at).sort((a, b) => a - b);
   return from.find((t) => !busy.some((s) => s.start < t + long - 0.5 && s.end > t + 0.5)) ?? at;
 }
+// The cutting planned at the house, or undefined; and what it has left to cut with `by` more timber
+const cutPlan = () =>
+  (planNow() || { tasks: [] }).tasks.find(
+    (t) => t.key === undefined && t.kind === 'firewood' && t.site === playedHouse().f.house,
+  );
+const cutTo = (t, by) => Math.max(1, Math.ceil(t.n - t.got) + by);
 function projPut(k, i) {
   const A = PROJ_ADD[k],
     { f } = playedHouse(),
     before = projTroubles(Sim.projectsView(st, played())),
     task = { [A.goal]: i, ...(A.n ? { n: A.n } : {}) },
-    cut = A.cut && !(planNow() || { tasks: [] }).tasks.some((t) => t.kind === 'firewood' && t.site === f.house);
+    old = cutPlan(),
+    u = A.cut ? A.n * Sim.ECON.woodPerTrip : 0; // the timber felled is reserved for the cutting (Kim, 30 Dec 2026)
   Object.assign(ui.proj, { pick: null, adding: false });
-  const added = [{ task }, ...(cut ? [{ task: { firewood: f.house } }] : [])],
+  const cut =
+      u && (!old || old.n !== undefined)
+        ? [{ task: { firewood: f.house, n: u }, ...(old && { n: cutTo(old, u) }) }]
+        : [],
+    added = [{ task }, ...cut],
     r = playerPlan('lay', { tasks: added });
   if (r !== true) projSay({ text: cap(plainWords(String(r))), tone: 'new', undo: null, rows: [] });
   else {
-    const undo = added.map(({ task: t }) => ({ task: t, out: true })),
+    const undo = added.map(({ task: t }) =>
+        old && 'firewood' in t ? { task: t, n: cutTo(old, 0) } : { task: t, out: true },
+      ),
       rest = projLand(A.goal, i);
     projDid(before, `✓ ${A.name} is in the plan`, { tasks: [...undo, ...rest] });
   }

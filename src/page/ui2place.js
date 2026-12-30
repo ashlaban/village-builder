@@ -859,6 +859,8 @@ function amountSet(of, tile, n) {
     ui.giveAt = { tile, n }; // the rations Give offers there (page/ui2give)
   else if (of === 'forge')
     ui.forge.n = n; // the pieces the forge's panel plans (page/ui2forge)
+  else if (of === 'cut')
+    ui.cutN = n; // the timber Cut firewood takes (page/ui2wood)
   else if (TRIPS[of]) {
     ui.tripAt = { of, tile, n };
     ui.tripN = { ...ui.tripN, [of]: n }; // the trips Fish or Hunt offers next (page/ui2wood)

@@ -202,6 +202,8 @@ async function added(page, { at, tap, box, frames, shot }) {
   const tasks = JSON.parse(await plan());
   assert.deepStrictEqual(tasks.map((t) => t[0].kind).sort(), ['firewood', 'wood'], 'felled, and cut');
   assert.match(await text('.u2-jmore p'), /Makes 9 firewood/);
+  const reserved = async () => JSON.parse(await plan()).find((t) => t[0].kind === 'firewood')[0].n;
+  assert.strictEqual(await reserved(), 9, 'the timber of the three trees is reserved for the cutting');
   assert.match(await text('.u2-jamt b'), /^3 trees$/);
   assert.strictEqual(await page.locator('.u2-jrow.good.bad').count(), 0, 'the store row is red no more');
   await shot('added.png');
@@ -215,8 +217,19 @@ async function added(page, { at, tap, box, frames, shot }) {
   assert.match(await text('.u2-jamt b'), /^20 trees$/);
   assert.ok(await page.locator('.u2-jamt button').last().isDisabled(), 'no more of one felling');
   assert.match(await text('.u2-jmore p'), /Makes 60 firewood/);
+  assert.strictEqual(await reserved(), 60, 'more trees, more reserved');
   await shot('enough.png');
   const twenty = await plan();
+  // timber home beside what is felled is not the cutting's, and does not keep its amount from following the trees
+  await at(`playedHouse().hh.goods.timber = 5; redraw('all'); 1`);
+  await tap('.u2-jamt button');
+  await frames();
+  assert.strictEqual(await reserved(), 57, 'a tree fewer, three fewer reserved');
+  await tap('.u2-jundo');
+  await frames();
+  await at(`playedHouse().hh.goods.timber = 0; redraw('all'); 1`);
+  await frames();
+  assert.strictEqual(await plan(), twenty, 'undone');
   // a field sown on new ground is laid too, clear of the work of those who sow it, and leaves with its undoing
   const field = JSON.parse(
     await at(`{ const was = projTroubles(Sim.projectsView(st, played())).size, [i] = projPlaces('field'); projPut('field', i);
@@ -236,6 +249,37 @@ async function added(page, { at, tap, box, frames, shot }) {
   await tap('.u2-jundo');
   await frames();
   assert.strictEqual(await plan(), twenty, 'and back');
+  // Cut firewood on the house's ring with no timber home (Kim, 30 Dec 2026): the same picking, Cancel back to the map
+  await tap('.u2-joff');
+  await frames();
+  assert.strictEqual(await plan(), empty, 'off again');
+  const cut = async () => {
+    await page.waitForTimeout(500); // a tap right after a panel shut presses nothing (page/ui2hud)
+    await at(
+      `projOpen(false); ui.planOff = true; centreOn(playedHouse().f.house); ui.at = playedHouse().f.house; ui.ring = null; redraw('all'); 1`,
+    );
+    await frames();
+    await tap('[data-hud="ringgrp"][data-slot="home"]');
+    await tap('[data-hud="cutpick"]');
+    assert.ok(await at('!ui.proj.on'), 'the first tap only names it');
+    await tap('[data-hud="cutpick"]');
+    await page.waitForSelector('.u2-jback');
+    await frames();
+  };
+  await cut();
+  assert.match(await text('.u2-jback'), /Firewood: tap a gold hex/);
+  await tap('[data-hud="projback"]');
+  await frames();
+  assert.ok(
+    await at(`!ui.proj.on && !ui.proj.pick && document.getElementById('u2Proj').hidden`),
+    'cancelled to the map',
+  );
+  assert.strictEqual(await plan(), empty, 'and nothing planned');
+  await cut();
+  await at(`projTap([...ui.proj.pick.tiles][0]); redraw('all'); 1`);
+  await frames();
+  const both = JSON.parse(await plan()).map((t) => t[0].kind);
+  assert.deepStrictEqual(both.sort(), ['firewood', 'wood'], 'felled, and cut');
 }
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });

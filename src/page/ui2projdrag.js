@@ -90,6 +90,15 @@ function projMove(id, to) {
   const v = Sim.projectsView(st, played()),
     L = Sim.layStep(st, played(), id, to);
   if (!v || !L) return;
+  // more or fewer trees while the cutting takes at least all that is felled: its amount follows (Kim, 30 Dec 2026: what it cuts is reserved)
+  const s0 = projSteps(v).find((s) => s.id === id),
+    cut = projSteps(v).find((s) => s.cuts !== null && s.count),
+    trees = projSteps(v).reduce((n, s) => n + (s.kind === 'wood' && s.count ? s.count.n : 0), 0);
+  if (to.n && s0.kind === 'wood' && s0.count && cut && cut.count.n >= trees * Sim.ECON.woodPerTrip) {
+    const task = { firewood: playedHouse().f.house };
+    L.lay.tasks.push({ task, n: Math.max(1, cut.count.n + (to.n - s0.count.n) * Sim.ECON.woodPerTrip) });
+    L.undo.tasks.push({ task, n: cut.count.n });
+  }
   const before = projTroubles(v),
     r = playerPlan('lay', L.lay);
   if (r !== true) return projSay({ text: cap(plainWords(String(r))), tone: 'new', undo: null, rows: [] });
