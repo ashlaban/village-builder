@@ -830,6 +830,26 @@ function checkHerds(st, bad) {
     if (n.some((x) => x !== n[0] || x > 5) || f.fields.some((fd) => fd.courses?.some((k) => !VB['sim/crops'].CROPS[k])))
       bad.push(`farmsteads[${f.id}]: courses ${JSON.stringify(f.fields.map((fd) => fd.courses))}`);
   }
+  for (const hh of st.households) {
+    // the head's plan of its animals (sim/herdplan): 1 to 5 years, each its meadows once, and its culls by row
+    const P = hh.herdPlan;
+    if (
+      P !== undefined &&
+      !(
+        Number.isInteger(P.from) &&
+        P.years.length >= 1 &&
+        P.years.length <= 5 &&
+        P.years.every(
+          (y) =>
+            new Set(y.mow).size === y.mow.length &&
+            Object.entries(y.cull).every(
+              ([k, l]) => LOADED['sim/herdpicks'].HERD_ROWS.includes(k) && l.every(Number.isInteger),
+            ),
+        )
+      )
+    )
+      bad.push(`households[${hh.id}]: herdPlan ${JSON.stringify(P)}`);
+  }
   for (const f of st.farmsteads) {
     // VB-355: the household whose head chose the farm's rotation to keep; VB-353: the farm's first rotation, the crops it keeps seed of
     if (f.firstRotation !== undefined && !VB['sim/crops'].ROTATIONS[f.firstRotation])

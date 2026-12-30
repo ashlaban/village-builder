@@ -325,12 +325,12 @@ const lyingFor = (st: State, hh: Household, fd: Field) => {
 const KINDS: Record<'plow' | 'reap' | 'haul' | 'clear' | 'break' | 'reclaim' | 'manure', JobKind> = {
   plow: kind({
     words: {
-      verb: 'Hoeing and sowing a field',
-      go: 'Going to hoe a field',
-      name: 'Hoe and sow a field',
-      label: 'Hoeing and sowing',
+      verb: 'Ploughing and sowing a field',
+      go: 'Going to plough a field',
+      name: 'Plough and sow a field',
+      label: 'Ploughing and sowing',
       of: (st: State, j: Job) =>
-        CROPS[j.field.crop].fallow ? { verb: 'Hoeing a field', name: 'Hoe a field', label: 'Hoeing' } : {},
+        CROPS[j.field.crop].fallow ? { verb: 'Ploughing a field', name: 'Plough a field', label: 'Ploughing' } : {},
     },
     where: {
       at: ['field'],
@@ -709,9 +709,9 @@ const plant: GoalKind = {
   noun: 'field',
   // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
   tileAct: {
-    name: 'Plant a field',
+    name: 'Plough and sow a field',
     short: 'Plant',
-    icon: 'good:field',
+    icon: 'act:sow',
     offer: 'Plant this field',
     fresh: 'Plant a field here',
     done: 'the field is carried through to its sowing',

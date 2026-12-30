@@ -3,7 +3,7 @@ import type { Field, Household, State } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { WEATHER, frostExpected } from './weather.ts';
 import { cal, WORK, SEASON_DAYS, YEAR_DAYS, HERD, stallAhead, shownYearOf } from './rules.ts';
-import { CROPS, SOIL, landFactor, soilFactor, warmthOf, wetLoss, fertility } from './crops.ts';
+import { CROPS, SOIL, landFactor, soilFactor, warmthOf, wetLoss, fertility, plantHours } from './crops.ts';
 import { wetNow, tilthOf, soilNow, heapNow } from './soil.ts';
 import { standing } from './fields.ts';
 import { wasBroken } from './fieldrec.ts';
@@ -13,6 +13,7 @@ import { herdsOf } from './herds.ts';
 import { dungOf } from './byre.ts';
 import { handsOf, yearlyRations, fieldProject } from './fieldplans.ts';
 import { cropPlan } from './courses.ts';
+import { isOpen, shareSown } from './landyear.ts';
 
 // A head's own reckoning on paper, at the normal weather and the rules as they stand; nothing here is stored or drawn, and no rule reads it.
 // Every amount is in whole rations, so that the fields of a year add up to it and the years to the farm's.
@@ -241,6 +242,7 @@ function workNow(st: State, hh: Household, S: Reckoned[], first: number) {
 const hoursOf = (jobs: Work[]) => jobs.reduce((n, j) => n + j.hours, 0);
 // The field work of year y: [spring, summer, autumn], each {jobs, hours, days}. A crop sown in autumn is sown the autumn before its year;
 // after the last year the first comes again.
+// A sowing begun counts as standing (sim/courses taken), but the part of its field not yet ploughed and sown is still work to do.
 function workOf(st: State, hh: Household, S: Reckoned[], y: number, first: number) {
   const jobs: [Work[], Work[], Work[]] = [[], [], []];
   for (const s of S) {
@@ -248,7 +250,14 @@ function workOf(st: State, hh: Household, S: Reckoned[], y: number, first: numbe
       k = row.crop,
       H = CROPS[k].hours,
       next = s.q.courses[(y + 1) % s.q.courses.length],
-      stands = !!s.q.taken && y === s.from;
+      stands = !!s.q.taken && y === s.from,
+      begun = s.fd && s.q.taken && isOpen(s.fd) && s.fd.patches ? 1 - shareSown(s.fd) : 0; // the share left of a sowing under way
+    if (begun && y === 0)
+      jobs[winterCrop(s.fd!.crop) ? 2 : 0].push({
+        what: 'sow',
+        crop: s.fd!.crop,
+        hours: plantHours(s.fd!.crop) * begun,
+      });
     const at = s.fd ? null : clearedIn(st, s, first);
     if (at && at.year === y)
       jobs[at.season].push({

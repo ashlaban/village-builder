@@ -103,57 +103,34 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     const card = await page.evaluate(() => getComputedStyle(document.getElementById('landCard')).backgroundColor);
     assert.strictEqual(card, 'rgb(247, 240, 223)', 'the first menu is paper');
     await page.click('#landNew');
-    // the start scrolls under a finger, from its cards, its picture and the room between its panels; Safari on iOS scrolls it only while it
-    // takes the pointer itself (WebKit bug 183870), which Chromium does not show
-    const finger = await page.context().newCDPSession(page),
-      touch = (type, points) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: points });
-    for (const [from, at] of [
-      ['.scard', 0.5],
-      ['#startView', 0.3],
-      ['.start-top', 1],
-    ]) {
-      const y0 = await page.evaluate(
-        ([q, k]) => {
-          document.getElementById('genScreen').scrollTop = 0;
-          const r = document.querySelector(q).getBoundingClientRect();
-          return Math.min(r.top + r.height * k + (k === 1 ? 6 : 0), innerHeight - 110); // over the bar at the foot
-        },
-        [from, at],
-      );
-      await touch('touchStart', [{ x: 195, y: y0 }]);
-      for (let k = 1; k <= 10; k++) await touch('touchMove', [{ x: 195, y: y0 - 15 * k }]);
-      await touch('touchEnd', []);
-      await page.waitForFunction(() => document.getElementById('genScreen').scrollTop > 50, null, { timeout: 5000 });
-    }
-    // the picture is carried by the page: the map behind stands still while it scrolls (Kim, 25 Dec 2026: a map that follows lags)
+    // the start's panel scrolls under a finger, and the map over it stands still meanwhile (Kim, 25 Dec 2026: a map that follows lags); a
+    // finger on the map moves the map
     await page.waitForFunction(() => window.__mobile.shown, null, { timeout: 60000 });
-    const carried = () =>
-      page.evaluate(async () => {
-        const c = document.getElementById('startPic'),
-          v = document.getElementById('startView').getBoundingClientRect(),
-          r = c.getBoundingClientRect(),
-          px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data,
-          seen = new Set();
-        for (let k = 0; k < px.length; k += 4 * 97) seen.add((px[k] << 16) | (px[k + 1] << 8) | px[k + 2]);
-        const { x, y, z } = window.__mobile.cam;
-        return { cam: [x, y, z].join(), fits: r.top === v.top && r.width === v.width, colours: seen.size };
-      });
-    await page.evaluate(() => (document.getElementById('genScreen').scrollTop = 0));
     await page.waitForTimeout(2500);
-    const shownTop = await carried();
-    await page.evaluate(() => (document.getElementById('genScreen').scrollTop = 250));
-    await page.waitForTimeout(300);
-    const down = await carried();
-    assert(
-      shownTop.colours > 50 && shownTop.fits && down.fits,
-      `the picture on a phone: ${JSON.stringify([shownTop, down])}`,
-    );
-    assert.strictEqual(down.cam, shownTop.cam, 'the map moves as the start scrolls');
-    assert.strictEqual(
-      await page.evaluate(() => getComputedStyle(document.getElementById('genScreen')).pointerEvents),
-      'auto',
-      'the start takes the finger itself',
-    );
+    const finger = await page.context().newCDPSession(page),
+      touch = (type, points) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: points }),
+      drag = async (q, dy) => {
+        const r = await page.locator(q).first().boundingBox(),
+          x = r.x + r.width / 2,
+          y = r.y + r.height / 2;
+        await touch('touchStart', [{ x, y }]);
+        for (let k = 1; k <= 10; k++) await touch('touchMove', [{ x, y: y + (dy * k) / 10 }]);
+        await touch('touchEnd', []);
+        await page.waitForTimeout(300);
+        return page.evaluate(() => {
+          const { x, y, z } = window.__mobile.cam;
+          return { cam: [x, y, z].join(), top: document.querySelector('.start-body').scrollTop };
+        });
+      },
+      cam0 = await page.evaluate(() => {
+        const { x, y, z } = window.__mobile.cam;
+        return [x, y, z].join();
+      });
+    const scrolled = await drag('#startInfo', -150);
+    assert(scrolled.top > 50, `the start's panel scrolls under a finger: ${scrolled.top}`);
+    assert.strictEqual(scrolled.cam, cam0, 'the map moves as the start scrolls');
+    const moved = await drag('#startView', -60);
+    assert(moved.cam !== cam0 && moved.top === scrolled.top, 'a finger on the picture moves the map alone');
     await page.selectOption('#genSize', 't');
     await page.selectOption('#genIsles', ''); // the seed's land as this test knows it
     await page.click('[data-sc="founders"]');
@@ -180,7 +157,7 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     for (const colorScheme of ['dark', 'light']) {
       await page.emulateMedia({ colorScheme });
       const grounds = await page.evaluate(() =>
-        ['#chooseCard', '.choose-list', '.choose-bar', '.start-top', '.start-side', '.start-bar', '#landCard'].map(
+        ['#chooseCard', '.choose-list', '.choose-bar', '.start-sheet', '#landCard'].map(
           (q) => getComputedStyle(document.querySelector(q)).backgroundColor,
         ),
       );

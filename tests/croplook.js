@@ -5,7 +5,7 @@
 const assert = require('assert'),
   VB = require('../src/load.js');
 const { DAY, SEASON_DAYS, YEAR_DAYS, cal } = VB['sim/rules'],
-  { SOIL } = VB['sim/crops'],
+  { SOIL, CROPS } = VB['sim/crops'],
   { cropLook, newGround } = VB['sim/croplook'],
   F = VB['sim/fields'],
   Courses = VB['sim/courses'],
@@ -122,4 +122,19 @@ for (const fd of f.fields) Object.assign(fd, { stage: 'stubble', sown: null });
 setClock(st, (3 * YEAR_DAYS + 2 * SEASON_DAYS + 8) * DAY);
 const late = cropLook(st, f.id);
 assert(late.fields.every((q) => q.rows.length === 3 && q.rows[0].over && !q.rows[1].over && !q.rows[2].over));
+// a sowing under way: the part of its field still to plough and sow stays this spring's work (Kim, 30 Dec 2026: it was gone from the list)
+setClock(st, (4 * YEAR_DAYS + 1) * DAY + 8);
+{
+  const fd = f.fields[1],
+    H = CROPS.barley.hours,
+    spring = () => cropLook(st, f.id).work[0][0].jobs.filter((j) => j.what === 'sow'),
+    hours = () => spring().reduce((n, j) => n + j.hours, 0);
+  hh.manure = 0;
+  for (const x of f.fields) Object.assign(x, { crop: 'barley', rotation: 'every', step: 0, courses: undefined });
+  const [n, all] = [spring().length, hours()];
+  fd.patches = 10;
+  assert.strictEqual(spring().length, n);
+  assert(Math.abs(all - hours() - ((H.plow + H.sow) * 10) / 49) < 1e-6, `${all} ${hours()}`);
+  fd.patches = undefined;
+}
 console.log("croplook: ok (what a farm's crops by year would bring)");

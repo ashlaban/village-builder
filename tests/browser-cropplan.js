@@ -30,6 +30,12 @@ async function seasons(page, { at, frames, shot, G, plan, text, on, press, hold,
     waits = async () => (await plan()).fields.filter((q) => q.making).map((q) => JSON.stringify(q.clear)),
     spring = '{"year":0,"season":0}',
     summer = '{"year":0,"season":1}',
+    marked = async () =>
+      JSON.parse(
+        await at(
+          `JSON.stringify([...u2Anchor.values()].filter((x) => x.el.classList.contains('free')).map((x) => x.tile).sort())`,
+        ),
+      ),
     // tile i in sight above the paper
     centre = async (i) => {
       await at(`cam.x = w.hx[${i}]; cam.y = w.hy[${i}] + 40 / cam.z; 1`);
@@ -37,6 +43,7 @@ async function seasons(page, { at, frames, shot, G, plan, text, on, press, hold,
     };
   if ((await page.locator('[data-hud="cropseason"]').count()) === 0) await hold('barley');
   await year(0);
+  await shot('free.png');
   assert.match(await text('.u2-cropbody'), /New fields are cleared in/);
   assert.strictEqual(await page.locator('[data-hud="cropseason"][data-k="-1"]').getAttribute('aria-pressed'), 'true');
   for (const s of [0, 1]) {
@@ -49,7 +56,13 @@ async function seasons(page, { at, frames, shot, G, plan, text, on, press, hold,
         [i] = await freeSpots();
       }
       assert.ok(i !== undefined, 'free ground in sight');
+      const free = await marked();
       await on(i);
+      // the ground marked stays as it was but for the field taken (Kim: "Why is a field possibility added all of a sudden?")
+      assert.deepStrictEqual(
+        await marked(),
+        free.filter((x) => x !== i),
+      );
     }
     await adds(s ? 'three more in summer' : 'three in spring');
     await shot(s ? 'summer.png' : 'spring.png');

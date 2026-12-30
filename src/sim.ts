@@ -45,6 +45,7 @@ import { skipStop as skipStopWith } from './sim/skip.ts';
 import * as M_sim_scopes from './sim/scopes.ts';
 import * as M_sim_courses from './sim/courses.ts';
 import * as M_sim_croplook from './sim/croplook.ts';
+import * as M_sim_herdlook from './sim/herdlook.ts';
 import * as M_sim_rotations from './sim/rotations.ts';
 import * as M_sim_fieldplans from './sim/fieldplans.ts';
 import * as M_sim_soil from './sim/soil.ts';
@@ -159,6 +160,7 @@ const PAGE_MODULES = [
   ['sim/rotations', M_sim_rotations],
   ['sim/courses', M_sim_courses],
   ['sim/croplook', M_sim_croplook],
+  ['sim/herdlook', M_sim_herdlook],
   ['sim/fieldplans', M_sim_fieldplans],
   ['sim/soil', M_sim_soil],
   ['sim/expansion', M_sim_expansion],

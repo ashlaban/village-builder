@@ -8,7 +8,7 @@
 const assert = require('assert');
 const { onPhone, SPRING } = require('./lib/phone');
 const card = (hud, more = '') => `.u2-lpop [data-hud="${hud}"]${more}`,
-  own = (m) => `.u2-lane[data-m="${m}"] .u2-lbar.mine[aria-label*="Plant"]`;
+  own = (m) => `.u2-lane[data-m="${m}"] .u2-lbar.mine[aria-label*="Plough"]`;
 
 onPhone('browser-pieces', process.argv[2] || null, async (page, { at, plan, tap, drag, slide, frames, shot }) => {
   const G = JSON.parse(await at(SPRING));

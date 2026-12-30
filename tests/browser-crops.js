@@ -22,7 +22,7 @@ async function strip(page, { at, plan, tap, drag, frames, shot, G }) {
   assert.strictEqual(await page.locator(`${RUN} .u2-lcount`).textContent(), '×3');
   assert.strictEqual(await page.locator(`${RUN} .u2-lfend`).count(), 2, 'a mark where the first and the second end');
   assert.strictEqual(await page.locator('.u2-ahead .u2-lover').count(), 0, 'one after another: no overlap');
-  assert.match(await page.locator(RUN).getAttribute('aria-label'), /^Plant barley, 3 fields: /);
+  assert.match(await page.locator(RUN).getAttribute('aria-label'), /^Plough and sow barley, 3 fields: /);
   await shot('strip.png');
   // the felling let go behind the line stands after all three, not after the first; and the line let go before it stands first
   const kinds = async () => (await plan()).map((t) => t[0]).join(' '),
@@ -54,7 +54,7 @@ async function strip(page, { at, plan, tap, drag, frames, shot, G }) {
   await frames();
   const field = page.locator('.u2-lpop [data-hud="lfield"]');
   assert.strictEqual(await field.count(), 3);
-  assert.match(await page.locator('.u2-lpop header').textContent(), /Plant barley/);
+  assert.match(await page.locator('.u2-lpop header').textContent(), /Plough and sow barley/);
   await field.nth(2).tap();
   await frames();
   assert.strictEqual(await page.locator(`${RUN} .u2-lfsel`).count(), 1, 'framed on the bar');

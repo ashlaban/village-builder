@@ -21,24 +21,12 @@ function mapOf(seed, [cols, rows], isles) {
   while (!(r = it.next()).done);
   return r.value;
 }
-// The page's own reading of positions and story archetypes (page/positions), run on a state: its icons are left out.
-const page = vm.createContext({
-  Sim,
-  st: null,
-  ADULT: Number(readSource('src/page/play.js').match(/const ADULT = (\d+);/)[1]),
-  ACT_STEN: {},
-  GOOD_STEN: {},
-  ICON_STEN: {},
-  SEASON_STEN: [],
-  RINGS_STEN: '',
-  PEOPLE_STEN: '',
-});
-vm.runInContext(readSource('src/page/positions.js') + '\nthis.STORIES = STORIES; this.inStory = inStory;', page);
+// The page's age bands
+const page = vm.createContext({});
 vm.runInContext(readSource(FILE).replace(/const START_FACTS = [\s\S]*/, '') + '\nthis.AGE_BANDS = AGE_BANDS;', page);
 const bandOf = (age) => page.AGE_BANDS.findIndex(([from]) => age >= from);
-// One run counted: `n` its numbers, `ages` its people by age band and sex (women, men), `who` the same for each story archetype.
+// One run counted: `n` its numbers, `ages` its people by age band and sex (women, men).
 function count(st) {
-  page.st = st;
   const living = st.pawns.filter((p) => p.died === null),
     lived = st.farmsteads.filter((f) => f.household !== null && !st.households[f.household].dissolved);
   const depth = new Map();
@@ -63,13 +51,28 @@ function count(st) {
     },
     ages: byAge(living),
     odd: oddCustoms(st),
-    who: Object.fromEntries(
-      page.STORIES[st.scenario].map(([key]) => {
-        const ps = living.filter((p) => page.inStory(key, p.id));
-        return [key, { n: ps.length, ages: byAge(ps) }];
-      }),
+    farm: farmHolds(
+      lived.map((f) => st.households[f.household]),
+      st,
     ),
   };
+}
+// What a farm holds, a mean over the run's farms: the rations its food makes and the seasons they last (the head's own reckoning, as in
+// the stores panel), its loads of firewood and of hay, and its beasts.
+function farmHolds(hhs, st) {
+  const sum = { food: 0, seasons: 0, wood: 0, hay: 0, cattle: 0, sheep: 0 };
+  for (const hh of hhs) {
+    const food = Sim.giftOutlook(st, hh.id).food;
+    sum.food += food.parts.store;
+    sum.seasons += Math.min(4, food.own);
+    sum.wood += hh.goods.wood;
+    sum.hay += hh.goods.hay;
+    for (const h of Sim.herdsOf(st, hh)) {
+      if (h.species === 'cattle') sum.cattle += h.head.length;
+      else sum[h.species] = (sum[h.species] || 0) + h.ewes + h.rams + h.lambs;
+    }
+  }
+  return Object.fromEntries(Object.entries(sum).map(([k, n]) => [k, n / hhs.length]));
 }
 // How many villages keep each custom that is not the old Nordic one: {"custom option": villages}.
 function oddCustoms(st) {
@@ -95,7 +98,6 @@ const tableText = (facts) =>
     .join('')}};\n`;
 const range = (xs) => [Math.min(...xs), Math.max(...xs)],
   mean = (xs) => +(xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(1);
-const means = (runs) => page.AGE_BANDS.map((_, b) => [0, 1].map((sex) => mean(runs.map((r) => r[b][sex]))));
 // The runs of one scenario on one map size, together.
 function together(runs) {
   const keys = Object.keys(runs[0].n);
@@ -110,12 +112,7 @@ function together(runs) {
     customs: [...new Set(runs.flatMap((r) => Object.keys(r.odd)))]
       .sort()
       .map((k) => [...k.split(' '), ...range(runs.map((r) => r.odd[k] || 0))]),
-    who: Object.fromEntries(
-      Object.keys(runs[0].who).map((k) => {
-        const of = runs.map((r) => r.who[k]);
-        return [k, { n: range(of.map((x) => x.n)), ages: means(of.map((x) => x.ages)) }];
-      }),
-    ),
+    farm: Object.fromEntries(Object.keys(runs[0].farm).map((k) => [k, mean(runs.map((r) => r.farm[k]))])),
   };
 }
 function measure(size, seeds) {

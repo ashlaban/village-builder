@@ -27,11 +27,10 @@ function halfDays(v) {
 }
 // The map as the mode opens: left where it is while the farm's fields can be read above the paper; else on the farm, near enough to read them.
 const CROP_Z = 1.25;
-function cropsView(f) {
+function cropsView(f, tiles = f.fields.length ? f.fields.map((q) => q.tile) : [f.house]) {
   const r = stage.getBoundingClientRect(),
     [top, foot] = [r.top + 130, r.bottom - 370], // under the top bar, above the paper and its tools
     at = (i) => [r.left + r.width / 2 + (w.hx[i] - cam.x) * cam.z, r.top + r.height / 2 + (w.hy[i] - cam.y) * cam.z],
-    tiles = f.fields.length ? f.fields.map((q) => q.tile) : [f.house],
     seen = tiles.every((i) => {
       const [x, y] = at(i);
       return x > r.left + 30 && x < r.right - 30 && y > top && y < foot;
@@ -88,20 +87,20 @@ const cropWaits = (q) => (q.making && !q.begun ? { clear: q.clear } : {}),
     P.fields.map((q) => ({ tile: q.tile, courses: [...q.courses], bare: [...q.bare], ...cropWaits(q) }));
 // ---- the season a new field is cleared in ----
 const CROP_SEASONS = ['Spring', 'Summer', 'Autumn'];
-// The seasons of year y a new field may be cleared in: {s (0 to 2; -1: now, where the season it is has no row there), clear (as the verb
+// The seasons of year y (with no field yet, N null, the first there is) a new field may be cleared in: {s (0 to 2; -1: now, where the season it is has no row there), clear (as the verb
 // cropPlan takes it: null, at once)}
 function cropSeasons(N, y) {
   const c = Sim.cal(st.t),
     turned = Sim.shownYear(st.t) > Sim.shownYear(st.t - c.doy * Sim.DAY), // winter, its year the coming one on the page
     now = turned ? -1 : c.season,
-    out = N.L.now && y === N.first ? [{ s: -1, clear: null }] : [];
+    out = (N ? N.L.now && y === N.first : c.season === 3) ? [{ s: -1, clear: null }] : [];
+  if (!N) y = c.season === 3 && !turned ? 1 : 0;
   for (let s = 0; s < 3; s++)
     if (y > 0 || s >= now) out.push({ s, clear: y === 0 && s === now ? null : { year: y, season: s } });
   return out;
 }
 // The one picked of those of the year chosen, else its first
 function cropSeason(N) {
-  if (!N) return { s: -1, clear: null };
   const all = cropSeasons(N, ui.crops.year);
   return all.find((x) => x.s === ui.crops.season) || all[0];
 }
@@ -315,9 +314,11 @@ Object.assign(UI_CLICKS, {
   cropbin: () => cropBin(),
 });
 // ---- on the map ----
-// The ground near the farm where a new field may be made, the best for crop k first: free, by the head's own check, within CROP_REACH hexes
-// of the house, CROP_FREE of them: no farther out than it takes to find so many.
-const CROP_REACH = 6,
+// The ground near the farm where a new field may be made, free by the head's own check: all of it within CROP_NEAR hexes of the house, and
+// farther out, to CROP_FAR, only where that is too little (CROP_FREE). The ground of fields being made counts as if free still, so that a
+// tap adds no other mark (Kim, 30 Dec 2026: "Why is a field possibility added all of a sudden?").
+const CROP_NEAR = 3,
+  CROP_FAR = 6,
   CROP_FREE = 8;
 function cropGround(k) {
   const { f, hh } = playedHouse(),
@@ -325,9 +326,10 @@ function cropGround(k) {
     built = builtTiles(st),
     mine = new Set(f.fields.map((x) => x.tile)),
     out = [];
-  let ring = [f.house];
+  let ring = [f.house],
+    found = 0;
   const seen = new Set(ring);
-  for (let d = 1; d <= CROP_REACH && out.length < CROP_FREE; d++) {
+  for (let d = 1; d <= CROP_NEAR || (d <= CROP_FAR && found < CROP_FREE); d++) {
     const next = [];
     for (const i of ring)
       for (let e = 0; e < 6; e++) {
@@ -335,13 +337,15 @@ function cropGround(k) {
         if (j < 0 || seen.has(j)) continue;
         seen.add(j);
         next.push(j);
-        if (mine.has(j) || cropProject(j) || fieldWhy(st, f, hh, j, built) !== null) continue;
+        const made = !!cropProject(j);
+        if (mine.has(j) || (!made && fieldWhy(st, f, hh, j, built) !== null)) continue;
         const G = Sim.newGround(st, f.id, j, k);
-        if (G.food > 0) out.push({ tile: j, d, ...G });
+        if (made || G.food > 0) found++;
+        if (!made && G.food > 0) out.push({ tile: j, ...G });
       }
     ring = next;
   }
-  return out.sort((a, b) => b.food / (b.hours + 40 * b.d) - a.food / (a.hours + 40 * a.d)).slice(0, CROP_FREE);
+  return out;
 }
 const cropMark = (tile, cls, body, hue = '') => ({
   id: `crop${tile}`,
@@ -586,7 +590,21 @@ const cropWhenRow = (name, s, may, pick) =>
     ? `<button type="button" class="u2-cropwhen" data-hud="cropseason" data-k="${s}" aria-pressed="${pick === s}"` +
       `${may.some((x) => x.s === s) ? '' : ' disabled'}>${name}</button>`
     : `<b>${name}</b>`;
-const CROP_JOBS = { clear: 'Clear', sow: 'Sow', plough: 'Plough', reap: 'Reap' };
+const CROP_JOBS = { clear: 'Clear', sow: 'Plough and sow', plough: 'Plough', reap: 'Reap' };
+// The jobs of a season, an icon a field; two kinds in one row are counted instead, so that both fit
+function cropJobs(jobs) {
+  const kinds = Object.keys(CROP_JOBS).filter((what) => jobs.some((j) => j.what === what)),
+    many = kinds.length > 1;
+  return kinds
+    .map((what) => {
+      const crops = jobs.filter((j) => j.what === what).map((j) => j.crop),
+        icons = many
+          ? [...new Set(crops)].map((k) => `${cropIco(k)}×${crops.filter((x) => x === k).length}`).join(' ')
+          : crops.map(cropIco).join('');
+      return `<em>${CROP_JOBS[what]} ${many && what === 'clear' ? crops.length : icons}</em>`;
+    })
+    .join('');
+}
 function cropWork(N, y) {
   const { hands, heap, dung, work } = N.L,
     may = ui.crops.brush && ui.crops.brush !== 'fallow' ? cropSeasons(N, y) : null, // a crop held: the seasons new ground may be cleared in
@@ -601,24 +619,27 @@ function cropWork(N, y) {
         const need = hands ? hours / dayHours / hands : 0,
           share = hours ? (hands ? need / days : 9) : 0,
           cls = share > 1 ? 'bad' : share > 0.85 ? 'mid' : '',
-          by = Object.keys(CROP_JOBS)
-            .map((what) => [
-              what,
-              jobs
-                .filter((j) => j.what === what)
-                .map((j) => cropIco(j.crop))
-                .join(''),
-            ])
-            .filter(([, icons]) => icons)
-            .map(([what, icons]) => `<em>${CROP_JOBS[what]} ${icons}</em>`)
-            .join('');
+          by = cropJobs(jobs);
         return (
-          `<div class="u2-cropwork">${cropWhenRow(name, s, may, pick)}<span>${by || '–'}</span>` +
+          `<div class="u2-cropwork">${cropWhenRow(name, s, may, pick)}<span${by.includes('</em><em>') ? ' class="two"' : ''}>${by || '–'}</span>` +
           `<b class="${share > 1 ? 'bad' : ''}">${hours && hands ? `${halfDays(need)} of ${halfDays(days)} days` : ''}</b>` +
           `<u><i class="${cls}" style="width:${Math.min(100, share * 100).toFixed(0)}%"></i></u></div>`
         );
       })
       .join('')
+  );
+}
+// The paper of a farm with no field yet: with a crop held, the season its first are cleared in
+function cropFirst() {
+  if (!ui.crops.brush || ui.crops.brush === 'fallow')
+    return '<p>No field yet. Hold a crop and tap the ground for one.</p>';
+  const may = cropSeasons(null, 0),
+    pick = cropSeason(null).s;
+  return (
+    '<p>No field yet. Tap the ground for one, cleared in</p><div class="u2-cropfirst">' +
+    (may[0].s < 0 ? cropWhenRow('Now', -1, may, pick) : '') +
+    CROP_SEASONS.map((name, s) => cropWhenRow(name, s, may, pick)).join('') +
+    '</div>'
   );
 }
 // The crops the household has a field's seed of, and rest: {k, left: fields its seed still sows beyond those laid out to be sown next}
@@ -718,7 +739,7 @@ function renderCrops() {
       (N
         ? `${cropTabs(N)}<div class="u2-cropbody${cropTight(N, n) ? ' tight' : ''}" style="--n:${N.P.years}">` +
           `${n >= 0 ? cropFieldCard(N, n) : C.total ? cropTotal(N) : cropWork(N, C.year)}</div>`
-        : '<div class="u2-cropbody"><p>No field yet. Hold a crop and tap the ground for one.</p></div>') +
+        : `<div class="u2-cropbody">${cropFirst()}</div>`) +
       '</div>',
   );
 }

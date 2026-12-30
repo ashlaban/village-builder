@@ -32,7 +32,7 @@ const projName = (P) =>
     : P.kind === 'shop'
       ? WORKSHOPS[P.name].label // a workshop begun (page/ui2smith)
       : PROJ_NAME[P.kind] || PROJ_NAME[P.icon] || kindName(P.icon);
-const PROJ_STEP = { sow: 'sowing', harvest: 'harvest', clear: 'clearing' };
+const PROJ_STEP = { sow: 'ploughing and sowing', harvest: 'harvest', clear: 'clearing' };
 const projStepName = (label) => PROJ_STEP[label] || (LANE_SHORT[label] || kindName(label)).toLowerCase();
 // A step in a sentence: "the barley harvest", "haymaking", "felling"
 const projOf = (P, label) =>
@@ -68,7 +68,12 @@ const projFaces = (crew) => crew.map((m) => faceImg(m, 'face')).join('');
 // ---- how a project stands ----
 const projLate = (P) => P.steps.some((s) => s.late);
 const projClash = (P) => P.steps.some((s) => s.clash);
-const projOpenWork = (P) => P.steps.some((s) => s.open && s.tasks.length > 0); // work to be planned that is not in the plan
+const projOpenSteps = (P) => P.steps.filter((s) => s.open && s.tasks.length > 0); // work to be planned that is not in the plan
+// Whether the work that comes next is among it: a crop whose sowing is planned is not "unplanned" for the harvest of a field sown already
+const projOpenWork = (P) => {
+  const next = P.steps.filter((s) => s.tasks.length > 0).sort((a, b) => a.start - b.start)[0];
+  return !!next && next.open;
+};
 // The troubles to solve, by a name of each: a step past its deadline, and each two steps that want the same hands on the same days; with the
 // rows it is in (`rows`), how late (`late`), and the words for it and for its solving. What a move solves and what it causes is
 // what differs between two of these
@@ -292,8 +297,12 @@ function projWhy(v, P) {
       'Nobody works at it yet: it is not in the plan. Drag its bar to the day it should begin, or put it there now.',
     );
   else if (P.kind === 'torp' || P.kind === 'shop') out.push(`Ready about ${esc(laneDate(P.steps.at(-1).end))}.`);
-  if (projOpenWork(P) && !P.todo)
-    out.push('<b>Not in the plan yet:</b> nobody does it until you drag its bar to the day it should begin.');
+  if (projOpenWork(P) && !P.todo) {
+    const what = projOpenSteps(P).map((s) => esc(projOf(P, s.label)));
+    out.push(
+      `<b>Not in the plan yet:</b> ${what.join(' and ')}. Nobody does it until you drag its bar to the day it should begin.`,
+    );
+  }
   if (projClash(P)) out.push('Drag a bar to days that aren’t shaded.');
   else if (projLate(P)) out.push('Drag it earlier, or add people.');
   const goods = projGoodsWhy(v, P);
