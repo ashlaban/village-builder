@@ -73,7 +73,11 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
     third = lives(0.6, busy, 25, second);
   assert(first < 0.65 && second < third, 'each generation passes the last');
   assert(Skills.wordOf(third).endsWith('master'), `a master by the third generation: ${first}, ${second}, ${third}`);
-  assert(lives(0.6, busy, 25, 0.8) < 0.875 && lives(0.95, 1.5 * busy, 25, 0.8) > 0.875, 'a grand master is gifted too');
+  assert(Skills.wordOf(second) !== 'master', `not yet in the second: ${second}`);
+  assert(
+    lives(0.6, busy, 25, 0.8) < 0.875 && lives(0.95, 1.5 * busy, 25, 0.87) > 0.875,
+    'a grand master is gifted too',
+  );
   assert(word(0.5, 6000, 20, 0).endsWith('master'), 'no hard cap: any hand gets there with hours enough');
   // two beginners a little better than most side by side, no better hand about, do not raise each other to master
   clear();
@@ -143,6 +147,46 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
   s.pawns[second].skills = { smithing: { level: 0.5, at: s.t } }; // lint-allow: owner a test sets the skill
   Skills.learn(s, second, 'crafts', 'smithing', 10, [a, second]);
   assert(near(level(s, q, 'smithing'), alone), 'the best hand alone is watched');
+}
+// a line of gifted smiths who practise on purpose (Kim, 30 Dec 2026: a master barely within three generations): each child watches its parent
+// from 7 to 13, then has the forge to 45, the parent going on at a third of the hours; 150 game hours a year is what a farm that puts all its smithing on one
+// hand gave in play
+{
+  const s = tinyState(tinyWorld(Array(16).fill('.'.repeat(24)), { seed: 5 }), [{ at: [8, 8], farms: 1 }], { seed: 5 }),
+    home = s.households[0].members,
+    [a, b] = home,
+    best = (gift, hours) => {
+      const tops = [];
+      let parent; // its smithing at 33, as its child turns 7
+      for (const q of home) delete s.pawns[q].skills;
+      for (const q of [a, b]) s.pawns[q].traits[hands] = gift;
+      for (let g = 0; g < 3; g++) {
+        const t0 = s.t;
+        s.pawns[a].skills = parent && { smithing: { ...parent, at: t0 } }; // lint-allow: owner a test sets the skill
+        s.pawns[b].skills = undefined; // lint-allow: owner a test sets the skill
+        s.pawns[a].born = t0 - 33 * YEAR;
+        s.pawns[b].born = t0 - 7 * YEAR;
+        let top = 0,
+          next;
+        for (let m = 0; m < 38 * 12; m++) {
+          s.t = t0 + (m * YEAR) / 12;
+          const own = g === 0 || m >= 7 * 12;
+          if (g > 0) Skills.learn(s, a, 'crafts', 'smithing', ((own ? 0.3 : 1) * hours) / 12, []);
+          if (own) Skills.learn(s, b, 'crafts', 'smithing', hours / 12, []);
+          top = Math.max(top, level(s, b, 'smithing'));
+          if (m === 26 * 12) next = s.pawns[b].skills.smithing;
+        }
+        parent = next;
+        tops.push(top);
+        s.t = t0;
+      }
+      return tops;
+    },
+    master = SKILLS.words.find(([, w]) => w === 'master')[0],
+    line = best(0.85, 150);
+  assert(line[1] < master && line[2] > master && line[2] < master + 0.03, `barely, in the third: ${line}`);
+  assert(best(0.5, 150)[2] < 0.7, 'an ordinary line does not get there');
+  assert(best(0.85, 60)[2] < 0.625, 'nor a gifted one that forges only what is ordered');
 }
 // a gifted hand (the trait at 1) learns SKILLS.gift times as fast
 p.traits[hands] = 1;
