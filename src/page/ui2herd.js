@@ -4,8 +4,10 @@
 // answered: which animals the farm can feed through the winter. The panel lays the herd and the hay on one scale: each animal is as wide
 // as the hay it eats in the winter to come (in the byre: in what is left of this one), over a bar of the hay the farm holds, the hay it
 // lies mown, the grain it can spare for them, and the hay of each meadow the plan is to mow. What stands past the end of the hay is red.
-// The animals stand as the autumn count keeps them, the least valuable last (sim/byre animals), so the red ones are those it would send
-// off for want of hay. On the map each meadow wears the hay it gives, and a tap plans its mowing or takes it back; a dashed hex can be
+// The animals stand as the autumn count keeps them, the least valuable last (sim/byre countOrder), then the reserve the count asks for
+// beyond their need, and behind it, with a cleaver and no share of the hay, those the count sends off whatever the hay (the old, the
+// males not needed). In the byre no meadow is mown before the herd is out again, so the hay planned is left off this winter's bar and
+// told beside the work. On the map each meadow wears the hay it gives, and a tap plans its mowing or takes it back; a dashed hex can be
 // made a new meadow. The mode is the tab 'animals' (page/ui2modes).
 const herdOn = () => ui.tab === 'animals' && played() >= 0;
 const HERD_NEAR = 8; // steps from the house a new meadow is offered within, as the Projects panel's places
@@ -28,44 +30,58 @@ function herdPlaces(hh, f) {
   const mown = herdMown(),
     own = new Set(f.meadows.map((m) => m.tile)),
     why = VB['sim/kinds'].goalWhy,
-    fresh = VB['sim/meadows'].meadowWhys(st, f, hh),
     out = [];
   const put = (tile) =>
     out.push({ tile, hay: Math.round(herdHayAt(hh, tile)), own: own.has(tile), on: mown.has(tile) });
   for (const i of new Set([...own, ...mown.keys()]))
     if (herdHayAt(hh, i) >= 0.5 && (mown.has(i) || why(st, played(), 'hay', i) === null)) put(i);
-  for (const [i] of VB['sim/hex'].bfs(w, f.house, HERD_NEAR, () => true).dist)
-    if (!own.has(i) && !mown.has(i) && fresh(i) === null && why(st, played(), 'hay', i) === null) put(i);
+  const most = VB['sim/meadows'].MEADOW_MAX;
+  if (out.filter((p) => !p.own).length + own.size < most) for (const i of herdNew(hh, f, own, mown)) put(i);
   return out;
 }
+// The tiles that can be made a new meadow, looked for once a game day and at each change of the farm's meadows and of the plan's
+let herdNewAt = { st: null, key: '', tiles: [] };
+function herdNew(hh, f, own, mown) {
+  const key = `${played()}|${Math.floor(st.t / 24)}|${[...own]}|${[...mown.keys()]}`;
+  if (herdNewAt.st === st && herdNewAt.key === key) return herdNewAt.tiles;
+  const fresh = VB['sim/meadows'].meadowWhys(st, f, hh),
+    tiles = [];
+  for (const [i] of VB['sim/hex'].bfs(w, f.house, HERD_NEAR, () => true).dist)
+    if (!own.has(i) && !mown.has(i) && fresh(i) === null && VB['sim/kinds'].goalWhy(st, played(), 'hay', i) === null)
+      tiles.push(i);
+  herdNewAt = { st, key, tiles };
+  return tiles;
+}
 // The herd and the hay: {days (in the byre, to come), herd: [{id, icon, name, age, n, hay (what they eat), meat}] in the order kept,
-// need, store, lying, grain (as hay), mown: [hay a planned meadow], hours (of the mowing and the carting planned)}
+// goes (sent off by the count whatever the hay), need (of those that stay), spare (what the count wants beyond it), store, lying, grain (as hay), mown: [hay a planned meadow], soon (it is
+// mown before the winter reckoned), hours (of the mowing and the carting planned)}
 function herdView(hh, places) {
   const R = VB['sim/rules'],
-    days = R.stallAhead(Sim.cal(st.t)),
+    c = Sim.cal(st.t),
+    days = R.stallAhead(c),
+    before = !R.stalled(c) && c.doy <= R.HERD.countDay,
     F = VB['sim/fodder'],
     H = VB['sim/herds'],
     store = VB['sim/stores'].heldOf(hh, 'hay'),
     held = H.hayHeld(st, hh),
     goal = VB['sim/kinds'].GOALS.hay,
-    herd = VB['sim/byre']
-      .animals(st, hh)
-      .reverse()
-      .map((a) => {
-        const k = a.head ? a.head.kind : a.sheep,
-          [icon, label] = CULL_KINDS[k];
-        return {
-          id: a.head ? `${a.herd.id}.${a.head.id}` : `${a.herd.id}.${k}${a.value}`,
-          icon,
-          name: a.head ? a.head.name : label,
-          kind: a.head ? label : '',
-          age: a.head ? Math.floor(H.years(st, a.head)) : null,
-          n: a.n,
-          hay: a.hay * a.n * days,
-          one: a.hay * days,
-          meat: R.HERD.meat[k],
-        };
-      }),
+    herd = VB['sim/byre'].countOrder(st, hh).map((a) => {
+      const k = a.head ? a.head.kind : a.sheep,
+        [icon, label] = CULL_KINDS[k];
+      return {
+        id: a.head ? `${a.herd.id}.${a.head.id}` : `${a.herd.id}.${k}${a.value}${a.goes ? 'g' : ''}`,
+        goes: a.goes && before,
+        icon,
+        name: a.head ? a.head.name : label,
+        kind: a.head ? label : '',
+        age: a.head ? Math.floor(H.years(st, a.head)) : null,
+        n: a.n,
+        hay: a.hay * a.n * days,
+        one: a.hay * days,
+        meat: R.HERD.meat[k],
+      };
+    }),
+    need = herd.reduce((s, a) => s + (a.goes ? 0 : a.hay), 0),
     on = places.filter((p) => p.on);
   let hours = 0;
   for (const p of on) {
@@ -75,11 +91,13 @@ function herdView(hh, places) {
   return {
     days,
     herd,
-    need: herd.reduce((s, a) => s + a.hay, 0),
+    need,
+    spare: before ? Math.max(0, need * (VB['sim/byre'].countMargin(st, hh) - 1)) : 0,
     store,
     lying: held - store,
     grain: Math.max(0, F.fodderHeld(st, hh) - held),
     mown: on.map((p) => p.hay),
+    soon: !R.stalled(c) && !VB['sim/windows'].hayOver(c),
     hours,
   };
 }
@@ -90,33 +108,43 @@ function herdHTML(V) {
       ['', 'hay', V.store, 'in the barn'],
       ['lie', 'hay', V.lying, 'mown and lying out'],
       ['corn', 'grain', V.grain, 'as grain to spare'],
-      ...V.mown.map((n) => ['plan', 'hay', n, 'from a meadow in the plan']),
+      ...(V.soon ? V.mown : []).map((n) => ['plan', 'hay', n, 'from a meadow in the plan']),
     ].filter((p) => p[2] >= 0.5),
     hay = parts.reduce((s, p) => s + p[2], 0),
-    short = V.need - hay,
-    span = Math.max(V.need * 1.14, 1),
+    need = V.need + V.spare,
+    short = need - hay,
+    span = Math.max(V.herd.reduce((s, a) => s + a.hay, V.spare) * 1.05, 1),
     width = Math.min(innerWidth - 16, 560) - 26,
     px = (n) => (n / span) * width,
     box = (from, n) => `left:${((from / span) * 100).toFixed(2)}%;width:calc(${((n / span) * 100).toFixed(2)}% - 2px)`,
     round = (n) => String(Math.round(n));
   let x = 0;
-  const herd = V.herd.map((a) => {
-    const lack = Math.max(0, Math.min(a.hay, x + a.hay - hay)),
+  const draw = (a) => {
+    const lack = a.goes ? 0 : Math.max(0, Math.min(a.hay, x + a.hay - hay)),
       all = lack > a.hay - 0.05,
       wide = px(a.hay),
       many = a.n > 1 ? `<small>×${a.n}</small>` : '',
-      words = `${a.n > 1 ? `${a.n} ` : ''}${a.name}: ${round(a.hay)} hay${lack < 0.05 ? '' : all ? ', none for them' : `, ${round(lack)} short`}`,
+      eats = a.goes ? actIcon(KIND_ICON.slaughter) : `<b>${round(a.hay)}</b>`,
+      words = `${a.n > 1 ? `${a.n} ` : ''}${a.name}: ${a.goes ? 'to slaughter at the autumn count' : `${round(a.hay)} hay`}${lack < 0.05 ? '' : all ? ', none for them' : `, ${round(lack)} short`}`,
       html =
-        `<button type="button" class="u2-hbeast${all ? ' out' : ''}${ui.herd === a.id ? ' on' : ''}" data-key="${a.id}" ` +
+        `<button type="button" class="u2-hbeast${all ? ' out' : ''}${a.goes ? ' goes' : ''}${ui.herd === a.id ? ' on' : ''}" data-key="${a.id}" ` +
         `data-hud="herdone" data-k="${a.id}" style="${box(x, a.hay)}" aria-label="${esc(words)}" aria-pressed="${ui.herd === a.id}">` +
         (lack >= 0.05 && !all ? `<i style="width:${((lack / a.hay) * 100).toFixed(1)}%"></i>` : '') +
         (wide >= HERD_CHIP + 16
-          ? `<span>${goodIcon(a.icon)}${many}</span><b>${round(a.hay)}</b>`
-          : `<span>${goodIcon(a.icon)}</span>${a.n > 1 ? many : `<b>${round(a.hay)}</b>`}`) +
+          ? `<span>${goodIcon(a.icon)}${many}</span>${eats}`
+          : `<span>${goodIcon(a.icon)}</span>${a.n > 1 ? many : eats}`) +
         '</button>';
     x += a.hay;
     return html;
-  });
+  };
+  const herd = V.herd.filter((a) => !a.goes).map(draw);
+  if (V.spare >= 0.5) {
+    herd.push(
+      `<span class="u2-hspare" data-key="spare" style="${box(x, V.spare)}" title="${round(V.spare)} hay in reserve at the autumn count">+${round(V.spare)}</span>`,
+    );
+    x += V.spare;
+  }
+  herd.push(...V.herd.filter((a) => a.goes).map(draw));
   let y = 0;
   const bar = parts.map(([cls, icon, n, words]) => {
     const from = y,
@@ -144,14 +172,22 @@ function herdHTML(V) {
           (Math.round(one.one * 10) / 10).toString(),
           'Hay one eats this winter',
         ) +
+        (one.goes ? fact(actIcon(KIND_ICON.slaughter), seasonIcon(2), 'To slaughter at the autumn count') : '') +
         fact(goodIcon('meat'), String(one.meat), 'Meat one gives, in days of food')
       : fact(goodIcon('cold'), `${V.days}d`, 'Days in the byre to come') +
         (V.hours
-          ? fact(actIcon(KIND_ICON.mow), fmtWork(V.hours, 'icon'), 'Days of one person’s work, mowing and carting')
+          ? fact(actIcon(KIND_ICON.mow), fmtWork(V.hours, 'icon'), 'Days of one person’s work, mowing and carting') +
+            (V.soon
+              ? ''
+              : fact(
+                  goodIcon('hay'),
+                  `+${round(V.mown.reduce((s, n) => s + n, 0))}`,
+                  'Hay planned, for the winter after',
+                ))
           : '');
   return (
     `<header><b>${goodIcon('cold')}${goodIcon('beast')}</b><b class="u2-hsum ${short >= 0.5 ? 'v2' : 'v0'}" ` +
-    `aria-label="${round(hay)} hay of the ${round(V.need)} the herd eats">${goodIcon('hay')}${round(hay)} / ${round(V.need)}</b></header>` +
+    `aria-label="${round(hay)} hay of the ${round(need)} wanted for the winter">${goodIcon('hay')}${round(hay)} / ${round(need)}</b></header>` +
     (V.herd.length ? `<div class="u2-hrow">${herd.join('')}</div>` : '<p class="u2-anone">No animals</p>') +
     `<div class="u2-hbar">${bar.join('')}</div><footer>${foot}</footer>`
   );
@@ -161,7 +197,7 @@ function renderHerd() {
   u2.dock.classList.toggle('herd', on);
   u2.herd.hidden = !on;
   if (!on) return herdMark([]);
-  if (!needsRead('herd')) return;
+  if (!needsRead('herd')) return herdMark(ui.herdAt || []);
   const { hh, f } = playedHouse(),
     places = herdPlaces(hh, f);
   ui.herdAt = places;

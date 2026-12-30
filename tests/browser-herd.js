@@ -48,6 +48,7 @@ assert(html.includes('window.__keep'), 'page hook exists');
       const c = H.herdOf(st, hh, 'cattle') || H.makeHerd(st, hh, 'cattle'), s = H.herdOf(st, hh, 'sheep') || H.makeHerd(st, hh, 'sheep');
       H.addHead(st, c, 'f', st.t - 4 * Y, 'cow'); H.addHead(st, c, 'f', st.t - 5 * Y, 'cow');
       H.addHead(st, c, 'f', st.t - 1.5 * Y, 'heifer');
+      H.addHead(st, c, 'm', st.t - 13 * Y, 'ox'); // past its years: the count sends it whatever the hay
       s.ewes = 6;
       const S = VB['sim/stores']; { const n = S.heldOf(hh, 'hay'); if (n > 0) S.take(st, hh, 'hay', n, 'fodder'); }
       S.put(st, hh, 'hay', 30, 'mow');
@@ -70,8 +71,8 @@ assert(html.includes('window.__keep'), 'page hook exists');
     const beasts = await page
       .locator('.u2-hbeast')
       .evaluateAll((els) => els.map((e) => [e.offsetLeft, e.offsetWidth, e.className]));
-    assert.equal(beasts.length, 4, `two cows, a heifer and the ewes: ${JSON.stringify(own)}`);
-    const need = await run(`VB['sim/rules'].stallAhead(Sim.cal(st.t)) * (1 + 1 + 0.6 + 6 * 0.2)`),
+    assert.equal(beasts.length, 5, `an ox, two cows, a heifer and the ewes: ${JSON.stringify(own)}`);
+    const need = await run(`VB['sim/rules'].stallAhead(Sim.cal(st.t)) * (1 + 1 + 0.6 + 6 * 0.2) * 1.1`),
       [hay, eats] = await sums();
     assert.equal(eats, Math.round(need), 'the winter of the herd, by the rates of the rules');
     assert(hay < eats && (await page.locator('.u2-hhay.none').count()) === 1, 'short, and the bar says so');
@@ -83,6 +84,10 @@ assert(html.includes('window.__keep'), 'page hook exists');
       beasts[3][2].includes('out') || (await page.locator('.u2-hbeast i').count()) === 1,
       'the hay ends within the herd',
     );
+    const kinds = await page.locator('.u2-hbeast').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+    assert.match(kinds[4], /slaughter/, `the old ox goes, last: ${kinds}`);
+    assert.match(kinds[3], /^6 ewes/i, 'of those that stay, the ewes go first');
+    assert.match(kinds[2], /: 13 hay/, 'then the heifer');
     // a tap on a hex with hay plans its mowing, and its hay joins the bar
     const at = JSON.parse(
       await run(`(() => {
@@ -110,6 +115,15 @@ assert(html.includes('window.__keep'), 'page hook exists');
     await page.waitForTimeout(700);
     assert(!(await planned()), 'a second tap takes it back');
     assert.equal((await sums())[0], hay);
+    // early in spring, the herd still in the byre: hay mown next summer is no help to it
+    const spring = await run(`(() => {
+      const V = herdView(playedHouse().hh, [{ tile: ${at.tile}, hay: 38, own: true, on: true }]), t = st.t;
+      st.t = Math.floor(st.t / VB['sim/rules'].YEAR) * VB['sim/rules'].YEAR + 24 * 2;
+      const S = herdView(playedHouse().hh, [{ tile: ${at.tile}, hay: 38, own: true, on: true }]);
+      st.t = t;
+      return [V.soon, S.soon, S.days];
+    })()`);
+    assert.deepEqual(spring.slice(0, 2), [true, false], `planned hay counts for the winter after it: ${spring}`);
     // back to the plan by its own button, and by the crop button of the corner
     await page.locator('[data-hud="projects"]').first().click();
     await page.waitForTimeout(500);

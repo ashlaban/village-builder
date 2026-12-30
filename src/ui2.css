@@ -479,7 +479,9 @@ body:not(.ui2) .u2 {
 }
 .u2-hbeast > * {
   position: relative;
-  text-shadow: 0 0 3px #fffaf0, 0 0 3px #fffaf0;
+  text-shadow:
+    0 0 3px #fffaf0,
+    0 0 3px #fffaf0;
 }
 .u2-hbeast > i {
   position: absolute;
@@ -493,6 +495,26 @@ body:not(.ui2) .u2 {
   color: var(--red);
   border-color: var(--red);
   background: repeating-linear-gradient(135deg, #f6ddd3 0 5px, #fbeee6 5px 10px);
+}
+/* sent off by the autumn count whatever the hay */
+.u2 .u2-hbeast.goes {
+  border-style: dashed;
+  background: none;
+  opacity: 0.6;
+}
+/* the reserve the count wants beyond the herd's need */
+.u2-hspare {
+  position: absolute;
+  top: 0;
+  height: 56px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed currentColor;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
 }
 .u2-hbeast.on {
   box-shadow: inset 0 0 0 2px var(--ink2);

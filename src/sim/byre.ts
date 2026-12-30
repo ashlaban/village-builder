@@ -246,6 +246,25 @@ function hayBesideEwes(st: State, hh: Household) {
   }
   return hay * HERD.stallDays;
 }
+// Household hh's animals as the autumn count would take them, those it keeps first (the animal panel, page/ui2herd): `animals` turned round,
+// with those that go whatever the hay last, `goes` (`unneeded`, and the ram lambs, a lot of their own). Which ewes are old is a throw of
+// the day, so none is foretold.
+function countOrder(st: State, hh: Household) {
+  const list = animals(st, hh),
+    sent = unneeded(st, hh, list),
+    house = houseOf(st, hh),
+    kept: Array<Animal & { goes: boolean }> = [],
+    out: Array<Animal & { goes: boolean }> = [];
+  for (const a of list.reverse()) {
+    const males = a.sheep === 'lamb' && a.herd.species === 'sheep' ? Math.min(a.n, ramLambs(st, a.herd, house)) : 0;
+    if (sent.has(a)) out.push({ ...a, goes: true });
+    else if (a.n > males) kept.push({ ...a, n: a.n - males, goes: false });
+    if (males > 0) out.push({ ...a, n: males, goes: true });
+  }
+  return kept.concat(out);
+}
+// The hay the count of household hh asks for each unit its herd eats, by its village's custom `stocking` (HERD.margins)
+const countMargin = (st: State, hh: Household) => HERD.margins[marginOf(st, hh)];
 // The autumn count (autumn day 8): old animals go; bulls and rams not needed for breeding go; male young beyond the oxen's replacements
 // and a future bull go; half the lambs, the ram lambs, go; then, while the hay (with what still lies mown on the meadows, and spare
 // grain: sim/fodder) cannot carry the winter's need × margin, or the byre is over full, the least valuable animal goes.
@@ -1022,6 +1041,8 @@ export {
   stray,
   animals,
   autumnCount,
+  countOrder,
+  countMargin,
   emergency,
   tidy,
   slaughterDone,
