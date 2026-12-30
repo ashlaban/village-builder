@@ -4,7 +4,7 @@ import type { Field, Household, State, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { YEAR, FIELDS } from './rules.ts';
-import { CROPS, SOIL, ROTATIONS, coursesOf, wetLoss, landFactor, soilFactor, warmthOf } from './crops.ts';
+import { CROPS, SOIL, ROTATIONS, coursesOf, isBare, wetLoss, landFactor, soilFactor, warmthOf } from './crops.ts';
 import { isOpen } from './landyear.ts';
 //   VB-718)
 
@@ -39,32 +39,44 @@ const heapNow = (hh: Household) => hh.manure;
 // @state farmstead.fields[].surplus: loads of surplus dung taken in year surplusYear (absent: none); written only at manuring.
 const surplusOf = (st: State, fd: Field): number =>
   fd.surplusYear === Math.floor(st.t / YEAR) ? (fd.surplus ?? 0) : 0;
-// In spring, while the heap holds a load, manure goes to the field with the poorest soil that is not yet sown: [field, loads, surplus] or null.
-// When no field wants dung for its soil, the heap's loads go for tilth to the field with the least, up to TILTH.surplus a field-year.
-function manureWanted(st: State, f: Farmstead, hh: Household, c: Cal): [Field, number, boolean] | null {
-  if (c.season !== 0 || c.sday < SOIL.window[0] || c.sday > SOIL.window[1] || !(hh.manure >= 1)) return null;
-  let best = null;
-  for (const fd of f.fields) {
-    if (!isOpen(fd) || fd.nutrients >= SOIL.cap - 1e-9) continue;
-    if (!best || fd.nutrients < best.nutrients) best = fd;
+// Whether field fd may take dung on day c: dung is a step of its ploughing (Kim, 30 Dec 2026), so while its crop is sown (CROPS sow, whatever
+// the thaw) and its ground is free; never a fallow, nor a field its head leaves without.
+function dungTime(fd: Field, c: Cal) {
+  const C = CROPS[fd.crop];
+  return !C.fallow && c.season === C.sow[0] && c.sday >= C.sow[1] && c.sday <= C.sow[2] && isOpen(fd) && !isBare(fd);
+}
+// What the heap gives each field now being ploughed: [field, loads, surplus], the poorest soil first, as many as its soil asks while they
+// last. When no field wants dung for its soil, the heap's loads go for tilth to the field with the least, up to TILTH.surplus a field-year.
+function dungWanted(st: State, f: Farmstead, hh: Household, c: Cal): [Field, number, boolean][] {
+  if (!(hh.manure >= 1)) return [];
+  const free = f.fields.filter((fd) => dungTime(fd, c)),
+    out: [Field, number, boolean][] = [];
+  let left = hh.manure;
+  for (const fd of free.filter((x) => x.nutrients < SOIL.cap - 1e-9).sort((a, b) => a.nutrients - b.nutrients)) {
+    if (left < 1 && out.length) break; // less than a load is not carted for another field
+    const n = Math.min(left, (SOIL.cap - fd.nutrients) / SOIL.perLoad);
+    out.push([fd, n, false]);
+    left -= n;
   }
-  if (best) return [best, Math.min(hh.manure, (SOIL.cap - best.nutrients) / SOIL.perLoad), false];
+  if (out.length) return out;
   let low = null,
     lowT = Infinity,
     room = 0;
-  for (const fd of f.fields) {
-    if (!isOpen(fd)) continue;
-    const left = TILTH.surplus - surplusOf(st, fd);
-    if (left < 1 - 1e-9) continue;
+  for (const fd of free) {
+    const more = TILTH.surplus - surplusOf(st, fd);
+    if (more < 1 - 1e-9) continue;
     const t = tilthOf(st, fd);
     if (t < lowT) {
       low = fd;
       lowT = t;
-      room = left;
+      room = more;
     }
   }
-  return low ? [low, Math.min(Math.floor(hh.manure + 1e-9), Math.floor(room + 1e-9)), true] : null;
+  return low ? [[low, Math.min(Math.floor(hh.manure + 1e-9), Math.floor(room + 1e-9)), true]] : [];
 }
+// Whether field fd's ploughing waits for its dung: the heap has some that its soil asks (sim/fieldwork KINDS.plow).
+const dungDue = (st: State, f: Farmstead, hh: Household, fd: Field, c: Cal) =>
+  dungTime(fd, c) && dungWanted(st, f, hh, c).some(([x, , spare]) => x === fd && !spare);
 // The manure is spread: each load the job carried raises the soil, as far as the heap still holds it; never below a fresh field's soil.
 function manureDone(st: State, fd: Field, hh: Household, loads: number | undefined) {
   const n = Math.max(0, Math.min(loads ?? 0, hh.manure)); // a job with no loads spreads none, as before
@@ -140,7 +152,8 @@ export {
   wearSoil,
   rested,
   surplusOf,
-  manureWanted,
+  dungWanted,
+  dungDue,
   manureDone,
   tilthOf,
   ditchOf,

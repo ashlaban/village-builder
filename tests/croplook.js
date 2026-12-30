@@ -41,6 +41,14 @@ for (let y = 0; y < 3; y++) {
 assert(B[0].got === 0 && B[0].seed === 0 && B[0].to >= B[0].soil, 'a fallow bears nothing and mends');
 assert(C[0].dung > 0 && A[0].dung === 0, 'the poorest soil first');
 assert(!A[0].again && A[1].again && !B[2].again, 'its own stubble');
+// a field left without dung leaves it to the next poorest, and pays for it; a fallow takes none
+const bare = cropLook(
+  st,
+  f.id,
+  lay(lists).map((q, i) => (i === 2 ? { ...q, bare: [true, false, false] } : q)),
+).fields.map((q) => q.rows);
+assert(bare[2][0].dung === 0 && bare[0][0].dung > 0 && bare[2][0].got < C[0].got, 'left without dung');
+assert(L.fields.every((q) => q.rows.every((r) => r.crop !== 'fallow' || r.dung === 0)));
 const alone = cropLook(st, f.id, lay([['barley', 'peas', 'barley'], lists[1], lists[2]])).fields[0].rows;
 assert(alone[2].got > 0 && Math.abs(A[1].got / A[0].got - (1 - SOIL.again) * (A[1].soil / A[0].soil)) < 0.02);
 // spring's sowing, summer's fallow and rye, autumn's harvest and the rye for the year after

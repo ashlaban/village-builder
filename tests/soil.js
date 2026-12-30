@@ -1,8 +1,8 @@
 // @suite integration
 // @suite soak --extended
 // Manure and the soil (VB-137): a reaped crop yields in proportion to the field's soil and wears it by 0.08 to 0.75; fodder collects manure
-// (0.2 loads a head of cattle, 0.04 a sheep, each stall day); in spring days 1-6 the heap is carted to the poorest field not yet sown, a load
-// raising its soil by 0.04 to 1.15. On the small islands of tests/lib/probe.js (VB-855): the rules on populous at seed 7, and founders' first
+// (0.2 loads a head of cattle, 0.04 a sheep, each stall day); the heap is carted to the fields now to be ploughed and sown, the poorest first, a
+// load raising its soil by 0.04 to 1.15. On the small islands of tests/lib/probe.js (VB-855): the rules on populous at seed 7, and founders' first
 // spring carting in a run. With --extended (at night), founders at seed 7 on the small map, 10 years: farms whose wintered cattle's dung covers
 // their fields' wear keep their soil, the farm without declines (a balance of a decade's crops and dung, which a small state cannot show).
 // The fields are set to SOIL.start after the first year: founders breaks fresh ground, above the cap dung reaches (VB-1361).
@@ -92,31 +92,54 @@ for (const [hay, fed] of [
     `fed ${fed}: ${hh0.manure} loads for ${cattle} cattle and ${sheep} sheep`,
   );
 }
-// --- carting: spring days 1-6 only, a load or more on the heap, the poorest field not yet sown; a load raises it 0.04 to the cap
+// --- carting: a step of the ploughing (Kim, 30 Dec 2026): in the crop's sowing days only, a load or more on the heap, the poorest field not
+// yet sown first, never a fallow or a field its head leaves without; a load raises it 0.04 to the cap
+const dung = (doy) => VB['sim/soil'].dungWanted(st, f0, hh0, cal(doy)),
+  sowEnd = VB['sim/crops'].CROPS.barley.sow[2];
 for (const [k, q] of f0.fields.entries()) {
   q.stage = 'stubble';
+  q.crop = 'barley';
   q.nutrients = [0.9, 0.8, 1.1][k] ?? 1.1;
 }
 hh0.manure = 3;
-const w = VB['sim/soil'].manureWanted(st, f0, hh0, cal(2));
+const w = dung(2)[0];
 check(
   w && w[0] === f0.fields[1] && near(w[1], 3),
   `carting: wanted ${w && w[0].id}, ${w && w[1]} loads; wanted field 1, 3 loads`,
 );
-check(
-  !VB['sim/soil'].manureWanted(st, f0, hh0, cal(S.window[1] + 1)) && !VB['sim/soil'].manureWanted(st, f0, hh0, cal(20)),
-  'carting outside spring days 1-6',
-);
+check(dung(2).length === 1, 'one heap of 3 loads for one field');
+check(dung(sowEnd).length && !dung(sowEnd + 1).length && !dung(20).length, "carting outside the barley's sowing days");
+hh0.manure = 9; // 8.75 to the poorest, and less than a load is not carted on
+check(dung(2).length === 1, 'less than a load carted to a second field');
+hh0.manure = 12;
+check(dung(2)[1][0] === f0.fields[0] && near(dung(2)[1][1], 12 - (S.cap - 0.8) / S.perLoad), 'the rest to the next');
+f0.fields[1].courses = ['barley', 'peas'];
+f0.fields[1].step = 0;
+f0.fields[1].bare = [true, false];
+check(dung(2)[0][0] === f0.fields[0], 'dung on a field its head leaves without');
+f0.fields[1].step = 1;
+check(dung(2)[0][0] === f0.fields[1], 'the year after it takes dung again');
+delete f0.fields[1].courses;
+delete f0.fields[1].bare;
+f0.fields[1].step = 0;
+f0.fields[1].crop = 'fallow';
+check(dung(2)[0][0] === f0.fields[0] && dung(14).length === 0, 'dung on a fallow');
+f0.fields[1].crop = 'rye';
+check(dung(2)[0][0] === f0.fields[0] && dung(26)[0][0] === f0.fields[1], "rye's dung goes with its autumn ploughing");
+f0.fields[1].crop = 'barley';
+hh0.manure = 3;
 f0.fields[1].stage = 'sown';
-check(VB['sim/soil'].manureWanted(st, f0, hh0, cal(2))[0] === f0.fields[0], 'carting to a sown field');
+check(dung(2)[0][0] === f0.fields[0], 'carting to a sown field');
+check(
+  VB['sim/soil'].dungDue(st, f0, hh0, f0.fields[0], cal(2)) &&
+    !VB['sim/soil'].dungDue(st, f0, hh0, f0.fields[2], cal(2)),
+  'a field waits for the loads meant for it only',
+);
 hh0.manure = 0.5;
-check(!VB['sim/soil'].manureWanted(st, f0, hh0, cal(2)), 'carting with less than a load on the heap');
+check(!dung(2).length, 'carting with less than a load on the heap');
 hh0.manure = 10;
 f0.fields[0].nutrients = 1.1;
-check(
-  near(VB['sim/soil'].manureWanted(st, f0, hh0, cal(2))[1], (S.cap - 1.1) / S.perLoad),
-  'carting more than the soil can take',
-);
+check(near(dung(2)[0][1], (S.cap - 1.1) / S.perLoad), 'carting more than the soil can take');
 const toCap = (S.cap - 1.1) / S.perLoad;
 VB['sim/soil'].manureDone(st, f0.fields[0], hh0, toCap);
 check(
@@ -126,7 +149,7 @@ check(
 VB['sim/soil'].manureDone(st, f0.fields[2], hh0, 100);
 check(near(hh0.manure, 0) && f0.fields[2].nutrients <= S.cap + 1e-9, 'spreading more than the heap holds');
 
-// --- founders seed 2, a year on: the heap of a farm that wintered animals is carted onto its fields in spring days 1-6, the poorest first
+// --- founders seed 2, a year on: the heap of a farm that wintered animals is carted onto its fields as they are ploughed, the poorest first
 // (seed 2; 7 until the tools were separate, VB-2243, 3 until heads looked at their projects each season, 27 Dec 2026: over seeds 1-20 94 of
 // 155 farms with a heap cart before, 83 of 155 after; no pastime a stroll, the same day: over seeds 1-8 31 and 34 of about 63 after, by
 // the dice, 32 to 39 before)
@@ -174,7 +197,7 @@ const heaps = st.farmsteads
     // short of food (under FISH.secondDays days of spare food): its food work comes first (sim/hunger, VB-1549), the carting may wait
     lean: VB['sim/hunger'].spareDays(st, st.households[f.household]) < VB['sim/rules'].FISH.secondDays,
   }));
-Sim.advance(st, (S.window[1] + 1) * Sim.DAY);
+Sim.advance(st, (sowEnd + 1) * Sim.DAY);
 const fed = heaps.filter((x) => x.heap >= 2),
   bare = heaps.filter((x) => !(x.heap > 0));
 check(fed.length >= 2 && bare.length >= 1, `founders: ${fed.length} farms with a heap, ${bare.length} without`);

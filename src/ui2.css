@@ -10436,3 +10436,27 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-croprow b {
   font-weight: 800;
 }
+/* a thin button in the row, its touch reaching over its neighbours' edges */
+.u2 .u2-cropdung {
+  position: relative;
+  display: block;
+  width: calc(100% - 6px);
+  max-width: 46px;
+  height: 17px;
+  margin: 0 auto;
+  padding: 0;
+  border: 1px solid var(--ink2);
+  border-radius: 6px;
+  background: #8bb277;
+  color: #1f2a26;
+  font: 800 13px/15px var(--body);
+}
+.u2 .u2-cropdung::after {
+  content: '';
+  position: absolute;
+  inset: -12px -4px;
+}
+.u2 .u2-cropdung[aria-pressed='false'] {
+  background: var(--paper);
+  color: var(--soft);
+}

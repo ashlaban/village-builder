@@ -23,6 +23,7 @@ const [a, b, c] = f.fields;
 const set = (tilths) => {
   f.fields.forEach((fd, k) => {
     fd.stage = 'stubble';
+    fd.crop = 'barley';
     fd.nutrients = SOIL.cap;
     fd.tilth = tilths[k];
     fd.tilthAt = st.t;
@@ -35,7 +36,7 @@ const spread = (heap) => {
   hh.manure = heap;
   const order = [];
   for (let n = 0; n < 20; n++) {
-    const w = VB['sim/soil'].manureWanted(st, f, hh, cal(2));
+    const w = VB['sim/soil'].dungWanted(st, f, hh, cal(2))[0];
     if (!w) break;
     order.push([w[0].id, w[1]]);
     VB['sim/soil'].manureDone(st, w[0], hh, w[1]);
@@ -64,20 +65,20 @@ check(
 set([0.02, 0.05, 0]);
 b.nutrients = 1.0;
 hh.manure = 5;
-let w = VB['sim/soil'].manureWanted(st, f, hh, cal(2));
+let w = VB['sim/soil'].dungWanted(st, f, hh, cal(2))[0];
 check(w && w[0] === b && !w[2], 'a field below the cap is served first, for its soil');
 set([0.02, 0.05, 0]);
 a.stage = 'sown';
 c.stage = 'sown';
 hh.manure = 5;
-w = VB['sim/soil'].manureWanted(st, f, hh, cal(2));
+w = VB['sim/soil'].dungWanted(st, f, hh, cal(2))[0];
 check(w && w[0] === b && w[1] === 2, 'a sown field takes none');
 set([0, 0, 0]);
 spread(10);
 st.t += YEAR;
 check(VB['sim/soil'].surplusOf(st, a) === 0, 'the count is read as 0 next year');
 hh.manure = 10;
-w = VB['sim/soil'].manureWanted(st, f, hh, cal(2));
+w = VB['sim/soil'].dungWanted(st, f, hh, cal(2))[0];
 check(w && w[1] === 2, 'next spring each may take 2 again');
 if (failed) process.exit(1);
 console.log('surplus ok');

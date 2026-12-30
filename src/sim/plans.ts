@@ -613,7 +613,7 @@ const making = (what: string) => makingOf(what) || `there is no project ${what}`
 declare module '../types.ts' {
   interface VerbArgs {
     courses: { a?: any; b?: any };
-    cropPlan: { fields: { tile: number; courses: string[] }[] };
+    cropPlan: { fields: { tile: number; courses: string[]; bare?: boolean[] }[] };
     dropProject: { hold?: any; id?: any };
     letField: { field?: any };
     plan: { n?: any; op?: any; steps?: any; store?: any; tile?: any; what?: any; routine?: any; on?: any };

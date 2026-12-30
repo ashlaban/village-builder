@@ -429,6 +429,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
   const st = state();
   // the second spring morning as work begins: the barley's sowing window, the jobs posted (later, the morning's allotment had the
   // ploughing done; Kim, 4 Dec: the reviews before it)
+  for (const f of st.farmsteads) for (const fd of f.fields) fd.nutrients = Math.max(fd.nutrients, 1.15); // no field waits for its dung, the first step of its ploughing (30 Dec 2026)
   Sim.advance(st, DAY + (WORK[0] - (st.t % DAY)));
   // a member of a household with a field project under way and fields to hoe
   // (the first such household with two fields to hoe for its member: VB-312's new custom moved the seeded run)
