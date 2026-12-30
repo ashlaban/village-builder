@@ -59,7 +59,7 @@ After mowing, herds may graze the regrowth (*efterbete*). A meadow left unmown a
 - **Near the camera:** each herd shows a handful of animal sprites wandering inside its range; the same few stand for the whole herd.
 - **Farther out:** grazing shows only in the painted ground as shorter, browner grass, repainted for an area only when its pressure has changed enough.
 - **Individuals where the story needs them:** a herd's cattle, by name (Agreed, 31 Oct); hunting and herding act on the herd.
-- **Pressure where herds graze:** a herd adds pressure only on the tile it grazes with its herder, which fades by half each year as worn paths do; cheaper than updating every tile of a home range, and it shows where herds have been (Agreed, 31 Oct; backlog VB-136).
+- **Pressure where herds graze:** a herd adds pressure only on the tiles it grazes, which fades by half each year as worn paths do; cheaper than updating every tile of a home range, and it shows where herds have been (Agreed, 31 Oct; backlog VB-136).
 
 ### Claims, ownership and territory
 
@@ -91,7 +91,7 @@ Land lies in three rings, as in the medieval village: the infield of houses, fie
 | Border pressure | A village still short of outland once no free land is left in its reach may claim the outland of a neighbour that holds more a farm (at most 4 tiles a meeting); the holder's right is the oldest claim, so under "the first claim stands" the holder keeps it and under "the meeting decides" the village with more voices takes it; a village with no occupied farm cannot defend its land; a cairn keeps the loser off a tile for 3 years | Decided (pressure), 2 Nov; Proposed (rule and numbers) |
 | Border grudges | The losing village's holders remember the winners' holders ("Won the border from us"), fading over 3 years; its households lean towards the rules that would have let it win | Decided, 1 Nov |
 | Taking in land | Households and plots take in land only from their own village's outland or from wilderness, never from another village's land or claims | Decided, 1 Nov |
-| Grazing the outland | A village's outland is its common pasture: its own households graze it by the custom "Grazing on the commons", and another village's herds only where that custom is "open" (Animals, Customs of the animals) | Decided, 16 Nov |
+| Grazing the outland | Each farm holds pastures of its own, connected regions of open land and wood, on its village's outland or on land nobody holds (Animals, A farm's pastures). It replaces the village's common pasture | Decided, 30 Dec |
 | Settlers | New villages are founded in wilderness only | Decided, 1 Nov |
 | The commons wood | Chosen in the village's own land when it holds forest. From VB-326 an area of tiles (Land and ecology, The village's wood): those in the village's own land first, and its outland claim counts the rest as need | Decided, 1 Nov; Decided, 10 Nov (an area) |
 | Stakes | A field or meadow project stakes an unrealised claim; breaking the ground makes it the household's; a household with no free tile within reach may contest a neighbour's claim weakened below half (about 18 months unworked); the custom decides and the loser remembers it ("Took our claim") | Decided, 1 Nov |

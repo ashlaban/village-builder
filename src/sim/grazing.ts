@@ -5,7 +5,7 @@ import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import { BONUS, LANDMARK, hayBonus, kindAt } from '../world/landmarks.ts';
 import * as VB from '../vb.ts';
-import { DAY, YEAR, SEASON_DAYS, HERD, CLAIMS, stalled, cal } from './rules.ts';
+import { DAY, YEAR, SEASON_DAYS, HERD, CLAIMS, YEAR_DAYS, WEEK_DAYS, stalled, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { bfs, hexSteps } from './hex.ts';
 import { walkable, herdStep } from './walking.ts';
@@ -13,12 +13,19 @@ import { route, findRoute, ROUTE } from './routes.ts';
 import { claimsOn } from './claims.ts';
 import { wetBank } from './crops.ts';
 import { hayOver } from './windows.ts';
-import { on } from './events.ts';
-import type { Pasture } from '../types.ts';
+import { on, emit } from './events.ts';
+import type { GrazingLand, Pasture } from '../types.ts';
 import { jobs } from './tasks.ts';
 import { AGES } from './ages.ts';
 import { B } from '../world/biomes.ts';
 import { VEG, SOIL } from '../world/terrain.ts';
+// The data of the events this module emits (sim/events), declared beside their emits.
+declare module './events.ts' {
+  interface EventData {
+    /** milk fetched from the pasture is in the house: the rations (sim/byre) */
+    milkHome: { household: number; n: number };
+  }
+}
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -29,6 +36,7 @@ declare module '../types.ts' {
 declare module '../types.ts' {
   interface Household {
     pasture?: Pasture;
+    grazing?: GrazingLand;
   }
 }
 //   (VB-709)
@@ -155,11 +163,20 @@ function mow(st: State, t: number) {
   setGrass(st, t, 0);
   return g;
 }
-// At midnight (sim/clock, CALENDAR): every herd is back by its farm for the night (one whose herder went elsewhere than home).
+// At midnight (sim/clock, CALENDAR): the herds on their pasture have grazed the day (grazeDay); one still with a herder is back by its farm
+// (its herder went elsewhere than home). Those still out when the stall begins stay out until they are led home.
 function herdsBack(st: State) {
   const live = st.liveHouseholds;
   if (!live) throw new Error('herdsBack: st.liveHouseholds is not set');
-  for (const id of live) for (const hid of st.households[id].herds) st.herds[hid].herder = null;
+  for (const id of live) {
+    const hh = st.households[id];
+    for (const hid of hh.herds) {
+      const herd = st.herds[hid];
+      herd.herder = null;
+      if (!(loadOf(herd) > 0)) offPasture(herd); // none of it left
+    }
+    if (hh.herds.some((hid) => st.herds[hid].afield)) grazeDay(st, hh);
+  }
 }
 // At the year's first step (sim/clock, CALENDAR): the pressure is put on the new year's scale, and the year's grass is still to grow.
 function halveGraze(st: State) {
@@ -180,6 +197,7 @@ function heads(st: State, hh: Household) {
   }
   return [cattle, sheep];
 }
+const loadOf = (hd: Herd) => ('head' in hd ? hd.head.length : (hd.ewes + hd.rams + hd.lambs) * HERD.herding.sheep);
 // The pressure an hour of the household's herds on a pasture: 1 a head of cattle, HERD.herding.sheep a sheep.
 const herdLoad = (st: State, hh: Household) => {
   const [cattle, sheep] = heads(st, hh);
@@ -350,32 +368,227 @@ function pasture(st: State, hh: Household, way: Droveway | null = null) {
   }
   return best;
 }
+// ---- the pastures a farm holds (Kim, 30 Dec 2026: "one big continuous region that you can expand/shrink/reshape"; who holds it, on a card:
+// "Each farm its own", in the place of the village's shared common of 16 Nov; and "several pastures if there is not enough room") ----
+// The standard cows tile t feeds through the grazing season (a sheep is HERD.herding.sheep of one): the grass that grows on it in a year over the days
+// the herds are out. 2 on full grass, 0.8 under broadleaf.
+const cowsOn = (w: World, t: number) => (grassCap(w, t) * HERD.herding.growth) / (YEAR_DAYS - HERD.stallDays);
+// The tiles of the household's pastures: as its head has drawn them, else as they were laid out.
+const landOf = (hh: Household) => (hh.grazing ? (hh.grazing.drawn ?? hh.grazing.tiles) : []);
+// The other households whose herds graze a tile: tile -> their ids. Two farms' pastures meet only where a head has drawn its own over
+// another's; the grass there is one stock, eaten by whoever comes first (sim/herdlook reckons it in even shares).
+function othersLand(st: State, hh: Household) {
+  const by = new Map<number, number[]>();
+  for (const id of st.liveHouseholds ?? []) {
+    const o = st.households[id];
+    if (o !== hh && o.herds.length) for (const t of landOf(o)) by.set(t, [...(by.get(t) ?? []), id]);
+  }
+  return by;
+}
+// The standard cows that `tiles`, the household's pastures, feed; `others` (othersLand): a tile it shares feeds it its even part.
+const cowsFed = (st: State, tiles: number[], others: Map<number, number[]>) =>
+  tiles.reduce((s, t) => s + cowsOn(st.w, t) / (1 + (others.get(t)?.length ?? 0)), 0);
+// The free ground household hh's herds could graze within HERD.herding.lay.reach steps of its house: tile -> steps
+function pastureGround(st: State, hh: Household) {
+  const greens = new Set(st.villages.map((v) => v.center)),
+    out = new Map<number, number>();
+  for (const [t, d] of bfs(st.w, st.farmsteads[hh.farmstead].house, HERD.herding.lay.reach, walkable(st.w)).dist)
+    if (d > 0 && pasturable(st, hh, t, greens)) out.set(t, d);
+  return out;
+}
+// Whether tile t may lie in the household's pastures: what its herds may graze, out of the yards, not a meadow, and no other village's land.
+function pasturable(st: State, hh: Household, t: number, greens: Set<number>) {
+  const own = st.owner ? st.owner[t] : 0;
+  return (
+    !st.used.has(t) && !(own < 0 && own !== -st.farmsteads[hh.farmstead].village - 1) && grazable(st, hh, t, greens)
+  );
+}
+VB.counter(
+  'pasturesLaid',
+  "Times a household's pastures were laid out: each spring, and when they no longer feed its herds (sim/grazing)",
+);
+// The household's pastures as they would be laid out for `want` cows: tile by tile until they feed them. Each pasture grows from the tile that serves
+// best (its cows, less
+// HERD.herding.lay.step a step from the house, more for one held already) by its best neighbour, more for one that rounds it off; where it is
+// closed in before the herds are fed, another is begun. No tile of another farm's pastures but one it holds already, drawn over by that farm's head.
+function layOut(st: State, hh: Household, want: number) {
+  const w = st.w,
+    L = HERD.herding.lay,
+    house = st.farmsteads[hh.farmstead].house,
+    held = new Set(hh.grazing && hh.grazing.house === house ? hh.grazing.tiles : []),
+    taken = othersLand(st, hh),
+    feeds = (t: number) => cowsFed(st, [t], taken);
+  const worth = new Map<number, number>(); // the tiles free to it -> how well each serves
+  for (const [t, d] of pastureGround(st, hh))
+    if (!taken.has(t) || held.has(t)) worth.set(t, feeds(t) - L.step * d + (held.has(t) ? L.keep : 0));
+  const got = new Set<number>();
+  let fed = 0;
+  while (fed < want - 1e-6 && got.size < worth.size) {
+    let best = -1,
+      bs = -Infinity;
+    const edge = new Map<number, number>(); // the free neighbours of what it has -> the sides each shares with it
+    for (const t of got)
+      for (let k = 0; k < 6; k++) {
+        const j = w.nb[t * 6 + k];
+        if (j >= 0 && worth.has(j) && !got.has(j)) edge.set(j, (edge.get(j) ?? 0) + 1);
+      }
+    for (const t of edge.size ? edge.keys() : worth.keys()) {
+      if (got.has(t)) continue;
+      const s = (worth.get(t) ?? 0) + L.round * (edge.get(t) ?? 0);
+      if (s > bs) {
+        bs = s;
+        best = t;
+      }
+    }
+    if (best < 0) break;
+    got.add(best);
+    fed += feeds(best);
+  }
+  return [...got].sort((a, b) => a - b);
+}
+function layGrazing(st: State, hh: Household, c: Cal) {
+  VB.count.pasturesLaid++;
+  const tiles = layOut(st, hh, herdLoad(st, hh)),
+    house = st.farmsteads[hh.farmstead].house;
+  hh.grazing = { ...hh.grazing, tiles, laid: c.day, house, drawn: undefined };
+}
+// The head's own drawing of its pastures (sim/herdplan), or null: laid out by the rule again, from what it held before
+function drawGrazing(st: State, hh: Household, tiles: number[] | null) {
+  if (!tiles && !hh.grazing?.drawn) return;
+  const house = st.farmsteads[hh.farmstead].house;
+  const g = hh.grazing ?? { tiles: [], laid: -1, house },
+    others = tiles ? null : othersLand(st, hh); // what another farm has taken of it since is not taken back
+  hh.grazing = {
+    ...g,
+    tiles: others ? g.tiles.filter((t) => !others.has(t)) : g.tiles,
+    drawn: tiles ? [...tiles] : undefined,
+  };
+}
+// The pastures the household would have this grazing season, or the next once it is over: laid out already, or as they will be
+const grazingAhead = (st: State, hh: Household, c: Cal, want: number) =>
+  hh.grazing && (hh.grazing.drawn || (laidThisYear(st, hh, c) && !stalled(c))) ? landOf(hh) : layOut(st, hh, want);
+// The pastures of household hh over years of `want` cows and `drawn` land (its head's own; else as the rule lays them out), the first this
+// grazing season or, once it is over, the next: {look: [{tiles, feeds, shared (the tiles other farms graze too)}], cows (free ground in
+// reach -> the cows it feeds alone), others: [{id, tiles, feeds}] (the other farms' pastures near by), by (their tiles -> their ids)}.
+function grazingYears(st: State, hh: Household, years: { want: number; drawn?: number[] }[]) {
+  const c = cal(st.t),
+    by = othersLand(st, hh),
+    house = st.farmsteads[hh.farmstead].house,
+    greens = new Set(st.villages.map((v) => v.center)),
+    // a tile made a field or a meadow since leaves the pasture at the next tending: shown gone at once
+    still = (o: Household, tiles: number[]) => tiles.filter((t) => pasturable(st, o, t, greens)),
+    near = (t: number) => hexSteps(st.w, house, t) <= HERD.herding.lay.reach + 2,
+    look = years.map(({ want, drawn }, y) => {
+      const tiles = still(hh, drawn ?? (y ? layOut(st, hh, want) : grazingAhead(st, hh, c, want)));
+      return { tiles, feeds: cowsFed(st, tiles, by), shared: tiles.filter((t) => by.has(t)) };
+    }),
+    others = [...new Set([...by].filter(([t]) => near(t)).flatMap(([, ids]) => ids))].map((id) => {
+      const o = st.households[id],
+        tiles = still(o, landOf(o));
+      return { id, tiles, feeds: cowsFed(st, tiles, othersLand(st, o)) };
+    });
+  return { look, cows: new Map([...pastureGround(st, hh).keys()].map((t) => [t, cowsOn(st.w, t)])), others, by };
+}
+const laidThisYear = (st: State, hh: Household, c: Cal) =>
+  !!hh.grazing &&
+  hh.grazing.house === st.farmsteads[hh.farmstead].house &&
+  Math.floor(hh.grazing.laid / YEAR_DAYS) === Math.floor(c.day / YEAR_DAYS);
+// @state household.grazing: absent until the household's herds first go out, then {tiles, laid, house, drawn}: the land it grazes, one region or several,
+//   no tile in two farms' but where a head has drawn it so (`drawn`, in place of the rule's `tiles`; it stays as drawn). Laid out by its head on the first
+//   grazing day of the year, keeping what it held as far as it serves; again when the
+//   house is another, or when a tile lost to a field or a meadow, or a larger herd, leaves it short, at most once in HERD.herding.lay.wait days.
+//   Kept, unused, by a household with no herds. Written here only.
+function grazingLand(st: State, hh: Household, c: Cal) {
+  const g = hh.grazing;
+  const L = HERD.herding.lay,
+    greens = new Set(st.villages.map((v) => v.center));
+  const lost = landOf(hh).filter((t) => !pasturable(st, hh, t, greens));
+  if (g && lost.length) {
+    const left = landOf(hh).filter((t) => !lost.includes(t));
+    if (g.drawn) g.drawn = left;
+    else g.tiles = left;
+  }
+  if (g && g.drawn && g.house === st.farmsteads[hh.farmstead].house) return g.drawn;
+  if (
+    !laidThisYear(st, hh, c) ||
+    !g ||
+    (c.day - g.laid >= L.wait && cowsFed(st, g.tiles, othersLand(st, hh)) < herdLoad(st, hh) - 1e-6)
+  )
+    layGrazing(st, hh, c);
+  return landOf(hh);
+}
+// The tile of the household's own land its herds go to today: of its pastures and its mown meadows, that with a day's grass for them that lies
+// nearest, else that with the most; -1 with none.
+function ownPasture(st: State, hh: Household, c: Cal) {
+  const w = st.w,
+    f = st.farmsteads[hh.farmstead],
+    load = herdLoad(st, hh);
+  let best = -1,
+    bs = -Infinity;
+  const after = f.meadows.map((m) => m.tile).filter((t) => grazable(st, hh, t));
+  for (const t of grazingLand(st, hh, c).concat(after)) {
+    const g = grassOf(st, t),
+      s =
+        Math.min(1, g / load) +
+        (g >= load ? g / HERD.herding.grassFull : 0) -
+        HERD.herding.perStep * hexSteps(w, f.house, t);
+    if (g > 0 && s > bs) {
+      bs = s;
+      best = t;
+    }
+  }
+  return best;
+}
 // @state household.pasture: absent until the household's herds first go out, then {tile, since (the game day it was chosen)}, and `to`
 //   (VB-446) when it was chosen at the end of its village's way out (village.droveway.to): the pasture its herder takes them to each
 //   grazing day (sim/grazing; VB-136). A herd keeps its pasture, as herds were kept on one ground for days or weeks and moved on when it
 //   was eaten down: a new one is chosen only when it may no longer be grazed (a field, a meadow to be mown, another's, out of reach of the
 //   house, or not at the end of this season's way), or when its grass would not feed the herds a day (Kim, 2 Dec: the grass a stock).
 //   So its routes are walked again and stay in the cache, and the search runs once in days (Rules for cost).
-//   A village with a way out sends its herds by it, its outland being its common pasture (design.md, Infield, outland and wilderness);
-//   one with none, or a herd with no grazable tile at its end, grazes by the house as before.
+//   It is a tile of the household's own pastures (household.grazing; Kim, 30 Dec 2026), or its mown meadow. One near the end of its
+//   village's way out is reached by it (`to`). A household that finds no land for pastures grazes any free tile near its house, as before.
 // @notstock household.pasture: land, buildings and their records (fields, meadows, a site's timber)
+//   Chosen for herds by the farm, who are then driven to it; those out stand where they were left (movedOn).
 function todaysPasture(st: State, hh: Household, c: Cal) {
   const p = hh.pasture,
     H = HERD.herding,
-    f = st.farmsteads[hh.farmstead],
     way = wayFor(st, hh, c);
   if (
     p &&
-    (way && p.to === way.to ? true : p.to === undefined && hexSteps(st.w, f.house, p.tile) <= H.steps) &&
-    grazable(st, hh, p.tile) &&
+    (hh.grazing?.drawn || laidThisYear(st, hh, c)) &&
+    onOwnLand(st, hh, p.tile) &&
     grassOf(st, p.tile) >= herdLoad(st, hh)
   )
     return p.tile;
-  let t = way ? pasture(st, hh, way) : -1;
+  let t = ownPasture(st, hh, c);
   const fed = p?.fed; // what they ate yesterday goes with them: this morning's milk is read from it (milkFactor)
-  if (way && t >= 0) hh.pasture = { tile: t, since: c.day, to: way.to, fed };
-  else if ((t = pasture(st, hh)) >= 0) hh.pasture = { tile: t, since: c.day, fed };
+  if (t >= 0) {
+    hh.pasture = { tile: t, since: c.day, fed };
+    if (way && hexSteps(st.w, way.to, t) <= H.around) hh.pasture.to = way.to;
+  } else if ((t = pasture(st, hh)) >= 0) hh.pasture = { tile: t, since: c.day, fed };
   return t;
+}
+// Whether tile t is the household's to graze still: of its pastures or a mown meadow of its own
+const onOwnLand = (st: State, hh: Household, t: number) =>
+  (landOf(hh).includes(t) || st.farmsteads[hh.farmstead].meadows.some((m) => m.tile === t)) && grazable(st, hh, t);
+// The herds out, with their herder by them, where their grass is short or the land no longer the farm's: moved within the pasture they stand
+// on, or (true) to be led home, and from there to another the next day.
+function movedOn(st: State, hh: Household, c: Cal) {
+  const p = hh.pasture;
+  if (!p || (onOwnLand(st, hh, p.tile) && grassOf(st, p.tile) >= herdLoad(st, hh))) return false;
+  const load = herdLoad(st, hh),
+    here = pastureAt(st, hh, p.tile).filter((t) => onOwnLand(st, hh, t)),
+    best = here.reduce((a, b) => (a < 0 || grassOf(st, b) > grassOf(st, a) ? b : a), -1);
+  let to = best;
+  if (best < 0 || grassOf(st, best) < load) {
+    to = ownPasture(st, hh, c);
+    // elsewhere only for a day's grass, or off land that is not theirs
+    if (to >= 0 && !here.includes(to) && (grassOf(st, to) >= load || !here.length)) return true;
+    to = best;
+  }
+  if (to < 0 || to === p.tile) return false;
+  hh.pasture = { tile: to, since: c.day, fed: p.fed };
+  return false;
 }
 // The fleeces herd hd has still to give at the fold on day c (VB-679): those grown by the shearing day and not yet shorn, until the end of
 // summer, when an unshorn fleece is shed on the pasture (0 after it, though the field stays until the next shearing day). Allocates nothing.
@@ -383,18 +596,110 @@ const unshorn = (hd: Herd, c: Cal) => {
   const n = hd.species === 'sheep' ? (hd.fleece ?? 0) : 0; // cattle grow none
   return n > 0 && c.doy >= HERD.shear && c.doy < HERD.eweEnd ? n : 0;
 };
-// The herds are out with the herder: taken to pasture by pawn `id` today; a flock waiting at the fold to be shorn stays in (VB-679).
+// ---- out day and night (Kim, 30 Dec 2026: "the herd don't need to go home at night, but you need to tend them once a week, and bring home
+// milk") ----
+// @state herd.afield @open: absent for a herd by its farm, with its herder or away; true while it stays on its household's pasture
+//   (household.pasture.tile), where a herder left it. Written here only.
+// From the turning out to the stall the herds stay on their pasture. Once a game week a herder goes out to them, tends them and carries home the
+// milk of those days; the milk of a week gone by untended is lost to the calves. The herds drift by themselves within the pasture they stand
+// on; to another of the farm's pastures the herder moves them. A flock with its fleece grown is brought home to be shorn.
+// Whether the herd is out on its household's pasture (else by the farm, or with a herder).
+const onPasture = (hd: Herd) => !!hd.afield;
+// The herd left elsewhere by its household (sim/droving): on its pasture no longer.
+function offPasture(herd: Herd) {
+  herd.afield = undefined;
+}
+// The household's herds that stand on the pasture. Allocates.
+const herdsOut = (st: State, hh: Household) =>
+  hh.herds.map((id) => st.herds[id]).filter((hd) => hd.afield && hd.at === undefined);
+// The tiles of the pasture that t lies in: those of the household's land joined to it.
+function pastureAt(st: State, hh: Household, t: number) {
+  const land = new Set(landOf(hh)),
+    got = [t];
+  land.delete(t);
+  for (const i of got)
+    for (let k = 0; k < 6; k++) {
+      const j = st.w.nb[i * 6 + k];
+      if (land.delete(j)) got.push(j);
+    }
+  return got;
+}
+// The day the household's herds have grazed: a day's grass, and its pressure, from the tile they stand on, then from the richest of its pasture.
+function grazeDay(st: State, hh: Household) {
+  const p = hh.pasture,
+    load = herdsOut(st, hh).reduce((s, hd) => s + loadOf(hd), 0);
+  if (!p || !(load > 0)) return;
+  const day = Math.floor(st.t / DAY) - 1, // the day ended
+    H = HERD.herding;
+  let left = load;
+  for (let n = 0; left > 1e-6 && n < 6; n++) {
+    if (n || !(grassOf(st, p.tile) >= left)) {
+      let best = -1;
+      for (const t of pastureAt(st, hh, p.tile))
+        if (grazable(st, hh, t) && (best < 0 || grassOf(st, t) > grassOf(st, best))) best = t;
+      if (best < 0 || !(grassOf(st, best) > 1e-6)) break;
+      if (best !== p.tile) {
+        p.tile = best;
+        p.since = day + 1;
+      }
+    }
+    const got = eat(st, p.tile, left);
+    graze(st, p.tile, got * H.hours);
+    left -= got;
+  }
+  p.fed = { day, n: load - left };
+}
+// n rations milked today of herds on the pasture: kept there until fetched.
+function milkOut(hh: Household, n: number) {
+  if (hh.grazing) hh.grazing.milk = (hh.grazing.milk ?? 0) + n;
+}
+// The herds still by the farm go out with the herder; a flock waiting at the fold to be shorn stays in (VB-679).
 function driveOut(st: State, hh: Household, id: number, c: Cal) {
+  if (homing(c)) return;
   for (const hid of hh.herds) {
     const hd = st.herds[hid];
-    if (unshorn(hd, c) > 0) continue;
+    if (hd.afield || unshorn(hd, c) > 0) continue;
     hd.herder = id;
     hd.herded = c.day;
   }
 }
-// The herder is home: its household's herds with it are back by the farm.
-function driveHome(st: State, hh: Household, id: number) {
+// The last days before the stall, and in it, when the tending leads the herds home.
+const homing = (c: Cal) => stalled(c) || c.doy >= HERD.stall[0] - 2;
+// The herds tended on the pasture by pawn `id`: those it brought stay there, and it takes the milk; one to be shorn, and all of them before the
+// stall or to be moved to another pasture, it leads home.
+function tended(st: State, hh: Household, site: number, id: number, c: Cal) {
+  if (hh.pasture && hh.pasture.tile !== site) hh.pasture = { tile: site, since: c.day, fed: hh.pasture.fed };
+  const all = homing(c) || movedOn(st, hh, c);
+  for (const hid of hh.herds) {
+    const hd = st.herds[hid];
+    if (hd.at !== undefined || !(hd.afield || hd.herder === id)) continue;
+    hd.herded = c.day;
+    const home = all || unshorn(hd, c) > 0;
+    hd.herder = home ? id : null;
+    hd.afield = home ? undefined : true;
+  }
+  const g = hh.grazing;
+  if (g && g.milk) {
+    g.pail = { by: id, n: g.milk + (g.pail && g.pail.by === id ? g.pail.n : 0) };
+    g.milk = 0;
+  }
+}
+// The herder is home: its household's herds with it are back by the farm. With `carried`, the milk it brings is there too
+// (sim/byre); else (it died, or went elsewhere) the milk is left at the pasture for the next to fetch.
+function driveHome(st: State, hh: Household, id: number, carried = false) {
   for (const hid of hh.herds) if (st.herds[hid].herder === id) st.herds[hid].herder = null;
+  const g = hh.grazing;
+  if (!g || !g.pail || g.pail.by !== id) return;
+  const n = g.pail.n;
+  g.pail = undefined;
+  if (!carried) return milkOut(hh, n);
+  emit(st, 'milkHome', { household: hh.id, n });
+}
+// Whether pawn `id` has something of the pasture's to take home: its herds, or the milk.
+function homeBound(st: State, id: number) {
+  const h = st.pawns[id].household,
+    g = h === null ? null : st.households[h].grazing;
+  return driven(st, id) > 0 || (!!g && !!g.pail && g.pail.by === id);
 }
 // Head the pawn drives (its household's herds out with it), 0 for none: on the move they wear the tiles it crosses (sim/agents).
 function driven(st: State, id: number) {
@@ -408,27 +713,28 @@ function driven(st: State, id: number) {
   }
   return n;
 }
-// The day before c's was a grazing day on which the herd stayed by the farm (no herder took it out by HERD.herding.by): its cows give
-// half their milk, and its cattle may stray into a crop (sim/byre).
+// The day before c's was a grazing day on which the herd stayed by the farm (not yet taken out), or on the pasture past its tending: by the farm
+// its cows give half their milk, and either way its cattle may stray into a crop (sim/byre).
 const unherded = (st: State, herd: Herd, c: Cal) =>
-  !stalled(cal((c.day - 1) * DAY)) && herd.herded !== c.day && herd.herded !== c.day - 1;
+  !stalled(cal((c.day - 1) * DAY)) &&
+  (herd.afield ? overdue(herd, c) : herd.herded !== c.day && herd.herded !== c.day - 1);
+// Whether a herd on its pasture has gone longer than a game week without its tending: nobody has milked it since.
+const overdue = (herd: Herd, c: Cal) => c.day - herd.herded > WEEK_DAYS;
 // Short grass lowers the milk (VB-709; Kim, 2 Dec: the grass a stock): the factor on a household's herds' milk of the day (milked in the
 // morning, they give what yesterday's grazing made), the share of a day's grass for them they ate out yesterday (hh.pasture.fed),
 // between HERD.herding.floor and 1. 1 with no pasture or none eaten out yesterday (an unherded herd's milk is halved by its own rule).
 const milkFactor = (st: State, hh: Household) => {
   const need = herdLoad(st, hh),
     fed = hh.pasture && hh.pasture.fed;
-  if (!fed || fed.day !== Math.floor(st.t / DAY) - 1 || !(need > 0)) return 1;
+  if (!fed || fed.day < Math.floor(st.t / DAY) - 2 || !(need > 0)) return 1; // reckoned at midnight, before or after the day's milk
   return Math.max(HERD.herding.floor, Math.min(1, fed.n / need));
 };
-// ---- the job kind (sim/kinds): a herder takes the household's herds to the day's pasture (drawn when the job is first posted) and
-// watches them there HERD.herding.hours by the clock (a child as long as a man: `rate`, sim/work manning), adding their pressure each
-// hour, then brings them home (sim/agents onward). An ordinary task: the herder does nothing else meanwhile (Kim, 18 Dec 2026: the
-// minded charge removed; the herding idea needs rework, VB-2211) ----
+// ---- the job kind (sim/kinds): a herder goes to the household's pasture (drawn when the job is first posted), with the herds still by the farm,
+// tends them HERD.herding.hours by the clock (a child as long as a man: `rate`, sim/work manning) and goes home with the milk ----
 const KIND = {
-  verb: 'Herding the animals',
-  go: 'Taking the animals to pasture',
-  name: 'Herd the animals',
+  verb: 'Tending the animals',
+  go: 'Going out to the animals',
+  name: 'Tend the animals',
   at: ['pasture'],
   needs: ['cattle', 'sheep'],
   gives: [],
@@ -441,34 +747,44 @@ const KIND = {
   rate: HERD.herding.rate,
   window: { from: HERD.herding.from },
   spot: onTile('roaming'),
-  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.herd,
-  draw: (st: State, j: Job) => todaysPasture(st, st.households[j.owner.id], cal(st.t)),
-  // the pressure is added, and the grass eaten (a day's grass for the herds over the herding's hours), by whole hours on the pasture, as
-  // each is completed (a part hour left when the herder leaves is not counted); reckoned with the hours since (sim/agents, VB-472), from
-  // the hours done before
-  worked: (st: State, j: Job, dt: number, a: Agent | null, from: number) => {
-    const hh = st.households[j.owner.id],
-      load = herdLoad(st, hh),
-      p = hh.pasture,
-      day = Math.floor(st.t / DAY);
-    for (let n = Math.floor(j.done + 1e-9) - Math.floor(from + 1e-9); n > 0; n--) {
-      graze(st, j.site, load);
-      const got = eat(st, j.site, load / HERD.herding.hours);
-      if (p && p.tile === j.site) p.fed = { day, n: (p.fed && p.fed.day === day ? p.fed.n : 0) + got };
+  // the more pressing the longer past the week they have gone untended
+  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => {
+    const hh = st.households[j.owner.id];
+    let late = 0;
+    for (const id of hh.herds) {
+      const hd = st.herds[id];
+      if (hd.afield) late = Math.max(late, c.day - hd.herded - WEEK_DAYS);
     }
+    return U.herd + Math.min(late, WEEK_DAYS) * HERD.herding.late;
   },
-  // each grazing day, from HERD.herding.from until HERD.herding.by, for a household with animals whose herds are not out today already
+  // to be led home for the winter: the same day, before other work
+  today: (st: State, j: Job, c: Cal) => homing(c) && herdsOut(st, st.households[j.owner.id]).length > 0,
+  // to the herds that are out, where they stand; else to the pasture chosen for those by the farm
+  draw: (st: State, j: Job) => {
+    const hh = st.households[j.owner.id];
+    return hh.pasture && herdsOut(st, hh).length ? hh.pasture.tile : todaysPasture(st, hh, cal(st.t));
+  },
+  done: (st: State, j: Job, hh: Household, c: Cal, id: number) => tended(st, hh, j.site, id, c),
+  // on a grazing day, from HERD.herding.from until HERD.herding.by: for herds by the farm, not before the last days of the season; for those on
+  // the pasture a game week after their last tending, when their fleece is grown, their land is another's or drawn elsewhere, and to lead
+  // them home before the stall or in it
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
     if (
-      stalled(c) ||
+      (stalled(c) && !herdsOut(st, hh).length) ||
       c.hour < HERD.herding.from ||
       c.hour >= HERD.herding.by ||
       !hh.herds.length ||
       !(herdLoad(st, hh) > 0)
     )
       return;
-    const key = `herd:h${hh.id}:${c.day}`;
-    if (!st.jobs.has(key) && hh.herds.some((id) => st.herds[id].herded === c.day)) return;
+    const key = `herd:h${hh.id}:${c.day}`,
+      due = (hd: Herd) =>
+        hd.at === undefined &&
+        loadOf(hd) > 0 &&
+        (hd.afield
+          ? homing(c) || unshorn(hd, c) > 0 || c.day - hd.herded >= WEEK_DAYS || !onOwnLand(st, hh, hh.pasture!.tile)
+          : !homing(c) && !(unshorn(hd, c) > 0) && hd.herded !== c.day);
+    if (!st.jobs.has(key) && !hh.herds.some((id) => due(st.herds[id]))) return;
     post(key, f.house, { farm: f });
   },
 };
@@ -498,9 +814,18 @@ export {
   herdLoad,
   grazable,
   pasture,
+  pastureGround,
+  grazingYears,
+  drawGrazing,
+  layGrazing,
+  grazingLand,
   todaysPasture,
   droveRoute,
   driveOut,
+  milkOut,
+  onPasture,
+  offPasture,
+  homeBound,
   unshorn,
   driveHome,
   driven,

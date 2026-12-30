@@ -27,6 +27,10 @@ const st = tinyState(w, [{ at: [22, 13], farms: 8 }], { seed: 13, herds: true })
 const wild = Uint8Array.from(w.biome); // the island as made: the village's felling and clearing may turn forest to open ground before spring
 const v = st.villages[0],
   SEASON = Sim.SEASON_DAYS;
+// its herds by the farm, due to be driven out
+const byFarm = (hh) => {
+  for (const id of hh.herds) Object.assign(st.herds[id], { herded: -9, afield: undefined }); // lint-allow: owner a test's herds
+};
 const herding = () =>
   st.liveHouseholds.map((id) => st.households[id]).filter((hh) => VB['sim/grazing'].herdLoad(st, hh) > 0);
 check(herding().length >= 4, `only ${herding().length} households with animals`);
@@ -49,21 +53,25 @@ check(
 );
 // the herds graze at its end, each household's pasture within `around` steps of it, chosen by it
 Sim.advance(st, Sim.DAY);
-for (const hh of herding()) {
-  const pa = hh.pasture;
-  check(
-    pa && pa.to === first.to && hexSteps(w, first.to, pa.tile) <= H.around,
-    `household ${hh.id}: pasture ${JSON.stringify(pa)} not by the way's end`,
-  );
+// (each farm holds pastures of its own since 30 Dec 2026, by its house where there is room: the test lays them round the way's end)
+{
+  const round = [...VB['sim/hex'].bfs(w, first.to, H.around, () => true).dist.keys()].filter(
+      (t) => VB['sim/grazing'].grassCap(w, t) > 0,
+    ),
+    all = herding();
+  all.forEach((hh, k) => {
+    hh.grazing.tiles = round.filter((t, i) => i % all.length === k).sort((a, b) => a - b); // lint-allow: owner the test lays them
+    byFarm(hh);
+  });
 }
 // the herders go by the way: each walk out with the herds, seen on the road the next morning, runs along its last tiles
-// (but from a house beside its pasture, whose herder may cut straight across: household of herder 27, 30 Dec 2026)
+// (but from a house itself round the way's end, whose herder cuts straight across to its pasture)
 {
   const along = new Set(first.tiles.slice(-2)),
     seen = [],
     beside = (id) => {
       const f = st.farmsteads.find((q) => q.household !== null && st.households[q.household].members.includes(id));
-      return !!f && hexSteps(w, st.households[f.household].pasture.tile, f.house) <= 1;
+      return !!f && hexSteps(w, first.to, f.house) <= H.around; // not farther than the way serves (droveRoute)
     };
   Sim.advance(st, 5.5);
   for (let h = 0; h < 10; h++) {
@@ -72,11 +80,11 @@ for (const hh of herding()) {
       const a = st.agents[id],
         j = a.job;
       if (j && j.kind === 'herd' && a.path && !seen.includes(id))
-        seen.push(id) &&
-          check(a.path.some((pt) => along.has(pt[3])) || beside(id), `herder ${id} walks out off the way`);
+        if (a.path.some((pt) => along.has(pt[3]))) seen.push(id);
+        else check(beside(id), `herder ${id} walks out off the way`);
     }
   }
-  check(seen.length >= 2, `${seen.length} herders seen walking out`);
+  check(seen.length >= 2, `${seen.length} herders seen walking out by the way`);
 }
 // kept for the season: the same way until the season turns, then chosen again
 Sim.advance(st, (season + 1) * SEASON * Sim.DAY - st.t - 1);
@@ -84,7 +92,9 @@ check(
   v.droveway === first || (v.droveway.season === season && v.droveway.to === first.to),
   'the way changed within its season',
 );
-Sim.advance(st, (season + 2) * SEASON * Sim.DAY + 11 - st.t); // through the next season, to 11:00 on the day after it
+Sim.advance(st, (season + 2) * SEASON * Sim.DAY - st.t);
+herding().forEach(byFarm);
+Sim.advance(st, 11); // through the next season, to 11:00 on the day after it
 check(v.droveway.season === season + 2, `the way not chosen again a season on: ${v.droveway.season}`);
 // the way's forest worn to a path by a season's driving (and the one before it): its tiles outside the green
 check(forest.length >= 1, `the way crosses ${forest.length} forest tiles`); // 1 at seed 13 since Kim, 11 Dec (the pasture nearer)

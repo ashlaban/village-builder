@@ -729,7 +729,7 @@ function atBed(st: State, a: Agent) {
   close(st, s);
   packHome(st, s, hh);
   madeHome(st, s, hh);
-  driveHome(st, hh, a.id);
+  driveHome(st, hh, a.id, true);
 }
 // What stay s's pawn made away and carried home into household hh's store (a salt trip's salt, sim/saltpan)
 function madeHome(st: State, s: Stay, hh: Household) {

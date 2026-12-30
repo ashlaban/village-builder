@@ -14,7 +14,7 @@ import { soak } from './hunger.ts';
 import { notLivingWhy, commanded, fullName } from './records.ts';
 import * as Skills from './skills.ts';
 import { workedTogether } from './relations.ts';
-import { driveHome, driven } from './grazing.ts';
+import { driveHome, homeBound } from './grazing.ts';
 import * as Hand from './hand.ts';
 import * as Lying from './lying.ts';
 import * as M_sim_ironwork from './ironwork.ts';
@@ -396,7 +396,7 @@ function arrived(st: State, a: Agent) {
     a.inside = true;
     unbind(a);
     if (a.away === undefined) {
-      driveHome(st, homeOf(st, a), a.id); // the herds it brought home are by the farm (VB-136)
+      driveHome(st, homeOf(st, a), a.id, true); // the herds it brought home are by the farm (VB-136)
       if (a.packing) emit(st, 'homeToPack', a); // home to pack for a stay (sim/journeys, VB-1175)
     } else emit(st, 'atBed', a); // at the bed of its stay, or home from it (sim/journeys)
   } else if (a.journey === 'walk') emit(st, 'legEnd', a); // a journey's leg has arrived (sim/journeys)
@@ -501,9 +501,9 @@ function finished(a: Agent, j: Job) {
 //   written by onward, cleared when the task is done or posted again after its fact changed (a kind's rule, sim/wood); read by sim/reasons blockedOf
 // @notstock household.blocked: land, buildings and their records (fields, meadows, a site's timber)
 // Whether a free pawn whose goal is met goes in: past the working day (`late`), as one whose load came in does (arrived; VB-1812: a
-// goal met at its work leg), or with the herds out with it (VB-136: the herder brings them home).
+// goal met at its work leg), or with the herds or their milk to bring home (VB-136; sim/grazing).
 const goesIn = (st: State, a: Agent, late: boolean) =>
-  (late || driven(st, a.id) > 0) && !a.path && a.away === undefined && st.pawns[a.id].alive;
+  (late || homeBound(st, a.id)) && !a.path && a.away === undefined && st.pawns[a.id].alive;
 function onward(st: State, a: Agent, depth = 0) {
   const j = a.job,
     g = Doing.goalOf(st, a),

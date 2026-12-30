@@ -766,10 +766,11 @@ const pressing = (st: State, j: Job) => {
   return K.rhythm?.every === 1 && typeof K.rhythm?.vital === 'function' && carriedOn(st, j);
 };
 // A task with a deadline today, whose hand is called: a sowing or a slaughter
-// whose window closes today (sim/windows windowEnd; VB-2121; the slaughter's with the hay: Kim, 25 Dec 2026), which waits for no morning.
+// whose window closes today (sim/windows windowEnd; VB-2121; the slaughter's with the hay: Kim, 25 Dec 2026), which waits for no morning;
+// and a kind's own word (`today`: the herds to be led home for the winter, sim/grazing).
 const dueToday = (st: State, j: Job) => {
   const c = cal(st.t);
-  return j.kind === 'slaughter' && windowEnd(st, j, c) === doyOf(c);
+  return (j.kind === 'slaughter' && windowEnd(st, j, c) === doyOf(c)) || !!KINDS[j.kind].today?.(st, j, c);
 };
 // The head calls member p (design.md section 7, The head calls): to `dj`, the task with a deadline today it is the hand for, from work,
 // from the road or from idling; else from its work to `top`, the first of its list, when that is much more urgent (switchRatio,
