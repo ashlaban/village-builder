@@ -42,6 +42,7 @@ import { obligedStep } from './obliged.ts';
 import { fieldsDay, fieldsFrost, stooksDecay } from './fields.ts';
 import { meadowsSpring, hayDecay } from './meadows.ts';
 import { herdPlansSpring, herdPlansTurn } from './herdplan.ts';
+import { GRASSCLAIM, farmsClaim } from './grassclaims.ts';
 import { passageDay } from './passage.ts';
 import { byreDay, milkDone, autumnCounts, strays, shearing } from './byre.ts';
 import { PLACED, placeAnimals } from './placed.ts';
@@ -493,6 +494,13 @@ const CALENDAR: Entry[] = [
     owner: 'sim/herdplan',
     note: "the head's plan of its animals goes on to its next year",
     run: (st: State) => herdPlansTurn(st),
+  },
+  {
+    every: 'year',
+    at: { doy: GRASSCLAIM.day },
+    owner: 'sim/grassclaims',
+    note: "the herds out: farms claim what serves them better of a neighbour's pasture (Kim, 30 Dec 2026)",
+    run: (st: State) => farmsClaim(st),
   },
   {
     every: 'day',

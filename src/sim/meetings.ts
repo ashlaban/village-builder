@@ -29,6 +29,7 @@ import {
 } from './records.ts';
 import { opinionOf } from './relations.ts';
 import { landMeeting } from './territory.ts';
+import { settlePastures } from './grassclaims.ts';
 import { PATRON } from './followers.ts';
 import { usualRotation } from './rotations.ts';
 import * as M_sim_keep from './keep.ts';
@@ -311,7 +312,10 @@ function meetingStage(st: State, n: number) {
   else if (n === CULTURE_STEP) {
     settleGatherings(st); // VB-294: once every village has chosen, who goes to which gathering this winter
     culturesYear(st);
-  } else if (n === CULTURE_STEP + 1) landMeeting(st);
+  } else if (n === CULTURE_STEP + 1) {
+    landMeeting(st);
+    settlePastures(st); // the farms' claims on each other's pastures (Kim, 30 Dec 2026)
+  }
 }
 VB.counter(
   'meetingWalk',

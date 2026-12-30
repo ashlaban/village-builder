@@ -58,6 +58,7 @@ assert(html.includes('window.__keep'), 'page hook exists');
       for (const t of (planNow() || { tasks: [] }).tasks.map((t, i) => [t, i]).filter(([t]) => t.kind === 'hay').reverse()) playerPlan('remove', { i: t[1] });
       { const n = S.heldOf(hh, 'hay'); if (n > 0) S.take(st, hh, 'hay', n, 'fodder'); }
       S.put(st, hh, 'hay', 30, 'mow');
+      for (const o of st.households) if (o !== hh && o.grazing) o.grazing.tiles = []; // the ground free, until a neighbour is given some below
       redraw('all');
       return { meadows: f.meadows.map((m) => m.tile), hid: hh.id };
     })()`);
@@ -101,7 +102,6 @@ assert(html.includes('window.__keep'), 'page hook exists');
         page
           .locator('.u2-hsum > span')
           .evaluateAll((els) => els.map((e) => [e.firstChild.textContent, e.lastChild.textContent]));
-    // two neighbours' pastures lie by the farm's: one over a tile of it
     await mode('animals');
     await hud('herdview', '[data-k="grass"]');
     const land = () =>
@@ -123,7 +123,7 @@ assert(html.includes('window.__keep'), 'page hook exists');
         assert.equal(s[2][1], Math.abs(s[0][1] - s[1][1]), `it adds up: ${what}`);
         const tabs = (await page.locator('#u2Herd .u2-croptabs > span b').allTextContents()).map(quarters);
         assert.equal(tabs[y], s[0][1] - s[1][1], what);
-        const labels = (await page.locator('.u2-grasslab:not(.other)').allTextContents()).map(quarters);
+        const labels = (await page.locator('.u2-grasslab:not(.other):not(.claim)').allTextContents()).map(quarters);
         assert(Math.abs(sum(labels) - s[0][1]) <= 0.13 * (labels.length + 1), `the labels: ${what}`);
       };
     await says('as the rule lays it out');
@@ -196,7 +196,7 @@ assert(html.includes('window.__keep'), 'page hook exists');
     // a neighbour's herds graze one of them: striped, halved, named
     await run(`(() => { const o = st.households.find((h) => h.id !== ${own.hid} && !h.dissolved && h.farmstead !== null && h.herds.length);
       const nb = [0,1,2,3,4,5].map((k) => w.nb[${pairs[0]} * 6 + k]).filter((j) => j >= 0 && !w.water[j]);
-      o.grazing = { tiles: [${pairs[0]}, ...nb.slice(0, 3)], laid: Sim.cal(st.t).day, house: st.farmsteads[o.farmstead].house }; redraw('all'); })()`);
+      o.grazing = { tiles: [${pairs[0]}, ...nb.slice(0, 3), ...${JSON.stringify(free.filter((t) => !pairs.includes(t)))}], laid: Sim.cal(st.t).day, house: st.farmsteads[o.farmstead].house }; redraw('all'); })()`);
     await wait();
     G = await land();
     assert(G.look[0].shared.includes(pairs[0]) && G.others.length >= 1, 'shared');
@@ -206,11 +206,58 @@ assert(html.includes('window.__keep'), 'page hook exists');
     await shot('g4-shared');
     assert(/Shared with \S/.test(await page.locator('#u2Herd .u2-grassmates').textContent()));
     await on(pairs[0]);
+    // a hex of the neighbour's taken with the tool is claimed: its label counts the days to the autumn meeting, a tap shows who stands with whom
+    // and what their word weighs, and the bin lets it go
+    await hud('herdscythe');
+    const take = [];
+    for (const i of await run(`grassFree(grassSim(), grassSim().look[0].tiles).filter((t) => grassSim().by.has(t))`))
+      if (await seen(i)) take.push(i);
+    assert(take.length, "the neighbour's ground in sight");
+    await on(take[0]);
+    const claims = () => run(`Sim.grassClaims(st, ${own.hid}).map((c) => ({ ...c, me: c.by === ${own.hid} }))`);
+    let [c] = await claims();
+    assert(c.me && c.tiles.includes(take[0]), 'claimed');
+    assert.match(await page.locator('.u2-grasslab.claim').first().textContent(), /^25 days$/);
+    await shot('g6-claimed');
+    await hud('herdlook');
+    await on(take[0]);
+    await shot('g7-sides');
+    assert.match(await page.locator('.u2-claimhead').textContent(), /^Claimed from .*25 days$/);
+    const sides = await page
+      .locator('.u2-siderow[data-side]')
+      .evaluateAll((els) => els.map((e) => [e.querySelectorAll('img').length, +e.querySelector('b').textContent]));
+    ['by', 'on', 'none'].forEach((k, i) => {
+      assert.equal(sides[i][0], c.sides[k].length, `the heads: ${k}`);
+      assert.equal(sides[i][1], Math.round(100 * sum(c.sides[k].map((h) => h.w))), `their word: ${k}`);
+    });
+    assert.equal(/ you would get/.test(await page.locator('.u2-grassmates').textContent()), c.sides.won);
+    await hud('herdbin');
+    assert.equal((await claims()).length, 0, 'the claim is let go');
+    await hud('herdundo');
+    [c] = await claims();
+    assert(c.tiles.includes(take[0]), 'and claimed again');
+    await hud('herdundo');
+    assert(!(await land()).look[0].tiles.includes(take[0]));
+    // a neighbour that claims the farm's own: an alert says so, and the paper turned round
+    await run(`(() => { const o = st.households.find((h) => h.id !== ${own.hid} && !h.dissolved && h.herds.length && h.grazing?.tiles.length);
+      const C = VB['sim/grassclaims']; C.drawPastures(st, o, [${pairs[1]}]); alertsStale(); redraw('all'); })()`);
+    await wait();
+    assert.match(
+      await run(`alertsNow(playedHouse().hh, playedHouse().f).find((a) => /pastureClaimed/.test(a.k)).line`),
+      /claims pasture that .* grazes/,
+    );
+    await on(pairs[1]);
+    await shot('g8-against');
+    assert.match(await page.locator('.u2-claimhead').textContent(), / claims it25 days$/);
+    await run(
+      `(() => { for (const h of st.households) if (h.id !== ${own.hid} && h.grassClaims) { h.grassClaims = undefined; h.grazing.drawn = undefined; } redraw('all'); })()`,
+    );
+    await on(pairs[1]);
     // the worst year, and the bin
     await hud('herdyear', '[data-k="total"]');
     await shot('g5-all');
     await hud('herdyear', '[data-k="0"]');
-    await on(pairs[0]);
+    await on(pairs[1]);
     await hud('herdbin');
     assert(!(await land()).look[0].tiles.includes(pairs[0]), 'the pasture picked is out');
     await hud('herdundo');

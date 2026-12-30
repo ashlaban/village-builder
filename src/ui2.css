@@ -10554,6 +10554,75 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   color: var(--soft);
   font: 600 13px/1.3 var(--body);
 }
+.u2-grasslab.claim > span {
+  top: calc(50% + 26px);
+  height: 23px;
+  padding: 0 8px;
+  gap: 4px;
+  border-color: #c4572f;
+  font-size: 13px;
+}
+.u2-grasslab.claim svg {
+  width: 16px;
+  height: 16px;
+}
+.u2-grasslab.claim.sel > span {
+  border-color: #c08a1e;
+}
+.u2-claimhead {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid rgba(31, 42, 38, 0.2);
+  font: 700 15px/1.1 var(--body);
+}
+.u2-claimhead svg {
+  width: 22px;
+  height: 22px;
+}
+.u2-claimhead b {
+  margin-left: auto;
+  font-weight: 800;
+}
+.u2-siderow {
+  min-height: 39px;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 56px;
+  gap: 0 8px;
+  align-items: center;
+  border-bottom: 1px solid rgba(31, 42, 38, 0.13);
+  font: 600 13px/1.15 var(--body);
+}
+.u2-siderow.head {
+  min-height: 21px;
+  grid-template-columns: 1fr auto;
+  color: var(--soft);
+  font-size: 12px;
+}
+.u2-siderow.head > span:last-child {
+  text-align: right;
+}
+.u2-siderow > b {
+  font-size: 17px;
+  font-weight: 800;
+  text-align: right;
+}
+.u2-siderow > div {
+  padding: 2px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.u2-siderow img {
+  width: 34px;
+  height: 34px;
+  border: 2px solid;
+  border-radius: 9px;
+  background: #d8e3e0;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
 .u2-hsum {
   height: 38px;
   display: grid;
