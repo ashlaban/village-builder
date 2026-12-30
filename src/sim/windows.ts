@@ -66,12 +66,12 @@ function windowEnd(st: State, j: Job, c: Day) {
     end = W && W.presses ? lastDay(st, j, c) : null;
   return end === null || end < doyOf(c) ? null : end;
 }
-// A window of days of the year, span [first, last], in game hours: this year's, or next year's once this year's has closed: {opens
+// A window of days of the year, span [first, last], in game hours: this year's (of game hour `at`), or next year's once this year's has closed: {opens
 // (its first day's start of work; for a sowing, the thaw not reckoned), close (its last day's end of work), next (whether next year's)}
-function hoursOf(st: State, span: readonly number[]) {
-  const y0 = Math.floor(st.t / YEAR) * YEAR,
+function hoursOf(st: State, span: readonly number[], at = st.t) {
+  const y0 = Math.floor(at / YEAR) * YEAR,
     close = (y: number) => y + span[1] * DAY + WORK[1],
-    y = close(y0) >= st.t ? y0 : y0 + YEAR;
+    y = close(y0) >= at ? y0 : y0 + YEAR;
   const opens = y + span[0] * DAY + WORK[0];
   // `next`: in the sim's next year (its year turns in spring); `later`: in the next year as the page shows it (from winter II, rules
   // SHOWN_DOY), the one its words name ("next year"; the playtest of 10 Dec: winter's Plant read "the end of the sowing next year")

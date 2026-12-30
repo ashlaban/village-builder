@@ -13,10 +13,11 @@ const pixi = fs.readFileSync(path.join(__dirname, '..', 'node_modules/pixi.js/di
 const HOOK = 'let st = null,\n';
 const html = browserHTML(builtPage().replace(HOOK, 'window.__work = (s) => eval(s);\n' + HOOK));
 assert(html.includes('window.__work'), 'page hook exists');
-// Early summer on the page: the meadows to mow soon, then the barley, and nothing in the plan
+// The second year's early summer on the page (in the first the frost leaves few fields): the meadows to mow soon, then the barley, and nothing in the plan
 const SUMMER = `{ const { hh } = playedHouse(), id = played();
   Sim.setAuto(st, id, true); // its own rules sow the fields and mark the meadows
-  while (Sim.cal(st.t).season !== 1 || Sim.cal(st.t).sday < 1) Sim.advance(st, Sim.DAY);
+  const next = Sim.cal(st.t).year + 2; // a game starts in the winter before its first year
+  while (Sim.cal(st.t).year < next || Sim.cal(st.t).season !== 1 || Sim.cal(st.t).sday < 1) Sim.advance(st, Sim.DAY);
   Sim.setAuto(st, id, false);
   const pp = planNow();
   for (let i = pp ? pp.tasks.length - 1 : -1; i >= 0; i--) playerPlan('remove', { i });
@@ -196,7 +197,7 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
         ? r.fulfill({ contentType: 'application/javascript', body: pixi })
         : r.fulfill({ contentType: 'text/css', body: '' }),
     );
-    await page.goto('https://village.test/#t11');
+    await page.goto('https://village.test/#t13');
     await page.waitForSelector('#choose:not([hidden])');
     await page.locator('button', { hasText: 'Play as' }).first().click();
     await page.waitForFunction(() => !document.getElementById('u2').hidden);

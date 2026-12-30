@@ -1,5 +1,5 @@
 // @suite fast
-// Kim, 30 Dec 2026: "how can there be progress on the unassigned field?" Three fields planned by hand in winter, one of them given to
+// Kim, 30 Dec 2026: "how can there be progress on the unassigned field?" Three fields planned by hand in spring, one of them given to
 // nobody. The share done the plan strip draws is read from the task's own hours left (sim/ahead `toil`): they are the same whoever is
 // given the task, and fall only as it is worked. And each step of a field follows the one before within the hour or so: the clearing
 // waited for the head's next planning day, and so did the breaking once the fields were cleared, the household idle meanwhile.
@@ -19,6 +19,7 @@ Sim.inhabit(st, P);
 Sim.setAuto(st, P, false);
 const home = st.farmsteads[hh.farmstead].house,
   sites = [];
+while (Sim.cal(st.t).season === 3 || VB['sim/climate'].frozenAt(st, home)) Sim.advance(st, 6); // no ground is cleared while frozen
 for (const [j, d] of bfs(st.w, home, 6, () => true).dist)
   if (sites.length < 3 && d >= 1 && farmable(st.w, j) && Sim.plan(st, P, 'add', { plant: j }) === true) sites.push(j);
 assert.strictEqual(sites.length, 3, 'three fields planned');
