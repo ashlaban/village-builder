@@ -28,8 +28,9 @@ if (walls().wood < 18) {
   );
 }
 const from = d;
-(day(), day(), (d += 2));
-// in the slack's days left, two trips of three loads; the rest waits for the next slack, as the cottage does
+for (let k = 0; k < 4; k++) (day(), d++);
+// two trips of three loads within a game week, one afternoon of it with the herds (VB-2455: it tends them once a week); the rest waits for
+// the next slack, as the cottage does
 assert(walls().wood >= 6, `the walls' timber begun by day ${d} (foundation on day ${from}; ${walls().wood} loads)`);
 // in a village whose wood is gone, timber come by otherwise (bought, given) goes into the walls within the hour (Kim, 26 Dec 2026)
 {

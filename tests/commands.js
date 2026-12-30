@@ -1405,6 +1405,7 @@ console.log(
     'newGround',
     'winterDays',
     'herdLook',
+    'pastureLook',
     'herdLists',
     'newMeadows',
     'plotProgress',

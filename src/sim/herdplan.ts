@@ -17,6 +17,7 @@ import {
 import { HERD_YEARS, herdLook, meadowTiles } from './herdlook.ts';
 import { cullWhy, chooseCull, cullMarks, flockOf } from './byre.ts';
 import { herdsOf } from './herds.ts';
+import { drawGrazing, pastureGround } from './grazing.ts';
 import { doyOf } from './windows.ts';
 import { register } from './commands.ts';
 import { emit, on } from './events.ts';
@@ -26,17 +27,25 @@ const same = (a: number[], b: number[]) => a.length === b.length && a.every((x) 
 const cattleRow = (st: State, hh: Household, row: HerdRow) =>
   herdLook(st, hh.id)?.look[0].rows.find((r) => r.k === row)?.who ?? [];
 // Why the head cannot lay its animals out as `plan`, or null: 1 to HERD_YEARS years, each {mow: tiles of meadows it has or is making,
-// once each; cull: by row of sim/herdpicks HERD_ROWS the places of those that go, the oldest first}. This year's haymaking stays as it was
+// once each; cull: by row of sim/herdpicks HERD_ROWS the places of those that go, the oldest first; land, if it draws its pastures: their tiles, on free ground
+// its herds can reach}. This year's haymaking stays as it was
 // done once it is over.
 function herdPlanWhy(st: State, hh: Household, plan: HerdYear[]) {
   if (!Array.isArray(plan) || plan.length < 1 || plan.length > HERD_YEARS)
     return `the animals are planned over 1 to ${HERD_YEARS} years`;
-  const has = meadowTiles(st, hh);
+  const has = meadowTiles(st, hh),
+    ground = plan.some((y) => y?.land) ? pastureGround(st, hh) : null;
   for (const y of plan) {
     if (!y || !Array.isArray(y.mow) || new Set(y.mow).size !== y.mow.length)
       return 'each year names the meadows mown, once each';
     const not = y.mow.find((t) => !has.includes(t));
     if (not !== undefined) return `there is no meadow of the household's at ${not}`;
+    if (y.land !== undefined) {
+      if (!Array.isArray(y.land) || new Set(y.land).size !== y.land.length)
+        return 'each year names the land of its pastures, once each';
+      const off = y.land.find((t) => !ground!.has(t));
+      if (off !== undefined) return `the herds cannot graze at ${off}`;
+    }
     if (!y.cull || typeof y.cull !== 'object') return 'each year names the animals that go';
     for (const [k, places] of Object.entries(y.cull))
       if (
@@ -78,8 +87,10 @@ function layHerd(st: State, hh: Household, plan: HerdYear[]) {
           return [k, isCattle(row) ? codesOf(i ? [] : cattleRow(st, hh, row), places, i === 0) : [...places]];
         }),
       ),
+      ...(y.land ? { land: [...y.land] } : {}),
     })),
   );
+  drawGrazing(st, hh, plan[0].land ?? null);
   layMowing(st, hh, true);
 }
 // After the count the head's picks are the cull itself, at once: the rows it names, the marks of the others as they are
@@ -171,7 +182,7 @@ function herdPlansTurn(st: State) {
       plan = herdPlanOf(hh);
     if (!plan) continue;
     const last = plan.years[plan.years.length - 1],
-      coming: HerdYear[] = [...plan.years.slice(1), { mow: [...last.mow], cull: {} }],
+      coming: HerdYear[] = [...plan.years.slice(1), { ...last, mow: [...last.mow], cull: {} }],
       cull: HerdYear['cull'] = {};
     if (plan.years.length > 1)
       for (const [k, codes] of Object.entries(coming[0].cull)) {
@@ -179,7 +190,8 @@ function herdPlansTurn(st: State) {
           list = isCattle(row) ? cattleRow(st, hh, row) : [];
         cull[row] = isCattle(row) ? codesOf(list, placesOf(list, codes, false), true) : codes;
       }
-    keepHerdPlan(hh, plan.from + 1, [{ mow: coming[0].mow, cull }, ...coming.slice(1)]);
+    keepHerdPlan(hh, plan.from + 1, [{ ...coming[0], cull }, ...coming.slice(1)]);
+    drawGrazing(st, hh, coming[0].land ?? null);
   }
 }
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.

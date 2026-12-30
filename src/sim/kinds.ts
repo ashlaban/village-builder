@@ -90,6 +90,7 @@ export type JobKind = {
   spot?: (st: State, a: Agent, j: Job) => number[]; // where on the site the pawn stands
   // its weight in a bid (U is MATCH.urgency); absent: read from its worth (sim/fit), else 1
   urgency?: (st: State, j: Job, c: Cal, U: Record<string, number>) => number;
+  today?: (st: State, j: Job, c: Cal) => boolean; // whether it is due today whatever its urgency (sim/day dueToday)
   // the goods its work goes into: where neighbours ordered them, it weighs at least what the orders pay (sim/fit)
   orders?: (j: Job) => readonly string[];
   // what an hour of it is worth, in days of survival (sim/value; its urgency is read from it)

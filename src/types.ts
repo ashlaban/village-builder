@@ -537,6 +537,17 @@ export interface Pasture {
   to?: number;
   fed?: { day: number; n: number };
 }
+/** The region of land a household grazes its herds on (@state household.grazing, sim/grazing layGrazing): its tiles, sorted; the game day it
+ * was last laid out; the house it was laid from; `drawn`, those its head has drawn instead (sim/herdplan), which hold while it is there; `milk`, the rations milked on the pasture and not fetched; `pail`, those on their way
+ * home and who carries them. */
+export interface GrazingLand {
+  tiles: number[];
+  laid: number;
+  house: number;
+  drawn?: number[];
+  milk?: number;
+  pail?: { by: number; n: number };
+}
 /** A household's hand quern (@state household.quern, sim/quern): the kind of its stone (a kind of the good 'quern'), its grade (0 to 4,
  * sim/workmanship) and the game hour it was made. A save from before VB-733 names the stone `rock` instead of `kind`; sim/quern's
  * quernsLoaded moves it over at load. */
@@ -780,6 +791,8 @@ export interface HerdBase {
   unfed: number;
   herder: number | null;
   herded: number;
+  /** out on its household's pasture by day and night (sim/grazing); absent by the farm */
+  afield?: boolean;
   milked?: number;
   /** @state src/sim/droving.ts */
   at?: number;

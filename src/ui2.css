@@ -10538,6 +10538,81 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 #u2Herd .u2-cropbody {
   height: var(--h);
 }
+/* hay or pasture (page/ui2grass) */
+.u2-herdviews {
+  height: 34px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1.5px solid var(--ink2);
+}
+.u2 .u2-herdviews button {
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--soft);
+  font: 700 14px/1 var(--body);
+}
+.u2 .u2-herdviews button[aria-pressed='true'] {
+  background: rgba(31, 42, 38, 0.09);
+  color: var(--ink2);
+}
+.u2-herdviews svg {
+  width: 18px;
+  height: 18px;
+}
+.u2-grassmap {
+  position: absolute;
+  inset: 0;
+  width: 64px;
+  height: 74px;
+  overflow: visible;
+}
+.u2-grassmap text {
+  fill: #1f2a26;
+  font: 800 14px/1 var(--body);
+  text-anchor: middle;
+}
+.u2-grasslab > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  height: 32px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 2.5px solid var(--ink2);
+  border-radius: 17px;
+  background: var(--paper);
+  font: 800 18px/1 var(--body);
+  white-space: nowrap;
+}
+.u2-grasslab.other > span {
+  height: 24px;
+  font-size: 13px;
+}
+.u2-grasslab small {
+  font: 700 11px/1 var(--body);
+}
+.u2-grasslab.sel > span {
+  border-color: #c08a1e;
+}
+.u2-grasslab svg {
+  width: 20px;
+  height: 20px;
+}
+.u2-grassmates {
+  margin: 8px 0 0;
+  color: var(--soft);
+  font: 600 13px/1.3 var(--body);
+}
 .u2-hsum {
   height: 38px;
   display: grid;
@@ -10626,6 +10701,28 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-hcells.num .many svg {
   display: none;
+}
+.u2-hcells span {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  overflow: hidden;
+  border: 1.5px solid var(--ink2);
+  border-radius: 6px;
+  background: #b5d2a5;
+  font: 800 12px/1 var(--body);
+  --ico-bg: #b5d2a5;
+}
+.u2-hcells span.many {
+  max-width: 46px;
+}
+.u2-hcells span.un {
+  background: #dd8475;
+  --ico-bg: #dd8475;
 }
 /* no hay for it */
 .u2 .u2-hcells button.un {
