@@ -30,6 +30,10 @@ const rested = (fd: Field) => {
     throw new Error('rested: fd.rest is not set (sim/fields, a fallow field credited at the year end)');
   fd.nutrients = Math.max(fd.nutrients, Math.min(SOIL.start, fd.nutrients + CROPS.fallow.mend * fd.rest));
 };
+// @asks farmstead.fields[].nutrients, household.manure: for who reckons ahead what dung and crops would do (sim/croplook)
+// A field's soil as it is now, and the loads on a household's heap.
+const soilNow = (fd: Field) => fd.nutrients;
+const heapNow = (hh: Household) => hh.manure;
 // The loads a field has taken this year beyond its soil's need (VB-718): read as 0 when the year is not this one, so nothing resets it.
 // @state farmstead.fields[].nutrients, farmstead.fields[].tilthAt, farmstead.fields[].surplusYear, farmstead.fields[].ditchAt: see farmstead.fields[].tilth
 // @state farmstead.fields[].surplus: loads of surplus dung taken in year surplusYear (absent: none); written only at manuring.
@@ -131,6 +135,8 @@ export {
   avradOf,
   TILTH,
   DITCH,
+  soilNow,
+  heapNow,
   wearSoil,
   rested,
   surplusOf,

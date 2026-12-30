@@ -382,6 +382,7 @@ export {
   mownByOthers,
   X_PAGE as PAGE,
   yearlyRations,
+  handsOf,
   fieldsWorkable,
   fieldsWanted,
   fieldsSown,

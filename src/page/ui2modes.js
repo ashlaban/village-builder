@@ -121,6 +121,7 @@ function u2ModeNow() {
 }
 function u2SubNow(mode) {
   const subs = U2_SUBS[mode];
+  if (mode === 'plan' && !ui.tab) return ui.crops ? 'crops' : ''; // the plan strip alone is neither
   return subs ? (subs.find((s) => s.tab === (ui.tab || null)) || subs[0]).k : '';
 }
 // the corners, and the key of the lens shown (page/ui2key)
@@ -134,7 +135,7 @@ function drawModes() {
     lens = overlayOn ? overlayOn.id : '',
     mark = played() >= 0 && (!!ui.buildCall || planGapsShown().length > 0),
     key = `${mode}|${sub}|${lens}|${wantIcon()}|${mark}|${!!ui.buildCall}|${u2SubsOpen}|${u2LensGroup}|${u2Editing}`;
-  u2.dock.classList.toggle('off', mode !== 'plan');
+  u2.dock.classList.toggle('off', mode !== 'plan' || !!ui.crops);
   if (!needsDraw('modes', key)) return;
   const M = U2_MODES.find((m) => m.k === mode),
     L = U2_LENSES.find((l) => l.k === lens) || U2_LENSES[0];
@@ -199,6 +200,7 @@ function u2Open(tab) {
   if (ui.tpick) trayPick(null);
   if (ui.place) buildPick(null);
   ui.bmode = false;
+  cropsMode(false);
   if (panelTab(tab)) return;
   if (tab === 'build') buildMode();
   else {
@@ -252,7 +254,9 @@ u2.bottom.addEventListener('click', (e) => {
       ui.ftab = 'sum';
       u2Fold('face');
     } else {
+      const crops = sub.k === 'crops' && !ui.crops; // a second tap leaves it
       u2Open(sub.tab);
+      if (crops) cropsMode();
       u2Fold(null);
     }
   } else if (l) {

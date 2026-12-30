@@ -102,6 +102,7 @@
   "page/ui2bmode.js",
   "page/ui2suit.js",
   "page/ui2tray.js",
+  "page/ui2cropplan.js",
   "page/ui2wood.js",
   "page/ui2projadd.js",
   "page/ui2give.js",
