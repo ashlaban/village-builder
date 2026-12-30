@@ -46,7 +46,8 @@ function recolour(wd, tiles) {
   if (P) for (const t of tiles) VB['draw/paint'].colour(P, wd, t);
 }
 const dropPaint = (wd) => paints.delete(wd);
-// out, if given, gets out.way: the chunk's ways over its fields and meadows, a canvas of their own (draw/paths drawOver), or null; and
+// out, if given, gets out.way: the chunk's ways over its fields and meadows and the trees reaching over them, a canvas of their own
+// (draw/paths drawOver, draw/bake overFields), or null; and
 // out.land, the chunk's land with nothing on it and what it was painted by, which it may bring from the last time: then only the tiles
 // changed since are painted. It is taken out while the job works on it, so a job dropped half way leaves none.
 // A chunk is painted in the season's look its tiles show (seasonLookOf): read when the job starts, the job painted again if a tile turns
@@ -67,7 +68,8 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   yield 1;
   if (out && l < 2) out.way = Paths.drawOver(wd, LV[l], cx, cy, l, () => makeCanvas(TEX, TEX), look, roads);
   yield 1;
-  for (const _ of Bake.decorateSteps(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look, decorShare(), roads))
+  const over = out && (() => (out.way ??= makeCanvas(TEX, TEX)).getContext('2d'));
+  for (const _ of Bake.decorateSteps(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look, decorShare(), roads, over))
     yield 1;
 }
 // ---- the season on the map (VB-083; draw/season): the land's tint, snow and ice, a tile at a time ----
@@ -217,7 +219,7 @@ function dropChunk(k) {
 // wanted, the always-resident overview (level 2) wherever the view is.
 function refreshTrees() {
   recolour(w, st.biomeDirty);
-  repaintTiles(st.treeDirty, st.biomeDirty);
+  repaintTiles([...st.treeDirty, ...st.biomeDirty], st.biomeDirty); // a new field's too: a tree beside it now reaches over it
   st.treeDirty.clear();
   st.biomeDirty.clear();
 }
