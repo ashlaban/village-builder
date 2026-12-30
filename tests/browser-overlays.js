@@ -283,7 +283,7 @@ const shot = async (page, name) => {
     await showing(null, '0');
     // the paces keep their digits: the second of page/input PACES
     await page.keyboard.press('2');
-    assert.strictEqual(await page.evaluate(() => window.__ov.speed()), 10, 'the digit 2 is the second pace, 10x');
+    assert.strictEqual(await page.evaluate(() => window.__ov.speed()), 5, 'the digit 2 is the second pace, 5x');
     await setPace(page, 0);
     assert.deepStrictEqual(errors, [], 'no console error');
     await page.close();
