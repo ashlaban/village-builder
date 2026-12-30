@@ -75,7 +75,12 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
     });
     const tile = (k) => `#u2Tray .u2-ttile[data-k="${k}"]`;
     // the farmstead's sizes: the cottage that stands, a new one on other land; the farmhouse, built up in place; the great house, later
-    await page.click('#u2Msets [data-k="main"]');
+    // the button of the part shown folds the menu, and opens it again (Kim, 30 Dec 2026)
+    const main = page.locator('#u2Msets [data-k="main"]');
+    await main.click();
+    await page.waitForSelector('#u2Tray', { state: 'hidden' });
+    assert.strictEqual(await main.getAttribute('aria-pressed'), 'false', 'folded: no part is shown');
+    await main.click();
     await page.click(tile('farm'));
     const sizes = await page.evaluate(() =>
       [...document.querySelectorAll('.u2-tsizes button')].map((b) => [b.dataset.k, b.className]),
@@ -94,17 +99,19 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
     await page.click('#u2Msets [data-k="out"]');
     await page.waitForSelector(tile('barn'));
     const first = await page.evaluate(() => ({
-      parts: [...document.querySelectorAll('#u2Msets [data-hud="traypart"]')].map((b) =>
-        b.textContent.replace('\u00ad', ''),
-      ),
+      parts: [...document.querySelectorAll('#u2Msets [data-hud="traypart"]')].map((b) => [
+        b.getAttribute('aria-label'),
+        b.textContent,
+        !!b.querySelector('svg'),
+      ]),
       can: [...document.querySelectorAll('#u2Tray .u2-ttile.can')].map((b) => b.dataset.k).sort(),
       has: [...document.querySelectorAll('#u2Tray .u2-ttile.has')].map((b) => b.dataset.k).sort(),
       days: [...document.querySelectorAll('#u2Tray .u2-ttile.can em')].every((e) => /\d/.test(e.textContent)),
     }));
     assert.deepStrictEqual(
       first.parts,
-      ['Main building', 'Small buildings', 'Outbuildings'],
-      'the parts of the build menu (Kim, 28 Dec)',
+      ['Main building', 'Small buildings', 'Outbuildings'].map((name) => [name, '', true]),
+      'the parts of the build menu, an icon each (Kim, 28 and 30 Dec)',
     );
     assert.deepStrictEqual(first.can, ['barn', 'foundation', 'roof', 'storehouse'], 'what can be built');
     assert.deepStrictEqual(first.has, ['byre'], 'what stands');

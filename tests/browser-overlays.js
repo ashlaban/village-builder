@@ -3,7 +3,7 @@
 // 0 for none, [ and ] to step. In the new interface (page/ui2modes) the lens corner unfolds the groups (Kim, 20 Dec 2026); a
 // group unfolds its lenses beside it, a choice shows that overlay alone and marks it pressed, the list still open
 // until the corner's button folds it, and a second tap on the lens puts it away (Kim, 23 Dec 2026); a lens of several views
-// (Paths, Wind, Soil) switches between them in its key; the corner's button folds it too; on a phone it fits the
+// (Paths, Wind, Soil) switches between them on its strip; the corner's button folds it too; on a phone it fits the
 // screen with rows 44px high. No console error.
 // VB_SHOTS=DIR saves screenshots of the corner, shut and open, on a desktop and on a phone (never into the repository).
 const { builtPage, setPace, routeAssets } = require('./lib/page');
@@ -20,7 +20,7 @@ const rawHTML = builtPage().replace(
   HOOK +
     ' window.__ov = { list: () => OVERLAYS.map((o) => ({ id: o.id, key: o.key })), ' +
     'on: () => overlayOn && overlayOn.id, layers: () => OVERLAYS.filter((o) => o.layer.visible).map((o) => o.id), ' +
-    'lenses: () => u2LensList().map((l) => l.k), speed: () => speed, ' +
+    'lenses: () => u2LensList().map((l) => l.k), speed: () => speed, choose: (id) => chooseOverlay(id), ' +
     'top: (k) => u2LensTop(k).k, groups: () => U2_LENS_GROUPS.map((g) => ({ k: g.k, lenses: u2GroupLenses(g).map((l) => l.k) })), ' +
     'views: (k) => u2LensViews(u2Lens(k)).map((v) => v.k), ' +
     // VB-1581: the tile card's lines on water (page/water) for the first tile of a kind
@@ -178,18 +178,14 @@ const shot = async (page, name) => {
         // a view of a lens: chosen in the lens's key
         await page.click('#u2LensBtn'); // the list folded, the key's strip shows
         await page.waitForTimeout(200);
-        await page.click('#u2KeyBtn');
-        const views = await page.$$eval('#u2KeyHead [data-u2view]', (bs) => bs.map((b) => b.dataset.u2view));
+        const views = await page.$$eval('#u2KeyViews [data-u2view]', (bs) => bs.map((b) => b.dataset.u2view));
         assert.deepStrictEqual(
           views,
           await page.evaluate((t) => window.__ov.views(t), top),
-          `the key of ${top} shows its views`,
+          `the strip of ${top} shows its views, the key shut`,
         );
-        await page.click(`#u2KeyHead [data-u2view="${k}"]`);
-        await page.waitForTimeout(200);
-        assert(await page.locator('#u2Keyp').isVisible(), 'the key stays open on the view chosen');
-        await page.click('#u2KeyBtn');
-        assert(!(await showing(k, 'through its key')).open, 'the key folds the list');
+        await page.click(`#u2KeyViews [data-u2view="${k}"]`);
+        assert(!(await showing(k, 'through its strip')).open, 'the list stays folded');
       }
     }
     // a second tap puts the lens away: a lens of a group, a view by its lens's button, and the lens of a group of one
@@ -216,21 +212,39 @@ const shot = async (page, name) => {
     await page.click(`#u2Lenses [data-u2lens="${tops.fertility}"]`);
     await page.click('#u2LensBtn');
     await page.waitForTimeout(200);
-    await page.click('#u2KeyBtn');
-    await page.click('#u2KeyHead [data-u2view="fertility"]');
-    await page.click('#u2KeyBtn');
-    await showing('fertility', 'the view chosen in the key');
+    await page.click('#u2KeyViews [data-u2view="fertility"]');
+    await showing('fertility', 'the view chosen on the strip');
     const strip = await page.$$eval('#u2KeyBtn .u2-ksw', (s) => s.map((e) => e.textContent));
     assert(
-      strip.length >= 2 && strip.some((t) => /^\d+$/.test(t)),
-      `the strip has fertility's colours and numbers: ${strip}`,
+      strip.length >= 2 && strip.length <= 7 && strip.some((t) => t === '1½' || t === '2+'),
+      `the strip has fertility's few colours, by the people a field feeds: ${strip}`,
     );
-    assert(/^</.test(strip[strip.length - 1]), `the strip ends in the land no field can be made on: ${strip}`);
+    assert.strictEqual(strip[strip.length - 1], 'no field', 'the strip ends in the land no field can be made on');
+    // the crop, chosen on the strip (Kim, 30 Dec 2026)
+    const crops = await page.$$eval('#u2KeyPicks [data-u2pick]', (bs) => bs.map((b) => b.dataset.u2pick));
+    assert.deepStrictEqual(crops, ['barley', 'rye', 'peas', 'wheat', 'oats'], 'the strip offers every sown crop');
+    await page.click('#u2KeyPicks [data-u2pick="rye"]');
+    await page.waitForTimeout(200);
+    assert.match(
+      await page.locator('#fertilityKey h2').textContent(),
+      /field of rye/,
+      'the key is for the crop chosen',
+    );
+    assert.deepStrictEqual(
+      await page.$$eval('#u2KeyPicks [aria-pressed="true"]', (bs) => bs.map((b) => b.dataset.u2pick)),
+      ['rye'],
+      'the crop chosen is pressed',
+    );
+    await page.click('#u2KeyPicks [data-u2pick="barley"]');
     await page.click('#u2KeyBtn');
     await page.waitForTimeout(200);
     assert(await page.locator('#u2Keyp #fertilityKey').isVisible(), "a tap unfolds the overlay's own key");
     assert(await page.locator('#u2Keyp #groundKey').isHidden(), 'only the key of the lens on');
     await shot(page, 'key-open');
+    await page.click('#u2KeyViews [data-u2view="edsoil"]');
+    await showing('edsoil', 'the other view, the key open');
+    assert(await page.locator('#u2Keyp #edsoilKey').isVisible(), 'the key stays open on the view chosen');
+    await page.click('#u2KeyViews [data-u2view="fertility"]');
     await page.click('#u2KeyBtn');
     assert(await page.locator('#u2Keyp').isHidden(), 'a second tap folds the key');
     await off('fertility');
@@ -274,7 +288,12 @@ const shot = async (page, name) => {
     assert.deepStrictEqual(errors, [], 'no console error');
     await page.close();
     // a phone: the unfolded lenses fit the screen, rows 44px high
-    const phone = await open(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const phone = await open(browser, {
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: shots ? 2 : 1,
+    });
     await phone.page.click('#u2LensBtn');
     await phone.page.waitForTimeout(300);
     const box = await phone.page.locator('#u2Lenses').boundingBox(),
@@ -316,6 +335,32 @@ const shot = async (page, name) => {
     await shot(phone.page, 'phone-group');
     await phone.page.click('#u2LensBtn');
     await shot(phone.page, 'phone-shut');
+    // each overlay's key unfolded, in a phone browser's room (its bars leave some 700px): on the screen, over its strip, and clear of
+    // every control (Kim, 30 Dec 2026: it lay under the ways' and the debug corners)
+    await phone.page.setViewportSize({ width: 390, height: 698 });
+    for (const o of ov) {
+      await phone.page.evaluate((id) => (window.__ov.choose(null), window.__ov.choose(id)), o.id);
+      await phone.page.waitForTimeout(400);
+      if (await phone.page.locator('#u2Keyp').isHidden()) await phone.page.click('#u2KeyBtn');
+      await phone.page.waitForTimeout(400);
+      const at = await phone.page.evaluate(() => {
+        const box = (id) => {
+            const r = document.getElementById(id).getBoundingClientRect();
+            return { id, x: r.left, y: r.top, r: r.right, b: r.bottom };
+          },
+          key = box('u2Keyp'),
+          others = ['u2Face', 'u2Ways', 'u2Dbg', 'u2Acol', 'u2Menu', 'u2KeyStrip', 'u2LensBtn'].map(box);
+        return {
+          key,
+          strip: box('u2KeyStrip'),
+          over: others.filter((q) => q.x < key.r && q.r > key.x && q.y < key.b && q.b > key.y).map((q) => q.id),
+        };
+      });
+      assert.deepStrictEqual(at.over, [], `the key of ${o.id} is clear of the controls: ${JSON.stringify(at)}`);
+      for (const q of [at.key, at.strip])
+        assert(q.x >= 0 && q.r <= 390 && q.y >= 0, `the key of ${o.id} is on the screen: ${JSON.stringify(q)}`);
+      await shot(phone.page, `phone-key-${o.id}`);
+    }
     assert.deepStrictEqual(phone.errors, [], 'no console error on a phone');
     console.log(
       `overlays ok: ${ov.map((o) => `${o.id} (${o.key})`).join(', ')}; lenses ${lenses.slice(1).join(', ')}; by key, [ and ], on a phone`,

@@ -268,7 +268,7 @@ conditionAlert('goal', {
       icon: (next ? next.icon : goalThing(what)) + `<i class="u2-goalmark">${actIcon('flag')}</i>`,
       n: '',
       line: `Goal: ${goalName(what)}. ${next ? `Next: ${next.label.toLowerCase()}` : why}`,
-      goal:
+      panel:
         `<div class="u2-abody u2-ypanel side a0 u2-goal"><header><h2>${goalThing(what)} ${esc(cap(goalName(what)))}</h2></header>` +
         `<div class="u2-goalnext">${next ? goalActHTML(next) : `<p class="u2-ywords">${why}.</p>`}</div>` +
         `${goalWay(hh, what)}${goalFlag(hh, what)}</div>`,
@@ -290,7 +290,7 @@ conditionAlert('goalover', {
       icon: goalThing(what) + `<i class="u2-goalmark">${actIcon('flag')}</i>`,
       n: '',
       line: `Goal over: ${name}. ${words}`,
-      goal:
+      panel:
         `<div class="u2-abody u2-ypanel side a0 u2-goal"><header><h2>${goalThing(what)} ${esc(cap(name))}</h2></header>` +
         `<div class="u2-goalnext"><p class="u2-ywords">${esc(words)}.</p></div>` +
         `<button type="button" class="u2-chip go u2-goalflag" data-hud="setgoal" data-target="">${actIcon('flag')}<span>Done</span></button></div>`,
@@ -315,7 +315,7 @@ conditionAlert('promise', {
       icon: (next ? next.icon : goalThing(c.good)) + `<i class="u2-goalmark">${actIcon('purse')}</i>`,
       n: '',
       line: `${who} ordered ${what} of you. ${next ? `Next: ${next.label.toLowerCase()}` : why}`,
-      goal:
+      panel:
         `<div class="u2-abody u2-ypanel side a0 u2-goal"><header><h2>${goalThing(c.good)} ${esc(what)}</h2></header>` +
         `<ul class="u2-alist u2-sell"><li class="u2-sellwho">${sellFace(c.to)}<span>${esc(who)} <small>${esc(noticeFarm(c.to).name)}</small></span>` +
         `<small title="Time left">${actIcon('clock')}${left}</small>${sellPay(c.price)}</li></ul>` +

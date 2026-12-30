@@ -689,7 +689,8 @@ function placeLand(i) {
   // the soil the land lies on (w.soil, world/terrain SOIL; Kim, 20 Dec 2026), on every land tile
   const soil = w.soil && !w.water[i] ? SOIL_NAMES[w.soil[i]] : '';
   if (soil) rows += placeRow(goodIcon('soil'), 'Soil', soil);
-  if (C.farmable(w, i)) rows += placeRow(ICON.fertility, 'Fertility', fertilityNumber(C.fertility(w, i)));
+  if (C.farmable(w, i))
+    rows += placeRow(u2CropIcon(fertilityCrop), `${cap(fertilityCrop)} field`, feedsText(tileFeeds(i)));
   const walk = w.freshWalk ? w.freshWalk[i] : Infinity;
   if (walk < VB['sim/water'].WATER.search)
     rows += placeRow(

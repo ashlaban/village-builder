@@ -2482,7 +2482,7 @@ p.u2-pinfo {
   border-top: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--ink2) 20%, transparent);
 }
-.u2 .u2-abody > .u2-facts > .u2-fact {
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > .u2-fact {
   position: relative;
   min-height: 28px;
   min-width: 30px;
@@ -2493,12 +2493,12 @@ p.u2-pinfo {
   background: transparent;
   font-size: 14px;
 }
-.u2 .u2-abody > .u2-facts > .u2-fact::before {
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > .u2-fact::before {
   content: '';
   position: absolute;
   inset: -4px 0;
 }
-.u2 .u2-abody > .u2-facts > .u2-fact + .u2-fact::after {
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > .u2-fact + .u2-fact::after {
   content: '';
   position: absolute;
   left: 0;
@@ -2506,36 +2506,36 @@ p.u2-pinfo {
   bottom: 7px;
   border-left: 1px solid color-mix(in srgb, var(--ink2) 25%, transparent);
 }
-.u2 .u2-abody > .u2-facts > :is(.v0, .v1, .v2, [aria-pressed='true'])::after,
-.u2 .u2-abody > .u2-facts > :is(.v0, .v1, .v2, [aria-pressed='true']) + .u2-fact::after {
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > :is(.v0, .v1, .v2, [aria-pressed='true'])::after,
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > :is(.v0, .v1, .v2, [aria-pressed='true']) + .u2-fact::after {
   display: none;
 }
-.u2 .u2-abody > .u2-facts > .u2-fact.v0 {
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > .u2-fact.v0 {
   background: var(--pine);
 }
-.u2 .u2-abody > .u2-facts > .u2-fact.v1 {
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > .u2-fact.v1 {
   background: var(--gold2);
 }
-.u2 .u2-abody > .u2-facts > .u2-fact.v2 {
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > .u2-fact.v2 {
   background: var(--red);
 }
-.u2 .u2-abody > .u2-facts > .u2-fact.risk {
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > .u2-fact.risk {
   color: var(--red2);
 }
-.u2 .u2-abody > .u2-facts > .u2-fact svg {
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > .u2-fact svg {
   width: 17px;
   height: 17px;
 }
-.u2 .u2-abody > .u2-facts > .u2-fact > s {
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > .u2-fact > s {
   width: 16px;
   height: 16px;
   font-size: 11px;
 }
-.u2 .u2-abody > .u2-facts > .u2-fact[aria-pressed='true'] {
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > .u2-fact[aria-pressed='true'] {
   box-shadow: none;
 }
 /* a face in the bar is the size of an icon (Kim, 14 Dec) */
-.u2 .u2-abody > .u2-facts > .u2-fact > .u2-aface {
+.u2 :is(.u2-abody, .u2-keystrip) > .u2-facts > .u2-fact > .u2-aface {
   width: 20px;
   height: 20px;
 }
@@ -3849,8 +3849,10 @@ p.u2-pinfo {
   border-radius: 10px;
   background: var(--paper);
   color: var(--ink2);
-  font: 700 12.5px/1.15 var(--body);
-  text-align: center;
+}
+.u2-tpart svg {
+  width: 25px;
+  height: 25px;
 }
 .u2-tsizes {
   display: flex;
@@ -6798,36 +6800,55 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   padding: 0;
 }
 /* The overlay's key (page/ui2key, Kim 9 Dec 2026): a strip of its colours over the lens corner, unfolding the whole key above it. */
-.u2 .u2-keystrip {
+/* The strip and the key over it stand in one column over the lens corner, no higher than the foot of the controls under the top bar (the
+   portrait, the ways, the debug corner), so that the key is never under them: what does not fit scrolls (Kim, 30 Dec 2026). */
+.u2-keybox {
   position: absolute;
   right: 0;
   bottom: 60px;
+  width: max-content;
+  max-width: calc(100vw - 16px); /* a long key on a phone: the colours narrow rather than run off the screen's edge */
+  max-height: calc(
+    100dvh - 196px - max(0px, env(safe-area-inset-top, 0px) - 8px) - max(0px, env(safe-area-inset-bottom, 0px) - 8px)
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 2;
+}
+.u2-keybox > * {
+  pointer-events: auto;
+}
+.u2 .u2-keystrip {
+  flex: none;
+  box-sizing: border-box;
+  max-width: 100%;
+  border-radius: 14px;
+  border: var(--line);
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.u2 .u2-keystrip > button {
   display: flex;
   align-items: flex-end; /* the marks above the colours, the icon at the strip's foot (Kim, 16-17 Dec 2026) */
   gap: 2px;
   min-height: 46px;
   box-sizing: border-box;
+  width: 100%;
   padding: 5px 8px 8px;
-  border-radius: 14px;
-  border: var(--line);
-  background: var(--paper);
-  box-shadow: var(--lift);
-  color: var(--ink2);
-  cursor: pointer;
-  z-index: 2;
-  max-width: calc(100vw - 12px); /* a long key on a phone: the colours narrow rather than run off the screen's edge */
+  border: 0;
+  background: none;
 }
-.u2-keystrip[hidden] {
-  display: none;
-}
-.u2-keystrip > b {
+.u2-keystrip > button > b {
   flex: none;
   display: flex;
   width: 22px;
   height: 22px;
   margin: 2px 4px 0 0;
 }
-.u2-keystrip > b svg,
+.u2-keystrip > button > b svg,
 .u2-keyp header b svg {
   width: 22px;
   height: 22px;
@@ -6929,15 +6950,13 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   padding: 0;
 }
 .u2 .u2-keyp {
-  position: absolute;
-  right: 0;
-  bottom: 120px;
+  flex: 0 1 auto;
+  min-height: 0;
+  box-sizing: border-box;
   width: min(300px, calc(100vw - 24px));
   max-width: none;
-  max-height: calc(100dvh - 220px);
   overflow-y: auto;
   transform-origin: calc(100% - 26px) calc(100% + 10px);
-  z-index: 3;
 }
 .u2-keyp[hidden] {
   display: none;
@@ -6949,26 +6968,16 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-keyp header b {
   display: flex;
 }
-/* the views of a lens of several (Paths: wear, walks), under its name in the key's head */
-.u2-keyp header {
-  flex-wrap: wrap;
-}
-.u2-kviews {
-  flex-basis: 100%;
+/* the views of a lens of several (Paths: wear, walks) and an overlay's own choice (the Fertility's crop), on the strip over its colours: the
+   panels' quiet bar of icon buttons (.u2-abody > .u2-facts), here with no rule of its own */
+.u2-keystrip > .u2-facts {
   display: flex;
-  gap: 6px;
+  justify-content: flex-end;
+  gap: 0;
+  padding: 4px 5px 0;
 }
-.u2 .u2-kviews button {
-  font: 700 13px/1 var(--body);
-  padding: 5px 10px;
-  border-radius: 12px;
-  border: var(--line);
-  background: var(--glass);
-  color: var(--ink2);
-}
-.u2 .u2-kviews button[aria-pressed='true'] {
-  background: var(--ink2);
-  color: var(--paper);
+.u2 .u2-keystrip > .u2-facts > .u2-fact {
+  font-size: 12.5px;
 }
 .u2-keyp .ground-key {
   width: auto;
@@ -6992,6 +7001,21 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-keyp .ground-key li {
   padding: 2px 0;
   border-bottom: 1px solid rgba(31, 42, 38, 0.12);
+}
+/* rows of several parts (a name, a number, what it means): each part in a column of its own down the list (Kim, 30 Dec 2026);
+   a row of one part, and a list in groups (Woodland), run on as they are */
+.u2-keyp .ground-key ul:has(> li > b):not(:has(> li[data-group])) {
+  grid-template-columns: repeat(3, auto) 1fr;
+  column-gap: 8px;
+}
+.u2-keyp .ground-key ul:has(> li > b):not(:has(> li[data-group])) > li:has(> b) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.u2-keyp .ground-key ul:has(> li > b) > li:not(:has(> b)) {
+  grid-column: 1 / -1;
 }
 .u2-keyp .ground-key li:last-child {
   border-bottom: 0;
@@ -9677,6 +9701,70 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-abody.u2-goal header h2 img {
   width: 28px;
   height: 28px;
+}
+/* the card of a rite (page/ui2rite): a row each of who came, the couples read out, the story told and whom one met */
+.u2-rite dl {
+  margin: 0;
+  width: 100%;
+  max-height: 50vh;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  align-items: center;
+}
+.u2-rite dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+}
+.u2-rite dt svg,
+.u2-rite dt img {
+  width: 20px;
+  height: 20px;
+}
+.u2-rite dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.u2-rvill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.u2-rface {
+  display: inline-grid;
+  justify-items: center;
+  line-height: 1.1;
+}
+.u2-rface .face {
+  width: 34px;
+  height: 34px;
+}
+.u2-rface.away {
+  opacity: 0.4;
+}
+.u2-rpair {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.u2-rpair > svg,
+.u2-rpair > img {
+  width: 16px;
+  height: 16px;
+}
+.u2 .u2-rtold {
+  padding: 2px 6px;
+  border: var(--line);
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
 }
 .u2 .u2-goalflag {
   gap: 5px;

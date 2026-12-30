@@ -80,7 +80,6 @@ const shots = process.env.VB_SHOTS || null; // a directory to leave pictures of 
       // no part of the farmhouse's upgrades in the yard's list; in the menu a size of the farmstead's, on a hex of its own
       const V = `Sim.farmView(st, playedHouse().f.id, st.player.pawn)`;
       assert.strictEqual(await at(`yardEntries(${V}).some((e) => e.what === 'hall')`), false);
-      await page.locator('[data-hud="traypart"][data-k="main"]').click();
       await shot('0-button');
       await page.locator('.u2-ttile[data-k="farm"]').click();
       await page.locator('[data-hud="traysize"][data-k="hall"]').click();
