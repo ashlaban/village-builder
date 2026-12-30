@@ -9159,6 +9159,21 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   justify-content: flex-end;
   padding: 5px 0 3px;
 }
+.u2-saltway {
+  flex-wrap: wrap;
+}
+.u2-saltway > .u2-anone:first-child {
+  margin-right: auto;
+}
+.u2 .u2-saltway .u2-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.u2 .u2-saltway .u2-aface {
+  width: 22px;
+  height: 22px;
+}
 .u2 .u2-sellacts .u2-chip.go {
   background: var(--ink2);
   color: var(--paper);

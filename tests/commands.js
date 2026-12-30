@@ -1302,7 +1302,8 @@ console.log(
     'dynastyView', // a pawn's dynasty, its legacy and its place among the others (sim/dynasty, VB-2271)
     'fosterOf', // a child living in another house (sim/fosterlings, VB-2259)
     ...['saleTrip', 'buyersOf', 'sellersOf', 'sellWhy', 'salePlanOf', 'saleOutOf'], // a round with ordered goods (sim/selling, VB-2224)
-    'smithView', // the way to the smithy with the worn tools (sim/mending, VB-2247)
+    'saltView', // the trip for salt to a far spring (sim/salttrip)
+    'smithView',
     ...['marketRound', 'marketWhen', 'marketWalk'], // the market round a gathering (sim/market, VB-2224)
     'villageMap', // the map of the villages (sim/villagemap, VB-2238)
     ...['setAside', 'claimOf', 'around'], // the hours the faith claims of a household and a pawn (sim/holytime)
