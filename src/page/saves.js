@@ -256,7 +256,7 @@ $('savesBody').addEventListener('click', async (e) => {
       const l = saveLines.find((x) => x.key === d.new);
       if (l) {
         showSaves(false);
-        build(l.seed, l.scenario, l.size, null, false, { isles: l.isles, coast: l.coast });
+        build(l.seed, l.scenario, l.size, null, false, { isles: l.isles, gap: l.gap, coast: l.coast, goods: l.goods });
       }
       return;
     } else if (d.file === 'save') {

@@ -1259,3 +1259,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2456](backlog/VB-2456.md) | The pasture view of the animal planning mode: pastures drawn on the map, year by year | - | 2 | M | The pasture view: the farm's pastures drawn on the map year by year, with the standard cows their grass feeds |
 | [VB-2451](backlog/VB-2451.md) | A crop's work is cut into pieces, joined and shared between people | - | 1 | M | Edit on the plan strip: cut, slide, join; a face shares the work half and half |
 | [VB-2461](backlog/VB-2461.md) | A farm makes a hay meadow only when its animals need the hay | - | 1 | S | A hay meadow leaves the menu of projects a head with a surplus chooses from |
+| [VB-2460](backlog/VB-2460.md) | Who goes where is planned on the map | - | 1 | M | A mode under Plan: a face and then places in order, or a place and then faces; the days are laid from the order |
