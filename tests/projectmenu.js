@@ -162,10 +162,14 @@ function betrothKids(st, hh) {
   for (const [id] of was) aged(st, st.pawns[id], Math.min(st.pawns[id].age, 10));
   const menu = A.menu(st, plan, hh, f),
     by = Object.fromEntries(menu.map((o) => [o.what, o]));
-  assert.ok(by.field && by.claim && by.barn, `field, claim and barn open: ${menu.map((o) => o.what)}`);
+  assert.ok(by.field && by.barn, `field and barn open: ${menu.map((o) => o.what)}`);
+  assert.ok(near(by.field.weight, 1 + ambition), 'the field leans by ambition');
+  // a hay meadow only for the animals' hay, never for the surplus alone (Kim, 30 Dec 2026)
+  const M = VB['sim/meadows'];
+  assert.ok(M.pickMeadow(st, f, hh) >= 0 && f.meadows.length < M.MEADOW_MAX, 'there is ground for another meadow');
   assert.ok(
-    near(by.field.weight, 1 + ambition) && near(by.claim.weight, 1 + ambition),
-    'the field and the claim lean by ambition',
+    !menu.some((o) => M.meadowWhy(st, f, hh, o.tile ?? -1) === null && o.what !== 'field'),
+    'yet none is offered',
   );
   const saved = VB['sim/byre'].hayLoss(st, hh) * VB['sim/rules'].YEAR_DAYS * (1 - BUILD.barn.loss);
   assert.ok(
@@ -237,6 +241,31 @@ function betrothKids(st, hh) {
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'barn' }, source: 'pawn' }) !== true,
     'one barn a farm',
   );
+}
+
+// a save with a meadow taken from the menu, which offered one until VB-2461: the meadow goes on, no aim holds it
+{
+  const { st, hh, f, plan } = surplusState(),
+    tile = VB['sim/meadows'].pickMeadow(st, f, hh);
+  assert.ok(
+    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'meadow', tile }, source: 'pawn' }) ===
+      true,
+  );
+  const p = Projects.ownOf(st, hh.id);
+  plan.aim = {
+    year: 1,
+    season: 6,
+    surplus: true,
+    again: false,
+    project: p.id,
+    what: 'claim',
+    since: st.t,
+    shortSince: null,
+  }; // lint-allow: owner as an older save holds it
+  for (const m of VB.MIGRATIONS) if (m.at === 133) m.fn(st, {});
+  assert.strictEqual(plan.aim.project, null);
+  assert.strictEqual(Projects.ownOf(st, hh.id), p, 'the meadow goes on');
+  assert.deepStrictEqual(checkState(st), [], 'invariants after the load');
 }
 
 // dropped, with its reservations released, once the surplus has been gone a whole season
