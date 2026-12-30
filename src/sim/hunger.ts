@@ -2,7 +2,7 @@
 import type { Field, Household, State, Job, Pawn, Store, Village } from '../types.ts';
 import type { DealCtx } from './exchange.ts';
 import { cal, HUNGER, HEALTH, ILLNESS, HERD, HELP, DAY, YEAR, YEAR_DAYS, PEAT, BUILD, GATHERING } from './rules.ts';
-import { CROPS, ROTATIONS } from './crops.ts';
+import { CROPS, coursesOf, farmCourses } from './crops.ts';
 import { fireOf, hearthTile, burnInSeason } from './house.ts';
 import { fireToday, fireSeason, fireUse } from './climate.ts';
 import * as Rules from './registry.ts';
@@ -90,7 +90,7 @@ function seedNeed(st: State, hh: Store, crop: string | undefined) {
     if (k === 'barley') barley += left;
     else other += (CROPS[k].seed ?? 0) * left;
   }
-  const R = !village && fields.length ? ROTATIONS[fields[0].rotation].courses : null;
+  const R = !village && fields.length ? farmCourses(fields) : null;
   if (R && R.length > 1)
     for (let i = 0; i < R.length; i++) {
       const k = R[i];
@@ -115,7 +115,7 @@ function kept(fields: Field[], k: string) {
 // The crop a field is sown with next (VB-350): its course's, or after a fallow course the next sown course of its rotation; null for none.
 function sownNext(fd: Field) {
   if ((CROPS[fd.crop].seed ?? 0) > 0) return fd.crop;
-  const R = fd.rotation === undefined ? null : ROTATIONS[fd.rotation].courses;
+  const R = fd.rotation === undefined ? null : coursesOf(fd);
   if (!R) return null;
   for (let i = 1; i <= R.length; i++) {
     const k = R[(fd.step + i) % R.length];

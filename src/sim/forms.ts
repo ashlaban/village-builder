@@ -409,6 +409,8 @@ const village: Record<keyof Village, 0> = {
   workday: 0,
   seat: 0,
   teaching: 0,
+  faith: 0,
+  apart: 0,
   holy: 0,
 };
 const farmstead: Record<Exclude<keyof Farmstead, Old['farmstead']>, 0> = {

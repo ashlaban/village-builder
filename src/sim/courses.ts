@@ -1,10 +1,12 @@
 // @sys sim/courses [material]: a field's course in its farm's rotation: the next step, a rotation taken and its fields staggered, a new field placed,
 import type { Field, Household, State, Farmstead, Village } from '../types.ts';
-import { cal } from './rules.ts';
-import { CROPS, ROTATIONS } from './crops.ts';
+import type { Cal } from './rules.ts';
+import { cal, SEASON_DAYS, YEAR_DAYS, shownYearOf } from './rules.ts';
+import { CROPS, ROTATIONS, coursesOf, farmCourses, manyCrops } from './crops.ts';
 import { log, atFarm } from './records.ts';
 import { fieldAt, courseFor, worseRests } from './rotations.ts';
-import { underCrop } from './landyear.ts';
+import { underCrop, isOpen } from './landyear.ts';
+import { sowSpan, doyOf } from './windows.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -22,7 +24,7 @@ function takes(fd: Field, crop: string) {
 }
 // The field goes on to its next step: its crop is in, or lost, or its window passed with it unsown, or its fallow year is over.
 function nextStep(fd: Field) {
-  const R = ROTATIONS[fd.rotation].courses;
+  const R = coursesOf(fd);
   if (fd.turn)
     delete fd.turn; // its year out of turn is over (VB-355): back to the rotation, at the next step
   else if (R.length === 1) return; // barley every year: as it was
@@ -42,6 +44,7 @@ function restagger(f: Farmstead, key: string) {
   for (const fd of f.fields) {
     if (fd.turn && !underCrop(fd)) kept.add(fd);
     else delete fd.turn;
+    delete fd.courses;
     fd.rotation = key;
     fd.step = underCrop(fd) && !fd.turn ? R.indexOf(fd.crop) : -1; // -1: placed below
   }
@@ -64,24 +67,24 @@ function restagger(f: Farmstead, key: string) {
 // A new field takes the farm's rotation (with no field yet, the household's: rotationOf) and the step fewest of the farm's fields are
 // at; of those, the course sown soonest from today (fallow last), then the first.
 function placeField(st: State, f: Farmstead, hh: Household, fd: Field) {
-  const { key, i } = courseFor(
+  const { key, i, crop, courses } = courseFor(
     st,
     f.fields.filter((q) => q !== fd),
     hh,
   );
   fd.rotation = key;
   fd.step = i;
-  fd.crop = ROTATIONS[key].courses[i];
+  fd.crop = crop;
+  if (courses) fd.courses = courses;
 }
 // Farm f takes rotation `key` (rotationWhy holds), its fields staggered anew when it changes. hold: its head keeps it against the
 // village's usual one, until it chooses again; key null, or a choice without hold, gives the choosing back to the rule. short: the crop
 // whose seed ran out, when the rule falls back (logged once, at the change).
 function takeRotation(st: State, f: Farmstead, hh: Household, key: string, { hold = false, short = null } = {}) {
-  const changed = key !== null && f.fields[0].rotation !== key;
+  const changed = key !== null && (f.fields[0].rotation !== key || !!f.fields[0].courses);
   if (changed) restagger(f, key);
   // a farm that now sows one crop has no other to turn to after a failure (failed's own rule): what it remembers of one goes
-  if (changed && f.failed && ROTATIONS[key].courses.filter((k) => (CROPS[k].seed ?? 0) > 0).length < 2)
-    f.failed = undefined;
+  if (changed && f.failed && !manyCrops(ROTATIONS[key].courses)) f.failed = undefined;
   if (hold && key !== null) f.rotationBy = hh.id;
   else if (f.rotationBy === hh.id) f.rotationBy = undefined;
   if (!changed || (short === null && !hold)) return;
@@ -118,7 +121,7 @@ function swapSteps(st: State, f: Farmstead, a: number, b: number) {
 //   Kept only on a farm whose rotation has two crops or more, so a farm of barley alone holds none.
 // @notstock farmstead.failed: land, buildings and their records (fields, meadows, a site's timber)
 function failed(st: State, f: Farmstead | Village, fd: Field) {
-  if (isVillage(f) || ROTATIONS[fd.rotation].courses.filter((k) => (CROPS[k].seed ?? 0) > 0).length < 2) return;
+  if (isVillage(f) || !manyCrops(farmCourses(f.fields))) return;
   f.failed = { crop: fd.crop, year: cal(st.t).year };
 }
 // The field on `tile` bears `crop` this year, out of turn (turnWhy holds): its step stays, and when the crop is in, or lost, or its
@@ -127,7 +130,7 @@ function outOfTurn(st: State, f: Farmstead, tile: number, crop: string) {
   const fd = fieldAt(f, tile);
   if (!fd) throw new Error(`${f.name} has no field on tile ${tile}`);
   takes(fd, crop);
-  if (ROTATIONS[fd.rotation].courses[fd.step] === crop) delete fd.turn;
+  if (coursesOf(fd)[fd.step] === crop) delete fd.turn;
   else fd.turn = true;
   log(
     st,
@@ -142,10 +145,13 @@ function outOfTurn(st: State, f: Farmstead, tile: number, crop: string) {
 // a field with none takes the step fewest of f's fields are at that suits it best, as restagger places one.
 function joinField(f: Farmstead, fd: Field) {
   const others = f.fields.filter((q) => q !== fd);
-  if (!others.length || fd.rotation === others[0].rotation) return;
+  const own = others.length ? others[0].courses : undefined; // courses of their own: it bears barley every year of as many
+  if (!others.length || (fd.rotation === others[0].rotation && !own && !fd.courses)) return;
   const key = others[0].rotation,
-    R = ROTATIONS[key].courses;
+    R = own ? own.map(() => 'barley') : ROTATIONS[key].courses;
   fd.rotation = key;
+  if (own) fd.courses = R;
+  else delete fd.courses;
   delete fd.turn;
   if (underCrop(fd)) {
     const i = R.indexOf(fd.crop);
@@ -165,4 +171,135 @@ function joinField(f: Farmstead, fd: Field) {
 function fieldsGone(f: Farmstead) {
   if (!f.fields.length) f.failed = undefined;
 }
-export { nextStep, restagger, placeField, takeRotation, swapSteps, failed, fieldsGone, joinField, outOfTurn };
+// ---- each field's own courses (Kim, 30 Dec 2026: each field may have its own crops year by year, over one to five years) ----
+// @state farmstead.fields[].courses: absent (its rotation's courses), or the keys of CROPS the field goes through, a year each and then
+//   again from the first: set by its head's hand (the verb cropPlan), on every field of the farm and as many on each; the field's step is
+//   its place in them. They go when the farm takes a rotation.
+const PLAN_YEARS = 5; // the most years a farm's crops are laid out over
+// How many years from this one, as the page counts them (from winter II: sim/rules shownYearOf), the harvest of the sim's year `year` lies.
+const yearsTo = (year: number, c: Cal) => shownYearOf(year, 0) - shownYearOf(c.year, c.doy);
+// Whether the ground of field fd is taken for the year: a crop on it, or its sowing begun, or a fallow in its summer's rest.
+const taken = (fd: Field, c: Cal) =>
+  underCrop(fd) || (!!CROPS[fd.crop].fallow && fd.rest !== undefined && c.season === 1);
+// How many years from this one the crop on field fd is harvested, or its fallow over: a crop sown in autumn, the year after.
+function takenFor(fd: Field, c: Cal) {
+  const day = fd.sown ?? c.day,
+    autumn = !CROPS[fd.crop].fallow && day % YEAR_DAYS >= 2 * SEASON_DAYS;
+  return Math.max(
+    0,
+    yearsTo(c.year + Math.floor(day / YEAR_DAYS) - Math.floor(c.day / YEAR_DAYS) + (autumn ? 1 : 0), c),
+  );
+}
+// How many years from this one field fd, its ground free, can first bear course k: a crop whose sowing window has not shut, one sown in
+// autumn for the year after; a fallow whose summer has not begun.
+function soonest(st: State, fd: Field, k: string, c: Cal) {
+  const span = CROPS[k].fallow ? null : (sowSpan(k, st.w, fd.tile) ?? sowSpan(k)),
+    last = span ? span[1] : SEASON_DAYS - 1,
+    after = span && span[0] >= 2 * SEASON_DAYS ? 1 : 0;
+  return Math.max(0, yearsTo(c.year + after + (doyOf(c) > last ? 1 : 0), c));
+}
+// The first year from this one that field fd bears its course in, laid out as `R` from this year on.
+function firstYear(st: State, fd: Field, R: string[], c: Cal) {
+  if (taken(fd, c)) return takenFor(fd, c);
+  let j = 0;
+  while (j <= R.length && soonest(st, fd, R[j % R.length], c) > j) j++;
+  return j;
+}
+// The crops of farm f's fields year by year from this one, as the crop planning mode shows and changes them: {years, fields:
+// [{tile, courses, from, taken}]}; from: the first of those years that is still to come on that field (those before it are over), or
+// under way where `taken`. A crop out of turn stands in its year. Computed when asked, stored nowhere.
+function cropPlan(st: State, fid: number) {
+  const f = st.farmsteads[fid],
+    c = cal(st.t);
+  if (!f || !f.fields.length) return null;
+  const years = coursesOf(f.fields[0]).length;
+  return {
+    years,
+    fields: f.fields.map((fd) => {
+      const R = coursesOf(fd),
+        from = taken(fd, c) ? takenFor(fd, c) : soonest(st, fd, fd.crop, c),
+        due = (j: number) => R[(((fd.step + j - from) % years) + years) % years];
+      return {
+        tile: fd.tile,
+        courses: R.map((_, j) => (fd.turn && j === from ? fd.crop : due(j))),
+        from,
+        taken: taken(fd, c),
+      };
+    }),
+  };
+}
+// Why farm f's fields cannot take the courses `fields` [{tile, courses}], each from this year on, or null: every field of it once, one to
+// PLAN_YEARS years, as many on each, of crops there are; and what stands on a field stays in its year. A crop not sown in
+// time waits for its next sowing, and the field's years after it move with it (sim/fields unsown). Seed is not asked (as turnWhy): a
+// crop is sown with the seed held at its sowing.
+function cropPlanWhy(st: State, f: Farmstead, fields: { tile: number; courses: string[] }[], c: Cal) {
+  if (!f.fields.length) return `${f.name} has no field yet`;
+  if (
+    !Array.isArray(fields) ||
+    fields.length !== f.fields.length ||
+    new Set(fields.map((q) => q?.tile)).size !== fields.length
+  )
+    return 'the crops of every field are named, once each';
+  const now = cropPlan(st, f.id)!;
+  const n = Array.isArray(fields[0].courses) ? fields[0].courses.length : 0;
+  if (n < 1 || n > PLAN_YEARS) return `crops are laid out over 1 to ${PLAN_YEARS} years`;
+  for (const { tile, courses } of fields) {
+    const fd = fieldAt(f, tile);
+    if (!fd) return `${f.name} has no field on tile ${tile}`;
+    if (!Array.isArray(courses) || courses.length !== n) return 'every field has its crops over as many years';
+    const odd = courses.find((k) => typeof k !== 'string' || !Object.prototype.hasOwnProperty.call(CROPS, k));
+    if (odd !== undefined) return `there is no crop ${odd}`;
+    if (taken(fd, c) && courses[takenFor(fd, c) % n] !== fd.crop)
+      return CROPS[fd.crop].fallow
+        ? 'the field lies fallow this year'
+        : `the field is under ${fd.crop} until its harvest`;
+    // a crop sown in autumn is chosen before that autumn is over: too late for the first year still open, unless it stood there already
+    const open = soonest(st, fd, 'fallow', c),
+      k = courses[open % n],
+      had = now.fields.find((q) => q.tile === tile)!.courses[open % now.years];
+    if (
+      !taken(fd, c) &&
+      n > 1 &&
+      k !== had &&
+      !CROPS[k].fallow &&
+      CROPS[k].sow[0] === 2 &&
+      soonest(st, fd, k, c) > open
+    )
+      return `it is too late for ${k} ${open ? 'next' : 'this'} year: it is sown the autumn before`;
+  }
+  return null;
+}
+// Farm f's fields take the courses `fields` (cropPlanWhy holds), by its head's hand, which keeps them against the village's usual
+// rotation (rotationBy). Each field is at the course of the first year it can still bear one in.
+function layCrops(st: State, f: Farmstead, hh: Household, fields: { tile: number; courses: string[] }[]) {
+  const c = cal(st.t),
+    before = f.fields.some((fd) => fd.courses);
+  for (const { tile, courses } of fields) {
+    const fd = fieldAt(f, tile)!;
+    fd.courses = [...courses];
+    delete fd.turn;
+    fd.step = firstYear(st, fd, courses, c) % courses.length;
+    takes(fd, courses[fd.step]);
+  }
+  f.rotationBy = hh.id;
+  if (f.failed && !manyCrops(farmCourses(f.fields))) f.failed = undefined;
+  if (!before)
+    log(st, `${f.name} now farms each field by its own crops, by its head's choice.`, { kind: 'field', ...atFarm(f) });
+}
+const X_PAGE = ['cropPlan', 'PLAN_YEARS'] as const;
+export {
+  X_PAGE as PAGE,
+  nextStep,
+  restagger,
+  placeField,
+  takeRotation,
+  swapSteps,
+  failed,
+  fieldsGone,
+  joinField,
+  outOfTurn,
+  cropPlan,
+  cropPlanWhy,
+  layCrops,
+  PLAN_YEARS,
+};

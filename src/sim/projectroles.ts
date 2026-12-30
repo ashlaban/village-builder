@@ -6,8 +6,8 @@
 // Numbers the player can reason with (Kim, the same day): what is needed, what is at home, and what one field, meadow or tree gives.
 import type { Farmstead, Household, State } from '../types.ts';
 import { cal, FIELDS, SEASON_DAYS } from './rules.ts';
-import { CROPS, ROTATIONS } from './crops.ts';
-import { rotationOf } from './rotations.ts';
+import { CROPS } from './crops.ts';
+import { householdCourses } from './rotations.ts';
 import { yearlyRations } from './fieldplans.ts';
 import { trusted } from './yields.ts';
 import { expectedHay } from './meadows.ts';
@@ -40,7 +40,7 @@ const span = (st: State, days: readonly number[]): Span => {
 const mean = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
 function fieldFood(st: State, hh: Household) {
   return mean(
-    ROTATIONS[rotationOf(st, hh)].courses.map((k) => {
+    householdCourses(st, hh).map((k) => {
       const C = CROPS[k];
       return C.fallow ? 0 : FIELDS.expect * (C.yield ?? 0) - (C.seed ?? 0);
     }),

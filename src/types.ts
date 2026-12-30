@@ -606,6 +606,8 @@ export interface Field {
   rotation: string;
   step: number;
   turn?: boolean;
+  /** its own courses, a year each, by its head's hand in place of its rotation's (sim/courses) */
+  courses?: string[];
   /** its soil (sim/soil) */
   nutrients: number;
   /** the crop last reaped on it, until a fallow year breaks the run (SOIL.again); absent: none */
@@ -1161,6 +1163,8 @@ export interface PawnTask {
   n?: number;
   got?: number;
   part?: number; // a part of its field's work, one of several there: which (sim/parts: @state goal.part)
+  all?: boolean; // a cutting of firewood that takes, beyond the `n` it reserves, whatever timber is to spare (sim/cutting)
+  due?: number; // of a head's own cutting's `n`, what its fellings have still to bring home (sim/cutting)
   what?: string;
   from?: number;
   by?: number;

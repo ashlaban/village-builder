@@ -2,7 +2,7 @@
 import type { State, Job, ProjectPlan, Farmstead, HolderRef, PawnTask } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { DAY, WORK, cal } from './rules.ts';
-import { CROPS, ROTATIONS } from './crops.ts';
+import { CROPS } from './crops.ts';
 import { taskPlan as planOf } from './steps.ts';
 import { slackOf } from './inmind.ts';
 import { frostExpected } from './weather.ts';
@@ -168,8 +168,7 @@ function thenOf(
   if (!plan) return null;
   const hh = st.households[hid],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  const { key, i } = courseFor(st, f ? f.fields : [], hh),
-    crop = ROTATIONS[key].courses[i],
+  const { crop } = courseFor(st, f ? f.fields : [], hh),
     C = CROPS[crop];
   const steps: Then['steps'] = [],
     lay = (s: { hours: Range }, mid: number, hi: number) => [after(mid, s.hours.mid), after(hi, s.hours.hi)];

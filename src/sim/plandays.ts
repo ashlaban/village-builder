@@ -2,7 +2,7 @@
 import type { Farmstead, Field, HouseholdPlan, PlanBase, Plans, State, VillagePlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { WORK, DAY, TICKS, WEEK_DAYS, reviewAfter } from './rules.ts';
-import { CROPS, ROTATIONS } from './crops.ts';
+import { CROPS, coursesOf } from './crops.ts';
 import * as M_sim_steps from './steps.ts';
 import * as Due from './due.ts';
 import { unplanned } from './records.ts';
@@ -87,9 +87,7 @@ function closing(st: State, c: Cal, plan: PlanBase) {
 function cropClosing(st: State, c: Cal, plan: PlanBase) {
   if (plan.holder.type !== 'household' || !SOWN.some((k) => closes(k, c))) return false;
   return farmsWorked(st, plan.holder.id).some((f) =>
-    f.fields.some((fd: Field) =>
-      ROTATIONS[fd.rotation || 'every'].courses.some((k: string) => SOWN.includes(k) && closes(k, c)),
-    ),
+    f.fields.some((fd: Field) => coursesOf(fd).some((k: string) => SOWN.includes(k) && closes(k, c))),
   );
 }
 // The farms household hid works: its own, and those it holds in trust (VB-309); none without a farm of its own.
