@@ -4,8 +4,8 @@
 // paper below has a tab a year and the farm's total. One button holds a crop, which a tap or a stroke over the fields lays there in that
 // year; with the eye the map is only looked at. All it shows is reckoned by the sim (sim/croplook) and every change is an act of the head
 // (the verb cropPlan; project and dropProject for a field not made yet, letField for one that is): nothing is kept here but what is open.
-/** @typedef {{fields: {tile: number, courses: string[]}[], made?: number, dropped?: number}} CropsPast what an undo lays again: `made`: a new
- *    field begun since, `dropped`: one given up */
+/** @typedef {{fields: {tile: number, courses: string[], bare: boolean[]}[], made?: number, dropped?: number}} CropsPast what an undo
+ *    lays again: `made`: a new field begun since, `dropped`: one given up */
 const CROP_HUE = {
   barley: '#ecc65d',
   rye: '#d79a5b',
@@ -68,7 +68,7 @@ function cropsNow() {
   const first = Math.min(...P.fields.map((q) => q.from));
   return { P, L: Sim.cropLook(st, f.id), first, last: first + P.years - 1 };
 }
-const cropLists = (P) => P.fields.map((q) => ({ tile: q.tile, courses: [...q.courses] }));
+const cropLists = (P) => P.fields.map((q) => ({ tile: q.tile, courses: [...q.courses], bare: [...q.bare] }));
 // The fields' crops with field `tile` bearing k in year y
 const cropsWith = (P, tile, y, k) => {
   const F = cropLists(P);
@@ -78,9 +78,13 @@ const cropsWith = (P, tile, y, k) => {
 // The same crops over n years, year by year from the first shown
 const cropsOver = ({ P, first }, n) =>
   P.fields.map((q) => {
-    const courses = Array(n);
-    for (let y = first; y < first + n; y++) courses[y % n] = q.courses[y % P.years];
-    return { tile: q.tile, courses };
+    const courses = Array(n),
+      bare = Array(n);
+    for (let y = first; y < first + n; y++) {
+      courses[y % n] = q.courses[y % P.years];
+      bare[y % n] = q.bare[y % P.years];
+    }
+    return { tile: q.tile, courses, bare };
   });
 const cropAct = (verb, args) => Sim.head(st, st.player.pawn, verb, args);
 function cropSay(text) {
@@ -206,6 +210,15 @@ Object.assign(UI_CLICKS, {
     ui.crops.brush = null;
     ui.crops.open = false;
     redraw('crops', 'marks');
+  },
+  // the field picked with dung in its ploughing that year, or without
+  cropdung: (d) => {
+    const N = cropsNow(),
+      F = cropLists(N.P),
+      q = F.find((x) => x.tile === ui.crops.sel);
+    if (!q) return;
+    q.bare[+d.k % N.P.years] = !q.bare[+d.k % N.P.years];
+    cropLay(F);
   },
   cropundo: () => cropUndo(),
   cropbin: () => cropBin(),
@@ -350,6 +363,17 @@ mapGrab = (sx, sy) => {
 const cropLine = (name, cells, sum, cls = '') =>
   `<div class="u2-croprow ${cls}"><span>${name}</span>${cells.map((c) => `<span>${c}</span>`).join('')}<span class="on">${sum}</span></div>`;
 const addUp = (list) => list.reduce((a, b) => a + b, 0);
+// The dung of field n in year y: a button that leaves it out of the ploughing, or puts it back; nothing to
+// press on a fallow or once it is sown
+function cropDung(N, n, y, r) {
+  const q = N.P.fields[n],
+    bare = q.bare[y % N.P.years];
+  if (r.over || r.crop === 'fallow' || (q.taken && y === q.from)) return '–';
+  return (
+    `<button type="button" class="u2-cropdung" data-hud="cropdung" data-k="${y}" aria-pressed="${!bare}" ` +
+    `aria-label="Dung, ${yearName(y).toLowerCase()}">${bare ? 'off' : r.dung || (r.rich ? 'rich' : 0)}</button>`
+  );
+}
 function cropFieldCard(N, n) {
   const R = N.L.fields[n].rows.slice(N.first),
     on = R.map((r) => !r.over),
@@ -379,7 +403,7 @@ function cropFieldCard(N, n) {
     ),
     cropLine(
       'Dung',
-      cell((r) => (r.dung ? r.dung : r.rich ? 'rich' : '0')),
+      R.map((r, i) => cropDung(N, n, N.first + i, r)),
       addUp(R.map((r) => r.dung)),
     ),
     cropLine(

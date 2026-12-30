@@ -25,7 +25,7 @@ import * as Stores from './stores.ts';
 import * as M_sim_hunger from './hunger.ts';
 import { courseFor } from './rotations.ts';
 import { fieldsWorkable, fieldsSown, fieldProject } from './fieldplans.ts';
-import { manureWanted, manureDone } from './soil.ts';
+import { dungWanted, dungDue, manureDone } from './soil.ts';
 import { finishClear, finishBreak } from './newground.ts';
 import { wasBroken } from './fieldrec.ts';
 import {
@@ -191,6 +191,14 @@ function plantFits(st: State, hh: Household, fd: Field, home: Household | Farmst
   const hands = Math.max(1, fieldsWorkable(st, hh, 1));
   return plantHours(fd.crop) / hands <= left;
 }
+// Whether field fd of farm f waits for its dung, the first step of its ploughing (Kim, 30 Dec 2026; sim/soil dungDue). Not once its ploughing
+// is taken up, nor in the window's last PLANT_DAYS days: dung never costs a sowing.
+function waitsDung(st: State, hh: Household, fd: Field, c: Cal, f: Farmstead) {
+  if (!('fields' in homeOf(st, hh, f)) || !dungDue(st, f, hh, fd, c)) return false;
+  const j = st.jobs.get('plow:' + fieldKey(f, fd)),
+    win = sowWindow(st, fd.crop, fd.tile);
+  return !(j && j.live && j.claims.length) && !!win && !win.next && win.close - st.t > PLANT_DAYS * DAY;
+}
 // Whether household hh has the seed in sight for field fd (Kim, 7 Dec: a plant job is not begun whose sowing has no seed): it holds
 // a field's seed of fd's crop for fd and for each of its fields of that crop being sown ahead of it. A seed loan lent is held as
 // grain (sim/loans seedLent), so it counts; a loan asked and not yet fetched does not, and the field waits for it. A fallow course has no
@@ -344,6 +352,7 @@ const KINDS: Record<'plow' | 'reap' | 'haul' | 'clear' | 'break' | 'reclaim' | '
             ? sowing(st, fd, c, hh) && doneAt('plow', fd) && fd.rest !== 1
             : sowWhy(st, hh, fd, c, f) === null &&
               plantFits(st, hh, fd, homeOf(st, hh, f)) &&
+              !waitsDung(st, hh, fd, c, f) &&
               handsAllow(st, hh, fd, c, f)
         )
           post('plow:' + fieldKey(f, fd), fd.tile, plowJob(st, hh, f, fd));
@@ -574,21 +583,23 @@ const KINDS: Record<'plow' | 'reap' | 'haul' | 'clear' | 'break' | 'reclaim' | '
       type: 'tilling',
     },
     find: {
-      // in spring, while the heap holds a load: the farm's poorest field not yet sown, for the loads it takes (manureWanted, VB-137)
+      // a step of the ploughing (Kim, 30 Dec 2026): each field now to be ploughed and sown, the loads the heap has for it (dungWanted)
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
-        const dung = manureWanted(st, f, hh, c);
-        if (dung && dung[1] > 0)
-          post(`manure:f${f.id}.${dung[0].id}`, dung[0].tile, {
-            field: dung[0],
-            farm: f,
-            loads: dung[1],
-            hours: dung[1] * KINDS.manure.hours,
-            spare: dung[2],
-          });
+        for (const [fd, n, spare] of dungWanted(st, f, hh, c))
+          if (n > 0)
+            post(`manure:f${f.id}.${fd.id}`, fd.tile, {
+              field: fd,
+              farm: f,
+              loads: n,
+              hours: n * KINDS.manure.hours,
+              spare,
+            });
       },
     },
     value: {
-      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (j.spare ? U.manureSurplus : U.manure),
+      // as urgent as the ploughing it holds up (waitsDung)
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
+        j.spare ? U.manureSurplus : Math.max(U.manure, plantUrgency(st, j, c, U)),
     },
   }),
 };
@@ -701,7 +712,7 @@ const plant: GoalKind = {
   },
   mark: 'field',
   project: fieldProject,
-  kinds: ['fell', 'grub', 'clear', 'break', 'plow'],
+  kinds: ['fell', 'grub', 'clear', 'break', 'manure', 'plow'],
   which: ['sown', 'closed', 'fallow', 'gone'],
   // a task planned once this year's sowing has shut waits for the next (Kim, 14 Dec: Plant on stubble at any time): it keeps the end
   // of the sowing it aims at (sowBy, game hours), so that it leaves as `closed` only once that one has shut too
@@ -738,7 +749,10 @@ const plant: GoalKind = {
     // the player's field (planned by hand) from now while its ground is open, whatever the window (Kim, 19 Dec 2026)
     const now = !open && byHand(st, hid) && groundOpen(st, where.fd.tile, cal(st.t));
     const hours = plantHours(crop) * (open ? 1 : 1 - shareSown(where.fd));
-    return [{ kind: 'plow', hours, n: 1, from: now ? st.t : win.opens, what: `the ${crop} sowing` }];
+    const from = now ? st.t : win.opens,
+      plough = { kind: 'plow', hours, n: 1, from, what: `the ${crop} sowing` };
+    // its dung first, while the heap has some for it (dungWanted; posted with its loads' hours)
+    return open ? [plough] : [{ kind: 'manure', n: 1, from, what: plough.what, posted: true }, plough];
   },
   // sown; this year's window shut with it unsown; the field made lies fallow
   gone: (st: State, { f, fd, sowBy }) => {

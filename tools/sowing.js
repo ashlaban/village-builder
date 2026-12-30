@@ -1,7 +1,7 @@
 // Surplus dung and the sowing day (VB-718, VB-1465): one run, with TILTH.surplus as given, measured a year at a time.
 // node tools/sowing.js [--scenario populous|founders] [--seed N] [--map small] [--years Y] [--surplus N] [--json]
 // Printed (years from 3 on, the start settled): manure loads spread a field-year, to the soil's cap and beyond it (the surplus, for tilth
-// only); hours of the manure job a household-year and its share of all job hours in spring days SOIL.window; the mean spring day on which
+// only); hours of the manure job a household-year and its share of all job hours in the barley's sowing days (CROPS sow); the mean spring day on which
 // a spring crop's field is sown, and the share sown after spring day 6; and the reads of a field's tilth (counter tilthRead) a year.
 // --surplus N sets TILTH.surplus for the run (src/sim/rules, 2 by default; 0 puts every load to the cap only). It wraps sim/soil
 // manureDone to count the loads (the same sums the function makes) and samples outside the simulation, writing nothing to st.
@@ -44,7 +44,8 @@ const Sim = VB.sim,
   R = VB['sim/rules'],
   { TICKS, SEASON_DAYS, YEAR_DAYS } = R,
   { TILTH } = VB['sim/soil'],
-  { SOIL, CROPS } = VB['sim/crops'];
+  { CROPS } = VB['sim/crops'],
+  SOW = CROPS.barley.sow.slice(1);
 if (opt('surplus', null) !== null) TILTH.surplus = +opt('surplus');
 if (!SIZES[map] || !['populous', 'founders'].includes(scenario)) {
   console.error('sowing: see --help');
@@ -65,7 +66,7 @@ for (let y = 1; y <= years; y++) {
     for (let k = 0; k < R.DAY * TICKS; k++) {
       Sim.advance(st, 1 / TICKS);
       const c = R.cal(st.t),
-        inWindow = c.season === 0 && c.sday >= SOIL.window[0] && c.sday <= SOIL.window[1];
+        inWindow = c.season === 0 && c.sday >= SOW[0] && c.sday <= SOW[1];
       for (const a of st.agents) {
         if (!a.job) continue;
         const m = a.job.kind === 'manure';
@@ -120,7 +121,7 @@ else {
   );
   console.log(
     `loads a field-year ${f(out.loadsPerFieldYear)} (to the cap ${f(out.toCapPerFieldYear)}, beyond ${f(out.beyondPerFieldYear)}); ` +
-      `manure hours a household-year ${f(out.manureHoursPerHhYear, 1)}, share of job hours in spring days ${SOIL.window[0] + 1}-${SOIL.window[1] + 1} ${f(out.manureShareOfWindow, 3)}`,
+      `manure hours a household-year ${f(out.manureHoursPerHhYear, 1)}, share of job hours in spring days ${SOW[0] + 1}-${SOW[1] + 1} ${f(out.manureShareOfWindow, 3)}`,
   );
   console.log(
     `mean spring sowing day ${f(out.meanSowDay)} (${sows.length} fields; after day 6: ${f(out.sownAfterDay6, 3)}); tilth reads a year ${f(out.tilthReadsPerYear, 0)}`,
