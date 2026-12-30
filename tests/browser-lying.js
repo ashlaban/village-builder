@@ -1,7 +1,7 @@
 // @suite extended
 // The household's things lying on the ground, on a phone (Kim, 30 Dec 2026; page/ui2lying): a small red triangle stands over each tile
 // where a load of the played household's lies, in any season, and over no neighbour's; a tap on it opens the tile and says what lies
-// there; it goes once the load is taken up. No page error.
+// there, its ring offering Carry home, which puts it into the plan; it goes once the load is taken up. No page error.
 const { builtPage, setPace, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -14,7 +14,7 @@ const html = browserHTML(
   builtPage().replace(
     HOOK,
     HOOK +
-      ' window.__ly = { get st() { return st; }, house: () => playedHouse(), at: () => ui.at, shut: () => closePlace(), fresh: () => redraw("all"), ' +
+      ' window.__ly = { get st() { return st; }, house: () => playedHouse(), at: () => ui.at, tasks: () => planNow().tasks.filter((t) => t.kind === "carryhome").map((t) => t.site), shut: () => closePlace(), fresh: () => redraw("all"), ' +
       'view: (i, z) => { stopIntro(); cam.x = w.hx[i]; cam.y = w.hy[i] - 90; cam.z = zt = z; vel.x = vel.y = 0; } };',
   ),
 );
@@ -107,6 +107,15 @@ const SHOTS = process.env.VB_SHOTS; // a folder: the screens as pictures
     await shot('2-tap');
     const words = await page.evaluate(() => document.getElementById('u2Pins').textContent);
     assert(/Yours, lying here: timber, hay/.test(words), `the tile says what lies there: ${words}`);
+    // and its ring offers to carry it home: a tap names the act, the next puts it into the plan (Kim, 30 Dec 2026; sim/carryhome)
+    const home = page.locator('#u2Pins button[data-chain="carryhome"]').first();
+    await home.tap();
+    await page.waitForTimeout(600);
+    await shot('3-carry');
+    if (!(await page.evaluate(() => window.__ly.tasks().length))) await home.tap();
+    await page.waitForFunction((a) => window.__ly.tasks().includes(a), T.a);
+    await page.waitForTimeout(600);
+    await shot('4-planned');
     // taken up, it goes
     await page.evaluate(() => {
       const { st, house, shut, fresh } = window.__ly;

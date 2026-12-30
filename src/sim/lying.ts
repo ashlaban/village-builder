@@ -189,6 +189,12 @@ function strayOf(st: State, owner: LyingOwner, kind: string, a: number, b: numbe
         return o[i].tile;
   return null;
 }
+// Whether the owner has a pile of kind `kind` at `tile` that a hand may take up: no rounding's leftover, nor kept for a task there.
+const strayAt = (st: State, owner: LyingOwner, kind: string, tile: number) =>
+  (ownedBy(st, owner) || []).some((l) => l.tile === tile && l.kind === kind && l.n > DUST && !kept(st, l));
+// The kinds of pile of the owner's at `tile` that are fetched by a goal of their own (BRING).
+const fetchable = (st: State, owner: LyingOwner, tile: number) =>
+  BRUNG.filter((kind) => strayAt(st, owner, kind, tile));
 // `n` of the owner's put down at `tile`: on the pile already there, or a new one (at {x, y, of} as `leave`).
 function put(st: State, kind: string, n: number, tile: number, owner: LyingOwner, at: LeaveAt = {}) {
   const l = pileAt(st, tile, kind, owner);
@@ -471,6 +477,8 @@ export {
   pileAt,
   amountAt,
   strayOf,
+  strayAt,
+  fetchable,
   put,
   takeAt,
 };
