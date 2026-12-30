@@ -1050,6 +1050,14 @@ function mapTap(sx, sy) {
   if (id < 0 || !f) return false;
   if (ui.tpick) return trayTap(loc(...toWorld(sx, sy), [0, 0])); // the build menu's card is open
   if (projPicking()) return projTap(loc(...toWorld(sx, sy), [0, 0])); // a place for work being added
+  // an alert's bubble or the season's open: a tap on the land shuts it, with the tile or panel under it, and opens nothing else (Kim, 30 Dec
+  // 2026: the bubble stayed until its own mark was tapped again)
+  if (ui.yinfo !== null) {
+    ui.yinfo = null;
+    closePlace();
+    redraw('year');
+    return true;
+  }
   // a mark under the finger is its tile's (it stands above the tile, often over another): its callout opens with the mark's words
   // the pin whose box (its badges with it, which stand out over its rim) holds the finger, the nearest by its centre where pins overlap
   // (Kim, 15 Dec: the badge of a pin, and a pin beside the farmstead, did not take the tap)
