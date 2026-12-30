@@ -474,10 +474,20 @@ function add(st: State, k: Side, c: OpCmd) {
 // A task added or dropped by the played head of a household planned by hand (sim/steps byHand, VB-2090): the household's plan is
 // reviewed at the next ask, so that the work its tasks carry is posted (or taken down) within the hour, not at its next planning day.
 function reviewNow(st: State, id: number) {
-  const hid = st.pawns[id].household,
-    plan = hid !== null && Steps.byHand(st, hid) ? st.plans.households.get(hid) : undefined;
+  reviewHome(st, st.pawns[id].household);
+}
+function reviewHome(st: State, hid: number | null) {
+  const plan = hid !== null && Steps.byHand(st, hid) ? st.plans.households.get(hid) : undefined;
   if (plan) plan.nextReview = Math.min(plan.nextReview, Math.floor(st.tick / TICKS));
 }
+// So is it when a project of its own is begun (sim/plans too) or a step of one is done: the next step is work its head has planned already
+// (Kim, 30 Dec 2026: three fields cleared, their breaking waited idle days for the next planning day).
+const stepOpened = (st: State, d: { type: string; id: number | null }) => {
+  if (d.id !== null && (d.type === 'household' || d.type === 'pawn'))
+    reviewHome(st, d.type === 'pawn' ? st.pawns[d.id].household : d.id);
+};
+on('projectBegun', 'sim/controller', stepOpened);
+on('stepDone', 'sim/controller', stepOpened);
 // An op of a body's plan (sim/plans' verb `plan`): the command it is given has the body's id as its target and the op's own args.
 export type OpCmd = { actor: any; verb: string; target: number; args: any; source: Source };
 export type PlanOp = { check(st: State, c: OpCmd): any; run(st: State, c: OpCmd): any };
@@ -905,6 +915,7 @@ function command(st: State, cmd: any) {
 const X_PAGE = ['command', 'controlOf', ['waits', 'waitsOf']] as const;
 export {
   X_PAGE as PAGE,
+  reviewHome,
   onDayCmd,
   onDuty,
   command,

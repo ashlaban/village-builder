@@ -130,14 +130,20 @@ function workLeft(st: State, j: Task, r: Record<string, boolean>, l: number, who
     !(K.loads(st, j as Job) > 0) &&
     K.carried(st, j as Job) > 0
   )
-    return { work: 0, f: 1, miss: 1 };
+    return { work: 0, f: 1, miss: 1, toil: 0 };
   const done = doneOf(st, j),
     once = (r.size ? hoursOf(j) : normOf(st, j)) * l,
     miss = missOf(st, who, s, j, once * loadsOf(st, j)),
     believed = once * miss,
     f = believed > 0 ? Math.min(1, done / believed) : 1,
     total = believed * (1 - f) + hoursOf(j) * f;
-  return { work: Math.max(0, total - done) + (loadsOf(st, j) - 1) * believed, f, miss };
+  const more = loadsOf(st, j) - 1;
+  return {
+    work: Math.max(0, total - done) + more * believed,
+    f,
+    miss,
+    toil: Math.max(0, hoursOf(j) - done) + more * hoursOf(j),
+  };
 }
 // ---- the head's own miss (Kim, 14 Dec) ----
 // The share of its spread a head of skill s adds to the work's own luck (ESTIMATE.miss), in hours on a task of 2 hours: the root of what
@@ -234,12 +240,13 @@ const unseenOf = (r: Record<string, boolean>) => ESTIMATE.reckons.filter(([k]) =
 // ---- read ----
 // Pawn id's estimate of task j (principle "The future is someone's estimate": whose estimate it is): the hours its work left takes with `hands`
 // (pawn ids; by default its hands at work, else id alone), {lo, mid, hi, unseen (the causes not reckoned with, in the order of
-// ESTIMATE.reckons), work (the work left, in hours of a hand at the norm), miss (the factor its own miss puts on the work: missOf)}.
+// ESTIMATE.reckons), work (the work left, in hours of a hand at the norm), miss (the factor its own miss puts on the work: missOf),
+// toil (the task's own hours left, whoever looks and whoever does them: what a share done is read from)}.
 // Nothing written.
 function estimate(st: State, id: number | null | undefined, j: Task, hands?: number[]) {
   const J = judgement(st, id),
     r = reckoned(J.skill),
-    { work, f, miss } = workLeft(st, j, r, J.lean, id ?? null, J.skill);
+    { work, f, miss, toil } = workLeft(st, j, r, J.lean, id ?? null, J.skill);
   if (!hands) {
     hands = (j.claims || []).filter((h: number) => st.agents[h].job === j && atWork(st.agents[h]));
     if (!hands.length && id !== null && id !== undefined) hands = [id];
@@ -248,7 +255,7 @@ function estimate(st: State, id: number | null | undefined, j: Task, hands?: num
   hands.forEach((h: number, i: number) => (rate += rateBelieved(st, r, h, j, i === 0)));
   const mid = rate > 0 ? work / rate : Infinity,
     [dn, up] = reach(J.skill, r, f);
-  return { lo: mid * (1 - dn), mid, hi: mid * (1 + up), unseen: unseenOf(r), work, miss };
+  return { lo: mid * (1 - dn), mid, hi: mid * (1 + up), unseen: unseenOf(r), work, miss, toil };
 }
 // The hands task j is reckoned with for pawn id's view of it (VB-1764; the review of 25 Nov: one reckoning, the timetable's and the
 // agenda's alike): the members of id's household whose list in its day holds j with hours given it (a fit null or above 0), id
@@ -300,7 +307,7 @@ function stepEstimate(
     w = estimate(st, who, j, hands),
     back = legsHours(homeLeg(st, j, routeHours)),
     k = (x.n === 1 || (x.job && KINDS[x.kind].loads) ? 1 : x.n) * (x.share ?? 1);
-  return { ...w, lo: (w.lo + back) * k, mid: (w.mid + back) * k, hi: (w.hi + back) * k };
+  return { ...w, lo: (w.lo + back) * k, mid: (w.mid + back) * k, hi: (w.hi + back) * k, toil: (w.toil + back) * k };
 }
 // Pawn id's estimate of a task at a tile tk ({kind, site, ...}, a goal's: sim/kinds GOALS) of household hid: the sum of its steps left
 // (goalSteps), each by stepEstimate, a trip of the move by its walks; {lo, mid, hi}, or null where nothing of the household's stands
