@@ -94,6 +94,31 @@ assert(html.includes('window.__run'), 'page hook exists');
     await touch('touchEnd');
     await page.waitForSelector('#u2Calp .u2-cpop');
     assert.deepStrictEqual([...new Set(held)], [], 'nothing is redrawn under the finger');
+    // a tap the browser makes a click of presses once; one it makes none of (touchend refused stands for it) presses once all the same
+    await run('u2Fold(null); setSpeed(0)');
+    await page.evaluate(() => {
+      window.__clicks = 0;
+      document.getElementById('u2Cal').addEventListener('click', () => window.__clicks++);
+    });
+    const cal = await page.evaluate(() => {
+      const r = document.getElementById('u2Cal').getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    const pressed = async () => {
+      const n = await page.evaluate(() => window.__clicks);
+      await touch('touchStart', cal.x, cal.y);
+      await touch('touchEnd');
+      await page.waitForTimeout(800);
+      return (await page.evaluate(() => window.__clicks)) - n;
+    };
+    const told = await pressed();
+    await page.evaluate(() =>
+      document.addEventListener('touchend', (e) => e.preventDefault(), { passive: false, capture: true }),
+    );
+    const untold = await pressed();
+    assert.deepStrictEqual({ told, untold }, { told: 1, untold: 1 }, 'a tap presses its button once');
+    const report = await run('perfReport()');
+    assert(/## The latest taps/.test(report) && /made by the page/.test(report), 'the report tells the latest taps');
     assert.deepStrictEqual(errors, []);
     console.log('browser-touches: a trembling finger taps, and nothing is redrawn under a finger on the interface');
   } finally {

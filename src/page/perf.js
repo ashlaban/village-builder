@@ -419,6 +419,7 @@ function perfReport() {
   if (paused.frames) out.push('## Frames while paused', framesReport(paused));
   const slow = [...run.slow, ...paused.slow].sort((a, b) => b.gap - a.gap);
   if (slow.length) out.push(`## Longest frames (over ${PERF_SLOW} ms)`, slowReport(slow));
+  if (taps.length) out.push(`## The latest taps (the picture is ${innerWidth}x${innerHeight})`, tapsReport()); // page/taps
   out.push(
     `To look closer in Node: \`${again}\`. It is the same land, not the same play where a player has acted; ` +
       'the very game is in a save file (Menu, Saves, Save to file).',

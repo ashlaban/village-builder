@@ -1347,6 +1347,8 @@ console.log(
     'offersTo',
     'bargainTable',
     'askTable',
+    'comers',
+    'placeTable',
     'successor',
     'villageSummary',
     'supplyOutlook',

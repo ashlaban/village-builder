@@ -7,9 +7,10 @@
 // the last part of this file.
 /** what the open table shows, never saved: the ask's Decision or the offer's id, the terms changed, the good on the slider, the side
  * whose goods to add are shown, whether an offer's terms are being changed, the fact whose words are shown, and why the last act failed;
- * swap: the dealer at the fair, for a swap
- * @type {{ask?: any, offer?: number, swap?: number, set: any, sel: {k: string, good: string} | null, add: string | null, edit: boolean,
- *   say: string | null, msg: string | null} | null} */
+ * swap: the dealer at the fair, for a swap;
+ * place: the one offered a place in service; comers: the list it is picked from (page/ui2comers)
+ * @type {{ask?: any, offer?: number, swap?: number, place?: number, comers?: boolean, set: any,
+ *   sel: {k: string, good: string} | null, add: string | null, edit: boolean, say: string | null, msg: string | null} | null} */
 let bargain = null;
 const TABLE_LINE = 72, // where yes stands on the bar, in percent of its width
   TABLE_POINT = 24, // the width of one point of the reckoning, in percent
@@ -32,15 +33,17 @@ const TABLE_LINE = 72, // where yes stands on the bar, in percent of its width
     heads: ['Thinks well of you', 'Thinks ill of you'],
   };
 // a good's icon: the young beasts and the ewe by the nearest drawn
-const TABLE_GOOD = { heifer: 'calf', steer: 'beast', ewe: 'sheep' };
+const TABLE_GOOD = { wage: 'grain', heifer: 'calf', steer: 'beast', ewe: 'sheep' };
 const lotIcon = (g) => goodIcon(TABLE_GOOD[g] || g);
 const tableIcon = (k) => (GOOD_PATHS[k] ? goodIcon(k) : ACT_PATHS[k] ? actIcon(k) : goodIcon('people'));
 const tableRead = () =>
   bargain.swap !== undefined
     ? swapRead()
-    : bargain.ask
-      ? Sim.askTable(st, played(), bargain.ask.args, bargain.set)
-      : Sim.bargainTable(st, played(), bargain.offer, bargain.set);
+    : bargain.place !== undefined
+      ? placeRead()
+      : bargain.ask
+        ? Sim.askTable(st, played(), bargain.ask.args, bargain.set)
+        : Sim.bargainTable(st, played(), bargain.offer, bargain.set);
 // Open on the ask of Decision d, or on the match offer `id`; the fold of the Decisions holds it
 function openTable(on) {
   bargain = { set: null, sel: null, add: null, edit: on.offer === undefined, say: null, msg: null, ...on };
@@ -57,7 +60,7 @@ function drawTable() {
 }
 // The terms each side gives, by what the pawn at the table gives and gets
 const tableKeys = (T) =>
-  bargain.swap !== undefined
+  bargain.swap !== undefined || bargain.place !== undefined
     ? { they: 'they', you: 'you' }
     : T.side === 'man'
       ? { they: 'dowry', you: 'gift' }
@@ -65,11 +68,18 @@ const tableKeys = (T) =>
 const tableWord = (good, n) =>
   bargain.swap !== undefined
     ? swapWord(good, n)
-    : good.startsWith('hanging/')
-      ? `${plural(n, 'hanging')} with ${hangingShows(good)}`
-      : `${n} ${good === 'grain' ? 'grain' : plural(n, good).replace(/^\S+ /, '')}`;
+    : good === 'wage'
+      ? `${n} grain a year`
+      : good.startsWith('hanging/')
+        ? `${plural(n, 'hanging')} with ${hangingShows(good)}`
+        : `${n} ${good === 'grain' ? 'grain' : plural(n, good).replace(/^\S+ /, '')}`;
 const hangingShows = (g) => VB['sim/hangings'].MOTIFS[+g.split('/')[1]]; // what a hanging of this grade shows (sim/heirlooms)
-const tableGood = (g) => (g.startsWith('hanging/') ? `hanging with ${hangingShows(g)}` : VB['sim/goods'].wordOf(g));
+const tableGood = (g) =>
+  g === 'wage'
+    ? 'grain every year'
+    : g.startsWith('hanging/')
+      ? `hanging with ${hangingShows(g)}`
+      : VB['sim/goods'].wordOf(g);
 function tableLots(T, k, edit) {
   const now = T.goods[k],
     was = T.before ? T.before[k] : now,
@@ -81,7 +91,9 @@ function tableLots(T, k, edit) {
         old = was[g] || 0,
         sel = !!bargain.sel && bargain.sel.k === k && bargain.sel.good === g,
         inner =
-          lotIcon(g) + (old && old !== n ? `<s aria-label="${esc(`before ${old}`)}">${old}</s>` : '') + `<b>${n}</b>`;
+          lotIcon(g) +
+          (old && old !== n ? `<s aria-label="${esc(`before ${old}`)}">${old}</s>` : '') +
+          `<b>${n}${g === 'wage' ? '/y' : ''}</b>`;
       return (
         `<button type="button" class="u2-lot${sel ? ' sel' : ''}${old !== n ? ' new' : ''}" data-table="lot" data-k="${k}" data-good="${g}" ` +
         `aria-pressed="${sel}" aria-label="${esc(tableWord(g, n))}" title="${esc(tableWord(g, n))}">${inner}</button>`
@@ -215,6 +227,7 @@ const tableMost = (T, k, good) => Math.max(T.spare[k][good] || 0, T.goods[k][goo
 function tableHTML(T) {
   const me = played(),
     swap = bargain.swap !== undefined,
+    place = bargain.place !== undefined,
     fresh = bargain.offer === undefined, // nothing offered yet
     K = tableKeys(T),
     edit = bargain.edit,
@@ -227,20 +240,20 @@ function tableHTML(T) {
   return {
     top:
       `<div class="u2-thd">${faceImg(T.them, 'face')}<b>${esc(them.given)}</b></div>` +
-      (swap
-        ? `<div class="u2-tpair">${actIcon('scales')}</div>`
+      (swap || place
+        ? `<div class="u2-tpair">${swap ? actIcon('scales') : actIcon('home')}</div>`
         : `<div class="u2-tpair" title="${esc(`${st.pawns[T.man].given} and ${st.pawns[T.woman].given}`)}">` +
           `${faceImg(T.man, 'face')}${goodIcon('married')}${faceImg(T.woman, 'face')}</div>`) +
       `<div class="u2-thd r"><b>You</b>${faceImg(me, 'face')}</div>`,
     cols:
-      `<div><h4>They give</h4><div class="u2-lots">${tableLots(T, K.they, edit)}</div></div>` +
+      `<div><h4>They give</h4><div class="u2-lots">${place ? placeWork() : tableLots(T, K.they, edit)}</div></div>` +
       `<div class="r"><h4>You give</h4><div class="u2-lots">${tableLots(T, K.you, edit)}</div></div>`,
     slide: sel
       ? `${lotIcon(sel.good)}<input type="range" min="0" max="${tableMost(tableStood(T), sel.k, sel.good)}" step="1" ` +
         `value="${T.goods[sel.k][sel.good] || 0}" data-table="amount" aria-label="${esc(cap(tableGood(sel.good)))}">`
       : '',
-    extra: swap ? swapExtra(T) : tableExtra(T),
-    bar: swap ? swapBar(T) : tableBar(T),
+    extra: swap ? swapExtra(T) : place ? placeExtra(T) : tableExtra(T),
+    bar: swap ? swapBar(T) : place ? placeBar(T) : tableBar(T),
     say: bargain.msg
       ? `<p class="u2-msg">${esc(bargain.msg)}</p>`
       : bargain.say
@@ -248,8 +261,10 @@ function tableHTML(T) {
         : '',
     acts: fresh
       ? '<small></small>' +
-        btn('close', 'Close') +
-        (swap ? btn('send', 'Offer', `u2-oyes${swapReady(T) ? '' : ' off'}`) : btn('ask', 'Ask', 'u2-oyes'))
+        (place ? btn('comers', 'Back') : btn('close', 'Close')) +
+        (swap
+          ? btn('send', 'Offer', `u2-oyes${swapReady(T) ? '' : ' off'}`)
+          : btn(place ? 'send' : 'ask', place ? 'Offer' : 'Ask', `u2-oyes${place && (T.no || T.why) ? ' off' : ''}`))
       : edit
         ? wait + btn('back', 'Back') + btn('send', 'Offer', `u2-oyes${changed ? '' : ' off'}`)
         : wait + btn('no', 'No') + btn('edit', 'Change') + btn('yes', 'Yes', 'u2-oyes'),
@@ -257,7 +272,7 @@ function tableHTML(T) {
 }
 // The table as it stands without the changes: what bounds the slider (custom may ask more than there is)
 const tableStood = (T) => {
-  if (!bargain.set || bargain.swap !== undefined) return T;
+  if (!bargain.set || bargain.swap !== undefined || bargain.place !== undefined) return T;
   const set = bargain.set;
   bargain.set = null;
   const S = tableRead() || T;
@@ -267,6 +282,7 @@ const tableStood = (T) => {
 const tableWas = {}; // each region's html as drawn, so that the slider under the finger is never replaced
 // Draw the open table in the Decisions' panel, each region only where it changed; false when it is gone (the offer closed, the ask barred)
 function renderTable() {
+  if (bargain.comers) return renderComers();
   const T = tableRead();
   if (!T || (bargain.offer !== undefined && !T.answer)) return false;
   if (!u2.decp.querySelector('.u2-table')) {
@@ -360,6 +376,7 @@ const TABLE_CLICKS = {
   },
   send: () => {
     if (bargain.swap !== undefined) return swapOffer();
+    if (bargain.place !== undefined) return placeOffer();
     const T = tableRead();
     if (!T || !bargain.set) return;
     tableTold(
@@ -399,7 +416,11 @@ function tableInput(e) {
 }
 UI_CLICKS.openTable = (d) => {
   const o = st.offers.find((x) => x.id === +d.id);
-  if (o) openTable(o.basis === 'swap' ? { offer: o.id, swap: +o.from } : { offer: o.id });
+  if (o)
+    openTable({
+      offer: o.id,
+      ...(o.basis === 'swap' ? { swap: +o.from } : o.basis === 'place' ? { place: +o.servant } : {}),
+    });
 };
 // ======== the fair's swaps on the table (Kim, 26 Dec 2026: "yes to all"; before, a ring at the fair's mark) ========
 // From a dealer's row of the fair's panel (page/ui2occ), and from a swap offered (page/ui2offer). Each side's goods are those of its load;
