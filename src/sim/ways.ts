@@ -10,7 +10,8 @@ import { stepsApart } from './farmways.ts';
 import { hexSteps } from './hex.ts';
 import { nearestWood } from './woodpick.ts';
 import { fuelFree } from './stores.ts';
-import { timberFree, goalNow, FELL_MAX } from './wood.ts';
+import { timberFree, cutDue, goalNow, FELL_MAX } from './wood.ts';
+import { cutOwed, felling } from './cutting.ts';
 import * as Steps from './steps.ts';
 import { targetOf, householdTasks, byHead } from './steps.ts';
 import { nearestDig, goodOf, DIGGING_MAX } from './dig.ts';
@@ -223,7 +224,8 @@ function mix(st: State, hh: Household, need = 'warmth', coming = 0): Mix | null 
 // review, an automatic head (sim/steps byHead) lays the mix for the fuel its plan does not yet bring as tasks of the household's plan,
 // the same tasks a player adds by hand: a felling of so many trips at the tile of the wood it picks, a cutting at the house, a digging
 // of peat of so many trips, an order of firewood from a neighbour. Their work is posted from the tasks (sim/wood, sim/dig, sim/woodsale);
-// a cutting holds back the timber it will cut (the reservation timber:cut). ----
+// a cutting has an amount, as the player's has, and holds back that timber from buildings and sales (Kim, 30 Dec 2026: "make the
+// reservation work for npc as well"; sim/cutting). ----
 // The fuel household hh's plan already brings, in units of firewood: its fellings' trips left (a tree's load each, cut once home), its
 // peat diggings' trips left (at PEAT.worth), and the firewood it ordered.
 function coming(st: State, hh: Household) {
@@ -236,6 +238,19 @@ function coming(st: State, hh: Household) {
     else if (t.kind === 'digging' && goodOf(st.w, t.site) === 'peat') n += left * P * PEAT.worth;
   }
   return n + onOrder(st, hh, 'wood');
+}
+// The cutting at the house laid for `cuts` more firewood than the plan brought before, or the one laid before raised to it: what its fellings
+// were bringing with it, and no more than is home to cut or will be felled, so that it holds back no timber it was not planned on. It
+// cuts what else is to spare too (`all`): with its amount alone timber lay uncut in cold houses until the head's next planning day.
+function planCut(st: State, hh: Household, house: number, cuts: number, before: number) {
+  const n = Math.floor(Math.min(cuts + before, timberFree(st, hh) + felling(st, hh.id)) + 1e-6);
+  if (n < 1) return;
+  const due = cutDue(st, hh, n);
+  const i = (householdTasks(st, hh.id, false)?.tasks ?? []).findIndex(
+    (t) => t.key === undefined && t.kind === 'firewood' && t.site === house,
+  );
+  if (i < 0) Steps.headTask(st, hh.id, { kind: 'firewood', site: house, n, got: 0, all: true, due }, WAYS_BY);
+  else if (n > cutOwed(st, hh)) Steps.countTask(st, { type: 'household', id: hh.id }, i, n, due);
 }
 const WAYS_BY = 'ways'; // the why of the head's tasks planned here (sim/steps headTask)
 // The tasks of the mix written into the plan: the trips of each kind summed, a task each where the plan holds none of its kind. A head that
@@ -250,12 +265,13 @@ function plan(st: State, hid: number, held: boolean) {
   if (held && has('wood') && has('firewood', f.house)) return;
   const m = mix(st, hh, 'warmth', coming(st, hh));
   if (!m || !m.tasks.length) return;
+  const before = felling(st, hid);
   let trips = 0,
     peat = 0,
-    cut = false,
+    cuts = 0,
     buy: { from: number; n: number } | null = null;
   for (const t of m.tasks) {
-    if (t.kind === 'firewood') cut = true;
+    if (t.kind === 'firewood') cuts += t.n;
     if (t.via.timber === 'wood') trips++;
     if (t.kind === 'dig') peat++;
     if (t.kind === 'buy' && t.from !== undefined) buy = { from: t.from, n: (buy ? buy.n : 0) + t.n };
@@ -269,7 +285,7 @@ function plan(st: State, hid: number, held: boolean) {
       Steps.headTask(st, hid, { kind: 'wood', site: w.tile, n, got: 0 }, WAYS_BY);
     }
   }
-  if (cut && !has('firewood', f.house)) Steps.headTask(st, hid, { kind: 'firewood', site: f.house }, WAYS_BY);
+  if (cuts) planCut(st, hh, f.house, cuts, before);
   const bog = peat ? nearestDig(st, hh, f, 'peat') : null;
   if (bog && !has('digging', bog.tile))
     Steps.headTask(st, hid, { kind: 'digging', site: bog.tile, n: Math.min(peat, DIGGING_MAX), got: 0 }, WAYS_BY);

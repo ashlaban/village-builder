@@ -532,6 +532,52 @@ assert.deepStrictEqual(
   assert.strictEqual(cutHeld(st, hh), 0, 'and nothing reserved');
   sound(st, 'a cutting of an amount');
 }
+// 10. An unplayed head's cutting reserves its amount too (Kim, 30 Dec 2026: "make the reservation work for npc as well"), but only of what
+// is home for it: what its own felling is to bring is left to a building until it comes. It cuts what else is to spare as well, and once
+// the player sets its amount, that alone.
+{
+  const st = make(),
+    { cutHeld, cutLeft } = VB['sim/cutting'],
+    Steps = VB['sim/steps'],
+    fill = VB['sim/building'].fillFromHome,
+    cutting = (hh) =>
+      (Steps.householdTasks(st, hh.id, false)?.tasks ?? []).find((t) => t.key === undefined && t.kind === 'firewood');
+  let hh;
+  for (let h = 0; h < 24 * YEAR_DAYS && !hh; h++) {
+    Sim.advance(st, 1);
+    hh = st.households.find((x) => x.farmstead !== null && cutting(x)?.due > 0 && !cutting(x).got);
+  }
+  assert(hh, 'a head plans a cutting of what it fells');
+  const t = cutting(hh),
+    own = t.n - t.due;
+  assert(t.n >= 3 && t.all, `with an amount (${JSON.stringify(t)})`);
+  Stores.take(st, hh, 'timber', Stores.heldOf(hh, 'timber'), 'cutting');
+  Stores.put(st, hh, 'timber', own + 4, 'felling');
+  assert.strictEqual(cutHeld(st, hh), own, 'what was home for it is reserved, not what is still to be felled');
+  assert.strictEqual(fill(st, hh, { site: { wood: 0 }, need: 99 }), 4, 'a building takes the rest');
+  // a tree of its felling home: a tree more is reserved, though more is felled than the cutting waits for
+  const fell = Steps.plansIn(st, hh.id)
+      .flatMap((p) => p.tasks)
+      .find((x) => x.kind === 'wood' && x.key === undefined),
+    due = t.due;
+  fell.n += 9;
+  Stores.put(st, hh, 'timber', 3, 'felling');
+  assert.strictEqual(cutHeld(st, hh), own);
+  VB['sim/events'].emit(st, 'timberHome', { household: hh.id, tile: fell.site, loads: 1 });
+  assert.strictEqual(cutting(hh).due, due - 3, 'a tree less is waited for');
+  assert.strictEqual(cutHeld(st, hh), own + 3, 'and a tree more is reserved');
+  // the felling home (its tasks away): all of the amount is reserved
+  for (const pp of [st.plans.households.get(hh.id), ...hh.members.map((id) => st.plans.pawns?.get?.(id))])
+    if (pp?.ahead) pp.ahead = pp.ahead.filter((s) => s.what.goal?.kind !== 'wood');
+  Stores.put(st, hh, 'timber', t.n + 5 - Stores.heldOf(hh, 'timber'), 'felling');
+  assert.strictEqual(cutHeld(st, hh), t.n, 'the trees home, the amount is reserved');
+  assert.strictEqual(fill(st, hh, { site: { wood: 0 }, need: 99 }), 5, 'and a building leaves it');
+  assert.strictEqual(cutLeft(st, hh), Infinity, 'it cuts what else is to spare');
+  const i = Steps.householdTasks(st, hh.id, false).tasks.findIndex((x) => x.kind === 'firewood' && x.key === undefined);
+  Steps.countTask(st, { type: 'household', id: hh.id }, i, 2);
+  assert.strictEqual(cutLeft(st, hh), 2, 'the amount the player sets is all it cuts');
+  assert.strictEqual(cutHeld(st, hh), 2, 'and all of it is reserved');
+}
 console.log(
   'firewood ok: two steps for every household, no cold day in a year; fell and firewood planned by hand, their refusals; the fire read; save and load; the outlook; a fell task of n loads brings n loads, and the timber held closes against its ledger; cut where timber of the household or of nobody lies, not of another; cut and fell on offer whatever the pile, the held-back timber not cut',
 );
