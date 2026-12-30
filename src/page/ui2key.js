@@ -129,3 +129,20 @@ u2.keypicks.addEventListener('click', (e) => {
   redraw('modes');
   if (st && played() >= 0) renderHud(); // an open tile's panel says the crop chosen
 });
+// An overlay's own row of buttons (the goods of Wanted, what ties the Villages) stands at the left of the strip, and may be the taller: the
+// unfolded key, wide on a phone, stands over it as over the strip, never on it. Laid when the key or a row shows or changes its size.
+function liftKey() {
+  if (u2.keyp.hidden) return;
+  const strip = u2.keystrip.getBoundingClientRect(),
+    left = u2.keyp.getBoundingClientRect().left,
+    tops = [u2.wantgoods, u2.isleviews]
+      .filter((el) => !el.hidden)
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.right > left)
+      .map((r) => r.top);
+  u2.keyp.style.marginBottom = `${Math.max(0, strip.top - Math.min(strip.top, ...tops))}px`;
+}
+if (typeof ResizeObserver === 'function') {
+  const seen = new ResizeObserver(liftKey);
+  for (const el of [u2.keyp, u2.keystrip, u2.wantgoods, u2.isleviews]) seen.observe(el);
+}

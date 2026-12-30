@@ -349,7 +349,17 @@ const shot = async (page, name) => {
             return { id, x: r.left, y: r.top, r: r.right, b: r.bottom };
           },
           key = box('u2Keyp'),
-          others = ['u2Face', 'u2Ways', 'u2Dbg', 'u2Acol', 'u2Menu', 'u2KeyStrip', 'u2LensBtn'].map(box);
+          others = [
+            'u2Face',
+            'u2Ways',
+            'u2Dbg',
+            'u2Acol',
+            'u2Menu',
+            'u2KeyStrip',
+            'u2LensBtn',
+            'u2Wantgoods',
+            'u2Isleviews',
+          ].map(box);
         return {
           key,
           strip: box('u2KeyStrip'),

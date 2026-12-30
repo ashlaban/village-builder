@@ -80,7 +80,8 @@ const SKILL = Object.freeze({
 //   `aptitude`: hands for the crafts of the hands, body for heavy work);
 //   taught: what makes a pawn half taught, twice it two thirds, and so on: hours beside a teacher, each times how much better it is, so
 //   that two beginners teach each other next to nothing and the best teacher has the most to give. A gift, a teacher and the hours
-//   together make a master (Kim, 25 Dec); any alone seldom does;
+//   together make a master (Kim, 25 Dec); any alone seldom does. It sets how much a childhood at the forge is worth, and so in which
+//   generation a line that practises on purpose has its first master: barely the third (Kim, 30 Dec; tests/crafts.js);
 //   shown: the level from which the pawn panel lists a craft; words: the fixed scale (Kim, 18 Nov, VB-1123: an absolute
 //   standard; 25 Dec: more named levels), each [the level from which it holds, its word], in eighths: two to each of the panel's four pips.
 const SKILLS = Object.freeze({
@@ -101,7 +102,7 @@ const SKILLS = Object.freeze({
   idle: 0.25,
   rate: Object.freeze([0.6, 0.95, 1.9]),
   gift: 3.7,
-  taught: 15,
+  taught: 60,
   aptitude: Object.freeze<Partial<Record<string, string>>>({ smelting: 'body', milling: 'body', stonework: 'body' }),
   shown: 0.125,
   words: Object.freeze([
