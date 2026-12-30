@@ -1,5 +1,5 @@
 // State invariants owned by sim/parts (tests/lib/invariants.js).
-// VB-2449: the parts a field is cut into (sim/parts: goal.part, n, got of a household's plant and harvest tasks): told apart, each of a whole
+// VB-2451: the parts a field is cut into (sim/parts: goal.part, n, got of a household's plant and harvest tasks): told apart, each of a whole
 // number of patches with 0 to all of them done, and together no more than the field's left; a cut step (step.cut) is a task of a crop's work;
 // who is to leave a field, their part of it done (job.parted), is a hand of it
 module.exports = function check(st, bad) {
