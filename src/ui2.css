@@ -292,8 +292,29 @@ body:not(.ui2) .u2 {
   width: 22px;
   height: 22px;
 }
-.u2-fold b .u2-chev {
-  width: auto;
+.u2-pacechev {
+  max-width: 42px; /* the uncapped pace's five chevrons keep inside the corner */
+}
+#u2Paces b {
+  width: 58px;
+  height: 58px;
+}
+#u2Paces b svg {
+  width: 28px;
+  height: 28px;
+}
+#u2Paces span {
+  font-size: 16px;
+}
+@media (max-height: 420px) {
+  /* a phone on its side: the paces in a row, their labels under them, as a column would run off the screen */
+  #u2Paces {
+    flex-direction: row;
+  }
+  .u2 #u2Paces button {
+    flex-direction: column-reverse;
+    gap: 4px;
+  }
 }
 .u2-fold span {
   background: var(--glass);

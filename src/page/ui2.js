@@ -6,24 +6,24 @@
 // u2Live() says it shows now.
 const u2Live = () => !demo && (!!site || (!!st && !choose)); // every scenario (Kim); whom to play has its own screen
 let u2Shown = false;
-// a pace as chevrons, one to three: the speed button's face and its unfolded choices
+// a pace as chevrons, one to four (five uncapped): the speed button's face and its unfolded choices
 const u2Chevrons = (n) => {
   let d = '';
   for (let k = 0; k < n; k++) d += `M${1.5 + k * 5.5} 2L${6.5 + k * 5.5} 7L${1.5 + k * 5.5} 12`;
   const wd = 5.5 * (n - 1) + 8;
   return (
-    `<svg class="u2-chev" viewBox="0 0 ${wd} 14" style="width:${(wd * 1.6).toFixed(1)}px;height:22px" aria-hidden="true">` +
+    `<svg class="u2-pacechev" viewBox="0 0 ${wd} 14" style="width:${(wd * 1.6).toFixed(1)}px;height:22px" aria-hidden="true">` +
     `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
   );
 };
-// the unfolded paces: pause (its label kept), then one to three chevrons for 1×, 10× and 30×
+// the unfolded paces: pause, then one chevron more for each of PACES, each with its label beside it
 const u2PaceButtons = () =>
   '<button type="button" id="u2Pause" data-u2speed="0" aria-pressed="false" aria-label="Pause" title="Pause (Space)">' +
   `<span>Pause</span><b>${ICON.pause}</b></button>` +
   PACES.map(
     (v, k) =>
       `<button type="button" data-u2speed="${v}" aria-pressed="false" aria-label="Speed ${v}×" title="Speed ${v}× (${k + 1})">` +
-      `<b>${u2Chevrons(k + 1)}</b></button>`,
+      `<span>${v}×</span><b>${u2Chevrons(k + 1)}</b></button>`,
   ).join('');
 // One unfolded corner at a time: 'paces', 'cal', 'dec', 'modes', 'lenses', 'key', 'face' or null.
 const u2Folds = () => [
