@@ -325,7 +325,20 @@ function drawChunk(
 // The same roads where they cross fields and meadows, which the page draws over the chunks: painted on a clear canvas of the chunk's
 // size (from make(), asked for only if a road touches a field or meadow of the chunk) and kept only inside those tiles' panes (FIELD_PANE of
 // the tile's radius, as the field art is cut), so the two paintings meet at the pane's edge with nothing painted twice. The canvas, or null.
-const FIELD_PANE = 0.92;
+const FIELD_PANE = 0.95;
+// The panes of `tiles` as one path on ctx, in map units.
+function panes(ctx: Ctx, w: World, tiles: Iterable<number>) {
+  ctx.beginPath();
+  for (const i of tiles)
+    for (let k = 0; k < 6; k++) {
+      const a = (Math.PI / 180) * (30 + 60 * k),
+        x = w.hx[i] + Math.cos(a) * w.R * FIELD_PANE,
+        y = w.hy[i] + Math.sin(a) * w.R * FIELD_PANE;
+      if (k) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+      if (k === 5) ctx.closePath();
+    }
+}
 function drawOver(
   w: World,
   lv: Level,
@@ -347,16 +360,7 @@ function drawOver(
   paint(ctx, curves, sc, LOOK.bare);
   paint(ctx, snowy, sc, M_draw_season.TRODDEN);
   ctx.globalCompositeOperation = 'destination-in';
-  ctx.beginPath();
-  for (const i of sown)
-    for (let k = 0; k < 6; k++) {
-      const a = (Math.PI / 180) * (30 + 60 * k),
-        x = w.hx[i] + Math.cos(a) * w.R * FIELD_PANE,
-        y = w.hy[i] + Math.sin(a) * w.R * FIELD_PANE;
-      if (k) ctx.lineTo(x, y);
-      else ctx.moveTo(x, y);
-      if (k === 5) ctx.closePath();
-    }
+  panes(ctx, w, sown);
   ctx.fillStyle = '#000';
   ctx.fill();
   ctx.globalCompositeOperation = 'source-over';
@@ -401,4 +405,4 @@ function thin<T extends { t: string; x: number; y: number }>(
   items.length = n;
   return items;
 }
-export { LOOK, drawChunk, drawOver, thin };
+export { LOOK, FIELD_PANE, drawChunk, drawOver, panes, thin };

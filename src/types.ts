@@ -1714,7 +1714,7 @@ export type Verb = keyof VerbArgs;
 // who chooses an act (sim/commands SOURCES)
 // A betrothed pair (sim/marriage settleMatch; Kim, 5 Dec 2026): they marry by the Decision "Marry and move" (sim/betrothal).
 // promise: the pawn a torp is promised to (Kim, 8 Dec 2026): the pair marries into its farm once it holds one.
-export type PlacePromise = { servant: number; household: number; since: number; anyHands?: boolean };
+export type PlacePromise = { servant: number; household: number; since: number; anyHands?: boolean; wage?: number };
 export type Betrothal = {
   man: number;
   woman: number;

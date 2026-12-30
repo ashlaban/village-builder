@@ -7,8 +7,29 @@ function hexClip(g, cx, cy, r) {
   }
   g.closePath();
 }
-// Fields and meadows as a mural's ground: a flat earth or crop colour, the rows and what grows in them as ordered marks, and a brown
-// contour round the tile, so that the infields lie like leaded panes.
+// The edge of a field or meadow filling the hexagon of circumradius r about cx, cy: it wavers and fades into the ground under it, a little
+// darkened toward `ink` on the way (Kim, 30 Dec 2026: softer borders), so that it is a change of ground and no drawn line. In the picture
+// itself, made once a look, so a map full of fields costs no more to draw.
+const FIELD_EDGE = { fade: 7, wander: 2.2, ink: 0.3 }; // px of the picture: how wide it fades, how far it strays inward; how dark at most
+function softEdge(g, cx, cy, r, ink) {
+  const { width, height } = g.canvas,
+    img = g.getImageData(0, 0, width, height),
+    D = img.data,
+    most = (r * Math.sqrt(3)) / 2;
+  for (let y = 0, p = 0; y < height; y++)
+    for (let x = 0; x < width; x++, p += 4) {
+      const dx = x + 0.5 - cx,
+        dy = y + 0.5 - cy,
+        off = most - Math.max(Math.abs(dx), Math.abs(0.5 * dx - 0.866 * dy), Math.abs(-0.5 * dx - 0.866 * dy)),
+        stray = (Math.sin(x * 0.31 + y * 0.17) + Math.sin(y * 0.39 - x * 0.13 + 2) + 2) / 4,
+        t = Math.min(1, Math.max(0, (off - stray * FIELD_EDGE.wander) / FIELD_EDGE.fade)),
+        dark = FIELD_EDGE.ink * (1 - t);
+      for (let n = 0; n < 3; n++) D[p + n] += (ink[n] - D[p + n]) * dark;
+      D[p + 3] *= t * t * (3 - 2 * t);
+    }
+  g.putImageData(img, 0, 0);
+}
+// Fields and meadows as a mural's ground: a flat earth or crop colour, the rows and what grows in them as ordered marks.
 const FIELD_P = {
   stubble: { base: [222, 198, 126], row: [182, 146, 80], hi: [240, 222, 160] },
   plowed: { base: [152, 104, 70], row: [110, 72, 48], hi: [186, 136, 94] },
@@ -95,7 +116,7 @@ function fieldCanvas(look, R) {
     g = c.getContext('2d');
   const cx = Wc / 2,
     cy = Hc / 2,
-    rr0 = R * S * 0.92,
+    rr0 = R * S * VB['draw/paths'].FIELD_PANE,
     stage = FIELD_P[look].as || look,
     r = Noise.mulberry32(stage.length * 977 + 5),
     crop = look.includes('-') ? look.split('-')[0] : 'barley',
@@ -173,10 +194,7 @@ function fieldCanvas(look, R) {
     }
   }
   g.restore();
-  hexClip(g, cx, cy, rr0);
-  g.strokeStyle = 'rgba(70,44,30,0.55)';
-  g.lineWidth = 2.2;
-  g.stroke();
+  softEdge(g, cx, cy, rr0, [70, 44, 30]);
   return c;
 }
 // A hay meadow (VB-132): flowering grass, the flowers set as a painter strews them; mown, with windrows of drying hay and haycocks;
@@ -189,7 +207,7 @@ function meadowCanvas(stage, R) {
     g = c.getContext('2d');
   const cx = Wc / 2,
     cy = Hc / 2,
-    rr0 = R * S * 0.92,
+    rr0 = R * S * VB['draw/paths'].FIELD_PANE,
     r = Noise.mulberry32(stage.length * 131 + 9);
   const base = { grass: [130, 174, 90], mown: [178, 188, 106], aftermath: [148, 180, 94], snow: [234, 238, 243] }[
     stage
@@ -273,10 +291,7 @@ function meadowCanvas(stage, R) {
     }
   }
   g.restore();
-  hexClip(g, cx, cy, rr0);
-  g.strokeStyle = 'rgba(60,84,40,0.5)';
-  g.lineWidth = 2;
-  g.stroke();
+  softEdge(g, cx, cy, rr0, [60, 84, 40]);
   return c;
 }
 // The flowers and the ash of a flower meadow (draw/marks blooms) over a farm's hay meadow m on it, which hides the baked ones, by the
