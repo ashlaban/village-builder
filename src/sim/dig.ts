@@ -272,17 +272,17 @@ function nearestDig(
   // the list out to the ore's reach serves the nearer goods too
   const { tiles, ends } = reachRings(st.w, f.house, Math.max(within, DIG.ore)),
     last = ends[within];
-  let best: { tile: number; steps: number; loads: number } | null = null,
+  let tile = -1,
+    steps = 0,
     loads = 0,
     d = 0; // the steps to the tile looked at
   for (let h = 0; h < last; h++) {
     while (h >= ends[d]) d++;
     if (!diggable(st, hh, f, tiles[h], good)) continue;
     loads += left(st, tiles[h]);
-    best ??= { tile: tiles[h], steps: d, loads: 0 }; // the nearest comes first
+    if (tile < 0) ((tile = tiles[h]), (steps = d)); // the nearest comes first
   }
-  if (best) best.loads = loads;
-  return best;
+  return tile < 0 ? null : { tile, steps, loads };
 }
 // ---- clay from a day's walk away (VB-2233): for the few loads of a lasting thing (a bloomery's), never for pots, which a household with
 // no clay in reach orders of a neighbour who has it ----
