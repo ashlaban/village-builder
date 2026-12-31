@@ -1,6 +1,7 @@
 // @suite extended
 // A tap on a phone is not missed while the game runs (Kim, 29 Dec 2026): a finger that trembles in place taps the map and does not drag it,
-// what lies under a finger on the interface stands still until the tap is told, and the open calendar is not made anew by time alone.
+// what lies under a finger on the interface stands still until the tap is told, the open calendar is not made anew by time alone,
+// and an open tile's ring of acts goes with the map in every frame.
 const { builtPage, routeAssets, dismissLife } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -94,6 +95,37 @@ assert(html.includes('window.__run'), 'page hook exists');
     await touch('touchEnd');
     await page.waitForSelector('#u2Calp .u2-cpop');
     assert.deepStrictEqual([...new Set(held)], [], 'nothing is redrawn under the finger');
+    // a tile's ring of acts goes with the map in every frame, also while a step of the game is under way (Kim, 31 Dec 2026), and it is
+    // the same elements after an act of the player's
+    await run(`u2Fold(null); closePlace(); setSpeed(0); centreOn(playedHouse().f.house);
+      ui.at = loc(w.hx[playedHouse().f.house] + 150, w.hy[playedHouse().f.house] + 60, [0, 0]); redraw('marks')`);
+    await page.waitForSelector('.u2-ring .u2-ract');
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await run('setSpeed(10)');
+    const ring = await page.evaluate(async () => {
+      const act = document.querySelector('.u2-ring .u2-ract'),
+        until = performance.now() + 20000,
+        seen = { under: 0, most: 0, same: true };
+      while (seen.under < 12 && performance.now() < until) {
+        window.__run('cam.x += 3');
+        await new Promise((q) => requestAnimationFrame(q));
+        await new Promise((q) => setTimeout(q)); // the page's own drawing of this frame is done
+        const [under, off] = window.__run(`(() => {
+          const x = +/translate\\(([-\\d.]+)px/.exec(u2Anchor.get('ring-' + ui.at).el.style.transform)[1], r = stageBox();
+          return [stepping(), r.left + world.position.x + w.hx[ui.at] * cam.z - x];
+        })()`);
+        if (under) seen.under++;
+        seen.most = Math.max(seen.most, Math.abs(off));
+      }
+      window.__run("setSpeed(0); u2Epoch++; u2Anchor.get('ring-' + ui.at).html = ''; redraw('marks')");
+      await new Promise((q) => setTimeout(q, 500));
+      seen.same = act === document.querySelector('.u2-ring .u2-ract');
+      return seen;
+    });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    assert(ring.under > 0, 'frames were drawn with a step under way');
+    assert(ring.most <= 1, `the ring stays at its tile while the map moves, ${ring.most.toFixed(1)} px off at most`);
+    assert(ring.same, "the ring's acts are the same elements after an act of the player's");
     // with the debug panel open the map is dragged from beside its button, and the faith's button there answers
     await run("u2Fold(null); closePlace(); openDrawer('debug'); vel.x = vel.y = 0");
     await page.waitForTimeout(400);

@@ -89,7 +89,8 @@ function u2Marks(list) {
     if (a.html !== m.html || a.el.className !== `u2-mark ${m.cls || ''}`) {
       a.html = m.html;
       a.el.className = `u2-mark ${m.cls || ''}`;
-      writeHTML(a.el, m.html);
+      // patched, also after an act of the player's: what stands on the map is the same elements until it goes (Kim, 31 Dec 2026)
+      patchHTML(a.el, m.html);
       redraw('place');
     }
   }
@@ -114,9 +115,10 @@ function u2Place() {
     // a gathering's mark and its market stay readable with the map far out, where its whole catchment shows (page/ui2market)
     far = ` scale(${Math.max(U2_MARKET_MIN, cam.z / U2_PIN_Z).toFixed(3)})`;
   // a tile's ring of acts (page/ui2land placeMarks): the hexagon it lies on a little inside the tile's neighbours' centres
+  // written once: written every frame a browser may lay the ring out and paint it again
+  const R = `${(w.R * U2_PANEL_Z * U2_RING).toFixed(1)}px`;
   for (const a of u2Anchor.values())
-    if (a.el.classList.contains('u2-ring'))
-      a.el.style.setProperty('--R', `${(w.R * U2_PANEL_Z * U2_RING).toFixed(1)}px`); // scaled with the map
+    if (a.R !== R && a.el.classList.contains('u2-ring')) a.el.style.setProperty('--R', (a.R = R)); // scaled with the map
   for (const a of u2Anchor.values()) {
     if (a.anchor) continue; // the anchored panels last, over the marks they unfold from
     let x = r.left + r.width / 2 + (w.hx[a.tile] - cam.x) * cam.z,
