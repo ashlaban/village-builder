@@ -164,8 +164,15 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
     Container: Obj,
     Sprite: Obj,
     TilingSprite: Obj,
-    Mesh: Obj,
-    MeshGeometry: class {},
+    Mesh: class extends Obj {
+      constructor(o) {
+        super(o);
+        this.geometry = o.geometry;
+      }
+    },
+    MeshGeometry: class {
+      destroy() {}
+    },
     Graphics,
     Texture: class {
       constructor(o) {

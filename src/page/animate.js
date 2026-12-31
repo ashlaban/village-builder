@@ -60,7 +60,7 @@ function drawLed(show) {
   for (const a of st.agents) {
     if (a.inside) continue;
     const beasts = ledBeasts(a); // asked first: what is led is not drawn in its herd, its leader in view or not
-    if (!show || !rigs[a.id].root.visible) continue;
+    if (!show || !rigSeen(a.id)) continue;
     const abreast = beasts.length > 3 ? 2 : 1;
     beasts.forEach((b, k) => {
       const key = a.id + ':' + k;
@@ -174,7 +174,7 @@ function drawCarts(show, near) {
     let home = 0;
     for (const c of hh.carts) {
       const a = c.by === null ? null : st.agents[c.by],
-        away = a && !a.inside && Carts.out(st, c) && rigs[a.id].out,
+        away = a && !a.inside && Carts.out(st, c) && st.pawns[a.id].died === null,
         e = cartSprite(n++),
         worn = c.cond < Carts.CART.mendAt ? 1 : 0;
       for (const o of e.oxen) o.visible = false;
@@ -448,7 +448,7 @@ function updateSettlement(dt) {
     const broken = VB['sim/belongings'].fenceCondition(st, f.s) < 0.45;
     if (broken !== f.broken) {
       f.broken = broken;
-      drawFence(f.g, f.s, broken);
+      redrawFence(f.g, sansOpen(f.s), broken);
     }
   }
   const c = Sim.cal(st.t),
@@ -456,15 +456,26 @@ function updateSettlement(dt) {
     showPawns = cam.z >= PAWN_Z,
     winter = c.season === 3;
   placePawns();
-  const [vx0, vy0, vx1, vy1] = viewRect(60);
+  const [vx0, vy0, vx1, vy1] = viewRect(60),
+    rigsUntil = performance.now() + RIG_SLICE;
+  let held = 0; // rigs
   for (const a of st.agents) {
-    const R = rigs[a.id];
     const pp = st.pawns[a.id];
-    // out: on the map to be seen; one outside the view, or too small to read, is neither posed nor drawn, and what follows it (its cart) asks `out`
-    R.out = show && !a.inside && pp.died === null;
-    R.root.visible =
-      R.out && showPawns && drawX[a.id] > vx0 && drawX[a.id] < vx1 && drawY[a.id] > vy0 && drawY[a.id] < vy1;
-    if (!R.root.visible) continue;
+    // one outside the view, or too small to read, is neither posed nor drawn
+    const seen =
+      showPawns &&
+      !a.inside &&
+      pp.died === null &&
+      drawX[a.id] > vx0 &&
+      drawX[a.id] < vx1 &&
+      drawY[a.id] > vy0 &&
+      drawY[a.id] < vy1;
+    if (seen && !rigs[a.id] && performance.now() < rigsUntil) pawnRig(pp);
+    const R = rigs[a.id];
+    if (!R) continue;
+    held++;
+    R.root.visible = seen;
+    if (!seen) continue;
     ageRig(R, pp); // hair greys and a beard comes with the years (VB-1029)
     const k = sizeAt(pp.age);
     // an idle pawn that stands talking faces the other
@@ -501,6 +512,7 @@ function updateSettlement(dt) {
       R.cloak.visible = false;
     }
   }
+  if (held > RIGS_KEPT) for (const a of st.agents) if (rigs[a.id] && !rigSeen(a.id)) dropRig(a.id);
   perfPiece('pawns');
   drawTeams(showPawns);
   drawCarts(show, showPawns);
@@ -512,7 +524,7 @@ function updateSettlement(dt) {
   perfPiece('boats, loads');
   drawDeer(c, show); // roe deer at the forest edges in the twilight (VB-139, page/deer)
   ring.clear();
-  if (selPawn >= 0 && rigs[selPawn].root.visible) {
+  if (selPawn >= 0 && rigSeen(selPawn)) {
     const x = drawX[selPawn],
       y = drawY[selPawn];
     ring.ellipse(x, y + 0.5, 6.5, 2.6).stroke({ width: 1.4 / Math.max(cam.z, 0.6), color: 0xffffff, alpha: 0.95 });
