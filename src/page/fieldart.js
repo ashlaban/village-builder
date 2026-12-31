@@ -307,7 +307,7 @@ function bloomTex(m, part) {
     const u = w.R / 28,
       half = 46 * u,
       K = 3,
-      c = document.createElement('canvas'),
+      c = makeCanvas(1, 1),
       g = c.getContext('2d');
     c.width = c.height = Math.ceil(2 * half * K);
     g.scale(K, K);
