@@ -1,8 +1,8 @@
 // @sys page/memory: what the page holds in memory, counted by itself: a line in the debug drawer, a table in the performance report, and memoryNow()
 // ======== memory (Kim, 31 Dec 2026) ========
-// Safari tells a page nothing of its memory, so the page adds up what it knows it holds: exact for the pictures and the land, reckoned for
 // Safari tells a page nothing of its memory, so the page adds up what it knows it holds: exact for the pictures and the land, reckoned
-// is a floor. It reads the game and writes nothing to it.
+// for the screen, the figures on the map and the game's records. The program, the browser's own share and the game's caches outside `st`
+// are not in it, so the whole is a floor. It reads the game and writes nothing to it.
 const MEM_MB = 1048576,
   MEM_RECORDS_MS = 30e3; // the records are counted again at most this often: they are many, and grow slowly
 const memTexels = (s) => s.pixelWidth * s.pixelHeight * 4 * (s.autoGenerateMipmaps || s.mipLevelCount > 1 ? 4 / 3 : 1);
@@ -76,7 +76,7 @@ function memCounted(age) {
   return memKept;
 }
 // The screen: the picture drawn and the one shown, and four samples a point of colour and of depth to smooth the edges (page/setup antialias).
-const memScreen = () => app.canvas.width * app.canvas.height * 4 * (2 + 4 + 4);
+const memScreen = () => app.screen.width * app.screen.height * (app.renderer.resolution || 1) ** 2 * 4 * (2 + 4 + 4);
 // What is held: {name: [bytes, what, how it is known]}, in the order told.
 function memParts(age) {
   const p = memPictures(),
