@@ -95,7 +95,10 @@ const onFrame = (tk) => {
     hoverDirty = false;
   }
   perfLap('map');
+  // while a step is under way the interface is not drawn, but what stands on the map goes with it in every frame: left behind, an open
+  // tile's ring of acts jerked after the map when it was dragged at speed (Kim, 31 Dec 2026)
   if (!stepping()) u2Frame();
+  else u2Place();
   perfLap('interface');
   if (!stepping()) autosaveDue();
   perfLap('saving');
