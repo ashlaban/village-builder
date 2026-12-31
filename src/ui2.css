@@ -11213,8 +11213,18 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   opacity: 0.3;
 }
 .u2-whochip small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
   font-weight: 600;
   color: var(--soft);
+}
+.u2-whofoot .many .lead {
+  flex: none;
+  align-self: center;
+  margin: 0 0 0 5px;
+  color: var(--soft);
+  font: 600 13px/1.2 var(--body);
 }
 .u2-whon {
   flex: none;

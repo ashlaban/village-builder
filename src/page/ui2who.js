@@ -30,11 +30,16 @@ const whoIcon = (x) => {
 };
 const whoName = (x) => {
   const crop = whoCrop(x);
+  if ((x.kind === 'outbuilding' || x.kind === 'upgrade') && LADDER[x.what]) return LADDER[x.what].name;
+  if (giftName(x)) return cap(giftName(x)); // a church, a mill or a bridge
   return `${jobName(x.kind, x.key)}${crop ? `, ${crop}` : ''}`;
 };
 const whoRef = (x) => JSON.stringify(x.task);
-// Hours of one hand as half days, never none
-const whoDays = (h) => halfDays(Math.max(0.5, h / (2 * LANE_HALF)));
+// Hours of one hand as half days, never none; whole days from ten on
+const whoDays = (h) => {
+  const d = Math.max(0.5, h / (2 * LANE_HALF));
+  return halfDays(d < 10 ? d : Math.round(d));
+};
 const whoFace = (m, cls = '') => faceImg(m, `u2-whof ${cls}`);
 function whoMode(on = true) {
   if (on === !!ui.who) return;
@@ -165,6 +170,8 @@ function whoOffers(i) {
     return A.goal && !(A.wait && A.wait()) && A.takes(i, f) && why(st, played(), A.goal, i) === null;
   });
 }
+// Whether hex i takes any new work, of the land or building
+const whoTakes = (i) => whoOffers(i).length > 0 || whoBuilds(i).length > 0 || whoMenu(i);
 // New work k at tile i: last on the list of the person held, or in the plan with nobody named yet. A cutting in the plan already takes the new
 // trees too, behind their felling, with the person held beside those who cut
 function whoNew(k, i) {
@@ -195,6 +202,66 @@ function whoNew(k, i) {
   const x = whoNow().works.find((y) => y.i !== null && y.kind === A.goal && y.site === i);
   if (x) whoPick(x, W.held);
 }
+// ---- what is built (page/ui2tray's buildings, begun from here) ----
+// What can be built on the house's hex now, as tasks of the plan: the house built up, its foundation, roof and walls, and the outbuildings
+/** @returns {TrayItem[]} */
+function whoBuilds(i) {
+  const { f } = playedHouse();
+  if (i !== f.house || campOf(f)) return [];
+  return yardEntries(Sim.farmView(st, f.id, st.player.pawn))
+    .filter((x) => x.what !== 'hall' && x.kind)
+    .map((x) => trayYard(x))
+    .flatMap((x) => (x.more ? [x, x.more] : [x]))
+    .filter((x) => x.s === 'can');
+}
+// Whether the build menu has anything for hex i beyond that: a building of its own, or a workshop, begun on its card there
+const whoMenu = (i) => {
+  const { f } = playedHouse(),
+    here = whoBuilds(i).map((x) => x.k);
+  return trayHere(f, i).some((s) =>
+    s.items.some((x) => traySizes(x).some((y) => y.s === 'can' && !here.includes(y.k))),
+  );
+};
+// Building k begun on the house's hex, last on the list of the person held, or in the plan with nobody named yet
+function whoBuild(k, i) {
+  const W = ui.who,
+    x = whoBuilds(i).find((y) => y.k === k),
+    task = x && buildArgs(x.kind, x.what, i);
+  if (!task || !whoLay({ task }, { hand: W.held >= 0 ? [W.held] : [] })) return;
+  W.at = -1;
+  const y = whoNow().works.find(
+    (z) => z.i !== null && z.kind === x.kind && (task.what === undefined || z.what === task.what),
+  );
+  if (y) whoPick(y, W.held);
+}
+// The build menu opened at hex i, for the person held; once something is begun there, this view is back as it was left
+let whoBack = null;
+function whoToMenu(i) {
+  const W = ui.who;
+  whoMode(false);
+  buildMode();
+  trayHex(i);
+  if (W.held >= 0) ui.bwho = [W.held];
+  whoBack = Object.assign(W, { at: -1, sel: null, say: null });
+}
+const whoBuiltWas = UI_CLICKS.traybuild;
+UI_CLICKS.traybuild = (d) => {
+  const planned = () => (whoBack ? whoNow().works.filter((x) => x.i !== null) : []),
+    before = planned();
+  whoBuiltWas(d);
+  if (!whoBack || ui.tpick || (ui.msg && ui.msg.bad)) return; // not begun
+  const W = whoBack,
+    x = planned().find((y) => !before.some((z) => whoSame(y, z)));
+  [whoBack, ui.bmode, ui.at] = [null, false, -1];
+  whoMode();
+  ui.who = W;
+  // a task of the plan is picked, and an undo takes it off; a new farm's clearing is a project, let go on its own card
+  if (x) {
+    W.past.push([{ tasks: [{ task: x.task, out: true }] }]);
+    whoPick(x, W.held);
+  }
+  redraw('who', 'marks');
+};
 // The most trees or trips of work x at once, and what they are counted in
 const whoTrip = (x) => Object.values(TRIPS).find((T) => T.goal === x.kind);
 const whoUnit = (x) => (x.kind === 'wood' ? 'tree' : (whoTrip(x) || { unit: 'load' }).unit);
@@ -436,6 +503,8 @@ Object.assign(UI_CLICKS, {
     if (x && ui.who.off >= 0) whoShift(ui.who.off, x, +d.by);
   },
   whonew: (d) => whoNew(d.k, ui.who.at),
+  whobuild: (d) => whoBuild(d.k, ui.who.at),
+  whomenu: () => whoToMenu(ui.who.at),
   whocount: (d) => {
     const x = whoSel(whoNow());
     if (x) whoCount(x, x.n + +d.by);
@@ -464,6 +533,8 @@ for (const k of [
   'whoshift',
   'whobin',
   'whonew',
+  'whobuild',
+  'whomenu',
   'whocount',
   'whosnip',
   'whojoin',
@@ -573,6 +644,8 @@ function whoMarks() {
       : []),
   ]);
 }
+// Whether hex i is the house's and something can be built there: a tap then lists that too, beside its work
+const whoYard = (i) => whoBuilds(i).length > 0;
 // A tap on the map in the mode: tile i
 function whoTap(i) {
   const W = ui.who,
@@ -582,13 +655,13 @@ function whoTap(i) {
   W.say = null;
   if (!xs.length) {
     const open = W.at >= 0 || W.sel !== null,
-      takes = N && W.at !== i && whoOffers(i).length;
+      takes = N && W.at !== i && whoTakes(i);
     W.off = -1;
     W.sel = null;
     W.at = takes ? i : -1;
     if (!takes && !open) whoSay('No work to plan here.');
-  } else if (whole) ((W.at = -1), (W.sel = null), whoSend(W.held, whole));
-  else if (xs.length > 1)
+  } else if (whole && !whoYard(i)) ((W.at = -1), (W.sel = null), whoSend(W.held, whole));
+  else if (xs.length > 1 || whoYard(i))
     ((W.at = W.at === i ? -1 : i), (W.sel = null)); // which work: asked below
   else whoPick(xs[0]);
   redraw('who', 'marks');
@@ -731,6 +804,28 @@ const whoNewChip = (k) => {
     `<small>${whoDays(hours)} d</small></button>`
   );
 };
+// A building that can be begun: its days of work, and the timber, stone and tiles it takes
+const whoBuildChip = (x) => {
+  const task = buildArgs(x.kind, x.what, ui.who.at),
+    n = x.needs || {},
+    takes = [
+      ['timber', n.timber],
+      ['stone', n.stone],
+      ['rooftile', n.tiles],
+    ].filter(([, k]) => k > 0);
+  return (
+    `<button type="button" class="u2-whochip none" data-hud="whobuild" data-key="build/${x.k}" data-k="${x.k}">${x.icon()}${esc(x.name)}` +
+    `<small>${whoDays(Sim.whoOffer(st, played(), x.kind, ui.who.at, 1, task.what))} d` +
+    `${takes.map(([good, k]) => `${goodIcon(good)}${Math.round(k)}`).join('')}</small></button>`
+  );
+};
+// All the new work hex i takes: of the land, then what can be built, then the build menu for the rest
+const whoNewChips = (i) =>
+  whoOffers(i).map(whoNewChip).join('') +
+  whoBuilds(i).map(whoBuildChip).join('') +
+  (whoMenu(i)
+    ? `<button type="button" class="u2-whochip none" data-hud="whomenu" data-key="new/menu">${actIcon('build')}${whoYard(i) ? 'More' : 'Building'}</button>`
+    : '');
 // When work x is done, or that it is too late; and the walk to it
 function whoState(x) {
   const done =
@@ -787,14 +882,16 @@ const halfHours = (h) => halfDays(Math.round(h * 2) / 2);
 function whoFoot(N) {
   const W = ui.who,
     x = whoSel(N),
-    many = (xs) =>
-      `<div class="many">${xs.map((y) => whoChip(y, W.held >= 0 && y.who.includes(W.held))).join('')}</div>`,
+    many = (xs, more = '') =>
+      `<div class="many">${xs.map((y) => whoChip(y, W.held >= 0 && y.who.includes(W.held))).join('')}${more}</div>`,
+    here = W.at >= 0 ? whoAt(N, W.at) : [],
     open = N.works.filter((y) => y.i === null);
   if (W.say) return `<p role="status">${esc(W.say.text)}</p>`;
-  if (W.at >= 0 && whoAt(N, W.at).length > 1) return `<p class="lead">Which work?</p>${many(whoAt(N, W.at))}`;
+  if (here.length && whoYard(W.at))
+    return `<p class="lead">Which work?</p>${many(here, `<p class="lead">New</p>${whoNewChips(W.at)}`)}`;
+  if (here.length > 1) return `<p class="lead">Which work?</p>${many(here)}`;
   if (x) return whoPicked(N, x);
-  if (W.at >= 0)
-    return `<p class="lead">New work here</p><div class="many">${whoOffers(W.at).map(whoNewChip).join('')}</div>`;
+  if (W.at >= 0) return `<p class="lead">New work here</p><div class="many">${whoNewChips(W.at)}</div>`;
   if (W.held >= 0)
     return `<p>${esc(st.pawns[W.held].given)} goes<small>Tap places in order, or any other for new work</small></p>`;
   if (open.length) return `<p class="lead">Nobody goes here yet</p>${many(open)}`;
@@ -803,6 +900,7 @@ function whoFoot(N) {
 // Each frame in play (renderHud): the paper and the undo while the mode is on
 function renderWho() {
   const on = whoOn();
+  if (whoBack && !ui.bmode) whoBack = null; // the build menu left with nothing begun
   u2.who.hidden = !on;
   if (!on) return;
   const W = ui.who;

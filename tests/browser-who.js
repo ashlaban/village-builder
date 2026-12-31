@@ -351,6 +351,69 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   assert.strictEqual(await page.locator('[data-hud="whoshift"]').count(), 2, "the cutting's order");
   for (let k = 0; k < 4; k++) await undo();
   assert.strictEqual(await tasks(), before);
+  // building: a tap on the house offers what can be built there, begun by the person held; the rest by the build menu, and back again
+  await at(`ui.who.held = ${a}; ui.who.sel = null; redraw('who', 'marks'); 1`);
+  await frames();
+  await on(G.home);
+  await shot('build.png');
+  assert.match(await text('.u2-whofoot'), /New/);
+  const offered = await page.locator('[data-hud="whobuild"]').evaluateAll((l) => l.map((e) => e.dataset.k));
+  assert.ok(offered.includes('foundation') && offered.includes('timber') && !offered.includes('barn'), `${offered}`);
+  await press('[data-hud="whobuild"][data-k="timber"]');
+  const larger = (await works()).find((x) => x.kind === 'upgrade');
+  assert.deepStrictEqual([larger.who, larger.what, larger.site], [[a], 'timber', G.home]);
+  assert.match(await text('.u2-whofoot'), /Farmhouse/);
+  await face(b); // two build it
+  assert.deepStrictEqual((await works()).find((x) => x.kind === 'upgrade').who.sort(), [a, b].sort());
+  await shot('built.png');
+  await undo();
+  await on(G.home); // its work, and what else can be built
+  assert.match(await text('.u2-whofoot'), /Which work.*New/);
+  assert.strictEqual(await page.locator('[data-hud="whobuild"][data-k="timber"]').count(), 0, 'in the plan already');
+  await undo();
+  assert.strictEqual(await tasks(), before);
+  const ground = JSON.parse(
+    await at(`{ const r = stage.getBoundingClientRect(), foot = u2.who.getBoundingClientRect().top, { f } = playedHouse();
+      JSON.stringify([...VB['sim/hex'].bfs(w, f.house, 9, () => true).dist.keys()].filter((i) => {
+        const x = r.left + r.width / 2 + (w.hx[i] - cam.x) * cam.z, y = r.top + r.height / 2 + (w.hy[i] - cam.y) * cam.z;
+        return x > 100 && x < 330 && y > 190 && y < foot - 40 && !whoAt(whoNow(), i).length && i !== f.house && giftTakes('chapel', i);
+      })); }`),
+  );
+  assert.ok(ground.length, 'ground for a chapel in sight');
+  await on(ground[0]);
+  await press('[data-hud="whomenu"]');
+  assert.deepStrictEqual(JSON.parse(await at('JSON.stringify([!!ui.who, ui.bmode, ui.thex])')), [
+    false,
+    true,
+    ground[0],
+  ]);
+  await shot('buildmenu.png');
+  await at(`trayPick('chapel'); 1`);
+  await frames();
+  await shot('chapel.png');
+  await tap('[data-hud="traybuild"]');
+  await frames();
+  assert.deepStrictEqual(
+    JSON.parse(await at('JSON.stringify([!!ui.who, ui.bmode])')),
+    [true, false],
+    'back in this view',
+  );
+  await shot('back.png');
+  const chapel = (await works()).find((x) => x.what === 'chapel');
+  assert.ok(chapel && chapel.site === ground[0], 'its work is here');
+  assert.match(await text('.u2-whofoot'), /hapel|church/, 'and picked');
+  assert.deepStrictEqual(chapel.who, [a]);
+  await undo();
+  await at(`ui.who.held = -1; redraw('all'); 1`);
+  assert.strictEqual(await tasks(), before);
+  // the menu left with nothing begun does not come back here
+  await on(ground[0]);
+  await press('[data-hud="whomenu"]');
+  await at(`ui.bmode = false; redraw('all'); 1`);
+  await frames();
+  assert.strictEqual(await at('whoBack === null && !ui.who'), true);
+  await at(`whoMode(); 1`);
+  await frames();
   // several works at one place: which one is asked below, and a place far off is brought into sight by its name
   await press(bar(a, hay[1]));
   assert.strictEqual(await at(`playerPlan('add', { wood: ${near[0]}, n: 3 })`), true); // the timber to cut
