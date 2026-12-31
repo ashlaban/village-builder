@@ -23,10 +23,18 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+// Every canvas the page draws on is made here, and known while it lives (page/memory counts them).
+let canvases = [],
+  canvasSweep = 500;
 const makeCanvas = (w, h) => {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
+  canvases.push(new WeakRef(c));
+  if (canvases.length > canvasSweep) {
+    canvases = canvases.filter((r) => r.deref());
+    canvasSweep = 2 * canvases.length + 500;
+  }
   return c;
 };
 
