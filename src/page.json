@@ -48,6 +48,7 @@
   "page/speed.js",
   "page/perf.js",
   "page/taps.js",
+  "page/crash.js",
   "page/animate.js",
   "page/deer.js",
   "page/words.js",

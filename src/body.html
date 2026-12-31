@@ -383,6 +383,14 @@
   </div>
 </div>
 
+<!-- After an error, or a page the browser threw away in front of the player (page/crash): what is known, and the report to copy -->
+<div class="panel crash" id="crashCard" role="alertdialog" aria-labelledby="crashTitle" aria-describedby="crashWords" hidden>
+  <b class="head" id="crashTitle"></b>
+  <p id="crashWords"></p>
+  <textarea id="crashReport" readonly rows="6" aria-label="The report" hidden></textarea>
+  <div class="crash-acts"><button class="primary" id="crashCopy" type="button">Copy for Claude</button><button id="crashClose" type="button">Close</button></div>
+</div>
+
 <!-- Options (VB-1161), opened from the main menu and taking its card's place as Saves does: the map's decorations and whether new archipelagos have natural landmarks, the page's choices (which life events are told is chosen in the game, page/ui2life) -->
 <div class="saves-screen" id="optionsScreen" role="dialog" aria-modal="true" aria-labelledby="optionsTitle" hidden>
   <div class="panel options">

@@ -278,18 +278,24 @@ function graphicsCard() {
     return 'unknown';
   }
 }
-function perfPlace() {
+// The game open, its moment and its view (the crash report's too, page/crash)
+function gameLines() {
   const alive = st.pawns.filter((p) => p.alive).length,
     c = Sim.cal(st.t),
-    made = st.w.made ? `, made with ${JSON.stringify(st.w.made).slice(0, 300)}` : '',
-    memory = /** @type {any} */ (performance).memory;
+    made = st.w.made ? `, made with ${JSON.stringify(st.w.made).slice(0, 300)}` : '';
   return [
-    `Code: commit ${COMMIT}, build ${BUILD}. Taken ${new Date().toISOString()}.`,
     `Game: ${st.scenario}, seed ${st.w.seed}, ${st.w.COLS}x${st.w.ROWS} tiles (${SIZE_NAMES[sizeOf(st.w)] || 'own size'}${made}).`,
     `Now: year ${Sim.shownYearOf(c.year, c.doy)}, ${Sim.SEASONS[c.season]} day ${c.sday + 1}, hour ${Math.floor(c.hour)} (step ${st.tick}); ` +
       `${alive} pawns living of ${st.pawns.length} ever, ${st.households.length} households ever, ${st.villages.length} villages.`,
     `View: ${Math.round(app.screen.width)}x${Math.round(app.screen.height)} px at ${app.renderer.resolution || 1} px a point, ` +
       `zoom ${cam.z.toFixed(2)} (detail level ${T}), overlay ${overlayOn ? overlayOn.id : 'none'}, decorations ${decor}, ${chunks.size} areas painted.`,
+  ].join('\n');
+}
+function perfPlace() {
+  const memory = /** @type {any} */ (performance).memory;
+  return [
+    `Code: commit ${COMMIT}, build ${BUILD}. Taken ${new Date().toISOString()}.`,
+    gameLines(),
     `Device: ${navigator.userAgent}; ${navigator.hardwareConcurrency || '?'} cores; graphics ${graphicsCard()}; ` +
       `clock grain ${clockGrain().toFixed(3)} ms${memory ? `; JS memory ${Math.round(memory.usedJSHeapSize / 1048576)} MB` : ''}.`,
   ].join('\n');
@@ -421,6 +427,8 @@ function perfReport() {
   const slow = [...run.slow, ...paused.slow].sort((a, b) => b.gap - a.gap);
   if (slow.length) out.push(`## Longest frames (over ${PERF_SLOW} ms)`, slowReport(slow));
   if (taps.length) out.push(`## The latest taps (the picture is ${innerWidth}x${innerHeight})`, tapsReport()); // page/taps
+  const ends = pastEnds(); // page/crash
+  if (ends.length) out.push('## Pages the browser threw away, the latest last', endsReport(ends));
   out.push(
     `To look closer in Node: \`${again}\`. It is the same land, not the same play where a player has acted; ` +
       'the very game is in a save file (Menu, Saves, Save to file).',
