@@ -79,8 +79,7 @@ function keepRun() {
 }
 function beatRun() {
   if (document.visibilityState === 'hidden') return;
-  // @ts-ignore page/memory comes with its own change (PR 1416)
-  const m = typeof memoryNow === 'function' ? memoryNow() : null;
+  const m = memoryNow(); // page/memory
   if (m) run.memory = [...run.memory, { t: Date.now(), ...m }].slice(-12);
   run.frames = [...run.frames, Math.round(runLongest)].slice(-12);
   runLongest = 0;

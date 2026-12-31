@@ -64,7 +64,7 @@ function overText(layer) {
 /** @param {number[]} colours @param {number} alpha */
 function hexShade(colours, alpha) {
   const n = colours.length,
-    c = document.createElement('canvas'),
+    c = makeCanvas(1, 1),
     g = c.getContext('2d');
   c.width = n;
   c.height = 1;

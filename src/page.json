@@ -66,6 +66,7 @@
   "page/family.js",
   "page/drawer.js",
   "page/saves.js",
+  "page/memory.js",
   "page/options.js",
   "page/guide.js",
   "page/ui2.js",

@@ -134,6 +134,16 @@ assert(html.includes('window.__run'), 'page hook exists');
     assert.deepStrictEqual({ told, untold }, { told: 1, untold: 1 }, 'a tap presses its button once');
     const report = await run('perfReport()');
     assert(/## The latest taps/.test(report) && /made by the page/.test(report), 'the report tells the latest taps');
+    // the memory the page counts (page/memory): each part of it has something, the parts add up, and the report has its table
+    const mem = await run('memoryNow()');
+    const empty = Object.keys(mem.parts).filter((k) => !(mem.parts[k] >= 0));
+    assert(
+      !empty.length && mem.parts.pictures > 5 && mem.parts.land > 1,
+      `the parts of memory: ${JSON.stringify(mem)}`,
+    );
+    const sum = Object.values(mem.parts).reduce((x, y) => x + y, 0);
+    assert(Math.abs(mem.total - sum) <= 4, `the parts of memory add up: ${JSON.stringify(mem)}`);
+    assert(/## Memory\n[\s\S]*\| all \| \d+ \|/.test(report), 'the report has the memory');
     assert.deepStrictEqual(errors, []);
     console.log('browser-touches: a trembling finger taps, and nothing is redrawn under a finger on the interface');
   } finally {
