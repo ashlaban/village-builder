@@ -139,21 +139,22 @@ function sheepCanvas(look) {
 // Roundpole fence along a stretch of hex edges: paired posts with slanted rails; a neglected stretch sags and loses rails. Each is drawn
 // twice, a dark contour under the wood's own colour. A map has some 40,000 poles twice over: as strokes of a PIXI.Graphics they took a
 // record of path each, so a stretch is one mesh of them, four corners a pole.
+// each kind of pole: its contour, then the wood
 const FENCE_POLES = {
   rail: [
-    [1.5, 'rgba(44,32,28,0.9)'],
-    [0.75, '#d8b070'],
-  ], // [width, colour] of the contour and of the wood
+    { width: 1.5, ink: 'rgba(44,32,28,0.9)' },
+    { width: 0.75, ink: '#d8b070' },
+  ],
   post: [
-    [1.3, 'rgba(44,32,28,0.9)'],
-    [0.6, '#96462f'],
+    { width: 1.3, ink: 'rgba(44,32,28,0.9)' },
+    { width: 0.6, ink: '#96462f' },
   ],
   fallen: [
-    [1.5, 'rgba(44,32,28,0.8)'],
-    [0.75, '#c49a5c'],
+    { width: 1.5, ink: 'rgba(44,32,28,0.8)' },
+    { width: 0.75, ink: '#c49a5c' },
   ],
 };
-const FENCE_INKS = Object.values(FENCE_POLES).flatMap((p) => p.map(([, ink]) => ink));
+const FENCE_INKS = Object.values(FENCE_POLES).flatMap((p) => p.map((x) => x.ink));
 let fenceTex = null; // a texel for each ink
 function fenceInks() {
   const c = makeCanvas(FENCE_INKS.length, 1),
@@ -170,7 +171,7 @@ function fencePoles(s, broken) {
   for (const pass of [0, 1]) {
     const r = Noise.mulberry32(s.id * 97 + (s.edges[0].tile | 0));
     const pole = (kind, x1, y1, x2, y2) => {
-      const [width, colour] = FENCE_POLES[kind][pass],
+      const { width, ink: colour } = FENCE_POLES[kind][pass],
         k = width / 2 / Math.hypot(x2 - x1, y2 - y1),
         px = (y1 - y2) * k, // half the pole's width, across it
         py = (x2 - x1) * k;
