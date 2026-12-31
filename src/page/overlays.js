@@ -58,6 +58,58 @@ function overText(layer) {
   }
   return c;
 }
+// Whole tiles shaded over the map, each in one of `colours`, as one mesh: a corner is 16 bytes. The same tiles as a PIXI.Graphics took
+// about 7 KB each, 100 MB for a medium map's land (House sites, 31 Dec 2026).
+// lay(band): band[i] is tile i's colour by its place in `colours`, 255 for none.
+/** @param {number[]} colours @param {number} alpha */
+function hexShade(colours, alpha) {
+  const n = colours.length,
+    c = document.createElement('canvas'),
+    g = c.getContext('2d');
+  c.width = n;
+  c.height = 1;
+  colours.forEach((x, k) => {
+    g.fillStyle = hex6(x);
+    g.fillRect(k, 0, 1, 1);
+  });
+  const texture = PIXI.Texture.from(c),
+    empty = () =>
+      new PIXI.MeshGeometry({
+        positions: new Float32Array(6),
+        uvs: new Float32Array(6),
+        indices: new Uint32Array([0, 1, 2]),
+      });
+  texture.source.scaleMode = 'nearest';
+  const mesh = new PIXI.Mesh({ geometry: empty(), texture });
+  mesh.alpha = alpha;
+  const put = (geometry) => {
+    const was = mesh.geometry;
+    mesh.geometry = geometry;
+    was.destroy(true);
+  };
+  return {
+    mesh,
+    clear: () => put(empty()),
+    lay(band) {
+      let m = 0;
+      for (let i = 0; i < w.N; i++) if (band[i] !== 255) m++;
+      if (!m) return put(empty());
+      const at = new Float32Array(12 * m),
+        uv = new Float32Array(12 * m),
+        tri = new Uint32Array(12 * m);
+      let v = 0,
+        t = 0;
+      for (let i = 0; i < w.N; i++) {
+        if (band[i] === 255) continue;
+        at.set(hexPoly(i), 2 * v);
+        for (let k = 0; k < 6; k++) uv.set([(band[i] + 0.5) / n, 0.5], 2 * (v + k));
+        for (let k = 1; k < 5; k++) tri.set([v, v + k, v + k + 1], 3 * t++);
+        v += 6;
+      }
+      put(new PIXI.MeshGeometry({ positions: at, uvs: uv, indices: tri }));
+    },
+  };
+}
 const refreshOverlays = () => {
   for (const o of OVERLAYS) o.refresh();
   for (const [layer, c] of overTexts) c.visible = layer.visible;
