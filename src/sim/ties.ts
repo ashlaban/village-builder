@@ -36,6 +36,8 @@ const SOCIAL = {
     bull: { label: 'Lent us the bull', v: 0.05, cap: 0.2, days: 3 * YEAR_DAYS }, // sim/herds: a cow calved by another farm's bull
     border: { label: 'Won the border from us', v: -0.1, cap: -0.3, days: 3 * YEAR_DAYS }, // sim/territory: lost a border dispute to their village (VB-157)
     claim: { label: 'Took our claim', v: -0.15, cap: -0.45, days: 3 * YEAR_DAYS }, // sim/stakes: their household took a stake of ours (VB-158)
+    // sim/grassclaims: the autumn meeting gave them land we grazed or claimed
+    pasture: { label: 'Won a pasture from us', v: -0.15, cap: -0.45, days: 3 * YEAR_DAYS },
     // sim/lifecycle: the pawn refused a match its spokesman made (consent's cost; design.md, Marriage as a negotiation; VB-293)
     ale: { label: 'Poured us ale', v: 0.05, cap: 0.2, days: 3 * YEAR_DAYS }, // sim/occasions: a barrel poured at a wedding or a funeral ale (VB-305)
     // sim/feast: the treasures seen at an occasion at their farm; v is a sound hanging's, more by what they are worth (sim/finery seen)

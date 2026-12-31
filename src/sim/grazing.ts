@@ -410,14 +410,16 @@ VB.counter(
 // The household's pastures as they would be laid out for `want` cows: tile by tile until they feed them. Each pasture grows from the tile that serves
 // best (its cows, less
 // HERD.herding.lay.step a step from the house, more for one held already) by its best neighbour, more for one that rounds it off; where it is
-// closed in before the herds are fed, another is begun. No tile of another farm's pastures but one it holds already, drawn over by that farm's head.
-function layOut(st: State, hh: Household, want: number) {
+// closed in before the herds are fed, another is begun. No tile of another farm's pastures but one it holds already, drawn over by that farm's head,
+// and those of `claimed`, laid out as if they were its own (sim/grassclaims).
+function layOut(st: State, hh: Household, want: number, claimed: Set<number> | null = null) {
   const w = st.w,
     L = HERD.herding.lay,
     house = st.farmsteads[hh.farmstead].house,
     held = new Set(hh.grazing && hh.grazing.house === house ? hh.grazing.tiles : []),
-    taken = othersLand(st, hh),
-    feeds = (t: number) => cowsFed(st, [t], taken);
+    taken = othersLand(st, hh);
+  if (claimed) for (const t of claimed) taken.delete(t);
+  const feeds = (t: number) => cowsFed(st, [t], taken);
   const worth = new Map<number, number>(); // the tiles free to it -> how well each serves
   for (const [t, d] of pastureGround(st, hh))
     if (!taken.has(t) || held.has(t)) worth.set(t, feeds(t) - L.step * d + (held.has(t) ? L.keep : 0));
@@ -463,6 +465,13 @@ function drawGrazing(st: State, hh: Household, tiles: number[] | null) {
     tiles: others ? g.tiles.filter((t) => !others.has(t)) : g.tiles,
     drawn: tiles ? [...tiles] : undefined,
   };
+}
+// The household's pastures as the rule would lay them out for its herds with the hexes `claimed` of others' its own (sim/grassclaims)
+const layOver = (st: State, hh: Household, claimed: Set<number>) => layOut(st, hh, herdLoad(st, hh), claimed);
+// The household's pastures changed, as laid out and as drawn: hexes claimed of another farm's, or given to one (sim/grassclaims)
+function reshapeGrazing(hh: Household, change: (land: number[]) => number[]) {
+  const g = hh.grazing!;
+  hh.grazing = { ...g, tiles: change(g.tiles), drawn: g.drawn && change(g.drawn) };
 }
 // The pastures the household would have this grazing season, or the next once it is over: laid out already, or as they will be
 const grazingAhead = (st: State, hh: Household, c: Cal, want: number) =>
@@ -833,6 +842,9 @@ export {
   pasture,
   pastureGround,
   grazingYears,
+  landOf,
+  layOver,
+  reshapeGrazing,
   drawGrazing,
   layGrazing,
   grazingLand,

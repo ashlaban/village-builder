@@ -4,7 +4,9 @@
 // and undo. The farm's pasture is a region with one outline and one label, the standard cows its grass feeds (Kim); there may be several. With the
 // grass tool a tap or a stroke over free ground takes it in, from the year chosen on, and over the pasture lets it go; with the eye the map is
 // looked at, and a tap picks a pasture. The other farms' pastures lie in their own colours; a hex two farms graze is striped, its grass halved.
-// All is reckoned by the sim (sim/herdland), and a drawing is the head's plan (the verb herdPlan, a year's `land`).
+// A hex the farm takes of another's pasture is claimed (sim/grassclaims; Kim: "The autumn meeting decides"): its label counts the days to
+// the meeting, and a tap on it shows which heads stand with whom. All is reckoned by the sim (sim/herdland), and a drawing is the head's
+// plan (the verb herdPlan, a year's `land`).
 const GRASS_HUE = '#9fd06a',
   GRASS_OTHERS = ['#7a4fa3', '#2f6fb0', '#b0522f', '#5a6f1c', '#2a8a86', '#9c3f6d'],
   GRASS_NEAR = 5; // free ground is offered this many steps round the house, and two round the pastures
@@ -38,6 +40,48 @@ const grassFeeds = (G, tiles) =>
   addUp(tiles.map((t) => (G.cows.get(t) || 0) / (1 + (G.by.get(t) ? G.by.get(t).length : 0))));
 const grassPick = (tiles, sel) => (sel >= 0 && grassParts(tiles).find((p) => p.includes(sel))) || null;
 const grassFarm = (hid) => st.farmsteads[st.households[hid].farmstead].name;
+
+// ---- the claims ----
+// The farm's claims, and those on its land, that lie in this year's pastures; none beside a later year's
+const grassClaimed = (G) => (grassYear(G) ? [] : Sim.grassClaims(st, playedHouse().hh.id));
+const grassClaimAt = (G, i) => grassClaimed(G).find((c) => c.tiles.includes(i)) || null;
+// The days to the autumn meeting that settles them, as the page says them
+function grassDays() {
+  const M = VB['sim/meetings'].MEETING,
+    n = (((M.season * Sim.SEASON_DAYS + M.sday - Sim.cal(st.t).doy) % Sim.YEAR_DAYS) + Sim.YEAR_DAYS) % Sim.YEAR_DAYS;
+  return n ? `${n} day${n === 1 ? '' : 's'}` : 'Today';
+}
+const grassHue = (G, hid) =>
+  GRASS_OTHERS[
+    Math.max(
+      0,
+      G.others.findIndex((q) => q.id === hid),
+    ) % GRASS_OTHERS.length
+  ];
+// The paper of the claim picked: whose it is, the heads by the side they take, and the farm that would have the land now
+function grassSides(G, c) {
+  const me = playedHouse().hh.id,
+    other = c.by === me ? c.on : c.by,
+    name = esc(grassFarm(other)),
+    mine = c.by === me ? c.sides.by : c.sides.on,
+    its = c.by === me ? c.sides.on : c.sides.by,
+    row = (k, label, list, hue) =>
+      `<div class="u2-siderow" data-side="${k}"><span>${label}</span><div>${list
+        .map((h) => {
+          const who = st.pawns[h.id];
+          return `<img src="${faceOf(h.id)}" alt="${esc(Sim.fullName(who))}" style="border-color:${hue}">`;
+        })
+        .join('')}</div><b>${statusN(addUp(list.map((h) => h.w)))}</b></div>`;
+  return (
+    `<div class="u2-claimhead">${occasionIcon('meeting')}<span>${c.by === me ? `Claimed from ${name}` : `${name} claims it`}</span>` +
+    `<b>${grassDays()}</b></div>` +
+    '<div class="u2-siderow head"><span>Heads of the farms</span><span>Standing and renown</span></div>' +
+    row('mine', 'With you', mine, '#4f8f3a') +
+    row('its', `With ${name}`, its, grassHue(G, other)) +
+    row('none', 'No side', c.sides.none, '#9a9484') +
+    `<p class="u2-grassmates">Were the meeting today, ${(c.by === me) === c.sides.won ? 'you' : name} would ${c.sides.won ? 'get' : 'keep'} the pasture.</p>`
+  );
+}
 
 // ---- on the map ----
 // The year shown on the map: the one chosen; of all years, the one with the least room
@@ -95,7 +139,8 @@ function grassPicture(G, own, free) {
   const line = (d, hue, wide) =>
       `<path d="${d}" fill="none" stroke="${hue}" stroke-width="${wide}" stroke-linecap="round"/>`,
     shared = own.filter((t) => G.by.has(t)),
-    sel = grassPick(own, ui.herd.sel);
+    claim = grassClaimAt(G, ui.herd.sel),
+    sel = claim ? claim.tiles : grassPick(own, ui.herd.sel);
   return (
     '<svg class="u2-grassmap" viewBox="-32 -37 64 74" aria-hidden="true"><defs><pattern id="u2Stripes" width="13" height="13" ' +
     'patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="13" fill="#c4572f"/></pattern></defs>' +
@@ -130,15 +175,18 @@ function grassMarks() {
   if (!needsRead('marks')) return;
   const C = ui.herd,
     G = grassSim(),
-    key = G && [G.look, G.others, C.year, C.total, C.tool, C.sel];
+    key = G && [G.look, G.others, C.year, C.total, C.tool, C.sel, grassClaimed(G).map((c) => [c.by, c.on, c.tiles])];
   if (!needsDraw('marks', `grass|${Math.floor(st.t)}|${JSON.stringify(key)}`)) return;
   const marks = [];
   if (G) {
     herdYearIn(G);
     const own = G.look[grassYear(G)].tiles,
+      claims = grassClaimed(G),
+      claimed = new Set(claims.flatMap((c) => c.tiles)),
+      clear = (part) => (part.every((t) => claimed.has(t)) ? part : part.filter((t) => !claimed.has(t))),
       label = (tiles, n, cls, hue = '', name = '') => ({
         id: `graze${tiles[0]}`,
-        tile: grassMid(tiles),
+        tile: grassMid(clear(tiles)),
         cls: `u2-cropf u2-grasslab ${cls}`,
         html: `<span${hue ? ` style="border-color:${hue}"` : ''}>${name ? `<small>${esc(name)}</small>` : ''}${goodIcon('cow')}${cowsSay(n)}</span>`,
       });
@@ -156,7 +204,15 @@ function grassMarks() {
         );
     });
     for (const part of grassParts(own))
-      marks.push(label(part, grassFeeds(G, part), part.includes(C.sel) ? 'sel' : 'own'));
+      marks.push(label(part, grassFeeds(G, part), part.includes(C.sel) && !claimed.has(C.sel) ? 'sel' : 'own'));
+    for (const c of claims)
+      for (const part of grassParts(c.tiles))
+        marks.push({
+          id: `claim${c.by}-${c.on}-${part[0]}`,
+          tile: grassMid(part),
+          cls: `u2-cropf u2-grasslab claim${c.tiles.includes(C.sel) ? ' sel' : ''}`,
+          html: `<span>${occasionIcon('meeting')}${grassDays()}</span>`,
+        });
   }
   ui.pins = [];
   u2Marks(marks);
@@ -170,6 +226,11 @@ function grassDraw(i, add) {
   if (!G || !G.cows.has(i)) return false;
   if (!C.year && G.over) return (herdSay('The grazing is over for this year. Draw it from next year.'), false);
   if (G.look[C.year].tiles.includes(i) === add) return false;
+  if (add && Sim.barredTiles(st, playedHouse().hh, [i], C.year).length)
+    return (
+      herdSay(`The autumn meeting gave it to ${grassFarm(G.by.get(i)[0])}. You must wait to claim it again.`),
+      false
+    );
   const plan = Sim.herdLists(herdSim());
   for (let y = C.year; y < plan.length; y++) {
     const rest = G.look[y].tiles.filter((t) => t !== i);
@@ -182,12 +243,13 @@ function grassBin() {
   const C = ui.herd,
     G = grassSim(),
     y0 = C.total ? 0 : C.year,
-    gone = grassPick(G.look[grassYear(G)].tiles, C.sel),
+    claim = grassClaimAt(G, C.sel),
+    gone = claim ? claim.tiles : grassPick(G.look[grassYear(G)].tiles, C.sel),
     plan = Sim.herdLists(herdSim());
   if (!y0 && G.over) return herdSay('The grazing is over for this year.');
   for (let y = y0; y < plan.length; y++) plan[y].land = G.look[y].tiles.filter((t) => !gone.includes(t));
   C.sel = -1;
-  if (herdLay(plan)) herdSay('The pasture is out of the plan.');
+  if (herdLay(plan)) herdSay(claim ? 'The claimed land is let go.' : 'The pasture is out of the plan.');
 }
 function grassTap(i) {
   const C = ui.herd,
@@ -198,7 +260,8 @@ function grassTap(i) {
     if (!G.cows.has(i)) herdSay('The herds cannot graze there.');
     else grassDraw(i, !own);
   } else if (G) {
-    const part = grassPick(G.look[grassYear(G)].tiles, i);
+    const claim = grassClaimAt(G, i),
+      part = claim ? claim.tiles : grassPick(G.look[grassYear(G)].tiles, i);
     C.sel = part && !part.includes(C.sel) ? i : -1;
   }
   redraw('herd', 'marks');
@@ -289,13 +352,14 @@ function grassTable(G, sel) {
 function grassPaper(G) {
   const C = ui.herd,
     own = G.look[grassYear(G)].tiles,
-    sel = grassPick(own, C.sel);
+    claim = grassClaimAt(G, C.sel),
+    sel = claim ? claim.tiles : grassPick(own, C.sel);
   if (!sel) C.sel = -1;
   const net = G.look.map(grassNet);
   return {
     chips: net.map((v) => [cowsSay(v), v < 0]),
     last: ['Worst year', cowsSay(Math.min(...net)), Math.min(...net) < 0],
-    body: sel || C.total ? grassTable(G, sel) : grassYearBody(G.look[C.year]),
+    body: claim ? grassSides(G, claim) : sel || C.total ? grassTable(G, sel) : grassYearBody(G.look[C.year]),
   };
 }
 UI_CLICKS.herdview = (d) => {

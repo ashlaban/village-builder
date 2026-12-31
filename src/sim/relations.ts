@@ -284,6 +284,10 @@ function remember(st: State, a: number, b: number, kind: string, gain?: number) 
   touch(st, a, b);
 }
 on('claimTaken', 'sim/relations', (st: State, e) => remember(st, e.loser, e.taker, 'claim'));
+on('pastureLost', 'sim/relations', (st: State, e) => {
+  const [a, b] = [st.households[e.loser].holder, st.households[e.winner].holder];
+  if (a !== null && b !== null) remember(st, a, b, 'pasture');
+});
 on('border', 'sim/relations', (st: State, e) => remember(st, e.loser, e.winner, 'border'));
 on('bullLent', 'sim/relations', (st: State, e) => remember(st, e.borrower, e.lender, 'bull'));
 on('cattleInCrop', 'sim/relations', (st: State, e) => remember(st, e.holder, e.keeper, 'crop'));

@@ -48,9 +48,9 @@ Gender eligibility, number of heirs, timing of succession and claims on empty fa
 | Children born outside marriage | Inherit like other children; inherit after children born in marriage; do not inherit | After children born in marriage (Decided, Kim, 7 Dec) | 0.5 |
 | Disputed claims | The first claim stands; the strongest claim stands (the one most recently worked or renewed); kin of the tile's last owner first; the meeting decides by voice-weighted support | The first claim stands (Decided, Kim, 7 Dec) | 0.7 |
 | Who makes a match | The heads (a spokesman asks whatever the member's wish or courtship; a member's no costs the head's opinion twice over); the heads, with the couple's consent; the couple (each speaks for itself, and a woman asks from the first asking day) | The heads, with consent (Proposed, VB-826, 19 Nov) | 0.4 (Proposed) |
-| Grazing on the commons | By land share; open to all; the meeting allots (once there is an alderman) | By land share (Decided, 16 Nov) | 0.4 (Proposed) |
+| Grazing on the commons (not to be built, Kim, 31 Dec) | By land share; open to all; the meeting allots (once there is an alderman) | By land share (Decided, 16 Nov) | 0.4 (Proposed) |
 | Stocking for winter | To the hay; keep the herd | To the hay (Decided, 16 Nov) | 0.6 (Proposed) |
-| Herding | Each farm its own; by turns for the village (*byahjord*) | Each farm its own (Decided, 16 Nov) | 0.3 (Proposed) |
+| Herding (not to be built, Kim, 31 Dec) | Each farm its own; by turns for the village (*byahjord*) | Each farm its own (Decided, 16 Nov) | 0.3 (Proposed) |
 
 ### How attitudes move (Built; Kim, 7 Dec)
 

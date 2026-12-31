@@ -835,8 +835,9 @@ function checkHerds(st, bad) {
     if (n.some((x) => x !== n[0] || x > 5) || f.fields.some((fd) => fd.courses?.some((k) => !VB['sim/crops'].CROPS[k])))
       bad.push(`farmsteads[${f.id}]: courses ${JSON.stringify(f.fields.map((fd) => fd.courses))}`);
   }
-  // the farms' pastures (sim/grazing): no tile in two that the rule laid out; the milk there, and that on its way with a living pawn
-  const grazedBy = new Map();
+  // the farms' pastures (sim/grazing): no tile in two that the rule laid out, but where one claims it of the other (sim/grassclaims); the milk there, and that on its way with a living pawn
+  const grazedBy = new Map(),
+    claimed = new Set(VB['sim/grassclaims'].claimsNow(st).flatMap((c) => c.claim.tiles));
   for (const id of st.liveHouseholds || []) {
     const g = st.households[id].grazing;
     if (!g) continue;
@@ -844,7 +845,8 @@ function checkHerds(st, bad) {
       bad.push(`households[${id}]: milk ${g.milk}, pail ${JSON.stringify(g.pail)}`);
     if (g.drawn || !st.households[id].herds.length) continue;
     for (const t of g.tiles) {
-      if (grazedBy.has(t)) bad.push(`tile ${t} in the pastures of households ${grazedBy.get(t)} and ${id}`);
+      if (grazedBy.has(t) && !claimed.has(t))
+        bad.push(`tile ${t} in the pastures of households ${grazedBy.get(t)} and ${id}`);
       grazedBy.set(t, id);
     }
   }
