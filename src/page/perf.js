@@ -147,6 +147,28 @@ function beat() {
   beatAt = now;
 }
 setInterval(beat, 10);
+// A second thread, with nothing of the game's to do, beats too, and tells of each silence of its own. In a long frame where it stood still
+// as well, the phone held the whole page (its memory being moved, another program); where it went on, what the page itself did held it.
+const STILL_MS = 40;
+let stills = []; // the latest silences: {from, to}, by the clock the threads share
+try {
+  const beats =
+    'const t = () => performance.timeOrigin + performance.now(); let at = t();' +
+    `setInterval(() => { const n = t(); if (n - at > ${STILL_MS}) postMessage({ from: at, to: n }); at = n; }, 20);`;
+  const url = URL.createObjectURL(new Blob([beats], { type: 'text/javascript' })),
+    second = new Worker(url);
+  second.onmessage = ({ data }) => (stills = [...stills.slice(-199), data]);
+  second.onerror = () => (stills = null);
+} catch (e) {
+  stills = null; // no second thread to be had: the report says so
+}
+// How long of the `ms` up to `at` (performance.now()) the second thread stood still, or a dash where there is none.
+function stillIn(at, ms) {
+  if (!stills) return '-';
+  const to = performance.timeOrigin + at,
+    from = to - ms;
+  return Math.round(stills.reduce((n, s) => n + Math.max(0, Math.min(to, s.to) - Math.max(from, s.from)), 0));
+}
 // A tap's own work runs between two frames, and the browser lays the page out and paints it after one: a message sent as either begins comes
 // back once it is over, so the time between is its length, whatever else the browser did meanwhile included.
 const perfAfter = new MessageChannel(),
@@ -336,6 +358,7 @@ function slowReport(slow) {
       'ms',
       'page work',
       'thread held at a time',
+      'a second, idle thread stood still',
       'speed',
       'game hour',
       'steps',
@@ -350,6 +373,7 @@ function slowReport(slow) {
         Math.round(late.gap),
         Math.round(late.work),
         Math.round(late.held),
+        stillIn(late.at, late.gap),
         speedName(String(late.speed)),
         ((late.tick / VB['sim/rules'].TICKS) % Sim.DAY).toFixed(1),
         late.steps,
