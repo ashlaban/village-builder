@@ -33,7 +33,8 @@ const ui = {
    *   season: the one new fields are cleared in (page/ui2cropplan cropSeasons), null until picked */
   crops: null,
   // ---- who goes where (page/ui2who) ----
-  /** @type {{held: number, sel: string | null, off: number, at: number, week: number, day: number, past: object[][],
+  /** @type {{held: number, sel: string | null, off: number, at: number, week: number, day: number,
+   *   past: {tasks?: object[], pieces?: any[], pick?: number, kind?: string, site?: number}[][],
    *   say: {text: string, until: number} | null, drag: {k: string, m: number, el: HTMLElement, id: number, x: number, y: number, on: boolean} | null,
    *   let: boolean} | null} on: the person held, the work picked (its task) and off whose row, the tile whose works are listed, the week and
    *   the day shown, what an undo lays again (a list an act), what is said, the bar held, and one just let go */

@@ -144,6 +144,76 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   assert.strictEqual((await work(hay[1])).i, null);
   await undo();
   assert.deepStrictEqual([(await work(hay[1])).i, (await work(hay[1])).who], [was.i, was.who]);
+  // a field's reaping cut in two: half and half, each its person's; the border slid; undone, and joined
+  const pieces = async () =>
+      (await works()).filter((x) => x.site === corn[0] && x.i !== null).sort((x, y) => x.i - y.i),
+    who = async () => (await pieces()).map((x) => x.who),
+    sizes = async () => (await page.locator('.u2-whocut .row b').allTextContents()).map(Number),
+    slide = async (v) => {
+      await page.locator('.u2-whocut input').evaluate((el, n) => {
+        el.value = String(n);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }, v);
+      await frames();
+    },
+    plan0 = await at(`JSON.stringify(planNow().tasks.map((t) => [t.kind, t.site, t.part]))`),
+    whole = (await pieces())[0];
+  await at(
+    `{ whoPick(whoNow().works.find((x) => x.i !== null && x.site === ${corn[0]}), ${a}); ui.who.held = -1; redraw('who', 'marks'); 1; }`,
+  );
+  await frames();
+  await shot('whole.png');
+  await press('[data-hud="whosnip"]');
+  assert.deepStrictEqual(
+    await who(),
+    [
+      [a, b],
+      [a, b],
+    ],
+    'two pieces, both theirs still',
+  );
+  const [n1, n2] = await sizes();
+  assert.ok(Math.abs(n1 - n2) <= 1 && n1 + n2 > 40, `half and half: ${n1} and ${n2}`);
+  await face(a); // the piece behind is picked: it is b's alone now
+  assert.deepStrictEqual(await who(), [[a, b], [b]]);
+  await press('[data-hud="whosnip"]');
+  assert.strictEqual((await pieces()).length, 3, 'a piece is cut again');
+  await undo();
+  assert.deepStrictEqual(await who(), [[a, b], [b]]);
+  await shot('cut.png');
+  await slide(10);
+  assert.deepStrictEqual(await sizes(), [10, n1 + n2 - 10]);
+  const [p1, p2] = await pieces();
+  assert.ok(p1.hours < p2.hours / 3, 'the one does less, the other more');
+  assert.ok(Math.abs(p1.hours + p2.hours - whole.hours) < whole.hours / 4, 'the work is the same');
+  await slide(40);
+  await press('[data-hud="whoweek"][data-k="2"]');
+  await shot('slid.png');
+  await press('[data-hud="whoweek"][data-k="0"]');
+  assert.deepStrictEqual(
+    [await sizes(), await who()],
+    [
+      [40, n1 + n2 - 40],
+      [[a, b], [b]],
+    ],
+  );
+  await press('[data-hud="whojoin"]');
+  assert.deepStrictEqual(await who(), [[a, b]], 'one again');
+  assert.strictEqual(await page.locator('.u2-whocut').count(), 0);
+  await undo();
+  assert.deepStrictEqual(await who(), [[a, b], [b]], 'the joining undone');
+  for (let k = 0; k < 3; k++) await undo(); // both slides, and the giving: each finds its piece, whatever it is called now
+  assert.deepStrictEqual(await who(), [
+    [a, b],
+    [a, b],
+  ]);
+  await undo();
+  assert.deepStrictEqual(
+    await at(`JSON.stringify(planNow().tasks.map((t) => [t.kind, t.site, t.part]))`),
+    plan0,
+    'as it was',
+  );
   // new work: a tap on a wood offers its work to the person held; more trees, fewer; each act one undo
   const tasks = () => at(`JSON.stringify(planNow().tasks.map((t) => [t.kind, t.site, t.n]))`),
     wood =
