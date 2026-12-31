@@ -215,10 +215,20 @@ function whoGoes(st: State, id: number, ids: number[] = [id]) {
   });
   return { from: halfAt(st, 0), halves: HALVES, weeks: WEEKS, half: HALF, home, works: items.map((x) => x.w), lanes };
 }
-// Sim.whoOffer(st, id, kind, site, n): about the hours of one hand that new work of goal kind `kind` at tile `site` would be, `n` trees or
-// trips of it (a kind's steps know the amount only of what is planned, so it is n times one), its walks home laden with them. Reads only.
-const whoOffer = (st: State, id: number, kind: string, site: number, n = 1) =>
-  n * itemOf(st, id, st.pawns[id].household, { kind, site }, null, [], frostExpected(st)).w.hours;
+// Sim.whoOffer(st, id, kind, site, n, what): about the hours of one hand that new work of goal kind `kind` at tile `site` would be, `n` trees or
+// trips of it (a kind's steps know the amount only of what is planned, so it is n times one), its walks home laden with them; `what`: the
+// building it is of, where the kind has several. Reads only.
+const whoOffer = (st: State, id: number, kind: string, site: number, n = 1, what?: string) =>
+  n *
+  itemOf(
+    st,
+    id,
+    st.pawns[id].household,
+    { kind, site, ...(what === undefined ? {} : { what }) },
+    null,
+    [],
+    frostExpected(st),
+  ).w.hours;
 // Sim.whoLay(st, id, task, {hand, at, n, out}): `task` (as a Work names it) given to the members `hand`, set at place `at` of the plan, made `n` trees
 // or trips, or taken off it, as the args of the op lay (sim/laying): {lay, undo (that lays the plan back)}. The hour it was set to on the plan strip goes: here
 // a list is an order, and its people come to it when what is before it is done. Reads only.
