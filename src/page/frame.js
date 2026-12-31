@@ -3,7 +3,6 @@
 let time = 0;
 const lodEl = $('lod');
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-let frameErrAt = -1e9;
 // ms of a frame for the ground while the game runs, and with areas in view not painted yet: at 22 ms every repaint made the game jerk
 const PAINT_PLAY = 6,
   PAINT_NEW = 10;
@@ -107,11 +106,7 @@ app.ticker.add((tk) => {
     onFrame(tk);
   } catch (e) {
     console.error(e);
-    if (performance.now() - frameErrAt > 5000) {
-      frameErrAt = performance.now();
-      lodEl.hidden = false;
-      lodEl.textContent = `Something went wrong in a frame: ${e.message}`;
-    }
+    crashError(e); // told of once, with a report to copy (page/crash)
   }
 });
 

@@ -1365,3 +1365,37 @@ body:not(.brushing) .ed-fold {
 .saves-screen > .panel .choice-name::before {
   display: none;
 }
+/* the crash report's card (page/crash): over every screen, at the foot, and in nobody's way but its own */
+.panel.crash {
+  position: fixed;
+  z-index: 1010;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(420px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border-radius: 16px;
+  display: grid;
+  gap: 8px;
+}
+.panel.crash[hidden] {
+  display: none;
+}
+.crash .head {
+  font-size: 20px;
+}
+.crash p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.crash textarea {
+  width: 100%;
+  font-size: 16px; /* smaller, and an iPhone zooms the page to it */
+}
+.crash-acts {
+  display: flex;
+  gap: 8px;
+}
+.crash-acts button {
+  flex: 1;
+}

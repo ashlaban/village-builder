@@ -31,7 +31,9 @@ function buildDebug() {
   $('drawerBody').innerHTML = `<p class="dm" id="dbgWhen"></p>
       <h3 class="dh3">Performance</h3>
       <p class="dm" id="dbgPerf"></p>
-      <div class="dbg-row"><button type="button" data-act="perf">Copy for Claude</button></div>
+      <div class="dbg-row"><button type="button" data-act="perf">Copy for Claude</button>${
+        lastCrash() ? '<button type="button" data-act="crash">Copy the last crash</button>' : ''
+      }</div>
       <textarea id="dbgReport" aria-label="Performance report" readonly hidden></textarea>
       <div class="dbg-row"><button type="button" data-act="skip1">Skip a year</button><button type="button" data-act="skip10">Skip ten years</button></div>
       <div class="dbg-row"><button type="button" data-act="meet">Hold the meetings now</button><button
@@ -109,24 +111,9 @@ function updateDebug() {
         .join(', ')
     : 'Nobody right now.';
 }
-// The performance report (page/perf) on the clipboard; where the browser refuses it, in a box, selected, to copy by hand.
-async function copyPerf() {
-  const text = perfReport(),
-    box = /** @type {HTMLTextAreaElement} */ ($('dbgReport')),
-    b = drawer.querySelector('[data-act="perf"]');
-  try {
-    await navigator.clipboard.writeText(text);
-    box.hidden = true;
-    b.textContent = 'Copied';
-  } catch (e) {
-    box.value = text;
-    box.hidden = false;
-    box.focus();
-    box.select();
-    b.textContent = 'Copy the text below';
-  }
-  setTimeout(() => (b.textContent = 'Copy for Claude'), 2500);
-}
+// A report (page/perf, page/crash) on the clipboard, or in the box under the buttons
+const copyFrom = (act, text) =>
+  copyReport(text, /** @type {HTMLTextAreaElement} */ ($('dbgReport')), drawer.querySelector(`[data-act="${act}"]`));
 const dmsg = (t) => {
   const m = $('dbgMsg');
   if (m) m.textContent = t;
@@ -161,7 +148,10 @@ drawer.addEventListener('click', (e) => {
   }
   switch (b.dataset.act) {
     case 'perf':
-      copyPerf();
+      copyFrom('perf', perfReport());
+      break;
+    case 'crash':
+      copyFrom('crash', lastCrash());
       break;
     case 'skip1':
       skipYears(1);
