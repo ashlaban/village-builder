@@ -1410,6 +1410,8 @@ console.log(
     'winterDays',
     'herdLook',
     'pastureLook',
+    'grassClaims',
+    'barredTiles',
     'herdLists',
     'newMeadows',
     'plotProgress',

@@ -46,6 +46,7 @@ import * as M_sim_scopes from './sim/scopes.ts';
 import * as M_sim_courses from './sim/courses.ts';
 import * as M_sim_croplook from './sim/croplook.ts';
 import * as M_sim_herdland from './sim/herdland.ts';
+import * as M_sim_grassclaims from './sim/grassclaims.ts';
 import * as M_sim_herdlook from './sim/herdlook.ts';
 import * as M_sim_rotations from './sim/rotations.ts';
 import * as M_sim_fieldplans from './sim/fieldplans.ts';
@@ -164,6 +165,7 @@ const PAGE_MODULES = [
   ['sim/courses', M_sim_courses],
   ['sim/croplook', M_sim_croplook],
   ['sim/herdland', M_sim_herdland],
+  ['sim/grassclaims', M_sim_grassclaims],
   ['sim/herdlook', M_sim_herdlook],
   ['sim/fieldplans', M_sim_fieldplans],
   ['sim/soil', M_sim_soil],

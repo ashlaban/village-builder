@@ -17,7 +17,8 @@ import {
 import { HERD_YEARS, herdLook, meadowTiles } from './herdlook.ts';
 import { cullWhy, chooseCull, cullMarks, flockOf } from './byre.ts';
 import { herdsOf } from './herds.ts';
-import { drawGrazing, pastureGround } from './grazing.ts';
+import { pastureGround } from './grazing.ts';
+import { drawPastures, barredTiles } from './grassclaims.ts';
 import { doyOf } from './windows.ts';
 import { register } from './commands.ts';
 import { emit, on } from './events.ts';
@@ -45,6 +46,8 @@ function herdPlanWhy(st: State, hh: Household, plan: HerdYear[]) {
         return 'each year names the land of its pastures, once each';
       const off = y.land.find((t) => !ground!.has(t));
       if (off !== undefined) return `the herds cannot graze at ${off}`;
+      if (barredTiles(st, hh, y.land, plan.indexOf(y)).length)
+        return 'the autumn meeting gave that land to another farm not long ago';
     }
     if (!y.cull || typeof y.cull !== 'object') return 'each year names the animals that go';
     for (const [k, places] of Object.entries(y.cull))
@@ -90,7 +93,7 @@ function layHerd(st: State, hh: Household, plan: HerdYear[]) {
       ...(y.land ? { land: [...y.land] } : {}),
     })),
   );
-  drawGrazing(st, hh, plan[0].land ?? null);
+  drawPastures(st, hh, plan[0].land ?? null);
   layMowing(st, hh, true);
 }
 // After the count the head's picks are the cull itself, at once: the rows it names, the marks of the others as they are
@@ -191,9 +194,14 @@ function herdPlansTurn(st: State) {
         cull[row] = isCattle(row) ? codesOf(list, placesOf(list, codes, false), true) : codes;
       }
     keepHerdPlan(hh, plan.from + 1, [{ ...coming[0], cull }, ...coming.slice(1)]);
-    drawGrazing(st, hh, coming[0].land ?? null);
+    drawPastures(st, hh, coming[0].land ?? null);
   }
 }
+// Land the autumn meeting gave another farm (sim/grassclaims) is out of the years the head has planned.
+on('pastureLost', 'sim/herdplan', (st: State, e) => {
+  for (const y of herdPlanOf(st.households[e.loser])?.years ?? [])
+    if (y.land) y.land = y.land.filter((t) => !e.tiles.includes(t));
+});
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {

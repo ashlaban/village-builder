@@ -139,13 +139,14 @@ Sim.advance(st, 5);
     );
     check(Z.grazeOf(st, hh.pasture.tile) > 0, `household ${hh.id}: no pressure on its pasture`);
   }
-  // no tile lies in two farms' pastures, and each farm's feed its herds where there was land
-  const seen = new Set();
+  // no tile lies in two farms' pastures but one the one claims of the other (sim/grassclaims), and each farm's feed its herds where there was land
+  const seen = new Set(),
+    claimed = new Set(VB['sim/grassclaims'].claimsNow(st).flatMap((c) => c.claim.tiles));
   for (const id of st.liveHouseholds) {
     const hh = st.households[id];
     if (!hh.grazing || !hh.herds.length) continue;
     for (const t of hh.grazing.tiles) {
-      check(!seen.has(t), `tile ${t} in two farms' pastures`);
+      check(!seen.has(t) || claimed.has(t), `tile ${t} in two farms' pastures`);
       seen.add(t);
     }
   }
