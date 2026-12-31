@@ -31,6 +31,7 @@ function buildDebug() {
   $('drawerBody').innerHTML = `<p class="dm" id="dbgWhen"></p>
       <h3 class="dh3">Performance</h3>
       <p class="dm" id="dbgPerf"></p>
+      <p class="dm" id="dbgMem"></p>
       <div class="dbg-row"><button type="button" data-act="perf">Copy for Claude</button></div>
       <textarea id="dbgReport" aria-label="Performance report" readonly hidden></textarea>
       <div class="dbg-row"><button type="button" data-act="skip1">Skip a year</button><button type="button" data-act="skip10">Skip ten years</button></div>
@@ -87,6 +88,7 @@ function updateDebug() {
     ? $('dbgWhen').textContent
     : `Year ${Sim.shownYearOf(c.year, c.doy)}, ${Sim.SEASONS[c.season]} day ${c.sday + 1}. Next meetings in ${days} ${days === 1 ? 'day' : 'days'}.`;
   $('dbgPerf').textContent = perfLine();
+  $('dbgMem').textContent = memLine();
   const auto = /** @type {HTMLInputElement} */ ($('dbgAuto')),
     me = played();
   auto.disabled = me < 0;

@@ -414,6 +414,7 @@ function perfReport() {
       'time to the next one; "page work" is the JavaScript in it; the rest is the graphics card, the browser, taps and waiting. ' +
       "Frames that keep to 33 ms with little work in them are the phone's own limit: an iPhone in Low Power Mode draws 30 a second.",
   ];
+  out.push('## Memory', memReport()); // page/memory
   if (run.frames) out.push('## Frames while running', framesReport(run));
   if (run.steps) out.push('## Simulation', simReport(run));
   if (paused.frames) out.push('## Frames while paused', framesReport(paused));
