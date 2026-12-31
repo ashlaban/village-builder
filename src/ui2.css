@@ -11191,6 +11191,9 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-whocut .row span.on {
   box-shadow: inset 0 0 0 2.5px #c08a1e;
 }
+.u2-whochip .u2-whof + .u2-whof {
+  margin-left: -17px;
+}
 .u2 .u2-whocut .u2-whof,
 .u2 .u2-whochip .u2-whof {
   width: 30px;
@@ -11206,6 +11209,11 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-whocut .row b {
   min-width: 20px;
+  display: grid;
+}
+.u2-whocut .row small {
+  font: 600 10px/1.1 var(--body);
+  color: var(--soft);
 }
 .u2-whocut input {
   flex: 1;

@@ -148,7 +148,7 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   const pieces = async () =>
       (await works()).filter((x) => x.site === corn[0] && x.i !== null).sort((x, y) => x.i - y.i),
     who = async () => (await pieces()).map((x) => x.who),
-    sizes = async () => (await page.locator('.u2-whocut .row b').allTextContents()).map(Number),
+    sizes = async () => (await page.locator('.u2-whocut .row b').allTextContents()).map(parseFloat),
     slide = async (v) => {
       await page.locator('.u2-whocut input').evaluate((el, n) => {
         el.value = String(n);
@@ -182,6 +182,57 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   await undo();
   assert.deepStrictEqual(await who(), [[a, b], [b]]);
   await shot('cut.png');
+  assert.match(
+    await text('.u2-whocut p small'),
+    /Done|Not done|too late/,
+    'a piece says when it is done, as whole work does',
+  );
+  // on the map the pieces are one work: one tap or stroke for all of it, one number
+  const state = async () => (await works()).map((x) => [x.kind, x.site, x.i, x.who]),
+    keep = await state();
+  await on(corn[0]);
+  assert.match(await text('.u2-whofoot'), /Which work/);
+  const chips = page.locator('.u2-whochip');
+  assert.deepStrictEqual(
+    [await chips.nth(0).locator('.u2-whof').count(), await chips.nth(1).locator('.u2-whof').count()],
+    [2, 1],
+    'each piece with its people',
+  );
+  assert.match(await chips.nth(0).textContent(), /\d+ patches/);
+  await shot('chips.png');
+  await on(corn[0]);
+  await face(b);
+  await on(corn[0]);
+  assert.deepStrictEqual(await who(), [[a], []], 'b goes to none of it');
+  await undo();
+  assert.deepStrictEqual(await state(), keep);
+  await on(corn[0]);
+  await drag(await spot(hay[2]), await spot(corn[0]));
+  assert.deepStrictEqual(await who(), [[a, b], [b]], 'a stroke over it sends b to all of it');
+  await undo();
+  await undo();
+  assert.deepStrictEqual(await state(), keep, 'the stroke one undo');
+  await face(b);
+  // the marks of whom a goes to are numbered without a gap, the cut field as one
+  await press('[data-hud="whoundo"]'); // both pieces a's and b's again
+  await face(a);
+  const nos = JSON.parse(
+    await at(
+      `JSON.stringify([...document.querySelectorAll('.u2-whop i')].map((e) => +e.textContent).sort((x, y) => x - y))`,
+    ),
+  );
+  assert.deepStrictEqual(
+    nos,
+    [...nos.keys()].map((k) => k + 1),
+    `numbers ${nos}`,
+  );
+  assert.ok(nos.length > 1);
+  await face(a);
+  await on(corn[0]);
+  await chips.nth(1).tap();
+  await frames();
+  await face(a);
+  assert.deepStrictEqual(await who(), [[a, b], [b]]);
   await slide(10);
   assert.deepStrictEqual(await sizes(), [10, n1 + n2 - 10]);
   const [p1, p2] = await pieces();

@@ -103,6 +103,12 @@ const whoSpan = () => {
 // A person's list: the work they are named for, in the plan's order
 const whoList = (N, m) => N.works.filter((x) => x.i !== null && x.who.includes(m));
 
+// The number of work x among those person m goes to, in order; the pieces of a field's work are one and have one number. 0: not theirs
+function whoNth(N, m, x) {
+  const one = (y) => (WHO_CUTS.includes(y.kind) ? `${y.kind}${y.site}` : whoRef(y));
+  return [...new Set(whoList(N, m).map(one))].indexOf(one(x)) + 1;
+}
+
 // ---- the acts ----
 function whoSay(text) {
   ui.who.say = { text, until: performance.now() + 5000 };
@@ -347,6 +353,23 @@ function whoToggle(m, x) {
   if (last && !x.who.length && (x.i === null || x.i < last.i)) to.at = whoBehind(x, last.i);
   if (whoLay(x, to)) whoWaits(x);
 }
+// The work at tile i as one, where it is one there: a work alone, or the pieces of a field's; null for several
+function whoOne(N, i) {
+  const xs = whoAt(N, i),
+    cut = xs.length > 1 ? whoParts(N, xs[0]).map((p) => p.x) : xs;
+  return cut.length && cut.length === xs.length ? cut : null;
+}
+// Person m goes to the whole of the work `xs` (whoOne), or no longer goes to any of it, as one act
+function whoSend(m, xs) {
+  const W = ui.who,
+    on = xs.some((x) => x.who.includes(m)),
+    before = W.past.length;
+  for (const ref of xs.map((x) => whoRef(x))) {
+    const x = whoNow().works.find((y) => whoRef(y) === ref); // where it stands after the one before
+    if (x && x.who.includes(m) === on) whoToggle(m, x);
+  }
+  if (W.past.length > before + 1) W.past.splice(before, Infinity, W.past.slice(before).flat());
+}
 // Work x put one earlier or later on person m's list
 function whoShift(m, x, by) {
   const list = whoList(whoNow(), m),
@@ -490,8 +513,8 @@ function whoMark(N, i, there) {
     sel = whoSel(N),
     one = xs[0],
     goes = [...new Set(xs.flatMap((x) => x.who))].filter((m) => N.men.includes(m)),
-    list = W.held >= 0 ? whoList(N, W.held) : [],
-    n = list.findIndex((x) => x.tile === i),
+    first = W.held >= 0 && whoList(N, W.held).find((x) => x.tile === i),
+    n = first ? whoNth(N, W.held, first) : 0,
     loose = xs.some((x) => x.i !== null && !x.who.length), // in the plan, for whoever is free
     cls = [
       'u2-whop',
@@ -521,7 +544,7 @@ function whoMark(N, i, there) {
     cls: cls.filter(Boolean).join(' '),
     html:
       `<div style="--c:${whoHue(xs.find((x) => x.who.length) || one)}"><div><span class="w">${head}</span>${faces}</div></div>` +
-      (n >= 0 ? `<i>${n + 1}</i>` : ''),
+      (n ? `<i>${n}</i>` : ''),
   };
 }
 // The marks of the mode, in place of the map's others (page/ui2land landMarks)
@@ -554,7 +577,8 @@ function whoMarks() {
 function whoTap(i) {
   const W = ui.who,
     N = whoNow(),
-    xs = N ? whoAt(N, i) : [];
+    xs = N ? whoAt(N, i) : [],
+    whole = W.held >= 0 && xs.length ? whoOne(N, i) : null;
   W.say = null;
   if (!xs.length) {
     const open = W.at >= 0 || W.sel !== null,
@@ -563,9 +587,9 @@ function whoTap(i) {
     W.sel = null;
     W.at = takes ? i : -1;
     if (!takes && !open) whoSay('No work to plan here.');
-  } else if (xs.length > 1)
+  } else if (whole) ((W.at = -1), (W.sel = null), whoSend(W.held, whole));
+  else if (xs.length > 1)
     ((W.at = W.at === i ? -1 : i), (W.sel = null)); // which work: asked below
-  else if (W.held >= 0) ((W.at = -1), (W.sel = null), whoToggle(W.held, xs[0]));
   else whoPick(xs[0]);
   redraw('who', 'marks');
   return true;
@@ -585,8 +609,8 @@ mapGrab = (sx, sy) => {
     for (const i of [from, under(x, y)]) {
       if (done.has(i)) continue;
       done.add(i);
-      const xs = whoAt(whoNow(), i);
-      if (xs.length === 1 && !xs[0].who.includes(W.held)) whoToggle(W.held, xs[0]);
+      const whole = whoOne(whoNow(), i);
+      if (whole && !whole.some((x) => x.who.includes(W.held))) whoSend(W.held, whole);
       if (W.past.length > before + 1) W.past.splice(before, Infinity, W.past.slice(before).flat()); // one stroke, one undo
     }
     renderHud();
@@ -653,7 +677,7 @@ function whoBar(N, m, { j, a, b }) {
   }
   const x = N.works[j],
     ref = whoRef(x),
-    n = W.held === m ? whoList(N, m).findIndex((y) => y === x) + 1 : 0,
+    n = W.held === m ? whoNth(N, m, x) : 0,
     // the walk there and back, gray at the bar's two ends (Kim, 30 Dec 2026)
     walk = `${Math.min(35, (x.way / LANE_HALF / (b - a)) * 100).toFixed(0)}%`,
     starts = whoFirst(N, m, j, a),
@@ -685,10 +709,20 @@ function whoRow(N, m) {
   );
 }
 // What stands under the rows: the place picked, the work at a place of several, the person held, or the work nobody goes to yet
-const whoChip = (x, on = false) =>
-  `<button type="button" class="u2-whochip${x.who.length ? '' : ' none'}" data-hud="whowork" data-key="${esc(whoRef(x))}" data-k="${esc(whoRef(x))}" ` +
-  `style="--c:${x.who.length ? whoHue(x) : ''}" aria-pressed="${on}" aria-label="${esc(whoName(x))}">${whoIcon(x)}` +
-  `${x.task.part !== undefined && x.who.length ? whoFace(x.who[0]) : ''}${whoDays(x.hours)} d</button>`;
+const whoFaces = (x) =>
+  x.who
+    .slice(0, 2)
+    .map((m) => whoFace(m))
+    .join('');
+const whoChip = (x, on = false) => {
+  const piece = x.task.part !== undefined && whoParts(whoNow(), x).find((p) => whoSame(p.x, x));
+  const ref = esc(whoRef(x));
+  return (
+    `<button type="button" class="u2-whochip${x.who.length ? '' : ' none'}" data-hud="whowork" data-key="${ref}" data-k="${ref}" ` +
+    `style="--c:${x.who.length ? whoHue(x) : ''}" aria-pressed="${on}" aria-label="${esc(whoName(x))}">${whoIcon(x)}` +
+    `${piece ? `${whoFaces(x)}${piece.n} patches` : `${whoDays(x.hours)} d`}</button>`
+  );
+};
 const whoNewChip = (k) => {
   const A = whoNewOf()[k],
     hours = Sim.whoOffer(st, played(), A.goal, ui.who.at, A.n) + (A.cut ? A.n * Sim.KINDS.firewood.hours : 0); // a tree is a load to cut
@@ -697,21 +731,28 @@ const whoNewChip = (k) => {
     `<small>${whoDays(hours)} d</small></button>`
   );
 };
+// When work x is done, or that it is too late; and the walk to it
+function whoState(x) {
+  const done =
+      x.i === null
+        ? `${x.from === null ? '' : `${x.kind === 'harvest' ? 'Ripe' : 'Can begin'} ${laneDate(x.from)}. `}Tap who goes`
+        : !x.who.length
+          ? 'Whoever is free does it. Tap who goes'
+          : x.ends === null
+            ? 'Not done in these four weeks'
+            : `Done ${laneDate(x.ends - 0.1)}`,
+    late = x.late && x.due ? `, too late: ${esc(x.due.what)} is ${laneDate(x.due.t - 0.1)}` : '';
+  return `<small class="${late ? 'bad' : ''}">${done}${late}${x.way >= 0.5 && !late ? `. Walk ${halfHours(x.way)} h` : ''}</small>`;
+}
 // A piece of a field's work: its border with the one beside it slid along the two, whose they are at its ends; cut again, and joined
 function whoPiece(N, x, B, btn) {
   const { a, b, ends } = B,
     side = (p, word) =>
-      `<span class="${whoSame(p.x, x) ? 'on' : ''}" data-side="${word}">${
-        p.x.who.length
-          ? p.x.who
-              .slice(0, 2)
-              .map((m) => whoFace(m))
-              .join('')
-          : ICON.people
-      }<b>${p.n}</b></span>`;
+      `<span class="${whoSame(p.x, x) ? 'on' : ''}" data-side="${word}">` +
+      `${p.x.who.length ? whoFaces(p.x) : ICON.people}<b>${p.n}<small>patches</small></b></span>`;
   return (
     `<div class="u2-whocut"><div>${whoIcon(x)}<p>${whoDays(x.hours)} ${x.hours < 3 * LANE_HALF ? 'day' : 'days'}` +
-    `<small>Patches each</small></p>` +
+    `${whoState(x)}</p>` +
     (whoHalf(N, x) ? btn('whosnip', 'Cut in two', actIcon('snip')) : '') +
     btn('whojoin', 'Join the two', actIcon('link')) +
     btn('whobin', 'Take it off the plan', ICON.trash) +
@@ -724,21 +765,11 @@ function whoPicked(N, x) {
     list = off >= 0 ? whoList(N, off) : [],
     k = list.findIndex((y) => y === x),
     btn = (hud, label, icon, more = '') =>
-      `<button type="button" class="u2-whobtn" data-hud="${hud}" aria-label="${label}" title="${label}"${more}>${icon}</button>`,
-    done =
-      x.i === null
-        ? `${x.from === null ? '' : `${x.kind === 'harvest' ? 'Ripe' : 'Can begin'} ${laneDate(x.from)}. `}Tap who goes`
-        : !x.who.length
-          ? 'Whoever is free does it. Tap who goes'
-          : x.ends === null
-            ? 'Not done in these four weeks'
-            : `Done ${laneDate(x.ends - 0.1)}`,
-    late = x.late && x.due ? `, too late: ${esc(x.due.what)} is ${laneDate(x.due.t - 0.1)}` : '';
+      `<button type="button" class="u2-whobtn" data-hud="${hud}" aria-label="${label}" title="${label}"${more}>${icon}</button>`;
   const B = whoBorder(N, x);
   if (B) return whoPiece(N, x, B, btn);
   return (
-    `<p>${esc(whoName(x))}, ${whoDays(x.hours)} ${x.hours < 3 * LANE_HALF ? 'day' : 'days'}<small class="${late ? 'bad' : ''}">${done}${late}` +
-    `${x.way >= 0.5 && !late ? `. Walk ${halfHours(x.way)} h` : ''}</small></p>` +
+    `<p>${esc(whoName(x))}, ${whoDays(x.hours)} ${x.hours < 3 * LANE_HALF ? 'day' : 'days'}${whoState(x)}</p>` +
     (x.n !== undefined && whoMost(x)
       ? btn('whocount', 'Fewer', '−', ` data-by="-1"${x.n > 1 ? '' : ' disabled'}`) +
         `<span class="u2-whon"><b>${x.n}</b>${whoUnit(x)}${x.n === 1 ? '' : 's'}</span>` +
