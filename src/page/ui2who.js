@@ -443,11 +443,16 @@ function whoShift(m, x, by) {
     o = list[list.findIndex((y) => whoRef(y) === whoRef(x)) + by];
   if (o) whoLay(x, { at: o.i });
 }
-// The bar of work x on `from`'s row let go on `to`'s at half day h
+// The bar of work x on `from`'s row let go on `to`'s at half day h; on a day by the hour a part of one, and it goes behind what is half done by then
 function whoDrop(x, from, to, h) {
   const N = whoNow(),
     row = N.lanes[to],
-    ahead = new Set(row.slice(0, h).flatMap((c) => c.on)),
+    hour = N.from + Math.floor(h / 2) * Sim.DAY + (h % 2) * LANE_HALF,
+    ahead = new Set(
+      ui.who.day < 0
+        ? row.slice(0, h).flatMap((c) => c.on)
+        : N.hours[to].filter((y) => (y.from + y.to) / 2 < hour).map((y) => y.j),
+    ),
     all = [...new Set(row.flatMap((c) => c.on))].filter((j) => j >= 0 && whoRef(N.works[j]) !== whoRef(x)),
     before = all.filter((j) => ahead.has(j)).map((j) => N.works[j].i),
     after = all.filter((j) => !ahead.has(j)).map((j) => N.works[j].i),
@@ -721,9 +726,30 @@ function whoHeads(N) {
   }
   return `<div class="u2-whorow heads"><span></span><div>${out}</div></div>`;
 }
+// A day picked: the row is its working day by the hour, WHO_HOURS of it as wide as a half day of the week
+const WHO_HOURS = (2 * LANE_HALF) / WHO_WEEK;
+const whoDayFrom = (N) => N.from + ui.who.day * Sim.DAY; // its first hour
+const whoDayBars = (N, m) =>
+  N.hours[m]
+    .map((x) => ({
+      j: x.j,
+      kind: x.kind,
+      a: Math.max(0, (x.from - whoDayFrom(N)) / WHO_HOURS),
+      b: Math.min(WHO_WEEK, (x.to - whoDayFrom(N)) / WHO_HOURS),
+    }))
+    .filter((x) => x.b > x.a);
+// The hours over the rows of a day
+const whoClock = () =>
+  ui.who.day < 0
+    ? ''
+    : `<div class="u2-whorow hours"><span></span><div>${[0, 3, 6, 9, 12]
+        .filter((h) => h <= 2 * LANE_HALF)
+        .map((h) => `<i style="left:${(h / (2 * LANE_HALF)) * 100}%">${Sim.WORK[0] + h}</i>`)
+        .join('')}</div></div>`;
 // The bars of a row in the week shown: {j (the work, or -1: hired out), a, b (in half days from the week's first)}, a half day shared by what is
 // done in it, and a work that goes on through several one bar
 function whoBars(N, m) {
+  if (ui.who.day >= 0) return whoDayBars(N, m);
   const cells = N.lanes[m].slice(ui.who.week * WHO_WEEK, (ui.who.week + 1) * WHO_WEEK),
     bars = [];
   cells.forEach((c, h) =>
@@ -736,12 +762,16 @@ function whoBars(N, m) {
   );
   return bars;
 }
-function whoBar(N, m, { j, a, b }) {
+function whoBar(N, m, { j, a, b, kind = null }) {
   const W = ui.who,
     at = `left:calc(${(a * 12.5).toFixed(2)}% + 1px);width:calc(${((b - a) * 12.5).toFixed(2)}% - 3px)`;
-  if (j < 0) {
+  if (j === null || j < 0) {
     const [what, icon] =
-        j === VB['sim/whogoes'].AWAY ? ['on a journey', actIcon('walk')] : ['at work for another farm', ICON.people],
+        j === null
+          ? [`at this: ${kindName(kind).toLowerCase()}`, actIcon(KIND_ICON[kind] || 'hoe')]
+          : j === VB['sim/whogoes'].AWAY
+            ? ['on a journey', actIcon('walk')]
+            : ['at work for another farm', ICON.people],
       say = `${st.pawns[m].given} is ${what}`;
     return (
       `<button type="button" class="u2-whobar hired" data-hud="whogone" data-key="gone/${a}" data-say="${esc(say)}" ` +
@@ -752,7 +782,7 @@ function whoBar(N, m, { j, a, b }) {
     ref = whoRef(x),
     n = W.held === m ? whoNth(N, m, x) : 0,
     // the walk there and back, gray at the bar's two ends (Kim, 30 Dec 2026)
-    walk = `${Math.min(35, (x.way / LANE_HALF / (b - a)) * 100).toFixed(0)}%`,
+    walk = `${Math.min(35, (x.way / (W.day < 0 ? LANE_HALF : WHO_HOURS) / (b - a)) * 100).toFixed(0)}%`,
     starts = whoFirst(N, m, j, a),
     ends = whoLast(N, m, j, b),
     cls = `${x.who.length ? '' : ' any'}${x.late ? ' late' : ''}${W.sel === ref ? ' sel' : ''}`;
@@ -765,17 +795,29 @@ function whoBar(N, m, { j, a, b }) {
 }
 // Whether the bar of work j that begins at a (ends at b) of the week shown is where person m first (last) is at it
 const whoFirst = (N, m, j, a) =>
-  !N.lanes[m].slice(0, ui.who.week * WHO_WEEK + Math.floor(a)).some((c) => c.on.includes(j));
-const whoLast = (N, m, j, b) => !N.lanes[m].slice(ui.who.week * WHO_WEEK + Math.ceil(b)).some((c) => c.on.includes(j));
+  ui.who.day >= 0
+    ? !whoDayBars(N, m).some((x) => x.j === j && x.a < a - 1e-6)
+    : !N.lanes[m].slice(0, ui.who.week * WHO_WEEK + Math.floor(a)).some((c) => c.on.includes(j));
+const whoLast = (N, m, j, b) =>
+  ui.who.day >= 0
+    ? !whoDayBars(N, m).some((x) => x.j === j && x.b > b + 1e-6)
+    : !N.lanes[m].slice(ui.who.week * WHO_WEEK + Math.ceil(b)).some((c) => c.on.includes(j));
 function whoRow(N, m) {
   const W = ui.who,
     x = whoSel(N),
-    gone = W.week ? 0 : Math.min(WHO_WEEK, Math.max(0, (st.t - N.from) / LANE_HALF)), // today's hours gone by
+    gone =
+      W.day < 0
+        ? W.week
+          ? 0
+          : Math.min(2, Math.max(0, (st.t - N.from) / LANE_HALF))
+        : W.day
+          ? 0
+          : Math.min(WHO_WEEK, Math.max(0, (st.t - N.from) / WHO_HOURS)), // today's hours gone by
     cls = x ? (x.who.includes(m) ? 'go' : 'ask') : '';
   return (
     `<div class="u2-whorow"><button type="button" class="u2-whoface ${cls}" data-hud="whoface" data-k="${m}" ` +
     `aria-pressed="${x ? x.who.includes(m) : W.held === m}" aria-label="${esc(st.pawns[m].given)}">${whoFace(m)}</button>` +
-    `<div class="u2-wholane" data-lane="${m}">${gone ? `<s style="width:${(Math.min(gone, 2) * 12.5).toFixed(1)}%"></s>` : ''}` +
+    `<div class="u2-wholane" data-lane="${m}">${gone ? `<s style="width:${(gone * 12.5).toFixed(1)}%"></s>` : ''}` +
     `${whoBars(N, m)
       .map((b) => whoBar(N, m, b))
       .join('')}</div></div>`
@@ -919,7 +961,8 @@ function renderWho() {
       (W.past.length
         ? `<button type="button" class="u2-corner" data-hud="whoundo" aria-label="Undo" title="Undo">${ICON.undo}</button>`
         : '') +
-      `</div><div class="u2-croppaper">${whoTabs(N)}${whoHeads(N)}<div class="u2-whorows">${N.men.map((m) => whoRow(N, m)).join('')}</div>` +
+      `</div><div class="u2-croppaper">${whoTabs(N)}${whoHeads(N)}${whoClock()}` +
+      `<div class="u2-whorows${W.day < 0 ? '' : ' day'}">${N.men.map((m) => whoRow(N, m)).join('')}</div>` +
       `<div class="u2-whofoot">${whoFoot(N)}</div></div>`,
   );
 }
@@ -975,10 +1018,16 @@ function whoLetGo(e) {
   H.el.classList.remove('held');
   H.el.style.transform = '';
   if (x && e.type === 'pointerup') {
-    const h = Math.round(((r.left - box.left) / box.width) * WHO_WEEK);
+    const f = (r.left - box.left) / box.width,
+      h = Math.max(0, Math.min(WHO_WEEK - 1, Math.round(f * WHO_WEEK)));
     W.sel = H.k;
     W.held = W.at = -1;
-    whoDrop(x, H.m, +lane.dataset.lane, W.week * WHO_WEEK + Math.max(0, Math.min(WHO_WEEK - 1, h)));
+    whoDrop(
+      x,
+      H.m,
+      +lane.dataset.lane,
+      W.day < 0 ? W.week * WHO_WEEK + h : 2 * (W.day + Math.max(0, Math.min(0.99, f))),
+    );
   }
   redraw('who', 'marks');
 }

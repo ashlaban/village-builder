@@ -11049,6 +11049,24 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   background: var(--ink2);
   color: var(--paper);
 }
+/* a day by the hour: the hours over it, and a line every three */
+.u2-whorow.hours {
+  height: 16px;
+  border: 0;
+}
+.u2-whorow.hours > div {
+  position: relative;
+  height: 14px;
+}
+.u2-whorow.hours i {
+  position: absolute;
+  transform: translateX(-50%);
+  color: var(--soft);
+  font: 700 12px/14px var(--body);
+}
+.u2-whorows.day .u2-whobar {
+  min-width: 20px;
+}
 /* many people: the rows scroll */
 .u2-whorows {
   max-height: 240px;

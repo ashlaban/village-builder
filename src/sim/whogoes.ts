@@ -15,7 +15,7 @@ import { turns } from './parts.ts';
 import { projectsView, wasLaid } from './projectview.ts';
 import { homeBy } from './journeys.ts';
 import type { Laid } from './laying.ts';
-import { goalParts, hiredDays, keyTask, opensAfter, walk } from './ahead.ts';
+import { agenda, goalParts, hiredDays, keyTask, opensAfter, walk } from './ahead.ts';
 
 const HALF = (WORK[1] - WORK[0]) / 2, // half a working day, what the week is planned by (Kim, 29 Dec 2026)
   WEEKS = 4,
@@ -49,6 +49,8 @@ type Item = { w: Work; parts: Part[]; at: number };
 type Cell = { on: number[]; free: number };
 const HIRED = -1,
   AWAY = -2;
+// A stretch of hours a member is at one work: its place in `works` (or HIRED, AWAY), or null for work of its day that is in no plan, by `kind`
+type Stretch = { j: number | null; kind: string | null; from: number; to: number };
 
 function itemOf(
   st: State,
@@ -172,8 +174,30 @@ function shown(cells: Map<number, number>[]): number[][] {
   );
   return cells.map((c, h) => [...c.keys()].filter((j) => mains[h]![0] === j || best.get(j)?.[0] === h));
 }
-// Sim.whoGoes(st, id): {from (this morning), halves, half (hours), works, lanes {member: [Cell a half day]}} of pawn id's household as its head
-// plans it (or a pawn's own plan), the members `ids` a lane each; the half days gone by today are empty. Null for no living pawn
+// The work of the plan that stretch `seg` of the days laid is of, as stepOf says it, begun and ended by it
+function laidWork(m: Man, t: number, items: Item[], seg: { i: number | null } | null | undefined) {
+  if (m.home !== null && t < m.home) return AWAY;
+  if (m.days.some((d) => d.from < t + STEP && d.to > t)) return HIRED;
+  const j = seg && seg.i !== null ? items.findIndex((x) => x.w.i === seg.i) : -1;
+  if (j < 0) return null;
+  const { w } = items[j];
+  w.starts ??= t;
+  w.ends = t + STEP;
+  return j;
+}
+// The stretches of a member with one more half hour from t, joined to the last where the work goes on
+function stretch(on: Stretch[], j: number | null, kind: string | null, t: number) {
+  const last = on.at(-1);
+  if (last && last.j === j && last.kind === kind && Math.abs(last.to - t) < 1e-6) last.to = t + STEP;
+  else on.push({ j, kind, from: t, to: t + STEP });
+}
+type Lanes = Record<number, { i: number | null; kind: string; from: number; to: number }[]>;
+// An automatic household's days are laid already, each member's stretches of work (sim/ahead agenda): what `m` is at in the half hour from t
+const laidAt = (lanes: Lanes, m: Man, t: number) =>
+  lanes[m.id]?.find((x) => x.from < t + STEP - 1e-6 && x.to > t + 1e-6);
+// Sim.whoGoes(st, id): {from (this morning), halves, half (hours), works, lanes {member: [Cell a half day]},
+// hours {member: [Stretch]}} of pawn id's household as its head plans it (or a pawn's own plan), the members `ids` a lane each; the half days gone
+// by today are empty. Null for no living pawn
 function whoGoes(st: State, id: number, ids: number[] = [id]) {
   const p = st.pawns[id];
   if (!p || p.died !== null) return null;
@@ -186,6 +210,8 @@ function whoGoes(st: State, id: number, ids: number[] = [id]) {
     men = ids.map((m): Man => ({ id: m, at: home, walks: 0, to: NaN, days: hiredDays(st, m), home: homeBy(st, m) })),
     did = men.map(() => Array.from({ length: HALVES }, () => new Map<number, number>())),
     free = men.map(() => new Array(HALVES).fill(0) as number[]),
+    hours = men.map((): Stretch[] => []),
+    laid: Lanes | null = agenda(st, id, id, false)?.lanes ?? null,
     ways = new Map<string, number>();
   for (let h = 0; h < HALVES; h++) {
     if (h % 2 === 0) for (const m of men) ((m.at = home), (m.to = NaN), (m.walks = 0)); // a new morning, from home
@@ -193,9 +219,11 @@ function whoGoes(st: State, id: number, ids: number[] = [id]) {
       if (t + STEP / 2 < st.t) continue;
       const busy = items.map(() => 0);
       men.forEach((m, k) => {
-        const j = stepOf(st, m, t, items, order, busy, ways);
-        if (j === null) free[k][h] += STEP;
-        else did[k][h].set(j, (did[k][h].get(j) ?? 0) + STEP);
+        const seg = laid && laidAt(laid, m, t),
+          j = laid ? laidWork(m, t, items, seg) : stepOf(st, m, t, items, order, busy, ways);
+        if (j !== null) did[k][h].set(j, (did[k][h].get(j) ?? 0) + STEP);
+        else if (!seg) free[k][h] += STEP;
+        if (j !== null || seg) stretch(hours[k], j, j === null ? seg!.kind : null, t);
       });
       for (const x of planned)
         while (x.at < x.parts.length && x.parts[x.at].hours <= 1e-6) {
@@ -213,7 +241,16 @@ function whoGoes(st: State, id: number, ids: number[] = [id]) {
     const on = shown(did[k]);
     lanes[m.id] = on.map((list, h) => ({ on: list, free: free[k][h] }));
   });
-  return { from: halfAt(st, 0), halves: HALVES, weeks: WEEKS, half: HALF, home, works: items.map((x) => x.w), lanes };
+  return {
+    from: halfAt(st, 0),
+    halves: HALVES,
+    weeks: WEEKS,
+    half: HALF,
+    home,
+    works: items.map((x) => x.w),
+    lanes,
+    hours: Object.fromEntries(men.map((m, k) => [m.id, hours[k]])) as Record<number, Stretch[]>,
+  };
 }
 // Sim.whoOffer(st, id, kind, site, n, what): about the hours of one hand that new work of goal kind `kind` at tile `site` would be, `n` trees or
 // trips of it (a kind's steps know the amount only of what is planned, so it is n times one), its walks home laden with them; `what`: the
