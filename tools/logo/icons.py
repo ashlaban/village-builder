@@ -2,16 +2,24 @@
 
 usage: python3 tools/logo/icons.py [--work work/logo] [--out assets/logo]
   reads WORK/map.png and WORK/tiles.json (run `node tools/logo/paint.js` first); needs Pillow
-  writes OUT/skargard-N.png for N in 16 32 48 64 128 180 256 512 1024, and OUT/favicon.ico (16, 32 and 48, each drawn at its own size)
+  writes OUT/skargard-N.png for N in 16 32 48 64 128 180 256 512 1024, and OUT/favicon.ico (16, 32 and 48, each drawn at its own size),
+  and OUT/touch-180.png, the iPhone's home screen icon
 
 The hex is cut from the middle of the map, its top and bottom corners just inside the map's edge. The coast is an ink line round the
 land tiles: smoothed at 64 px and under (where a tile is under a pixel), tile by tile above. The frame is thinner at small sizes, to
 leave the pixels to the map. Each size is drawn at a multiple of itself and scaled down once.
+
+The home screen icon is the logo on paper, an opaque square (Kim, 1 Jan 2027): iOS fills what is transparent with a colour of its own, and
+rounds the corners itself.
+
+The generator has changed since the logo was chosen: paint.js now paints another seed 38. The map the logo was cut from is kept outside the
+repository (project files, logo/final), so run this on that map, or the logo's island changes.
 """
 import argparse, json, math, os
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
 INK = (31, 42, 38)
+PAPER = (239, 228, 203)  # behind the hex on the home screen
 SIZES = [16, 32, 48, 64, 128, 180, 256, 512, 1024]
 FRAME = {16: 1, 32: 1.5, 48: 2, 64: 2.4, 128: 4, 180: 5, 256: 7, 512: 12, 1024: 24}  # the frame's width, in pixels of the size
 
@@ -56,6 +64,13 @@ def icon(P, M, size):
     return out.resize((size, size), Image.LANCZOS)
 
 
+def touch(logo):
+    """The home screen icon: the logo on an opaque square of paper."""
+    out = Image.new("RGBA", logo.size, PAPER + (255,))
+    out.alpha_composite(logo)
+    return out.convert("RGB")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--work", default="work/logo")
@@ -66,5 +81,6 @@ if __name__ == "__main__":
     icons = {s: icon(P, M, s) for s in SIZES}
     for s, im in icons.items():
         im.save(os.path.join(a.out, f"skargard-{s}.png"), optimize=True)
+    touch(icons[180]).save(os.path.join(a.out, "touch-180.png"), optimize=True)
     icons[48].save(os.path.join(a.out, "favicon.ico"), sizes=[(48, 48), (32, 32), (16, 16)], append_images=[icons[32], icons[16]])
-    print(f"{len(icons)} sizes and favicon.ico -> {a.out}")
+    print(f"{len(icons)} sizes, favicon.ico and touch-180.png -> {a.out}")
