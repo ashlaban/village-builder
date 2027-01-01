@@ -138,6 +138,15 @@ html.app {
 html.app:not(.grown) body {
   overflow: visible;
 }
+/* what would jump as it grows is not shown before: a game gone back to flashed a chart too short for the screen (Kim, 1 Jan 2027) */
+.loader-art,
+.load-foot,
+.loader > .build-line {
+  transition: opacity 0.3s;
+}
+html.app:not(.grown) :is(.loader-art, .load-foot, .loader > .build-line) {
+  opacity: 0;
+}
 #stage {
   position: fixed;
   inset: 0;

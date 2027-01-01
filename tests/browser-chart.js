@@ -113,6 +113,19 @@ const HOOK = 'let st = null,\n';
       assert(Math.abs(was[0] - 610) < 2 && Math.abs(now[0] - 657) < 2, `the frame at the foot: ${was[0]}, ${now[0]}`);
       assert(now[1] > was[1] && now[2] > was[2], `the ship and the islands with it: ${was}, ${now}`);
       assert(now[3] === 664, `the map to the foot: ${now[3]}`);
+      // the words at the foot grown taller, as when their font comes late: the ship keeps clear of them
+      const clear = () =>
+        page.evaluate(
+          () =>
+            document.querySelector('.load-foot').getBoundingClientRect().top -
+            parseFloat(document.getElementById('chartShip').style.transform.split(',')[1]),
+        );
+      const before = await clear();
+      const late = await page.addStyleTag({ content: '#loadFacts { padding-bottom: 42px !important; }' });
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+      const after = await clear();
+      assert(before > 10 && after > 10, `the ship over the words at the foot: ${before}, ${after}`);
+      await late.evaluate((e) => e.remove());
       const shot = await loadImage(await page.screenshot()),
         g = createCanvas(390, 664).getContext('2d');
       g.drawImage(shot, 0, 0);

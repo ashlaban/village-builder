@@ -45,15 +45,21 @@ function failed(msg) {
   document.querySelector('.loader .bar').style.display = 'none';
   $('loadShare').textContent = '';
 }
-// As a home screen app the page is left uncut until it has grown to the whole screen (styles/panels), or for 3 s where it does not.
+// As a home screen app the page is left uncut until it has grown to the whole screen (styles/panels), or for 3 s where it does not; the
+// loading screen's chart and the words at its foot, which move as it grows, come into sight then. iOS tells the screen's size as held upright.
 if (document.documentElement.classList.contains('app')) {
   const grown = () => {
       if (document.documentElement.classList.contains('grown')) return;
       document.documentElement.classList.add('grown');
       window.scrollTo(0, 0);
     },
-    look = () => stage.clientHeight >= screen.height - 1 && grown();
+    look = () => {
+      const { clientWidth: w, clientHeight: h } = stage,
+        far = w > h ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+      if (h >= far - 1) grown();
+    };
   window.addEventListener('resize', look);
+  if (typeof ResizeObserver === 'function') new ResizeObserver(look).observe(stage); // iOS may grow it without a resize
   look();
   setTimeout(grown, 3000);
 }
