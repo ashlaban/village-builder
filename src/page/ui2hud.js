@@ -391,6 +391,7 @@ const renderHud = () => askingOnce(drawHud); // the game asked once for what sev
 function drawHud() {
   const { id, hh, f } = playedHouse();
   if (id < 0 || !hh || !f) return;
+  perfPiece('taps, before the interface'); // drawn from a tap, what the tap did first: it was counted as the alerts'
   alertTick(hh, f); // the events' time on screen (page/ui2alerts)
   perfPiece('alerts');
   u2DrawAt = performance.now(); // the alerts have had their share: the parts after them have theirs

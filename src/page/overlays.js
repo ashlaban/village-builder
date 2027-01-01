@@ -54,6 +54,21 @@ function overlayShortcut(k) {
   const o = OVERLAYS.find((p) => p.key === k);
   return o ? () => chooseOverlay(o.id) : null;
 }
+// A long drawing of an overlay's, done in steps (a generator's) of SLOW_MS a frame while it is shown: start(steps), run() from its refresh,
+// stop() when the world goes. What is painted shows at once, the rest as it comes. At the first tap the whole of it held a phone for up to
+// 1.6 s (Kim's report, 1 Jan 2027).
+const SLOW_MS = 10;
+function slowly() {
+  let steps = null;
+  return {
+    start: (/** @type {Generator} */ g) => void (steps = g),
+    stop: () => void (steps = null),
+    run() {
+      const t0 = performance.now();
+      while (steps && performance.now() - t0 < SLOW_MS) if (steps.next().done) steps = null;
+    },
+  };
+}
 // Where an overlay writes: a container over the houses and the trees, under the places' names, seen while the overlay's own `layer` is. Its
 // tints stay in `layer`, under them (Kim, 23 Dec 2026: numbers were hidden behind the houses).
 const overTexts = new Map();
