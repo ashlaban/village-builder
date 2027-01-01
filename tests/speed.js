@@ -204,6 +204,7 @@ const input = {
   $: control,
   speed: 0,
   overlayShortcut: () => null, // the overlays' keys (page/overlays, VB-1496): none here
+  redraw() {}, // the marks laid again at a new speed (page/ui2kit)
 };
 vm.createContext(input);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/page/input.js'), 'utf8'), input);
