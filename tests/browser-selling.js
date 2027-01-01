@@ -97,14 +97,13 @@ assert(html.includes('window.__sellTest'), 'page hook exists');
       await page.waitForTimeout(150);
     };
     const jobMark = () => page.evaluate(() => document.getElementById('u2Job').getAttribute('aria-label'));
-    await page.locator('#u2PlanBtn').click(); // a new game starts with the plan put away
     await page.waitForFunction(() => !document.getElementById('u2Job').hidden);
     assert.match(await jobMark(), /4 of 4 ready/, 'the status icon: ready to sell');
     await shot('status');
     // the icon opens the round, on the farm
     await tap('#u2Job');
     await shot('round');
-    // the whole panel has room, the plan strip standing aside if it must (Kim, 25 Dec 2026), and the strip back once it is closed
+    // the whole panel has room (Kim, 25 Dec 2026)
     await dragTo(page, '.u2-anch:has(.u2-sellb)', (x, y) => page.evaluate((d) => window.__sellTest.pan(...d), [x, y]));
     await page.waitForFunction(() => {
       const el = [...document.querySelectorAll('.u2-anch')].find((x) => x.querySelector('.u2-sellb'));
@@ -132,12 +131,7 @@ assert(html.includes('window.__sellTest'), 'page hook exists');
       'each pays as chosen',
     );
     await shot('planned');
-    await tap('#u2Job'); // the panel away again, and the strip back if it stood aside
-    assert.strictEqual(
-      await page.locator('.u2-lbar.mine[title*="Selling trip"]').count(),
-      1,
-      'a task in the plan strip',
-    );
+    await tap('#u2Job'); // the panel away again
     // out on the round, and home: the card tells what came in
     const run = (cond) =>
       page.evaluate((cond) => {
@@ -154,7 +148,6 @@ assert(html.includes('window.__sellTest'), 'page hook exists');
       }, cond);
     await run('out');
     await page.waitForFunction(() => /out selling/.test(document.getElementById('u2Job').getAttribute('aria-label')));
-    assert.strictEqual(await page.locator('.u2-lbar.sale').count(), 1, 'its bar in the plan strip');
     await shot('out');
     const sold = await run('home');
     assert(sold && sold.done.length === 3, `sold to all three (${JSON.stringify(sold)})`);

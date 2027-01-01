@@ -1,8 +1,8 @@
 // @suite extended
 // The start planned by hand (Kim, 28 Dec 2026: "Start with an empty plan"), in real Chromium on a phone's screen: a new game holds no planned
-// work, and the plan strip and the Projects panel are put away ("When starting a new game the plan should not be open"). The strip has no
-// row of suggestions: what the household's ways suggest is planned from the ring of its tile, while the game is still paused. The mark of
-// the row that is no person's tells what it is on a tap; one panel at a time; a task planned is dragged at once onto another member. `node tests/browser-emptyplan.js OUTDIR` also leaves screenshots in OUTDIR.
+// work, and neither Who goes where nor the Projects panel is open ("When starting a new game the plan should not be open"). What the
+// household's ways suggest is planned from the ring of its tile, while the game is still paused, and stands in Who goes where; given to a
+// member by a tap on the work and the face, and back to whoever is free. `node tests/browser-emptyplan.js OUTDIR` also leaves screenshots in OUTDIR.
 const { builtPage, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
   assert = require('node:assert'),
@@ -37,7 +37,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       body: browserHTML(
         html.replace(
           HOOK,
-          `${HOOK} window.__plan = { get st() { return st; }, Sim: () => Sim, draw: () => redraw('sheet', 'marks', 'plan'), open: (i) => { ui.at = i; ui.aheadHTML = null; redraw('sheet', 'marks', 'plan'); } };`,
+          `${HOOK} window.__plan = { get st() { return st; }, again: () => build(7, 'founders', 't'), Sim: () => Sim, draw: () => redraw('sheet', 'marks', 'plan'), open: (i) => { ui.at = i; redraw('sheet', 'marks', 'plan'); } };`,
         ),
       ),
     }),
@@ -57,38 +57,25 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       await page.locator(sel).first().tap();
       await page.waitForTimeout(500);
     },
-    panels = () =>
-      page.evaluate(() =>
-        [...document.querySelectorAll('.u2-lpop, .u2-pcard')]
-          .filter((e) => e.getClientRects().length)
-          .map((e) => e.innerText),
-      ),
     plan = () =>
       page.evaluate(() => {
         const { st } = window.__plan,
           P = window.__plan.Sim().planView(st, st.player.pawn);
-        return { t: st.t, routine: P.routine.length, tasks: P.tasks.map((t) => [t.key, t.who || null]) };
-      }),
-    bars = () => page.locator('.u2-ahead .u2-lbar').count();
+        return { t: st.t, routine: P.routine.length, tasks: P.tasks.map((t) => t.key) };
+      });
   // 1. nothing is planned, and the plan is put away until its button is tapped
   const p0 = await plan();
   assert.deepStrictEqual([p0.routine, p0.tasks], [0, []], 'an empty plan');
-  const shown = () =>
-    page.evaluate(() => ['u2Ahead', 'u2Proj'].filter((k) => !document.getElementById(k).hidden).join());
+  const shown = () => page.evaluate(() => ['u2Who', 'u2Proj'].filter((k) => !document.getElementById(k).hidden).join());
   assert.strictEqual(await shown(), '', 'neither the plan nor the projects are open');
   assert.strictEqual(await page.getAttribute('#u2PlanBtn', 'aria-pressed'), 'false', 'its button says so');
   await shot('1-start.png');
   await tap('#u2PlanBtn');
-  assert.strictEqual(await shown(), 'u2Ahead', 'opened by its button');
-  assert.strictEqual(await bars(), 0, 'no bar on any lane');
-  assert.strictEqual(await page.locator('.u2-ahead .u2-lgap').count(), 0, 'nor a suggestion');
+  assert.strictEqual(await shown(), 'u2Who', 'opened by its button');
+  assert.strictEqual(await page.locator('.u2-whobar').count(), 0, 'no bar on any row');
   await shot('2-open.png');
-  // 2. what the row that is no person's is, on a tap of its mark
-  await tap('.u2-lane.unset .u2-lwho');
-  const up = await panels();
-  assert(up.length === 1 && /whoever is free/.test(up[0]), `the unassigned row explained: ${JSON.stringify(up)}`);
-  await tap('.u2-lane.unset .u2-lwho');
-  // 3. the grinding is suggested: planned from the ring of the house, a tap or two in
+  await tap('#u2PlanBtn');
+  // 2. the grinding is suggested: planned from the ring of the house, a tap or two in
   const open = (i) =>
     page.evaluate((at) => {
       const { st } = window.__plan;
@@ -105,68 +92,31 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await open(false);
   await page.waitForTimeout(500);
   assert.deepStrictEqual((await plan()).tasks.length, 1, 'planned');
-  assert.strictEqual(await page.locator('.u2-ahead .u2-lbar:not(.mine)').count(), 0, 'every bar is of the plan');
+  // 3. in Who goes where: whoever is free does it, until a face is tapped; that face again gives it back (Kim, 28 Dec: "A task in the
+  // plan panel can't be moved back to unassigned")
+  await tap('#u2PlanBtn');
   await shot('4-planned.png');
-  // 4. its small panel gives way to its card: never two
-  await tap('.u2-lbar.mine');
-  await tap('.u2-lpop [data-pc]');
-  assert.strictEqual((await panels()).length, 1, 'one panel at a time');
-  await tap('.u2-lbar.mine'); // the small one again, and shut
-  await tap('.u2-lbar.mine');
-  assert.strictEqual((await panels()).length, 0, 'and none');
-  // 5. dragged at once onto the other member; and back to the unassigned row, where it stays while whoever is free works it (Kim, 28
-  // Dec: "A task in the plan panel can't be moved back to unassigned"), a planting too
-  const drag = async (i, onto) => {
-      const bar = `.u2-lbar.mine[data-i="${i}"]`,
-        from = await page.locator(bar).first().boundingBox(),
-        lane = await page.locator(`.u2-lane[data-m="${onto}"]`).boundingBox();
-      await page.mouse.move(from.x + 8, from.y + 10);
-      await page.mouse.down();
-      await page.mouse.move(from.x + 30, lane.y + 16, { steps: 6 });
-      await page.mouse.up();
-      await page.waitForTimeout(500);
-      assert.strictEqual(await page.locator(`.u2-lane[data-m="${onto}"] ${bar}`).count(), 1, `task ${i} on ${onto}`);
-      assert.strictEqual(await page.locator(bar).count(), 1, `task ${i} on no other lane`);
-    },
-    other = await page.evaluate(() => {
+  const other = await page.evaluate(() => {
       const { st } = window.__plan,
         id = st.player.pawn;
       return st.households[st.pawns[id].household].members.find((m) => m !== id);
-    });
-  await drag(0, other);
-  await page.evaluate(() => {
-    const { st } = window.__plan,
-      S = window.__plan.Sim(),
-      id = st.player.pawn,
-      { house } = st.farmsteads[st.households[st.pawns[id].household].farmstead],
-      far = (t) => Math.hypot(st.w.hx[t] - st.w.hx[house], st.w.hy[t] - st.w.hy[house]);
-    const near = [...st.w.hx.keys()].sort((a, b) => far(a) - far(b));
-    // on wooded ground, whose trees are felled at once: the game starts in winter, and no field is cleared in frozen ground (Kim, 30 Dec)
-    const wooded = (t) => {
-      if (S.plan(st, id, 'add', { plant: t }) !== true) return false;
-      const k = S.planView(st, id).tasks.findIndex((x) => x.site === t);
-      if (S.planView(st, id).tasks[k].step === 'fell') return true;
-      S.plan(st, id, 'remove', { i: k });
-      return false;
-    };
-    if (!near.slice(0, 300).some(wooded)) throw new Error('nowhere to plant');
-    S.advance(st, 0.1);
-    window.__plan.draw();
-  });
-  await page.waitForSelector('.u2-lbar.mine[data-i="1"]');
-  await drag(1, other);
-  await page.evaluate(() => {
-    for (let h = 0; h < 4; h++) window.__plan.Sim().advance(window.__plan.st, 1);
-    window.__plan.draw();
-  });
-  await page.waitForTimeout(500);
-  assert(
-    await page.evaluate(() => [...window.__plan.st.jobs.values()].some((j) => j.kind === 'fell' && j.claims.length)),
-    'the planting is begun',
-  );
-  await drag(1, 'u');
-  await drag(0, 'u');
-  await shot('5-dragged.png');
+    }),
+    who = () =>
+      page.evaluate(() => VB['sim/steps'].taskPlan(window.__plan.st, window.__plan.st.player.pawn).steps[0].who);
+  await tap('.u2-whobar[data-k]');
+  for (const given of [[other], []]) {
+    await tap(`.u2-who [data-hud="whoface"][data-k="${other}"]`);
+    assert.deepStrictEqual(await who(), given);
+  }
+  await shot('5-given.png');
+  // 4. nothing of the strip of days that stood here before (VB-2473) is in the page, and another new game starts with the view put away
+  assert.ok(!/u2-round\.plan|u2-ahead|u2-lbar|planOff/.test(html), 'the strip is gone');
+  assert.strictEqual(await shown(), 'u2Who');
+  await page.evaluate(() => window.__plan.again());
+  await page.waitForSelector('#choose:not([hidden])');
+  await page.click('#choosePlay');
+  await page.waitForTimeout(1000);
+  assert.strictEqual(await shown(), '', 'put away in the next game');
   assert.deepStrictEqual(errors, [], 'no page errors');
   await browser.close();
   console.log('browser-emptyplan: ok');

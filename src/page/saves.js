@@ -310,8 +310,17 @@ $('savesScreen').addEventListener('keydown', (e) => {
 // menu (page/frame). What is kept is taken away as it is read, so that a game which stops the page while it opens is not opened again by
 // itself; it is kept once more if the page is left before the game is open.
 const LEFT_KEY = 'vb.left';
-let reopening = null;
+let reopening = null,
+  leaving = false; // the page is being loaded anew for an update, and what to go back to is kept already
+// Before the page loads a new version (page/update), on any device and from the menu too: go back to the game open, or to the menu.
+function leaveFor(game) {
+  const left = { key: `${game ? archOf(st) : ''}:auto`, x: cam.x, y: cam.y, z: cam.z, update: true };
+  if (game) localStorage.setItem(LEFT_KEY, JSON.stringify(left));
+  else localStorage.removeItem(LEFT_KEY);
+  leaving = true;
+}
 function keepLeft() {
+  if (leaving) return;
   const left = building
     ? reopening
     : st && !demo && !unsaved && $('landing').hidden && $('genScreen').hidden && $('editor').hidden
@@ -328,7 +337,7 @@ function takeLeft() {
   try {
     const left = JSON.parse(localStorage.getItem(LEFT_KEY) || 'null');
     localStorage.removeItem(LEFT_KEY);
-    return coarse && left && typeof left.key === 'string' ? left : null;
+    return left && (coarse || left.update) && typeof left.key === 'string' ? left : null;
   } catch (e) {
     return null;
   }

@@ -174,12 +174,12 @@ function u2Place() {
   }
 }
 // The side of its mark a panel just opened unfolds on (Kim, 30 Dec 2026: the map does not move for it): its usual one where it fits there
-// between the top bar and the plan strip, else the one with more room. Chosen once, so that it does not turn over while the map is dragged
+// between the top bar and the bottom corners, else the one with more room. Chosen once, so that it does not turn over while the map is dragged
 // or a chip unfolds. `h` its height, `top` and `foot` those of what it unfolds from, in px of the screen.
 const U2_TOP_FOOT = 76; // the foot of the top bar, and a little air
 function panelSide(h, top, foot, down) {
   const up = top - U2_TOP_FOOT,
-    under = (u2.ahead.hidden ? innerHeight - 70 : u2.ahead.getBoundingClientRect().top) - foot;
+    under = innerHeight - 70 - foot;
   ui.panel.sided = true;
   if (h <= (down ? under : up) || (down ? under >= up : up >= under)) return;
   ui.panel.down = !down;
@@ -226,8 +226,6 @@ function u2Init() {
       <div class="u2-wantgoods" id="u2Wantgoods" role="group" aria-label="The good shown" hidden></div>
       <div class="u2-wantgoods u2-isleviews" id="u2Isleviews" role="group" aria-label="What ties the villages" hidden></div>
       <div class="u2-pcard u2-card" id="u2Pcard" aria-live="polite" hidden></div>
-      <div class="u2-ahead" id="u2Ahead" role="group" aria-label="The days ahead: the plan's tasks against their deadlines" hidden></div>
-      <div class="u2-abody u2-lpop" id="u2Lpop" role="group" aria-label="The task" hidden></div>
       <div class="u2-proj" id="u2Proj" role="group" aria-label="Projects: the year's long work" hidden></div>
       <div class="u2-jbub" id="u2Projbub" aria-hidden="true" hidden></div></div>
     <div class="u2-traybox" id="u2Tray" hidden></div>
@@ -237,7 +235,7 @@ function u2Init() {
     <div class="u2-bottom" id="u2Bottom" hidden>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2Mode" aria-expanded="false"></button>
         <div class="u2-fold up left" id="u2Modes" role="group" aria-label="Modes" hidden></div></div>
-      <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2PlanBtn" data-hud="planstrip" aria-pressed="true"></button></div>
+      <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2PlanBtn" data-hud="planstrip" aria-pressed="false"></button></div>
       <div class="u2-cornerwrap"><button type="button" class="u2-corner" id="u2ProjBtn" data-hud="projects" aria-pressed="false"></button></div>
       <div class="u2-msets" id="u2Msets" role="group" aria-label="The parts of the build menu" hidden></div>
       <div class="u2-cornerwrap u2-lenscorner"><button type="button" class="u2-corner" id="u2LensBtn" aria-expanded="false"></button>

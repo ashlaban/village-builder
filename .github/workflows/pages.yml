@@ -48,6 +48,8 @@ jobs:
           destination: ./_site
       - name: The built page is in the site
         run: cmp index.html _site/index.html
+      - name: The version the page asks for is in the site (src/page/update.js)
+        run: cmp version.json _site/version.json
       - name: The roadmap page is in the site
         run: cmp docs/roadmap.html _site/docs/roadmap.html
       - name: The token use page is in the site

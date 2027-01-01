@@ -12,7 +12,6 @@ const forgeName = (W) => STORE_NAMES[W.good] || cap(W.good.split('/').pop());
 const forgeTasks = (kind = 'forging') => (planNow() || { tasks: [] }).tasks.filter((t) => t.kind === kind);
 // The icon of a task of the plan that forges, its ware's own, and its name; null for any other
 const forgeWare = (t) => (t.kind === 'forging' && t.what ? VB['sim/forging'].WARES[t.what]() : null);
-const forgeNoun = (t) => (forgeWare(t) ? `Forging: ${forgeName(forgeWare(t)).toLowerCase()}` : '');
 // The Forge act of the house's ring, or null with no smithy of its own.
 function forgeAct(hh) {
   if (!planNow() || !Sim.forgingView(st, hh.id)) return null;

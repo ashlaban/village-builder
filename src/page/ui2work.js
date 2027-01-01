@@ -55,7 +55,6 @@ const giftOf = (what) => GIFTS[what === 'bridge/wide' ? 'bridge' : (what || '').
 const millGift = (key) => Object.keys(VB['sim/works'].GIVEN).find((k) => giftOf(k) === GIFTS[key]) || null;
 // A gift's task in the plan by what it gives: its name, and as the subject of a sentence; null for any other task
 const giftName = (t) => (t.kind === 'publicwork' && giftOf(t.what) ? giftOf(t.what).name : null);
-const giftNoun = (t) => (giftName(t) ? `The ${giftName(t).toLowerCase()}` : null);
 // Which of them would stand at tile i for household hh (a kind of sim/works, or 'enlarge'): the one of GIFTS' `want`, else the first that
 // may; and why it may not, or null
 function giftAt(i, id, hh, want = null) {
