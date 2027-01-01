@@ -505,6 +505,7 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
     assert.strictEqual(await lit(), String(on));
   }
   assert.strictEqual(await page.locator('.u2-whop').count(), 0, "the map's own marks again");
+  await shot('closed.png');
 }
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
