@@ -7,6 +7,8 @@ import { DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import * as Walk from './walking.ts';
 import { groundChanged } from './routes.ts';
 import { log } from './records.ts';
+import { finish } from './rests.ts';
+import type { Rests } from './rests.ts';
 import { NORMAL, curve, normalCache } from '../world/climate.ts';
 import { hexAt, rowOf } from '../world/grid.ts';
 // curve of the year's temperature (its normal, w.tJan and w.tJul) and its winter's dates, worked out once a winter on autumn day 1 from
@@ -419,7 +421,11 @@ function curvesOf(w: World): TileCurves {
   return cs;
 }
 const TILE_DATES = normalCache<Map<number, TileDates>>(); // lint-allow: closure derived from the world and a warmth; holds nothing of a run
-function tileDates(w: World, warmth: number): TileDates {
+const tileDates = (w: World, warmth: number): TileDates =>
+  TILE_DATES.get(w)?.get(warmth) ?? finish(datesSteps(w, warmth));
+// The same worked out, a rest after every few thousand tiles (sim/rests): a new winter's, as it is reckoned.
+const REST = 4096;
+function* datesSteps(w: World, warmth: number): Rests<TileDates> {
   let m = TILE_DATES.get(w);
   if (!m) TILE_DATES.set(w, (m = new Map()));
   let td = m.get(warmth);
@@ -427,10 +433,15 @@ function tileDates(w: World, warmth: number): TileDates {
   const N = w.N,
     dates = new Uint8Array(6 * N),
     curves = curvesOf(w),
-    walks = curves.at.map(([mean, amp]) => walkWinter(mean, amp, warmth)),
+    walks: WinterWalk[] = [],
     count = new Int32Array(YEAR_DAYS);
+  for (const [mean, amp] of curves.at) {
+    walks.push(walkWinter(mean, amp, warmth));
+    if (walks.length % REST === 0) yield;
+  }
   const sea = seaIce(w);
   for (let i = 0; i < N; i++) {
+    if (i % REST === 0) yield;
     const x = walks[curves.of[i]];
     // in DATES' order
     dates[6 * i] = x.frost ?? NONE;
@@ -448,6 +459,7 @@ function tileDates(w: World, warmth: number): TileDates {
   const byDay = Array.from(count, (n) => new Int32Array(n)),
     at = new Int32Array(YEAR_DAYS);
   for (let i = 0; i < N; i++) {
+    if (i % REST === 0) yield;
     let last = -1;
     for (let k = 0; k < 6; k++) {
       const d = dates[6 * i + k];
@@ -490,6 +502,12 @@ function reckon(st: State, year: number, warmth: number) {
   if (st.climate) fallDue(st, Infinity, true); // anything left of the last winter has fallen by now
   st.climate = { year, warmth, day: -1, told: 0 };
   if (st.w.ground) layGround(st); // a new winter: every tile open again until its first date
+}
+// The same as autumn begins (sim/clock), a rest while the winter's dates are worked out, before anything is changed.
+function* reckonSteps(st: State, year: number, warmth: number): Rests {
+  yield* datesSteps(st.w, warmth);
+  yield;
+  reckon(st, year, warmth);
 }
 // The date (its number in DATES) that tile i coming to date d tells of: only a lake tells of lake ice and only the sea of sound ice; a tile
 // without that ice tells of the last date before it that it has (every tile has dates for all of them, for its ground).
@@ -709,6 +727,7 @@ export {
   fallDue,
   seedClimate,
   layGround,
+  reckonSteps,
   normalGround,
   normalGroundAt,
 };

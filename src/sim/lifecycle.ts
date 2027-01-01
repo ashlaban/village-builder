@@ -36,7 +36,9 @@ import { transfer, heirFor, succession, comeOfAge, refreshRoles, setGuardian } f
 import { closeTrust, wardsOfAge, inheritedHeld } from './trust.ts';
 import { careForOrphans } from './service.ts';
 import { conclude } from './offers.ts';
-import { refreshStanding } from './society.ts';
+import { refreshStanding, standingSteps } from './society.ts';
+import { finish } from './rests.ts';
+import type { Rests } from './rests.ts';
 import { atLeast, ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -64,12 +66,14 @@ function leaveStake(st: State, p: Pawn) {
   }
 }
 // The death hands its farm on and refreshes the roles of the pawns the handover touched only (VB-1369; sim/records trackRoles).
-function killPawn(st: State, id: number, cause = 'killed') {
+const killPawn = (st: State, id: number, cause = 'killed') => finish(deathOf(st, id, cause));
+function* deathOf(st: State, id: number, cause: string): Rests {
   if (!st.pawns[id].alive) return;
   const sp = spouseOf(st, id),
     touched = trackRoles(st, sp !== null ? [sp] : [], () => killNow(st, id, cause));
   if (touched) refreshRoles(st, touched);
-  refreshStanding(st);
+  yield;
+  yield* standingSteps(st);
 }
 // A ward's dead guardian id is replaced by the next one in the house, or none (VB-1983)
 function replaceGuardian(st: State, id: number) {
@@ -191,7 +195,9 @@ function dailyLife(st: State) {
   dailyTies(st);
 }
 // The day's death rolls, after the season's fading of relations (sim/clock, CALENDAR: dailyDeaths, while st.naturalDeaths).
-function dailyDeaths(st: State) {
+// It may rest within a death, its farm handed on and its people's standing not yet all reckoned again, and after each (sim/rests).
+const dailyDeaths = (st: State) => finish(deathSteps(st));
+function* deathSteps(st: State): Rests {
   if (!st.living) throw new Error('dailyDeaths: no living index (built at seed and load)');
   VB.count.walkDaily += st.living.length;
   // Death splices the live index; visit the original ids once, in the original order.
@@ -199,7 +205,7 @@ function dailyDeaths(st: State) {
     const p = st.pawns[id];
     if (p.alive) {
       const cause = dayOfDeath(st, p);
-      if (cause) killPawn(st, p.id, cause);
+      if (cause) yield* deathOf(st, p.id, cause);
     }
   }
 }
@@ -240,4 +246,4 @@ register('retire', {
   },
 });
 const X_PAGE = ['killPawn', 'retireHolder'] as const;
-export { X_PAGE as PAGE, killPawn, retireHolder, dailyLife, dailyDeaths };
+export { X_PAGE as PAGE, killPawn, retireHolder, dailyLife, dailyDeaths, deathSteps };

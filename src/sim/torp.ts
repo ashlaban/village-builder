@@ -10,7 +10,7 @@ import { issue } from './commands.ts';
 import * as Customs from './customs.ts';
 import * as Obligations from './obligations.ts';
 import { clearable, clearedFertility } from './crops.ts';
-import { bfs, cutsOff, hexSteps } from './hex.ts';
+import { spread, cutsOff, hexSteps } from './hex.ts';
 import { cutTests, walkable } from './walking.ts';
 import { trailReach } from './routes.ts';
 import { freeFor } from './territory.ts';
@@ -39,8 +39,8 @@ const TORP = { hours: 6, perHour: 0.02, opinion: -0.25, days: 4, keep: 0.8, rent
 function bestField(w: World, h: number, free: (t: number) => boolean) {
   let f = -1,
     fs = -Infinity;
-  for (const [t, d] of bfs(w, h, FIELD_REACH, walkable(w)).dist) {
-    if (d < 1 || !free(t)) continue;
+  for (const t of spread(w, h, FIELD_REACH, walkable(w)).tiles) {
+    if (t === h || !free(t)) continue;
     const s = clearedFertility(w, t);
     if (s > fs) ((fs = s), (f = t));
   }

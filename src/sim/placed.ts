@@ -25,6 +25,8 @@ import { hexSteps } from './hex.ts';
 import { refOf, toRef } from './party.ts';
 import * as Norms from './norms.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
+import { finish } from './rests.ts';
+import type { Rests } from './rests.ts';
 
 /** The animals of a placing (an offer's gives when their owner proposes it, its wants when the keeper does): a beast by its herd and head,
  *  or n ewes; `seller`, the household they are bought of to be placed, where they are not the owner's own. */
@@ -414,13 +416,22 @@ function place(st: State, from: Household, lot: PlacedLot, head: Beast | null, a
   VB.count.placeNone += lot.n;
 }
 // Once a year, the beasts on PLACED.day and the ewes on PLACED.ewesDay: each farm's that the count would send off are offered to a keeper
-function placeAnimals(st: State, ewes = false) {
+const placeAnimals = (st: State, ewes = false) => finish(placeSteps(st, ewes));
+// The same, a rest after each household counted and each lot offered (sim/rests).
+function* placeSteps(st: State, ewes: boolean): Rests {
   const all = heads(st),
-    lots = all
-      .map((hh) => ({ hh, go: doomed(st, hh).filter((x) => isEwes(x.lot) === ewes) }))
-      .filter((x) => x.go.length),
-    taken = new Set<number>(lots.map((x) => x.hh.id)); // short itself: no keeper
-  for (const { hh, go } of lots) for (const { lot, head } of go) place(st, hh, lot, head, all, taken);
+    lots: { hh: Household; go: ReturnType<typeof doomed> }[] = [];
+  for (const hh of all) {
+    const go = doomed(st, hh).filter((x) => isEwes(x.lot) === ewes);
+    if (go.length) lots.push({ hh, go });
+    yield;
+  }
+  const taken = new Set<number>(lots.map((x) => x.hh.id)); // short itself: no keeper
+  for (const { hh, go } of lots)
+    for (const { lot, head } of go) {
+      place(st, hh, lot, head, all, taken);
+      yield;
+    }
 }
 // ---- the page's panel (page/ui2keeper) ----
 // What household hh may propose to household other: {place: its own animals, and those of farms about that would sell them for it to place
@@ -466,4 +477,4 @@ function placingAsked(st: State, actor: number, target: number, gives: object, w
   return o.answers.map((a) => ({ by: a.by, key: a.key, yes: weighs(st, sidesOf(st, o), a.key) }));
 }
 const PAGE = ['placingLots', 'placingAsked'] as const;
-export { PLACED, PAGE, placeAnimals, layPlacedRents, placingLots, placingAsked, gainOf };
+export { PLACED, PAGE, placeAnimals, placeSteps, layPlacedRents, placingLots, placingAsked, gainOf };
