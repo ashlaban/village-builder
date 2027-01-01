@@ -181,7 +181,7 @@ function nearKey() {
     '</ul><p>One way, on foot. Red line: two villages are as near. No colour: no way by land.</p>';
 }
 function nearWipe() {
-  for (const { s } of nearSquares.values()) s.destroy({ texture: true, textureSource: true });
+  for (const { s } of nearSquares.values()) dropPicture(s);
   nearSquares = new Map();
   nearSaid = null;
   nearTodo = [];
