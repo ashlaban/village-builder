@@ -41,14 +41,17 @@ const mainMenu = async (page) => {
 // https://village.test/, where nothing else exists, so each file under assets/ is read from the repository (Extended checks red since
 // 15 Dec: the start screen's title-over.png failed to load and every test that counts page errors failed).
 const fs = require('fs');
-const routeAssets = (page) =>
-  page.route('https://village.test/assets/**', (r) => {
+// version.json, which the page asks for its newest build (page/update), says nothing new, unless a test routes its own after this.
+const routeAssets = async (page) => {
+  await page.route('https://village.test/version.json*', (r) => r.fulfill({ json: {} }));
+  return page.route('https://village.test/assets/**', (r) => {
     const rel = decodeURIComponent(new URL(r.request().url()).pathname).slice(1),
       file = path.join(__dirname, '..', '..', rel);
     if (!rel.startsWith('assets/') || rel.includes('..') || !fs.existsSync(file))
       return r.fulfill({ status: 404, body: '' });
     return r.fulfill({ path: file });
   });
+};
 // The map dragged, as a player would, until the panel `sel` stands clear of the bars, its foot first: no panel moves the map itself (Kim,
 // 30 Dec 2026). `pan(dx, dy)` moves the map by px of the screen, in the page.
 const PAN = '(dx, dy) => { stopIntro(); vel.x = vel.y = 0; cam.x -= dx / cam.z; cam.y -= dy / cam.z; }';
