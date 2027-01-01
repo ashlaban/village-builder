@@ -4022,10 +4022,6 @@ p.u2-pinfo {
   display: none;
 }
 
-/* the button of who goes where beside the mode selector: pressed while it shows */
-.u2 #u2PlanBtn[aria-pressed='false'] {
-  opacity: 0.6;
-}
 /* an alert's fix marked where the player acts (page/ui2alerts fixBadge, fixPins; Kim, 2 Dec): the alert's level colour, on the act,
    its group and its tile */
 .u2-ract i .u2-afix {

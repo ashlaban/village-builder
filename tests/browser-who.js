@@ -505,6 +505,8 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
     assert.strictEqual(await lit(), String(on));
   }
   assert.strictEqual(await page.locator('.u2-whop').count(), 0, "the map's own marks again");
+  // off, the button is as solid as the others (Kim, 1 Jan 2027)
+  assert.strictEqual(await at(`getComputedStyle(u2.planbtn).opacity`), '1');
   await shot('closed.png');
 }
 (async () => {
