@@ -70,7 +70,8 @@ function lakeside(w: World, i: number) {
 // The water colour layer, `fine` by `fine` texels a coarse cell (the page's SEA_FINE): a painted sea, in flat bands of blue-grey that darken
 // away from the land, each blended into the next over a narrow edge, never less than a texel or two; a lake is one flat colour.
 // P: the world's paint (draw/paint).
-const SEA_FINE = 2;
+// One texel a cell: two took 14 MB on a medium map, here and on the graphics card, and looked the same (1 Jan 2027).
+const SEA_FINE = 1;
 function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D, fine = 1) {
   const { CW, CH, STEP } = w,
     TW = CW * fine,
