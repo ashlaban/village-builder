@@ -71,7 +71,7 @@ function chartOpen() {
   chartClose();
   const w = innerWidth,
     h = innerHeight,
-    card = loader.querySelector(':scope > div:not(.loader-art)').getBoundingClientRect(),
+    card = loader.querySelector('.load-card').getBoundingClientRect(),
     top = parseFloat(getComputedStyle(loaderArt).paddingTop) || 0, // the phone's own bar
     foot = h - SHEET.foot - card.bottom, // what is free under the words
     tall = w < h, // the map stands over the words on a phone held upright, behind them on a wide screen

@@ -30,6 +30,14 @@ const SYL_C = ['holm', 'ö', 'skär', 'nes', 'vik', 'sund', 'ey', 'land', 'by'];
 // The map's name, three syllables drawn from rand.
 const mapName = (rand: () => number) =>
   SYL_A[(rand() * SYL_A.length) | 0] + SYL_B[(rand() * SYL_B.length) | 0] + SYL_C[(rand() * SYL_C.length) | 0];
+// The name of a seed's map before its land is made (generate tells it to `named`): drawn where ground, or the join of planned islands,
+// draws it, after as many noises and a number for each tile (tests/mapname.js holds them together).
+function nameAhead(seed: number, noises: number, tiles: number) {
+  const rand = mulberry32(seed);
+  for (let k = 0; k < noises; k++) makeSimplex(rand);
+  for (let i = 0; i < tiles; i++) rand();
+  return mapName(rand);
+}
 // @state w.cliff: Uint8Array per tile; its sides that are a cliff, as bits in w.nb's order, set on both tiles of a side (gen/cliffs lay;
 //   read through world/cliffs)
 // @notstock w.cliff: the generated world
@@ -900,11 +908,12 @@ function* scaled<T>(it: Generator<number, T>, from: number, of: number): Generat
   }
 }
 // The world of a seed (see GenOptions). With opt.isles, its islands are planned first and made one at a time (gen/isles, gen/join).
-// A generator: it yields the share of the work done, and returns the world.
-function* generate(seed: number, opt: GenOptions = {}) {
+// A generator: it yields the share of the work done, and returns the world. named: told the map's name at the start of the work.
+function* generate(seed: number, opt: GenOptions = {}, named?: (name: string) => void) {
   // ground's part of the work, the rest settle's
   const land = 0.8;
   if (!opt.isles) {
+    if (named) named(nameAhead(seed, 4, sizeOf(opt).size.N));
     const whole = yield* scaled(ground(seed, opt), 0, land);
     opt.raised?.(whole, 0, 0, whole.W, whole.H);
     return yield* scaled(settle(whole, seed, opt), land, 1 - land);
@@ -921,6 +930,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     all = p.isles.reduce((a, i) => a + i.cols * i.rows, 0),
     made: Ground[] = [];
   const { W, H } = M_gen_join.frameOf(p, R, 1);
+  if (named) named(nameAhead(seed, 2, p.COLS * p.ROWS));
   let done = 0;
   for (const i of p.isles) {
     const it = ground(i.seed, M_gen_isles.isleOptions(p, i, opt)),

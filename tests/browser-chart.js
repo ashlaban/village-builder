@@ -42,7 +42,7 @@ const HOOK = 'let st = null,\n';
           }
         }).observe(art, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
         window.__work("build(7, 'founders', 't', null, false, { isles: true }); 1");
-        const words = document.getElementById('loadText').parentElement.getBoundingClientRect().top;
+        const words = document.querySelector('.load-card').getBoundingClientRect().top;
         await new Promise((ok) => {
           const wait = () =>
             document.getElementById('loader').classList.contains('done') ? ok() : setTimeout(wait, 50);
