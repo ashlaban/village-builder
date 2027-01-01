@@ -3,7 +3,8 @@
 // ======== whom to play ========
 // The mode is the page's own state, never saved: the farm and the person chosen, and the archetype pressed. It
 // opens after a new game is built (not a load, not the showcase island), in place of the old offer to play the suggested pawn.
-let choose = null;
+let choose = null,
+  watching = false; // Watch only was chosen, for the game that is open
 const firstName = (id) => st.pawns[id].given;
 function openChoose() {
   const sug = suggestedPawn();
@@ -167,8 +168,10 @@ $('choose').addEventListener('click', (e) => {
   } else if (b.id === 'chooseMenu') {
     if (!building && !skipping) showLanding();
   } // the game waits, in this mode, behind the main menu
-  else if (b.id === 'chooseWatch') closeChoose();
-  else if (b.id === 'choosePlay' && choose.pawn >= 0) {
+  else if (b.id === 'chooseWatch') {
+    watching = true;
+    closeChoose();
+  } else if (b.id === 'choosePlay' && choose.pawn >= 0) {
     const id = choose.pawn,
       r = playAs(id);
     if (r !== true) {

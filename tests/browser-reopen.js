@@ -17,6 +17,7 @@ const html = browserHTML(
     HOOK +
       ' window.__ro = { build: (seed = 7) => build(seed, "founders", "t", null, true), open: () => !!st && !demo && !building, menu: () => showLanding(), fresh: () => build(7, "founders", "t", null), ' +
       'look: () => { intro = null; vel.x = vel.y = 0; cam.x += 700; cam.z = zt = 0.9; }, autos: async () => (await listSaves()).filter((l) => l.slot === "auto").map((l) => `${l.scenario}-${l.seed}`), ' +
+      'shut: () => closeChoose(), ' +
       'gone: async () => deleteSaves((await listSaves()).map((l) => l.key)), ' +
       'at: () => ({ t: st.t, pawn: st.player && st.player.pawn, speed, x: Math.round(cam.x), y: Math.round(cam.y), z: +cam.z.toFixed(3) }) };',
   ),
@@ -101,6 +102,16 @@ const id = /const BUILD = '([^']+)'/.exec(html)[1];
     await thrown();
     await open();
     assert(await page.locator('#choose').isVisible(), 'whom to play is asked again');
+    // a save with nobody played, not by Watch only, as an older build left one behind: it asks too (Kim, 1 Jan 2027)
+    await page.evaluate(() => window.__ro.shut());
+    await thrown();
+    await open();
+    assert(await page.locator('#choose').isVisible(), 'a game with nobody played asks whom to play');
+    await page.locator('#chooseWatch').tap();
+    await thrown();
+    await open();
+    assert(await page.locator('#choose').isHidden(), 'one only watched does not');
+    await page.evaluate(() => window.__ro.fresh());
     await hide('hidden'); // another app, and back
     await page.waitForTimeout(700);
     await hide('visible');
