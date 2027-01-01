@@ -5481,6 +5481,19 @@ p.u2-pinfo {
     top: calc(max(8px, env(safe-area-inset-top, 0px)) + 112px);
   }
 }
+/* the map alone (page/ui2 bareMap): all is kept in its place, unseen and out of reach, but the overlay menu's corner, an eye now, fainter */
+body.bare .u2,
+body.bare .u2 *,
+body.bare .update-note {
+  visibility: hidden !important;
+}
+body.bare .u2 #u2LensBtn,
+body.bare .u2 #u2LensBtn * {
+  visibility: visible !important;
+}
+body.bare .u2 #u2LensBtn {
+  opacity: 0.6;
+}
 .u2 .u2-dbg[aria-expanded='true'] {
   background: var(--ink2);
   color: var(--paper);

@@ -216,7 +216,17 @@ const sizeOpt = (size, { isles = false, gap = 0, coast = '', goods = '' }) => ({
 // (IslesShape), coast: 'fine' for the finer coast (src/coast), goods: 'own' for islands rich in a good each (gen/geology RICH;
 // Kim, 25 Dec 2026: a setting for now)}. A save
 // of an editor's world, or of one with any of them, has its land's options in it (`made`).
-async function build(seed, scenario, size, save = null, quick = false, land = {}, sum = undefined, label = '') {
+async function build(
+  seed,
+  scenario,
+  size,
+  save = null,
+  quick = false,
+  land = {},
+  sum = undefined,
+  label = '',
+  choosing = false,
+) {
   const custom = typeof size === 'object' ? size : null,
     // a new world in the climate chosen (the editor's world in its own centre latitude); a loaded one takes its own from the save (sim/saves)
     lat = save ? undefined : custom && typeof custom.lat === 'number' ? custom.lat : choice.lat,
@@ -300,6 +310,7 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
     return;
   }
   closeChoose();
+  bareMap(false); // a game opens with its interface
   followPlayed = false;
   dropStart(); // the start's islands and a game kept aside are dropped, as the game that was open is
   dropEditor(); // and the editor's world
@@ -336,7 +347,8 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
 
   // Opening move: start on the whole chart, then glide down through the clouds to the village; for a new game, to the farm of the
   // scenario's suggestion, where whom to play opens (page/choose); for a loaded one with a pawn played, to its farm (VB-1027).
-  const sug = sim && !save && !sim.player ? suggestedPawn() : -1,
+  const asks = !save || choosing, // whom to play: in a new game, and in one left while it was asked (page/saves)
+    sug = sim && asks && !sim.player ? suggestedPawn() : -1,
     scouted = landFirst ? Sim.landing.best(wd, 1) : [],
     mine = sim && save && sim.player && sim.pawns[sim.player.pawn].died === null ? sim.player.pawn : -1, // a loaded game opens on the played pawn's farm
     sugFarm = sug >= 0 ? farmOf(sim.pawns[sug]) : mine >= 0 ? farmOf(sim.pawns[mine]) : null;
@@ -386,7 +398,7 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
   if (site && !landFirst) closeSite(); // a solo landing left for another game: its choice of a site ends with it (page/ui2site)
   if (landFirst) openSite(seed);
   else if (quick && !sim.player && suggestedPawn() >= 0) playAs(suggestedPawn());
-  else if (!save && !sim.player) openChoose();
+  else if (asks && !sim.player) openChoose();
   const glide = intro;
   await warmUp();
   if (glide) glide.t = -0.6; // the glide begins when the map is seen

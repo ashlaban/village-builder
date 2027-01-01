@@ -10,7 +10,7 @@ function whereOf(i) {
 const swatch = (colour, mark = 'rock') =>
   `<i class="swatch ${mark}" style="background:${hex6(colour)}" aria-hidden="true"></i>`;
 function pick(sx, sy, inspect = true) {
-  if (!w || startOpen()) return; // the start's picture is only dragged and zoomed
+  if (!w || startOpen() || u2Bare) return; // the start's picture, and the map alone (page/ui2), are only dragged and zoomed
   if (site) {
     if (inspect) siteAt(sx, sy);
     else {
@@ -65,6 +65,7 @@ function pick(sx, sy, inspect = true) {
 }
 function drawHover() {
   hoverG.clear();
+  if (u2Bare) return;
   // in play the played pawn stays selected (selPawn), and the tile tapped is still marked (Kim, 15 Dec)
   const playing = u2Live() && !!st && !choose && played() >= 0;
   if (sel < 0 || !w || (selPawn >= 0 && !playing)) return;

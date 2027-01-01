@@ -37,6 +37,7 @@ const u2Folds = () => [
   ['ways', u2.waysp, u2.ways], // the faith's and the culture's (page/ui2ways)
 ];
 function u2Fold(which) {
+  if (which && u2Bare) bareMap(false); // opened from a life event's card, which shows over the bare map too
   for (const [k, fold, btn] of u2Folds()) {
     fold.hidden = which !== k;
     btn.setAttribute('aria-expanded', String(which === k));
@@ -44,6 +45,17 @@ function u2Fold(which) {
   }
   if (which === 'cal') redraw('cal');
   if (which === 'dec' || (which === null && st)) renderDec();
+}
+// The map alone (Kim, 1 Jan 2027: "It must be possible to hide the ui!"): the last row of the overlay menu (page/ui2modes), or H, hides the
+// interface and the marks on the land; the menu's corner alone stays, as an eye, to bring it all back as it was. The game goes on as it
+// went; the map is dragged and zoomed, and a tap on it opens nothing. What stops the game for an answer (a life event, a death) still shows.
+let u2Bare = false;
+function bareMap(on) {
+  if (on && u2.bottom.hidden) return; // no corner to bring it back by
+  u2Bare = on;
+  document.body.classList.toggle('bare', on);
+  redraw('modes');
+  hoverDirty = true;
 }
 let u2 = null, // the shell's elements, by name
   u2Editing = false, // the archipelago editor is on the stage: the shell shows its lens corner alone (page/editor)
