@@ -21,7 +21,9 @@ function loaderShows(mode, facts = []) {
     ? `${actIcon('barn')}Loading a saved game`
     : `${ICON.dice}Generating a new archipelago`;
   loaderNames('');
-  $('loadFacts').innerHTML = facts.map(([icon, what, val]) => placeRow(icon, what, esc(val))).join('');
+  $('loadFacts').innerHTML = facts
+    .map(([icon, what, val]) => `<li>${icon}<small>${what}</small><span>${esc(val)}</span></li>`)
+    .join('');
   $('loadFacts').hidden = !facts.length;
 }
 // The facts of the archipelago `opt` (the generator's options) makes of a seed. `size`: one of SIZES, or none for an editor's own land.

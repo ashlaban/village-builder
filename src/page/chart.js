@@ -6,16 +6,17 @@ const loaderArt = $('loaderArt'),
   chartShip = $('chartShip'),
   CHART = {
     ink: '#3a2f22',
-    land: '#dcc48c',
-    hill: '#cdb277',
-    wood: '#6f8354',
+    land: '#c3cf94',
+    hill: '#d3b679',
+    wood: '#4f7048',
     paper: '#ecdfbd',
     red: '#a8392b',
     light: '#f3e8cb',
   };
 let chart = null; // {room, sail, s, x, y}: a map unit in px, and where the map's corner stands, set by the first land; null while none is up
-// px: between the map and the sheet's frame, between the map and the words, left free at the foot for the build's line; canvas px a px, at most
-const SHEET = { edge: 14, gap: 16, foot: 60, dpr: 2 };
+// px: between the map and the sheet's frame, between the map and the words; canvas px a px, at most; how
+// much wider than the sheet the islands may be
+const SHEET = { edge: 14, gap: 10, dpr: 2, over: 1.35 };
 
 // An island's canvas, of w by h px at x, y on the chart, its context scaled to px.
 function chartCanvas(x, y, w, h) {
@@ -26,7 +27,7 @@ function chartCanvas(x, y, w, h) {
   c.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
   g.scale(q, q);
   g.lineJoin = 'round';
-  loaderArt.insertBefore(c, chartShip);
+  $('chartSea').appendChild(c);
   return g;
 }
 function chartRose(x, y, r) {
@@ -54,24 +55,15 @@ function chartOpen() {
   chartClose();
   const w = innerWidth,
     h = innerHeight,
-    card = loader.querySelector('.load-card').getBoundingClientRect(),
-    top = parseFloat(getComputedStyle(loaderArt).paddingTop) || 0, // the phone's own bar
-    foot = h - SHEET.foot - card.bottom, // what is free under the words
-    tall = w < h, // the map stands over the words on a phone held upright, behind them on a wide screen
-    y = tall ? top + SHEET.edge : 2 * SHEET.edge;
+    at = (part) => loader.querySelector(part).getBoundingClientRect(),
+    y = at('.load-title').bottom + SHEET.gap,
+    free = at('.load-foot').top - SHEET.gap - y, // between the title and what stands at the foot: the map, and the ship's way under it
+    way = clamp(free * 0.3, 46, 116);
   // `room`: where the map may stand, px
-  chart = {
-    s: 0,
-    room: {
-      x: SHEET.edge + 4,
-      y,
-      w: w - 2 * SHEET.edge - 8,
-      h: Math.max(60, tall ? card.top - y - SHEET.gap : h - 2 * y),
-    },
-  };
-  const r = clamp(foot * 0.34, 20, 56),
+  chart = { s: 0, room: { x: SHEET.edge + 4, y, w: w - 2 * SHEET.edge - 8, h: Math.max(60, free - way - SHEET.gap) } };
+  const r = way * 0.42,
     rx = w - r - 40,
-    ry = card.bottom + foot / 2 + r * 0.15;
+    ry = y + free - way / 2 + r * 0.15;
   let winds = '';
   for (let k = 0; k < 32; k++) {
     const a = (k * Math.PI) / 16;
@@ -85,7 +77,7 @@ function chartOpen() {
     `<rect x="11" y="11" width="${w - 22}" height="${h - 22}" stroke-width=".6"/>` +
     chartRose(rx, ry, r);
   // the ship's way: from the sheet's left toward the rose
-  chart.sail = { x: 62, y: ry + r * 0.6, far: Math.max(0, rx - r - 62 - 46), size: clamp(foot / 120, 0.5, 1) };
+  chart.sail = { x: 62, y: ry + r * 0.6, far: Math.max(0, rx - r - 62 - 46), size: way / 116 };
   chartSail(0);
   chartShip.hidden = false;
 }
@@ -95,14 +87,41 @@ function chartSail(p) {
   const { x, y, far, size } = chart.sail;
   chartShip.style.transform = `translate(${(x + far * p).toFixed(1)}px, ${(y - 14 * p * size).toFixed(1)}px) scale(${size.toFixed(2)})`;
 }
-// Land as it is made: a world, or the ground of one island (gen.ts GenOptions raised) whose corner lies at dx, dy map units on a map
-// of W by H.
-function chartLand({ hx, hy, nb, he, hm, hrnd, water, R, metres, ...own }, dx = 0, dy = 0, W = own.W, H = own.H) {
+// The bounds and the middle of the points [x, y].
+function chartBounds(points) {
+  const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, x: 0, y: 0 };
+  for (const [x, y] of points) {
+    b.x0 = Math.min(b.x0, x);
+    b.x1 = Math.max(b.x1, x);
+    b.y0 = Math.min(b.y0, y);
+    b.y1 = Math.max(b.y1, y);
+    b.x += x / points.length;
+    b.y += y / points.length;
+  }
+  return b;
+}
+// Land as it is made: a world, or the ground of one island (gen.ts GenOptions raised) whose corner lies at dx, dy map units. plan: the
+// islands' (gen/isles), for where all the map's land will stand, which fills the room there is; without one, the land's own bounds do.
+function chartLand({ hx, hy, nb, he, hm, hrnd, water, R, HW, metres }, dx = 0, dy = 0, plan = undefined) {
   if (!chart) return;
   if (!chart.s) {
-    const { x, y, w, h } = chart.room,
-      s = Math.min(w / W, h / H);
-    Object.assign(chart, { s, x: x + (w - W * s) / 2, y: y + (h - H * s) / 2 });
+    const b = chartBounds(
+        plan
+          ? plan.isles.flatMap((i) => i.land.map(([col, row]) => [(col + 0.75) * HW, (row * 1.5 + 1) * R]))
+          : [...water.keys()].filter((i) => !water[i]).map((i) => [hx[i], hy[i]]),
+      ),
+      { x, y, w, h } = chart.room,
+      wide = b.x1 - b.x0,
+      high = b.y1 - b.y0,
+      // as large as the room is high, its outlying islands cut by the frame as on a chart, but no more than SHEET.over of its width lost
+      s = Math.min((SHEET.over * w) / wide, h / high),
+      off = Math.max(0, (wide * s - w) / 2), // how far it may be moved to have most of the land in the middle
+      mid = (b.x0 + b.x1) / 2;
+    Object.assign(chart, {
+      s,
+      x: x + w / 2 - mid * s - clamp((b.x - mid) * s, -off, off),
+      y: y + h / 2 - ((b.y0 + b.y1) / 2) * s,
+    });
   }
   const { s } = chart,
     land = [],
@@ -173,7 +192,7 @@ function chartLand({ hx, hy, nb, he, hm, hrnd, water, R, metres, ...own }, dx = 
     g.fillRect(X(land[k]), Y(land[k]) - row / 2, X(land[n]) - X(land[k]), row + 0.3);
   }
   g.strokeStyle = CHART.ink;
-  g.lineWidth = 1.1;
+  g.lineWidth = 1.5;
   g.stroke(shore);
   // a hill where the land is high and a tree where it is moist, strewn at least `apart` px from each other, none on the shore
   const apart = 9,

@@ -416,6 +416,7 @@
 <div class="loader" id="loader">
   <div class="loader-art" id="loaderArt" aria-hidden="true">
     <svg class="chart-sheet" id="chartSheet" fill="none" stroke="#3a2f22"></svg>
+    <div class="chart-sea" id="chartSea"></div>
     <div class="ship" id="chartShip" hidden>
       <svg viewBox="-44 -68 84 94" width="84" height="94" fill="none" stroke="#3a2f22" stroke-linejoin="round">
         <path d="M-30-6Q-24 12-10 13H14Q28 10 34-9Q2 4-30-6Z" fill="#8a5a33" stroke-width="1.3" />
@@ -430,12 +431,16 @@
     </div>
   </div>
   <!-- whether an archipelago is generated or a saved game loaded, which one, and how far it is (page/loader loaderShows); plain while the page itself starts -->
-  <div class="panel load-card">
-    <p class="load-mode" id="loadMode" hidden></p>
-    <h2 class="head" id="loadName">Skärgård</h2>
-    <div class="load-step" role="status"><span id="loadText">Starting the game</span><b id="loadShare" aria-hidden="true"></b></div>
-    <div class="bar"><i id="loadBar"></i></div>
-    <ul class="u2-alist" id="loadFacts" hidden></ul>
+  <div class="load-words">
+    <div class="load-title">
+      <p class="load-mode head" id="loadMode" hidden></p>
+      <h2 class="head" id="loadName">Skärgård</h2>
+    </div>
+    <div class="load-foot">
+      <div class="load-step head" role="status"><span id="loadText">Starting the game</span><span id="loadShare" aria-hidden="true"></span></div>
+      <div class="bar"><i id="loadBar"></i></div>
+      <ul id="loadFacts" hidden></ul>
+    </div>
   </div>
   <p class="build-line head">__BUILD_LINE__</p>
 </div>

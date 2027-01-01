@@ -43,7 +43,8 @@ const HOOK = 'let st = null,\n';
           }
         }).observe(art, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
         window.__work("build(7, 'founders', 't', null, false, { isles: true }); 1");
-        const words = document.querySelector('.load-card').getBoundingClientRect().top;
+        const at = (q) => document.querySelector(q).getBoundingClientRect(),
+          words = [at('.load-title').bottom, at('.load-foot').top];
         await new Promise((ok) => {
           const wait = () =>
             document.getElementById('loader').classList.contains('done') ? ok() : setTimeout(wait, 50);
@@ -53,11 +54,13 @@ const HOOK = 'let st = null,\n';
         return { isles, sailed, words, left: art.querySelectorAll('canvas').length, hidden: ship.hidden };
       });
       assert(seen.isles.length > 3, `islands come one at a time: ${seen.isles.length}`);
+      // between the title and the words at the foot; an outlying one may be cut by the sheet's side
       for (const b of seen.isles)
         assert(
-          b.left >= 0 && b.right <= 390 && b.top >= 0 && b.bottom <= seen.words,
-          `on the sheet: ${JSON.stringify(b)}`,
+          b.top + 10 >= seen.words[0] && b.bottom - 10 <= seen.words[1],
+          `between the words: ${JSON.stringify(b)}`,
         );
+      assert(seen.isles.filter((b) => b.right > 20 && b.left < 370).length > 3, 'on the sheet');
       assert(seen.sailed.length > 5 && seen.sailed.at(-1) > seen.sailed[0], 'the ship sails');
       assert(
         seen.sailed.every((x, k) => !k || x >= seen.sailed[k - 1]),

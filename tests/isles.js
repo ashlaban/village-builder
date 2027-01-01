@@ -22,12 +22,12 @@ for (const opt of [{}, { isles: {} }]) {
 for (const opt of [{}, { isles: {} }]) {
   const told = [],
     size = { cols: 60, rows: 45, ...opt },
-    w = make(3, { ...size, raised: (land, x, y, W, H) => told.push({ land, x, y, W, H }) }),
+    w = make(3, { ...size, raised: (land, x, y, plan) => told.push({ land, x, y, plan }) }),
     at = new Set();
   assert(opt.isles ? told.length > 3 : told.length === 1, `islands told: ${told.length}`);
   const key = (x, y) => `${Math.round((2 * x) / w.HW)},${Math.round(y / (1.5 * w.R))}`;
-  for (const { land, x, y, W, H } of told) {
-    assert.deepStrictEqual([W, H], [w.W, w.H], "the whole map's size");
+  for (const { land, x, y, plan } of told) {
+    assert.strictEqual(!!plan, !!opt.isles, 'a planned map tells where its land will stand');
     for (let i = 0; i < land.N; i++) if (!land.water[i]) at.add(key(land.hx[i] + x, land.hy[i] + y));
   }
   // all but a pond or two that is filled once the whole map is settled

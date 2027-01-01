@@ -50,9 +50,9 @@ type CoverThresholds = typeof BASE_COVER;
 type Noise = ReturnType<typeof makeSimplex>;
 // the options generate takes, each optional (the page's loader and editor, the tools and the tests pass some of them)
 interface GenOptions {
-  // told the land as it is raised, an island at a time on a planned map, with where its window's corner lies and the whole
-  // map's width and height, in map units; it only looks (page/chart, the loading screen's sea chart)
-  raised?: (land: Ground, x: number, y: number, W: number, H: number) => void;
+  // told the land as it is raised, an island at a time on a planned map, with where its window's corner lies in map
+  // units, and the plan; it only looks (page/chart, the loading screen's sea chart)
+  raised?: (land: Ground, x: number, y: number, plan?: M_gen_isles.IslesPlan) => void;
   cover?: Partial<CoverThresholds>;
   R?: number;
   cols?: number;
@@ -915,7 +915,7 @@ function* generate(seed: number, opt: GenOptions = {}, named?: (name: string) =>
   if (!opt.isles) {
     if (named) named(nameAhead(seed, 4, sizeOf(opt).size.N));
     const whole = yield* scaled(ground(seed, opt), 0, land);
-    opt.raised?.(whole, 0, 0, whole.W, whole.H);
+    opt.raised?.(whole, 0, 0);
     return yield* scaled(settle(whole, seed, opt), land, 1 - land);
   }
   const { landFrac, cols, rows, R = 28 } = opt,
@@ -929,7 +929,6 @@ function* generate(seed: number, opt: GenOptions = {}, named?: (name: string) =>
     }),
     all = p.isles.reduce((a, i) => a + i.cols * i.rows, 0),
     made: Ground[] = [];
-  const { W, H } = M_gen_join.frameOf(p, R, 1);
   if (named) named(nameAhead(seed, 2, p.COLS * p.ROWS));
   let done = 0;
   for (const i of p.isles) {
@@ -938,7 +937,7 @@ function* generate(seed: number, opt: GenOptions = {}, named?: (name: string) =>
     made.push(yield* scaled(it, (land * done) / all, (land * part) / all));
     const { STEP } = made[made.length - 1],
       x = Math.floor((i.window.col * SQ3 * R) / STEP) * STEP; // a window's corner lies on the map's coarse grid (gen/join coarse)
-    opt.raised?.(made[made.length - 1], x, i.window.row * 1.5 * R, W, H);
+    opt.raised?.(made[made.length - 1], x, i.window.row * 1.5 * R, p);
     done += part;
   }
   const rand = mulberry32(seed),
