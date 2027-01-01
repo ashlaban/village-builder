@@ -879,7 +879,9 @@ function whoState(x) {
             ? 'Not done in these four weeks'
             : `Done ${laneDate(x.ends - 0.1)}`,
     late = x.late && x.due ? `, too late: ${esc(x.due.what)} is ${laneDate(x.due.t - 0.1)}` : '',
-    risk = !late && frostRisk(x.due, x.ends) ? '. The frost may come first' : '';
+    // work not done in the weeks shown ends after them
+    ends = x.ends ?? (x.i === null ? null : whoNow().from + WHO_WEEKS.length * 4 * Sim.DAY),
+    risk = !late && frostRisk(x.due, ends) ? '. The frost may come first' : '';
   return `<small class="${late ? 'bad' : ''}">${done}${late}${risk}${x.way >= 0.5 && !late && !risk ? `. Walk ${halfHours(x.way)} h` : ''}</small>`;
 }
 // A piece of a field's work: its border with the one beside it slid along the two, whose they are at its ends; cut again, and joined

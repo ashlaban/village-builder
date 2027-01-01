@@ -80,6 +80,13 @@ const planGapsShown = () =>
         .filter((g) => TILE_CHAINS[g.goal])
         .map((g) => ({ ...g, days: daysTo(g.deadline.t) }))
     : [];
+// The fields whose sowing stands in the plan and is not too late for its window
+function sownInTime() {
+  const plant = (planNow() || { tasks: [] }).tasks.filter((t) => t.kind === 'plant'),
+    A = plant.length ? agendaNow() : null,
+    late = (e) => !!e && entryVerdict(e) === 'late';
+  return new Set(plant.filter((t) => !late(taskEntry(A, t))).map((t) => t.site));
+}
 // A field's pin: the icon of what it waits for, a number of days where one counts (to ripe, or left to sow), and how pressing it is.
 // The words are its panel's, a tap away.
 function fieldPin(fd) {
@@ -745,10 +752,10 @@ function landMarks(id, hh, f) {
     ].join('|');
   if (!needsDraw('marks', key)) return;
   const marks = [],
-    sown = new Set((planNow() || { tasks: [] }).tasks.filter((t) => t.kind === 'plant').map((t) => t.site));
+    sown = sownInTime();
   f.fields.forEach((fd, k) => {
     const [icon, n, hot, why] = fieldPin(fd),
-      press = hot === 2 && fd.stage === 'stubble' && sown.has(fd.tile) ? 1 : hot; // its sowing planned: gold, not red (Kim, 14 Dec)
+      press = hot === 2 && fd.stage === 'stubble' && sown.has(fd.tile) ? 1 : hot; // its sowing planned in time: gold, not red (Kim, 14 Dec)
     if (fd.tile !== ui.at)
       marks.push({
         id: `f${k}`,

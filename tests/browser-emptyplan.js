@@ -37,7 +37,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       body: browserHTML(
         html.replace(
           HOOK,
-          `${HOOK} window.__plan = { get st() { return st; }, Sim: () => Sim, draw: () => redraw('sheet', 'marks', 'plan'), open: (i) => { ui.at = i; redraw('sheet', 'marks', 'plan'); } };`,
+          `${HOOK} window.__plan = { get st() { return st; }, again: () => build(7, 'founders', 't'), Sim: () => Sim, draw: () => redraw('sheet', 'marks', 'plan'), open: (i) => { ui.at = i; redraw('sheet', 'marks', 'plan'); } };`,
         ),
       ),
     }),
@@ -109,6 +109,14 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     assert.deepStrictEqual(await who(), given);
   }
   await shot('5-given.png');
+  // 4. nothing of the strip of days that stood here before (VB-2473) is in the page, and another new game starts with the view put away
+  assert.ok(!/u2-round\.plan|u2-ahead|u2-lbar|planOff/.test(html), 'the strip is gone');
+  assert.strictEqual(await shown(), 'u2Who');
+  await page.evaluate(() => window.__plan.again());
+  await page.waitForSelector('#choose:not([hidden])');
+  await page.click('#choosePlay');
+  await page.waitForTimeout(1000);
+  assert.strictEqual(await shown(), '', 'put away in the next game');
   assert.deepStrictEqual(errors, [], 'no page errors');
   await browser.close();
   console.log('browser-emptyplan: ok');

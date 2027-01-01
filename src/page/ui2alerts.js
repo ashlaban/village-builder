@@ -291,6 +291,7 @@ const ALERT_GO = [
     label: (g) => g.label,
     say: (g) => g.say,
     tap: (d) => {
+      u2Open(null); // a tab or a planning mode over it gives way
       projOpen(false);
       ui.pc = d.pc;
       ui.yinfo = ui.msg = ui.pinfo = null;

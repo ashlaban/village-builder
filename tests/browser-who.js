@@ -466,6 +466,35 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   await frames();
   assert.strictEqual(await shown(), 'true,false,false,false');
   await dismissLife(page); // what befell the house in the days played
+  // from a tab and from the build menu, by its button
+  for (const from of [`u2Open('stores')`, `u2Open('build')`]) {
+    await at(`${from}; 0`);
+    await frames();
+    assert.strictEqual(await page.locator('#u2Who').isVisible(), false, from);
+    await tap('#u2PlanBtn');
+    await frames();
+    assert.ok(await page.locator('#u2Who').isVisible(), `opened after ${from}`);
+  }
+  // work due by the frost that ends after its earliest day, or not within the weeks shown, says so
+  const words = (ends) =>
+    at(`{ const y = Math.floor(st.t / Sim.YEAR) * Sim.YEAR, day = (d) => y + (2 * Sim.SEASON_DAYS + d) * Sim.DAY;
+      whoState({ i: 0, kind: 'harvest', who: [0], way: 0, late: false, from: null, due: { t: day(11), what: 'the frost' }, ends: ${ends} }) }`);
+  assert.match(await words('day(10)'), /The frost may come first/);
+  assert.doesNotMatch(await words('day(-5)'), /frost/);
+  // the sleeping hours, from the alert of a lack of sleep: over the map, the view put away
+  const bed = () => at('planNow().sleep.from');
+  const slept = await bed();
+  await at(`ALERT_GO.find((g) => g.hud === 'openPc').tap({ pc: 'sleep' }); renderHud(); 0`);
+  await frames();
+  assert.ok(await page.locator('#u2Pcard').isVisible(), 'the sleep card');
+  await page.locator('#u2Pcard button', { hasText: 'To bed earlier' }).tap();
+  await frames();
+  assert.strictEqual(await bed(), slept - 1);
+  await tap('#u2Pcard .u2-pico');
+  await frames();
+  assert.strictEqual(await page.locator('#u2Pcard').isVisible(), false);
+  await tap('#u2PlanBtn');
+  await frames();
   // its own button, out and in again
   const lit = () => page.getAttribute('#u2PlanBtn', 'aria-pressed');
   assert.strictEqual(await lit(), 'true');

@@ -19,7 +19,7 @@ const html = browserHTML(
     HOOK,
     'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; }, ' +
       'get st() { return st; }, calRows: () => u2CalRows({ grain: {} }), age: (ms) => lifeAge(ms), get SHOW() { return ALERT_SHOW; }, get Sim() { return Sim; }, col: (list, room) => alertColumn(list, room), ' +
-      ' pause: () => setSpeed(0), stale: () => alertsStale(), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
+      ' pause: () => setSpeed(0), stale: () => alertsStale(), farm: () => playedHouse().f, frostRisk: (due, ends) => frostRisk(due, ends), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
       HOOK,
   ),
 );
@@ -342,8 +342,8 @@ const BAR = () =>
     const frost = await page.evaluate(() => {
       const Y = Math.floor(window.__topTest.st.t / VB.sim.YEAR) * VB.sim.YEAR,
         at = (d) => Y + (2 * VB.sim.SEASON_DAYS + d - 1) * VB.sim.DAY + 12,
-        e = (end) => ({ deadline: { what: 'the frost', t: at(12) }, ends: at(end), hours: { mid: 4, hi: 4 } });
-      return [!!window.__topTest.frostRisk(e(9)), !!window.__topTest.frostRisk(e(7))];
+        risk = (end) => window.__topTest.frostRisk({ what: 'the frost', t: at(12) }, at(end));
+      return [risk(9), risk(7)];
     });
     assert.deepStrictEqual(frost, [true, false], `the frost risk: after the earliest frost, before it: ${frost}`);
     // the played pawn's death (Kim, 4 Dec): the player goes on as its successor by the custom at once, with no pause, and the change is
