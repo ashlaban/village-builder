@@ -746,7 +746,7 @@ function landMarks(id, hh, f) {
       workKey(ui.at),
       groupLevel(),
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
-      occOn()
+      occMarked()
         .map((o) => o.id)
         .join(),
     ].join('|');

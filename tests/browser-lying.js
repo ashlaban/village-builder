@@ -15,6 +15,8 @@ const html = browserHTML(
     HOOK,
     HOOK +
       ' window.__ly = { get st() { return st; }, house: () => playedHouse(), at: () => ui.at, tasks: () => planNow().tasks.filter((t) => t.kind === "carryhome").map((t) => t.site), shut: () => closePlace(), fresh: () => redraw("all"), ' +
+      // whether tile i has its triangle, asked at 10x h game hours from now
+      'shownIn: (i, h) => { const was = [speed, st.t]; speed = 10; st.t += (h * Sim.DAY) / 24; const on = lyingShown(playedHouse().hh).has(i); [speed, st.t] = was; return on; }, ' +
       'view: (i, z) => { stopIntro(); cam.x = w.hx[i]; cam.y = w.hy[i] - 90; cam.z = zt = z; vel.x = vel.y = 0; } };',
   ),
 );
@@ -125,6 +127,13 @@ const SHOTS = process.env.VB_SHOTS; // a folder: the screens as pictures
       fresh();
     });
     await page.waitForFunction(() => document.querySelectorAll('#u2Pins > .u2-lying').length === 0);
+    // at 10x what is set down and soon taken up again gets none, which would only flash (Kim, 1 Jan 2027); what stays does, and keeps it
+    const late = await page.evaluate((i) => {
+      const { st, house, shownIn } = window.__ly;
+      VB['sim/lying'].leave(st, 'leftTimber', 9, i, { type: 'household', id: house().hh.id });
+      return [0, 10, 31, 32].map((h) => shownIn(i, h));
+    }, T.a);
+    assert.deepStrictEqual(late, [false, false, true, true], 'a triangle at 10x only over what has lain a while');
     assert.deepStrictEqual(errors, []);
     console.log('ok: a red triangle over the things of the household lying on the ground, and none over a neighbour’s');
   } finally {
