@@ -2,7 +2,7 @@
 // ======== the build mode ========
 // Build is a mode of the map, not a sheet: while it is on, the build menu's tray lies over the map (page/ui2tray), and a tapped
 // hex narrows it to what can be built there. Page state only, never saved: ui.bmode (the mode on), ui.bq ('back' | 'front': where
-// new work goes in the queue), ui.bwho (pawn ids: who is to do it), ui.brole (the role of the plan strip's lanes, page/ui2ahead).
+// new work goes in the queue), ui.bwho (pawn ids: who is to do it).
 function buildMode() {
   buildPick(null);
   ui.bmode = true;
@@ -36,10 +36,6 @@ function bRoles() {
   );
 }
 // The role acted in: the one chosen, else the household's head where it is held (the solo settler's), else the pawn's own.
-function bRole() {
-  const roles = bRoles();
-  return (roles.find((r) => r.k === ui.brole) || roles.find((r) => r.k === 'household') || roles[0]).k;
-}
 const holdsRole = (k) => bRoles().some((r) => r.k === k);
 // Who may be given the work: the household's living members, but a child, where the played pawn is its head; else that pawn alone.
 // [{id, ok}]

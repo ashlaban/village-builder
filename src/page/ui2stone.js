@@ -121,10 +121,3 @@ function stoneRow(ev) {
     ],
   };
 }
-// The gain on the task's card in the plan (page/ui2ahead laneTaskFacts), or null.
-function stoneFact() {
-  const V = stoneMine(played());
-  if (!V || !V.stone) return null;
-  const n = stoneGain(V);
-  return { k: 'stonegain', icon: stoneCrown(), n, label: `Standing ${n}`, why: stoneWords(V.dead)[0] };
-}

@@ -201,7 +201,7 @@ function context(st: State, id: number, move: Move | null): Ctx | null {
   };
 }
 // Whether task x of a step has the hour the one before it ends at, not the one the agenda, which knows of no hours, lays it at: by hand, with
-// no hour of its own, right behind a task of the step given to the same people that has one or follows one (page/ui2crop laneCropsHand)
+// no hour of its own, right behind a task of the step given to the same people that has one or follows one
 function follows(c: Ctx, x: Planned, pls: Planned[]): boolean {
   if (!c.byHand || x.set !== null) return false;
   const was = c.planned.filter(
@@ -837,8 +837,8 @@ function projectsView(st: State, id: number, move: Move | null = null) {
 // `crew`, of `n` trees, trips or loads still to do (any left out: as it is), or taken off the plan (out: every one of
 // a list of steps), as the args of the op lay
 // (sim/laying): {lay, undo (that lays the plan back)}; null for a step that cannot be
-// planned. Its tasks follow one another from there (in a household planned by hand the first alone has an hour, and the others follow it:
-// page/ui2crop), before the tasks that begin after it, so that the plan's order is the bars'; and the
+// planned. Its tasks follow one another from there (in a household planned by hand the first alone has an hour, and the others follow
+// it), before the tasks that begin after it, so that the plan's order is the bars'; and the
 // other steps keep the hours they are shown at, written down as theirs: no bar moves but the one the player moves (Kim, 2 Dec 2026:
 // a plan's starts are fixed, and work that meets other work shows it). The cutting with no hour of its own goes with its felling. Reads only.
 type To = { start?: number; crew?: number[]; n?: number; out?: boolean };

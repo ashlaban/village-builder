@@ -764,6 +764,27 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
     column-gap: 20px;
   }
 }
+/* the build: its name, the time of its commit, the commit (tools/lib/buildname); at the menu card's foot and under the loading screen */
+.build-line {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+/* straight on the loading screen, in the font and colour of its own text */
+.loader > .build-line {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  font-size: 17px;
+  color: inherit;
+}
+/* over the sea chart's pale paper, in ink as its card */
+.loader-art ~ .build-line {
+  color: var(--ink2);
+}
 .err {
   max-width: 34ch;
   font-family: var(--body) !important;

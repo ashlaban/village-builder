@@ -35,7 +35,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       body: browserHTML(
         html.replace(
           HOOK,
-          `${HOOK} window.__plan = { get st() { return st; }, Sim: () => Sim, steps: () => VB['sim/steps'].taskPlan(st, st.player.pawn).steps, draw: () => { ui.aheadHTML = null; redraw('sheet', 'marks', 'plan'); }, stale: () => { alertsStale(); redraw('year'); }, openFarm: (t) => { ui.at = t; cam.z = zt = U2_PANEL_Z; centreOn(t); redraw('all'); } };`,
+          `${HOOK} window.__plan = { get st() { return st; }, Sim: () => Sim, steps: () => VB['sim/steps'].taskPlan(st, st.player.pawn).steps, draw: () => { redraw('sheet', 'marks', 'plan'); }, stale: () => { alertsStale(); redraw('year'); }, openFarm: (t) => { ui.at = t; cam.z = zt = U2_PANEL_Z; centreOn(t); redraw('all'); } };`,
         ),
       ),
     }),
