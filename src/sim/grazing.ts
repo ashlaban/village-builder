@@ -479,6 +479,10 @@ function reshapeGrazing(hh: Household, change: (land: number[]) => number[]) {
   const g = hh.grazing!;
   hh.grazing = { ...g, tiles: change(g.tiles), drawn: g.drawn && change(g.drawn) };
 }
+// The household has no herds left: the land laid out for them is free to others, and laid out anew once it has some (sim/droving)
+function leaveLand(hh: Household) {
+  if (hh.grazing) hh.grazing = { ...hh.grazing, tiles: [], laid: -1 };
+}
 // The pastures the household would have this grazing season, or the next once it is over: laid out already, or as they will be
 const grazingAhead = (st: State, hh: Household, c: Cal, want: number) =>
   hh.grazing && (hh.grazing.drawn || (laidThisYear(st, hh, c) && !stalled(c))) ? landOf(hh) : layOut(st, hh, want);
@@ -512,7 +516,7 @@ const laidThisYear = (st: State, hh: Household, c: Cal) =>
 //   no tile in two farms' but where a head has drawn it so (`drawn`, in place of the rule's `tiles`; it stays as drawn). Laid out by its head on the first
 //   grazing day of the year, keeping what it held as far as it serves; again when the
 //   house is another, or when a tile lost to a field or a meadow, or a larger herd, leaves it short, at most once in HERD.herding.lay.wait days.
-//   Kept, unused, by a household with no herds. Written here only.
+//   Let go, but for a head's own drawing, by a household whose herds are gone (leaveLand). Written here only.
 function grazingLand(st: State, hh: Household, c: Cal) {
   const g = hh.grazing;
   const L = HERD.herding.lay,
@@ -874,6 +878,7 @@ export {
   landOf,
   layOver,
   reshapeGrazing,
+  leaveLand,
   drawGrazing,
   layGrazing,
   grazingLand,

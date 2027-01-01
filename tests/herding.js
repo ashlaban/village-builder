@@ -300,6 +300,27 @@ check(!st.herds.some((hd) => hd.afield), `herds still out: ${st.herds.filter((hd
   check(reports('in the pastures of'), "a tile laid out in two farms' pastures is not reported");
 }
 
+// --- a farm whose herds are gone lets its pasture go: with a herd again, it does not graze what another has laid out since (a night's run of
+// 1 Jan 2027: two farms shared pasture, neither claiming it)
+{
+  const { checkState } = require('./lib/invariants.js'),
+    s = scenario('populous', 7);
+  Sim.advance(s, 8 * Sim.DAY - s.t);
+  const [a, b] = s.liveHouseholds
+      .map((id) => s.households[id])
+      .filter((hh) => hh.herds.length && hh.grazing?.tiles.length),
+    land = a.grazing.tiles;
+  VB['sim/droving'].passHerds(s, a, null);
+  check(!a.herds.length && !a.grazing.tiles.length, `its land is let go: ${JSON.stringify(a.grazing)}`);
+  b.grazing.tiles = land; // lint-allow: owner a test's neighbour, moved onto it
+  const H = VB['sim/herds'];
+  H.addHead(s, H.makeHerd(s, a, 'cattle'), 'f', s.t - 5 * 48 * Sim.DAY, 'cow');
+  const shared = () => checkState(s).filter((x) => x.includes('in the pastures of'));
+  check(!shared().length, `shared as the herd comes: ${shared()[0]}`);
+  const own = Z.grazingLand(s, a, Sim.cal(s.t));
+  check(own.length > 0 && !own.some((t) => land.includes(t)), `laid out anew beside it: ${own} by ${land}`);
+}
+
 // --- a hand of another farm brings the herds it tended, and their milk, to the farm they are of before it goes home; one that dies or moves
 // with them leaves them (a night's run of 31 Dec 2026: a hired hand kept a neighbour's milk to its death)
 {
