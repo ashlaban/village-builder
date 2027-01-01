@@ -17,6 +17,8 @@ const html = browserHTML(
     HOOK +
       ' window.__ro = { build: (seed = 7) => build(seed, "founders", "t", null, true), open: () => !!st && !demo && !building, menu: () => showLanding(), fresh: () => build(7, "founders", "t", null), ' +
       'look: () => { intro = null; vel.x = vel.y = 0; cam.x += 700; cam.z = zt = 0.9; }, autos: async () => (await listSaves()).filter((l) => l.slot === "auto").map((l) => `${l.scenario}-${l.seed}`), ' +
+      'saved: async () => { const l = JSON.parse(localStorage.getItem("vb.left")); return !l || (await listSaves()).some((s) => s.key === l.key); }, ' +
+      'kept: () => opened.kept, told: () => openedReport(), ' +
       'shut: () => closeChoose(), ' +
       'gone: async () => deleteSaves((await listSaves()).map((l) => l.key)), ' +
       'at: () => ({ t: st.t, pawn: st.player && st.player.pawn, speed, x: Math.round(cam.x), y: Math.round(cam.y), z: +cam.z.toFixed(3) }) };',
@@ -48,6 +50,7 @@ const id = /const BUILD = '([^']+)'/.exec(html)[1];
         document.dispatchEvent(new Event('visibilitychange'));
       });
       await page.waitForTimeout(700);
+      while (!(await page.evaluate(() => window.__ro.saved()))) await page.waitForTimeout(100); // a busy machine takes longer
       if (gone) await page.evaluate(() => window.__ro.gone());
       await page.goto('about:blank');
       await page.goto('https://village.test/');
@@ -73,10 +76,20 @@ const id = /const BUILD = '([^']+)'/.exec(html)[1];
     ]);
     assert.strictEqual(told[0], 'load', 'the loader says that a saved game is loaded');
     assert(/Saved inYear \d+.*Seed7/.test(told[1]), `and which: ${told[1]}`);
+    const kept = () => page.evaluate(() => window.__ro.kept());
+    assert.strictEqual(await kept(), true, 'its land was kept on the device, not raised again');
+    const long = await page.evaluate(() => window.__ro.told());
+    assert(/^[\d.]+ s behind .*read from the device: Reading the save .*The first line came/.test(long), long);
     body = html.split(id).join('0'.repeat(id.length)); // a new build came out meanwhile
     await thrown();
     await open();
     assert.deepStrictEqual(await at(), was, 'back in the game in a newer build');
+    assert.strictEqual(await kept(), true, 'a newer build with the same generator reads the land kept');
+    body = html.replace(/const LAND_CODE = '[^']+'/, "const LAND_CODE = 'another'");
+    await thrown();
+    await open();
+    assert.deepStrictEqual(await at(), was, 'back in the game in a build with another generator');
+    assert.strictEqual(await kept(), false, 'which raises the land itself');
     // a page that stopped while the game opened is not sent there again: nothing is kept until the page is left once more
     assert.strictEqual(await page.evaluate(() => localStorage.getItem('vb.left')), null, 'the mark is taken away');
     await page.evaluate(() => window.__ro.menu());

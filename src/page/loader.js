@@ -1,8 +1,13 @@
 // @sys page/loader: the main menu, the generation screen and the loader: building a world and a scenario, and the menu's showcase island
 // ---- loader ----
 const loader = $('loader');
+// How long the game open took to open, for the report (page/perf): each line of the loader and when it came, ms of performance.now()
+const opened = { steps: [], kept: false };
 const setLoad = (text, p) => {
-  if (text) $('loadText').textContent = text;
+  if (text) {
+    $('loadText').textContent = text;
+    opened.steps.push([text, performance.now()]);
+  }
   if (p != null) {
     $('loadBar').style.width = (p * 100).toFixed(1) + '%';
     $('loadShare').textContent = Math.round(p * 100) + '%';
@@ -250,6 +255,7 @@ async function build(
   $('landing').hidden = true;
   $('editor').hidden = true;
   building = true;
+  if (!reopening) opened.steps = []; // else it began with the save read (page/saves reopen)
   loader.classList.remove('done');
   loaderShows(
     save ? 'load' : 'generate',
@@ -261,9 +267,18 @@ async function build(
   await frame();
   await frame();
   const byHand = custom && custom.apply; // land changed by hand is inked in whole, once the changes are laid on it
-  const wd = await drive(G.generate(seed, byHand ? opt : { ...opt, raised: chartLand }, loaderNames), (p) =>
-    setLoad(null, p * 0.5),
-  );
+  const key = byHand ? '' : landKey(seed, opt), // the land as it was last raised, if it is the same (page/landstore)
+    kept = key ? await keptLand(key) : null;
+  const wd =
+    kept ||
+    (await drive(G.generate(seed, byHand ? opt : { ...opt, raised: chartLand }, loaderNames), (p) =>
+      setLoad(null, p * 0.5),
+    ));
+  if (kept) {
+    loaderNames(wd.name);
+    chartLand(wd);
+  } else if (key) keepLand(key, wd);
+  opened.kept = !!kept;
   VB['coast/shape'].begin(wd, opt); // the finer coast's trial (src/coast)
   if (byHand) {
     custom.apply(wd);
@@ -405,6 +420,7 @@ async function build(
   await warmUp();
   if (glide) glide.t = -0.6; // the glide begins when the map is seen
   loader.classList.add('done');
+  opened.steps.push(['', performance.now()]);
   building = false;
 }
 

@@ -69,6 +69,7 @@
   "page/family.js",
   "page/drawer.js",
   "page/saves.js",
+  "page/landstore.js",
   "page/update.js",
   "page/memory.js",
   "page/options.js",

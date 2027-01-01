@@ -14,7 +14,7 @@ const check = (ok, m) => {
 const page = builtPage(),
   id = (page.match(/const BUILD = '([0-9a-f]{10})'/) || [])[1];
 check(page.startsWith('<!'), 'the page starts with its doctype');
-for (const left of ['__BUILD_ID__', '__BUILD_LINE__', '<!--__MODULES__-->', '<!--__PAGE__-->'])
+for (const left of ['__BUILD_ID__', '__LAND_ID__', '__BUILD_LINE__', '<!--__MODULES__-->', '<!--__PAGE__-->'])
   check(!page.includes(left), `the placeholder ${left} is filled`);
 for (const key of ['sim', 'gen'])
   check(new RegExp(`VB\\d*\\["${key}"\\] =`).test(page), `the page holds the module ${key}`);

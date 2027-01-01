@@ -48,7 +48,30 @@ async function build() {
   const id = crypto.createHash('sha256').update(page).digest('hex').slice(0, 10);
   // The line on the menu and the loading screen; the Pages workflow's builds are main's, and only those have a name.
   const line = buildLine(root, process.env.GITHUB_REF === 'refs/heads/main');
-  return page.split('__BUILD_ID__').join(id).split('__COMMIT__').join(commit()).split('__BUILD_LINE__').join(line);
+  return page
+    .split('__BUILD_ID__')
+    .join(id)
+    .split('__LAND_ID__')
+    .join(await landCode())
+    .split('__COMMIT__')
+    .join(commit())
+    .split('__BUILD_LINE__')
+    .join(line);
+}
+// The generator's own code, comments aside, as a short hash: a land kept on the device by another build is read by this one only if both
+// would raise the same (src/page/landstore.js).
+async function landCode() {
+  const out = await esbuild.build({
+    entryPoints: [path.join(src, 'gen.ts')],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    target: 'es2022',
+    minifyWhitespace: true,
+    legalComments: 'none',
+    logLevel: 'warning',
+  });
+  return crypto.createHash('sha256').update(out.outputFiles[0].text).digest('hex').slice(0, 10);
 }
 // The commit built, for the performance report (page/perf); no part of the build id, so a commit that leaves src/ alone refuses no save.
 function commit() {
