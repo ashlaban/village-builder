@@ -673,6 +673,11 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const work = tileWorkSeg(i, hh, !!theirs || !!otherFarm(i, f)); // the work on the tile, whoever's (page/ui2tilework; Kim, 30 Dec 2026)
   body += work;
+  const home = homeView(i); // the played pawn's new home, with its button to move in (page/ui2torp)
+  if (home) {
+    title = home.title;
+    body = home.body + body;
+  }
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
   const gv = i === f.house ? forgeView(hh) : null; // the forge's panel, open from its act (page/ui2forge)
@@ -681,12 +686,15 @@ function placeView(i, id, hh, f) {
     pv = farm ? keeperView(i, farm, hh) : null; // the trade in animals, open from its act (page/ui2keeper)
   if (pv) return { ...pv, acts };
   // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in tabs of its own, first in the bar; none stands
-  // open where the panel tells of a field or of work
+  // open where the panel tells of a field, of work, of a torp or of the new home
   return {
     name: title,
     aside,
     body,
-    facts: i === f.house ? facts : [...placeTabs(i, fi < 0 && !work && !(theirs && theirs.field)), ...facts],
+    facts:
+      i === f.house
+        ? facts
+        : [...placeTabs(i, fi < 0 && !work && !home && !torp && !(theirs && theirs.field)), ...facts],
     acts,
   };
 }
@@ -793,6 +801,18 @@ function landMarks(id, hh, f) {
         html: roundIcon(goodIcon('torp'), press ? '!' : ''),
         why,
         note: press && { icon: goodIcon('torp'), name: 'Unused house', n: '!', press },
+      });
+    }
+  for (const { d, tile } of homesNow())
+    if (tile !== ui.at) {
+      const ready = d.band === 'ready';
+      marks.push({
+        id: `home${tile}`,
+        tile,
+        cls: `u2-round ${toneCls(ready ? 1 : 0)}`,
+        html: roundIcon(actIcon('home'), ready ? '!' : ''),
+        why: ready ? 'Your new home: move in' : 'Your new home, not ready to move to yet',
+        note: ready && { icon: actIcon('home'), name: 'Your new home', n: '!', press: 1 },
       });
     }
   for (const p of V.projects || [])
