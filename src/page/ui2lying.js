@@ -36,6 +36,7 @@ const lyingKey = (hh) =>
   [...lyingShown(hh)].map(([i, list]) => `${i}@${list[0].x},${list[0].y}:${lyingWords(list)}`).join(';');
 // The marks: one a tile, over its largest pile, so that it stands clear of the round pin on the tile's middle. None on the tile open now, nor on
 // `but` (the landing, which has its own pin). A tap opens the tile with its words.
+// Zoomed out none is told of by its group's pin (Kim, 1 Jan 2027).
 const LYING_LIFT = 17; // how far over a pile's foot the triangle's middle stands, on the landscape
 function lyingPins(hh, but) {
   return [...lyingShown(hh)]
@@ -48,6 +49,5 @@ function lyingPins(hh, but) {
       html: '<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M2.5 2.5h15L10 15.5z"/></svg>',
       says: true,
       why: `${lyingWords(list)}.`,
-      note: { icon: actIcon('sack'), name: lyingWords(list), n: '', press: 0 },
     }));
 }

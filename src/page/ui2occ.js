@@ -10,9 +10,12 @@ const occTitle = (o) => (o.kind === 'gathering' ? 'The fair' : OCC_WORDS[o.kind]
 // A mark that came and went within a blink only flashed (Kim, 1 Jan 2027): at 10x a rite of two hours is over in 0.4 s, and some village
 // has one or an ale evening every few hours. So a gathering has its mark only when, at the speed the game runs at, it is on for
 // SEEN_S seconds from its beginning to its end; paused, every one has, and so has the one whose panel is open.
+// With the map zoomed out past reading a tile only the fair has one (Kim, 1 Jan 2027).
 function occMarked() {
   const open = ui.panel && ui.panel.kind === 'occ' ? ui.panel.id : -1;
-  return occOn().filter((o) => o.id === open || seenLong(o.end - o.start));
+  return occOn().filter(
+    (o) => o.id === open || (seenLong(o.end - o.start) && (o.kind === 'gathering' || !groupLevel())),
+  );
 }
 // One pin a marked gathering, over the spot (over the heads, or a church's roof: occLift), set off its tile's centre
 function occPins() {

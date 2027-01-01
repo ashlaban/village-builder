@@ -6,8 +6,8 @@
 // and at its shoulder on how many tiles something stands; one alone keeps its
 // own number. A tap lists them, and a line's tap goes to its tile, zoomed in (the map stays where it is until then). A mark counts when
 // page/ui2land landMarks gives it a `note`, {icon, name, n (its number), press (2 red, 1 gold, 0)}: a field that waits for work, work
-// under way, the plan's tasks, a window nothing in the plan sees to, an alert's fix, goods left at the landing, a gathering. A crop
-// that only grows, the farmstead's own marks and the lenses' do not.
+// under way, the plan's tasks, a window nothing in the plan sees to, an alert's fix, goods at the landing that the frost will take, the fair. A
+// crop that only grows, other gatherings, the household's things on the ground, the farmstead's own marks and the lenses' do not.
 const NOTE_LIFT = 0.8; // how far over the group's middle its pin stands while an overlay's number lies there, of the group's radius
 /** @typedef {{icon: string, name: string, n: string | number, press: number, tile: number}} Note */
 /** @type {Map<string, Note[]>} the notes now on the land, by their pin: one a tile, the most pressing first */

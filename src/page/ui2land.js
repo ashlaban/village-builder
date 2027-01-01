@@ -848,12 +848,14 @@ function landMarks(id, hh, f) {
       tile: mv.tile,
       cls: `u2-round landing${mv.frost && mv.lying ? ' v1' : ''}`,
       html: roundIcon(actIcon('sack'), mv.frost && mv.lying ? fmtDays(daysTo(mv.frost.t), 'icon') : ''),
-      note: {
-        icon: actIcon('sack'),
-        name: 'Left at the landing',
-        n: mv.frost && mv.lying ? fmtDays(daysTo(mv.frost.t), 'icon') : '',
-        press: mv.frost && mv.lying ? 1 : 0,
-      },
+      // zoomed out, only what the frost will take is told of (Kim, 1 Jan 2027)
+      note: mv.frost &&
+        mv.lying && {
+          icon: actIcon('sack'),
+          name: 'Left at the landing',
+          n: fmtDays(daysTo(mv.frost.t), 'icon'),
+          press: 1,
+        },
       why:
         `Left at the landing: ${mv.parts.join(', ')}. The farmstead task fetches it all.` +
         (mv.frost && mv.lying
