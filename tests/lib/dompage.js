@@ -205,11 +205,14 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
   out.st = null;
   out.seeded = null;
   {
-    const adv = win.Sim.advance;
-    win.Sim.advance = (st, h) => {
-      out.st = st;
-      return adv(st, h);
-    };
+    // a game's frames run it by advanceWithin, a stretch of a step at a time (page/speed); all else by advance
+    for (const k of ['advance', 'advanceWithin']) {
+      const run = win.Sim[k];
+      win.Sim[k] = (st, x) => {
+        out.st = st;
+        return run(st, x);
+      };
+    }
   }
   {
     const seed = win.Sim.seed;

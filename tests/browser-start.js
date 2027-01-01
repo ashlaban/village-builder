@@ -9,7 +9,20 @@ const { chromium } = require('playwright'),
   path = require('path');
 const { browserHTML } = require('./lib/browser');
 const root = path.join(__dirname, '..'),
-  pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js'));
+  pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min.js')),
+  // the interface's own face, as players have it: whether the words of a choice fit is asked of it, not of whatever face the machine has
+  font = (weight) =>
+    fs
+      .readFileSync(
+        path.join(root, `node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-${weight}-normal.woff2`),
+      )
+      .toString('base64'),
+  faces = [400, 500, 700]
+    .map(
+      (weight) =>
+        `@font-face { font-family: 'Alegreya Sans'; font-weight: ${weight}; src: url(data:font/woff2;base64,${font(weight)}) format('woff2'); }`,
+    )
+    .join('\n');
 const errors = [],
   fail = (m) => {
     errors.push(m);
@@ -27,7 +40,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.route(/^https?:\/\//, (r) =>
     /pixi(\.min)?\.js/.test(r.request().url())
       ? r.fulfill({ contentType: 'application/javascript', body: pixi })
-      : r.fulfill({ contentType: 'text/css', body: '' }),
+      : r.fulfill({ contentType: 'text/css', body: /fonts\.googleapis/.test(r.request().url()) ? faces : '' }),
   );
   const html = builtPage();
   if (!html.includes(HOOK)) throw new Error('hook not found');
@@ -46,6 +59,11 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   );
   await page.goto('https://village.test/');
   await page.waitForFunction(() => !document.getElementById('landing').hidden);
+  const own = await page.evaluate(async () => {
+    const got = await Promise.all([400, 500, 700].map((k) => document.fonts.load(`${k} 16px 'Alegreya Sans'`)));
+    return got.every((f) => f.length === 1);
+  });
+  if (!own) fail("the interface's own face is not loaded");
   await page.click('#landNew');
   if (await page.locator('#genScreen').isHidden()) fail('New archipelago does not open the start');
   const cards = await page.$$eval('#startCards [data-sc]', (bs) => bs.map((b) => b.dataset.sc));

@@ -46,7 +46,7 @@ const errors = [],
               'drawn: () => ({ farms: farmDrawn.map((a) => a.slice()), villages: villageDrawn.map((a) => a.slice()), rigs: rigs.slice() }), ' +
               'drawings: () => { const h = app.renderer.graphicsContext._gpuContextHash; let n = 0; for (const k in h) if (h[k]) n++; return n; }, render: () => app.render(), ' +
               'set st(v) { st = v; }, world: () => w, ticker: () => app.ticker, setSpeed: (v) => { speed = v; }, advance: (dt) => advanceSimulation(dt), ' +
-              'rebuilding: () => rebuild.size, standing: (a) => standing(a), place: () => { placePawns(); return { drawX, drawY, stepShare }; }, ' +
+              'rebuilding: () => rebuild.size, stepping: () => stepping(), standing: (a) => standing(a), place: () => { placePawns(); return { drawX, drawY, stepShare }; }, ' +
               'unplay: () => { Sim.uninhabit(st); followPlayed = false; }, ' +
               'skip: (days) => { for (let d = 0; d < days; d++) Sim.command(st, { actor: null, verb: "skip", args: { hours: Sim.DAY }, source: "debug" }); st.visualDirty = true; } };',
           ),
@@ -110,9 +110,10 @@ const errors = [],
             let frames = 0,
               between = 0;
             try {
-              while (st.tick < tick0 + Sim.DAY * R.TICKS) {
+              while (st.tick < tick0 + Sim.DAY * R.TICKS || P.stepping()) {
                 P.advance(1 / fps);
                 frames++;
+                if (P.stepping()) continue; // a step left half done draws no frame: the picture stays (page/speed, page/animate)
                 const d = P.place();
                 for (const a of st.agents) {
                   if (st.pawns[a.id].died !== null) continue;

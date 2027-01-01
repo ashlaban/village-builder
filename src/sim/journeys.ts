@@ -31,7 +31,7 @@ import { issue, register } from './commands.ts';
 import { hexSteps } from './hex.ts';
 import { personEvent, age, isLiving, notLivingWhy, fullName } from './records.ts';
 import { hoursBetween } from './villagehours.ts';
-import { driveHome } from './grazing.ts';
+import { driveHome, leaveHerds } from './grazing.ts';
 import * as Lying from './lying.ts';
 import { dealtIn } from './credit.ts';
 import * as Stores from './stores.ts';
@@ -940,6 +940,7 @@ function hoursTo(st: State, from: number | null, at: number, v: number) {
 function moved(st: State, a: Agent, old: Household | null, hh: Household, carry = true) {
   const f = st.farmsteads[hh.farmstead];
   if (old) driveHome(st, old, a.id); // the old household's herds it had out are left by that farm (its herder is no longer a member)
+  leaveHerds(st, a.id);
   if (travelling(a)) return retarget(st, a, f.house);
   if (a.fetching) {
     // fetching a small child of the household it joins, it walks home with it (VB-1240); a fetch of another household's is let go

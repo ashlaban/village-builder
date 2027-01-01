@@ -246,6 +246,7 @@ const agent: Record<keyof Agent, 0> = {
   face: 0,
   fetching: 0,
   hand: 0,
+  herdsFor: 0,
   homeward: 0,
   id: 0,
   idleUntil: 0,

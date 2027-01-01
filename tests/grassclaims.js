@@ -157,4 +157,27 @@ const sideIds = (side) => side.map((h) => h.id).sort((x, y) => x - y);
   assert.strictEqual(C.claimsNow(st).length, 0);
   assert.deepStrictEqual(checkState(st), []);
 }
+// ---- the farm it is claimed of leaves it: the oldest claimant has it, the other claims it of that one, and the meeting leaves it to one ----
+{
+  const { st, a, b, rest, ground } = village(),
+    c = rest[0],
+    hex = ground.slice(0, 1);
+  assert.strictEqual(lay(st, a, hex), true);
+  setClock(st, at(1, 12));
+  assert.strictEqual(lay(st, c, hex), true);
+  assert.strictEqual(lay(st, b, ground.slice(1)), true);
+  const now = () => C.claimsNow(st).map((x) => [x.by.id, x.claim.on, x.claim.tiles.join()]);
+  assert.deepStrictEqual(now(), [[c.id, a.id, hex.join()]], 'the later claim goes on against the older');
+  assert.strictEqual(lay(st, a, ground.slice(0, 2)), true);
+  assert(!now().some(([by, , tiles]) => by === a.id && tiles.includes(hex[0])), 'and the older claims it of nobody');
+  feels(rest[1], c, 0.2, st);
+  feels(rest[2], c, 0.2, st);
+  C.settlePastures(st);
+  assert.deepStrictEqual(
+    [a, b, c].filter((hh) => Z.landOf(hh).includes(hex[0])).map((hh) => hh.id),
+    [c.id],
+    'one farm has it after the meeting',
+  );
+  assert.strictEqual(C.claimsNow(st).length, 0);
+}
 console.log('grassclaims: ok');

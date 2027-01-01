@@ -141,8 +141,15 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       { house } = st.farmsteads[st.households[st.pawns[id].household].farmstead],
       far = (t) => Math.hypot(st.w.hx[t] - st.w.hx[house], st.w.hy[t] - st.w.hy[house]);
     const near = [...st.w.hx.keys()].sort((a, b) => far(a) - far(b));
-    if (!near.slice(0, 300).some((t) => S.plan(st, id, 'add', { plant: t }) === true))
-      throw new Error('nowhere to plant');
+    // on wooded ground, whose trees are felled at once: the game starts in winter, and no field is cleared in frozen ground (Kim, 30 Dec)
+    const wooded = (t) => {
+      if (S.plan(st, id, 'add', { plant: t }) !== true) return false;
+      const k = S.planView(st, id).tasks.findIndex((x) => x.site === t);
+      if (S.planView(st, id).tasks[k].step === 'fell') return true;
+      S.plan(st, id, 'remove', { i: k });
+      return false;
+    };
+    if (!near.slice(0, 300).some(wooded)) throw new Error('nowhere to plant');
     S.advance(st, 0.1);
     window.__plan.draw();
   });
@@ -154,7 +161,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   });
   await page.waitForTimeout(500);
   assert(
-    await page.evaluate(() => [...window.__plan.st.jobs.values()].some((j) => j.kind === 'clear' && j.claims.length)),
+    await page.evaluate(() => [...window.__plan.st.jobs.values()].some((j) => j.kind === 'fell' && j.claims.length)),
     'the planting is begun',
   );
   await drag(1, 'u');
