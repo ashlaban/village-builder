@@ -128,11 +128,7 @@ assert(html.includes('window.__groups'), 'page hook exists');
 
     // the overlays' numbers: a label a group, over the houses, on a tile of it that has a value (its middle, or where the middle is open sea
     // or off the map the nearest to the middle of those that have; moved up or down only to clear a name), its value from its tiles
-    const labels = (layer) =>
-      run(`JSON.stringify(overText(L.${layer}).children.filter((c) => c.visible && 'key' in c && c.key !== null).map((c) =>
-        ({ x: c.x, y: c.y, s: c.children.filter((k) => k.visible).map((k) => k.text ?? '#').join('') })))`).then(
-        JSON.parse,
-      );
+    const labels = (layer) => run(`JSON.stringify(mapWordsOf(overText(L.${layer})))`).then(JSON.parse);
     for (const [id, layer] of [
       ['yields', 'yields'],
       ['edheight', 'edheight'],
