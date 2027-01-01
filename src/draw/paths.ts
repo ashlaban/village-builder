@@ -120,14 +120,16 @@ function band(
   ctx.beginPath();
   for (const { points, half } of lines) {
     const h = half + layer.add,
-      side =
-        (s: number) =>
-        ([x, y, dx, dy]: number[]) => {
-          const e = h * s * (1 + 2 * layer.wander * noise(x - dy * h * s, y + dx * h * s, layer.length, layer.salt));
-          return [x - dy * e, y + dx * e];
-        };
-    const outline = [...points.map(side(1)), ...points.map(side(-1)).reverse()];
-    outline.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      n = points.length;
+    // out along one side and back along the other, told to ctx as they are worked out: kept in lists first, they were a sixth of all the
+    // memory the page made and threw away in a populous game (31 Dec 2026)
+    for (let k = 0; k < 2 * n; k++) {
+      const [x, y, dx, dy] = points[k < n ? k : 2 * n - 1 - k],
+        s = h * (k < n ? 1 : -1),
+        e = s * (1 + 2 * layer.wander * noise(x - dy * s, y + dx * s, layer.length, layer.salt));
+      if (k) ctx.lineTo(x - dy * e, y + dx * e);
+      else ctx.moveTo(x - dy * e, y + dx * e);
+    }
     // no closePath: the fill closes each outline itself, and in Chromium each call measures the whole path so far, which froze the
     // page for seconds where many roads were in view
     const r = h * (1 - 0.6 * layer.wander);
