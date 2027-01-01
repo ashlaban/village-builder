@@ -630,6 +630,7 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
 .loader-art .ship {
   left: 0;
   top: 0;
+  transform-origin: 0 0;
   transition: transform 1.2s ease-out;
 }
 .loader-art .ship svg {

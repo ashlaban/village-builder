@@ -106,15 +106,15 @@ function chartOpen() {
   g.strokeRect(11, 11, w - 22, h - 22);
   chartRose(g, rx, ry, r);
   // the ship's way: from the sheet's left toward the rose
-  chart.sail = { x: 62, y: ry + r * 0.6, far: Math.max(0, rx - r - 62 - 46) };
+  chart.sail = { x: 62, y: ry + r * 0.6, far: Math.max(0, rx - r - 62 - 46), size: clamp(foot / 120, 0.5, 1) };
   chartSail(0);
   chartShip.hidden = false;
 }
 // The ship where the work done (0 to 1) has brought it.
 function chartSail(p) {
   if (!chart) return;
-  const { x, y, far } = chart.sail;
-  chartShip.style.transform = `translate(${(x + far * p).toFixed(1)}px, ${(y - 14 * p).toFixed(1)}px)`;
+  const { x, y, far, size } = chart.sail;
+  chartShip.style.transform = `translate(${(x + far * p).toFixed(1)}px, ${(y - 14 * p * size).toFixed(1)}px) scale(${size.toFixed(2)})`;
 }
 // Land as it is made: a world, or the ground of one island (gen.ts GenOptions raised) whose corner lies at dx, dy map units on a map
 // of W by H.
