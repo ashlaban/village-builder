@@ -127,37 +127,14 @@ const bandHTML = (b) =>
 // The whole days from now until game hour t (1: done today).
 const daysTo = (t) => Math.max(1, Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY) + 1);
 // ---- a pin's badge, explained (Kim, 15 Dec: a tap on the badge makes clear what its number is) ----
-// A badge's reckoning: the lines of a small panel unfolded above its pin by a tap on the badge (ui.badge, its pin's mark), as a
-// reckoning unfolds from its number (page/ui2anchor reckonHTML): [icon, label, value, class] lines, and a short line of words under them.
-const BADGE_DAYS = 'Days count today as the first.';
 // When a game hour comes, in words: today, tomorrow, or in so many days.
 const whenDay = (t) => {
   const d = Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY);
   return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${plural(d, 'day')}`;
 };
-// A queued or planned task's badge: when its work starts, the walk and the work left, and the days until it is done; what presses it.
-function taskBadge(t, days) {
-  const e = t.e || {},
-    lines = [];
-  if (Number.isFinite(e.starts)) lines.push([actIcon('wait'), 'Starts', e.starts <= st.t ? 'now' : whenDay(e.starts)]);
-  if (e.walk > 0) lines.push([actIcon('walk'), 'Walk there', fmtWork(e.walk, 'short')]);
-  if (e.hours && Number.isFinite(e.hours.mid))
-    lines.push([actIcon('build'), 'Work left', fmtWork(e.hours.mid, 'short')]);
-  lines.push(['<i class="u2-sigma">Σ</i>', 'Done in', fmtDays(days, 'icon'), 'sum']);
-  if (e.deadline) {
-    const v = entryVerdict(e);
-    lines.push([
-      actIcon('wait'),
-      'Needed in',
-      fmtDays(daysTo(e.deadline.t), 'icon'),
-      v === 'late' ? 'sum v2' : v === 'tight' ? 'sum v1' : '',
-    ]);
-  }
-  return {
-    lines,
-    say: `The number is the days until it is done.${e.deadline ? ` It is needed for ${e.deadline.what}.` : ''} ${BADGE_DAYS}`,
-  };
-}
+// A badge's reckoning: the lines of a small panel unfolded above its pin by a tap on the badge (ui.badge, its pin's mark), as a
+// reckoning unfolds from its number (page/ui2anchor reckonHTML): [icon, label, value, class] lines, and a short line of words under them.
+const BADGE_DAYS = 'Days count today as the first.';
 // The badge's panel above pin p, while it is open (ui.badge).
 function badgeMark(p) {
   return {
@@ -174,7 +151,6 @@ function badgeMark(p) {
       `</div><p class="u2-bsay">${esc(p.badge.say)}</p></div>`,
   };
 }
-const VERDICT_TONE = { 'in time': 0, tight: 1, late: 2 };
 // An agenda entry's verdict: its own, or the whole chain's it leads to (a field broken now, sown in time?).
 const entryVerdict = (e) => (e.then && e.then.verdict) || e.verdict || null;
 // ---- a job's recipe (Kim: every job shows what it needs and what it gives, as icons) ----
@@ -754,12 +730,8 @@ function landMarks(id, hh, f) {
       JSON.stringify(ui.keeper || 0),
       ui.ainfo,
       ui.dinfo,
-      ui.planOff ? 'off' : 'on', // the plan's pins follow the plan strip's button (Kim, 14 Dec)
-      ui.lpop || '',
-      ui.lfield || '', // the field picked in a crop's bar (page/ui2crop)
       ui.badge || '',
       ui.cinfo || '', // the yield's reckoning in a crop mark's panel
-      ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
       wantMarksKey(),
       isleMarksKey(),
@@ -772,9 +744,11 @@ function landMarks(id, hh, f) {
         .join(),
     ].join('|');
   if (!needsDraw('marks', key)) return;
-  const marks = [];
+  const marks = [],
+    sown = new Set((planNow() || { tasks: [] }).tasks.filter((t) => t.kind === 'plant').map((t) => t.site));
   f.fields.forEach((fd, k) => {
-    const [icon, n, press, why] = fieldPin(fd);
+    const [icon, n, hot, why] = fieldPin(fd),
+      press = hot === 2 && fd.stage === 'stubble' && sown.has(fd.tile) ? 1 : hot; // its sowing planned: gold, not red (Kim, 14 Dec)
     if (fd.tile !== ui.at)
       marks.push({
         id: `f${k}`,
@@ -833,76 +807,7 @@ function landMarks(id, hh, f) {
         html: roundIcon(goodIcon(what)),
         why: `Marked for the next ${what === 'field' ? 'field' : 'hay meadow'}: nothing is begun here yet.`,
       });
-  // the plan's pins: each queued job at its tile, its place in the queue at one shoulder and the days until it is done at the other;
-  // a tile shows one pin, the plan's before the field's. Shown while the plan strip is (Kim, 14 Dec: "the plan as shown in the landscape
-  // should be easily toggleable; show it when the plan is shown"), put away with it by its button; a tap opens the task's panel in the strip.
-  const A = agendaNow(),
-    planned = new Map();
-  const P = planNow(),
-    list = ui.planOff
-      ? []
-      : P && P.tasks.length
-        ? P.tasks.map((t) => ({ ...t, e: taskEntry(A, t) }))
-        : A
-          ? A.queue.map((e) => ({ ...e, e }))
-          : [];
-  // a task's share done, as the plan strip's pin of it holds it (page/ui2pins): a green ring round the pin (Kim, 14 Dec)
-  // (a field in parts, sim/parts: of all of them, by their patches)
-  const done = (t) => {
-    const of = t.part === undefined ? [t] : list.filter((x) => x.part !== undefined && x.site === t.site),
-      frac = (x) => ui.lanePins?.map.get(lanePinId(x))?.frac ?? 0,
-      n = (x) => x.n ?? 1;
-    return of.reduce((k, x) => k + frac(x) * n(x), 0) / of.reduce((k, x) => k + n(x), 0);
-  };
-  // the pin of the task whose panel is open in the strip is ringed as its bar is
-  // (a crop's bar: of each of its fields, or the one picked in its card, page/ui2crop)
-  const card = ui.lpop ? LANE_POPS[ui.lpop] : null,
-    ringed = !card ? [] : card.fields ? lanePicked(card).map((x) => x.i) : [card.i],
-    sel = (k) => (ringed.includes(k) ? ' sel' : '');
-  list.forEach((t, k) => {
-    if (t.site < 0 || !t.kind || planned.has(t.site) || t.site === ui.at) return;
-    const days = t.e && Number.isFinite(t.e.ends) ? daysTo(t.e.ends) : '',
-      v = (t.e && entryVerdict(t.e)) || '';
-    // a field's sowing planned (Kim): the gap's red pin turns gold, its badge still the days left to sow, until it is sown
-    const sowing = t.kind === 'plant' && f.fields.some((x) => x.tile === t.site && x.stage === 'stubble'),
-      d = sowing && laneDeadline(t.e);
-    if (d) {
-      const left = daysTo(d.t);
-      planned.set(t.site, {
-        why: `${kindName(t.kind)} is number ${k + 1} in the plan; ${fmtDays(left)} left to sow (the round number).`,
-        id: `q${t.site}`,
-        tile: t.site,
-        task: P && P.tasks.length ? k : undefined,
-        cls: `u2-round plan ${v === 'late' ? 'v2' : 'v1'}${sel(k)}`,
-        html: progRing(done(t)) + roundIcon(taskIcon(t), fmtDays(left, 'icon')), // the ring under the badge
-        note: { icon: taskIcon(t), name: kindName(t.kind), n: fmtDays(left, 'icon'), press: v === 'late' ? 2 : 1 },
-        badge: {
-          title: kindName(t.kind),
-          lines: [[actIcon('sow'), 'Left to sow', fmtDays(left, 'icon'), v === 'late' ? 'sum v2' : 'sum v1']],
-          say: `The number is the days left of the sowing: ${d.what}. ${BADGE_DAYS}`,
-        },
-      });
-      return;
-    }
-    planned.set(t.site, {
-      why:
-        `${kindName(t.kind)} is number ${k + 1} in the plan; the green ring is its share done.` +
-        (days === '' ? '' : ` It is done in about ${fmtDays(days)} (the round number).`) +
-        (v ? ` It is ${v === 'late' ? 'too late' : v} for what it must be ready for.` : ''),
-      id: `q${t.site}`,
-      tile: t.site,
-      task: P && P.tasks.length ? k : undefined,
-      cls: `u2-round plan ${toneCls(t.e && VERDICT_TONE[entryVerdict(t.e)])}${sel(k)}`,
-      html: progRing(done(t)) + roundIcon(taskIcon(t), days === '' ? '' : fmtDays(days, 'icon')),
-      note: {
-        icon: taskIcon(t),
-        name: kindName(t.kind),
-        n: days === '' ? '' : fmtDays(days, 'icon'),
-        press: (t.e && VERDICT_TONE[entryVerdict(t.e)]) || 0,
-      },
-      badge: days === '' ? null : { title: kindName(t.kind), ...taskBadge(t, days) },
-    });
-  });
+  const planned = new Map();
   // a window that presses with nothing in the plan for it: a red pin with the days left, before the field's own
   for (const g of planGapsShown())
     if (!planned.has(g.tile) && g.tile !== ui.at)
@@ -973,14 +878,13 @@ function landMarks(id, hh, f) {
   marks.push(...notePins(marks)); // zoomed out, what stands on the tiles by group (page/ui2notes)
   // a mark that lies `still` takes no tap: the land under it does
   const taps = marks.filter((m) => !m.still);
-  ui.pins = taps.map(({ id: mark, tile, cls, html, why, says, task, badge }) => ({
+  ui.pins = taps.map(({ id: mark, tile, cls, html, why, says, badge }) => ({
     mark,
     tile,
     cls,
     html,
     why: why || '',
     says, // its words stand open on its tile's card
-    task,
     badge: badge || null,
   }));
   const bp = ui.badge ? marks.find((m) => m.id === ui.badge && m.badge) : null;
@@ -1017,24 +921,6 @@ function ringNear(sx, sy) {
     sy >= Math.min(...bs.map((r) => r.top)) - m &&
     sy <= Math.max(...bs.map((r) => r.bottom)) + m
   );
-}
-// A tap on a plan task's pin (Kim, 14 Dec): the task's panel unfolds in the plan strip, at its bar on the lane it is drawn on (the
-// played pawn's or the unassigned row first, else the first member's it is given to), the strip scrolled to the bar if need be; a second
-// tap shuts it. The map stays where it is (Kim: it moves only on a drag or a zoom), and the tile's callout is not opened: a tap on the
-// tile beside the pin opens that. false when the strip shows no bar of it.
-function planPinTap(i) {
-  const bars = u2.ahead.hidden ? [] : [...u2.ahead.querySelectorAll(`.u2-lbar.mine[data-is~="${i}"]`)];
-  if (!bars.length) return false;
-  const key = bars[0].dataset.lp,
-    f = (LANE_POPS[key].fields || []).find((x) => x.i === i) || null, // in a crop's bar: that field of it (page/ui2crop)
-    shut = ui.lpop === key && (!f || ui.lfield === f.id);
-  ui.lpop = shut ? null : key;
-  ui.lfield = f && !shut ? f.id : null;
-  ui.lstep = ui.ledit = ui.pc = null;
-  ui.aheadHTML = '';
-  if (ui.lpop) bars[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  redraw('plan', 'marks');
-  return true;
 }
 // What is open on the map (a tile's callout and ring, or an anchored panel) shut, as by a tap beside it.
 function closePlace() {
@@ -1106,7 +992,6 @@ function mapTap(sx, sy) {
     redraw('marks');
     return true;
   }
-  if (pin && pin.task !== undefined && planPinTap(pin.task)) return true;
   const at = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]),
     i = pin ? at : VB['world/yards'].homeTile(w, at); // a court is its farm's yard
   if (ui.bmode && !torpPlotView(i, playedHouse().hh)) return trayHex(i); // what can be built there (page/ui2tray)

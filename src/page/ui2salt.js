@@ -61,6 +61,5 @@ Object.assign(UI_CLICKS, {
       Sim.command(st, { actor: played(), verb: 'toSalt', target: +d.pawn, source: 'player' }),
       `${st.pawns[+d.pawn].given} sets out for salt tomorrow morning.`,
     );
-    ui.aheadHTML = '';
   },
 });

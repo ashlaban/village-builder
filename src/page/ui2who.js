@@ -1,7 +1,7 @@
 // @sys page/ui2who: who goes where (Kim, 30 Dec 2026): people sent to work on the map, each with one row of half days below it
 // ======== who goes where ========
-// Kim, 30 Dec 2026, on the plan strip: "This is just confusing… I want to be able to plan who goes where much more conveniently than
-// whatever this is"; on this one's demo: "I like this"; on a card: it is to replace the plan strip's week, in small steps. Plan's submode Who
+// Kim, 30 Dec 2026, on the week view that stood here until then: "This is just confusing… I want to be able to plan who goes where much more conveniently than
+// whatever this is"; on this one's demo: "I like this"; on a card: it replaces the week view. Plan's submode Who
 // goes where: every place with work wears its work and who goes; the paper below has a tab a game week, a row a person and a half day a
 // step. Tap a face, then places in the order they are to go (a stroke does several), or a place, then faces. White is work nobody is
 // named for. A bar goes along its row, or to another's. What is shown is reckoned by the sim from the plan (sim/whogoes) and every change is
@@ -296,7 +296,7 @@ function whoCount(x, n) {
   ui.who.past.push([{ tasks: back }]);
 }
 // ---- a field's work in pieces (Kim, 29 Dec 2026: "I want to be able to easily split and merge pieces that belong together") ----
-// By the plan's op cut (sim/laying), as the week view's Edit; only the ploughing and the reaping, which are counted by the patch
+// By the plan's op cut (sim/laying); only the ploughing and the reaping, which are counted by the patch
 const WHO_CUTS = ['plant', 'harvest'];
 const whoSame = (x, y) => whoRef(x) === whoRef(y);
 // The pieces of field work x in the plan's order, x itself alone where it is whole: {x, id (its step's), start, n (patches), got (done)}
@@ -878,8 +878,9 @@ function whoState(x) {
           : x.ends === null
             ? 'Not done in these four weeks'
             : `Done ${laneDate(x.ends - 0.1)}`,
-    late = x.late && x.due ? `, too late: ${esc(x.due.what)} is ${laneDate(x.due.t - 0.1)}` : '';
-  return `<small class="${late ? 'bad' : ''}">${done}${late}${x.way >= 0.5 && !late ? `. Walk ${halfHours(x.way)} h` : ''}</small>`;
+    late = x.late && x.due ? `, too late: ${esc(x.due.what)} is ${laneDate(x.due.t - 0.1)}` : '',
+    risk = !late && frostRisk(x.due, x.ends) ? '. The frost may come first' : '';
+  return `<small class="${late ? 'bad' : ''}">${done}${late}${risk}${x.way >= 0.5 && !late && !risk ? `. Walk ${halfHours(x.way)} h` : ''}</small>`;
 }
 // A piece of a field's work: its border with the one beside it slid along the two, whose they are at its ends; cut again, and joined
 function whoPiece(N, x, B, btn) {

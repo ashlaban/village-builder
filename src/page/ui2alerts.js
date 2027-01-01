@@ -282,7 +282,7 @@ const jumpToAlert = (d) => {
 /** @type {{hud: string, is: (g: any) => boolean, data: (g: any) => object, icon: (g: any) => string, label: (g: any) => string,
  *   say: (g: any) => string, title?: (g: any) => string, tap: (d: any) => void}[]} */
 const ALERT_GO = [
-  // a card of the plan bar (a lack of sleep: the sleep card, where the sleeping hours are set, page/ui2plan): go {pc, icon, label, say}
+  // the sleep card, where the sleeping hours are set (page/ui2plan), for a lack of sleep: go {pc, icon, label, say}
   {
     hud: 'openPc',
     is: (g) => g.pc !== undefined,
@@ -291,9 +291,9 @@ const ALERT_GO = [
     label: (g) => g.label,
     say: (g) => g.say,
     tap: (d) => {
-      planOver();
+      projOpen(false);
       ui.pc = d.pc;
-      ui.yinfo = ui.msg = ui.pmove = ui.pinfo = null;
+      ui.yinfo = ui.msg = ui.pinfo = null;
       redraw('plan');
     },
   },
@@ -449,17 +449,13 @@ function alertPanel(a) {
       : '';
   return `<div class="u2-abody u2-ypanel side a${a.level}"><p class="u2-ywords">${esc(a.line)}.</p>${go}${gone}</div>`;
 }
-// Whether a task's entry e of the lane, due by the frost, ends after the earliest day the frost may come (Kim, 2 Dec: plans keep the
-// frost's likeliest day, the task shows the risk): {at (the game hour the frost may first come)} or null.
-function frostRisk(e, P) {
-  const d = laneDeadline(e);
-  if (!d || d.what !== 'the frost' || !e || !Number.isFinite(e.ends)) return null;
-  const y = Math.floor(d.t / Sim.YEAR) * Sim.YEAR,
-    at = y + frostEarliest() * Sim.DAY;
-  if (y === Math.floor(st.t / Sim.YEAR) * Sim.YEAR && VB['sim/weather'].frostSeen(st) !== null) return null;
-  const hi = laneHi(e, P),
-    end = hi === null ? e.ends : Math.max(e.ends, hi);
-  return end > at ? { at } : null;
+// Whether work due by the frost that ends at game hour `ends` is done after the earliest day the frost may come (Kim, 2 Dec: plans keep
+// the frost's likeliest day, the task shows the risk; page/ui2who whoState)
+function frostRisk(due, ends) {
+  if (!due || due.what !== 'the frost' || ends === null) return false;
+  const y = Math.floor(due.t / Sim.YEAR) * Sim.YEAR;
+  if (y === Math.floor(st.t / Sim.YEAR) * Sim.YEAR && VB['sim/weather'].frostSeen(st) !== null) return false;
+  return ends > y + frostEarliest() * Sim.DAY;
 }
 // ---- the fix marked where the player acts (Kim, 2 Dec) ----
 // The worst level of the alerts whose fix is act `a` on tile i's ring, or -1 (alerts: alertsNow's).

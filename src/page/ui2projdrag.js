@@ -1,6 +1,6 @@
 // @sys page/ui2projdrag: the Projects panel's bars dragged and its people changed: the plan is what the bars show, and what a move solves is said
 // Kim, 28 Dec 2026 (thread "Make the plan panel intuitive on mobile"): no buttons that solve a trouble for the player. A bar is dragged at
-// once, with no long press (as on the plan strip); while it is held the days its people are busy are shaded and a bubble over the finger
+// once, with no long press; while it is held the days its people are busy are shaded and a bubble over the finger
 // says how it would stand there; placed right, that trouble is clearly solved: the head says so in green, and its rows with a tick. A new
 // trouble is said in amber. Every move can be undone for a while. The move is the plan's (Sim.layStep, the plan op lay: sim/laying).
 /** @typedef {{id: string, start: number, was: number, wide: number, pointer: number, x: number, x0: number, left: number, on: boolean}} ProjHeld
@@ -144,7 +144,6 @@ function projSay(said) {
       ui.proj.said = null;
       redraw('plan', 'proj');
     }, PROJ_SAID);
-  ui.aheadHTML = null;
   redraw('plan', 'proj');
 }
 UI_CLICKS.projundo = () => {

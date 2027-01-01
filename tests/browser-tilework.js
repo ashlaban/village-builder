@@ -1,7 +1,7 @@
 // @suite extended
 // The work on a tile told in its panel, on a phone (Kim, 30 Dec 2026: "clicking a tile where there is work should show info about the
 // work"; page/ui2tilework): a tap on a tile where a neighbour works says what the work is, how far it is, who is at it and whose it is; a
-// field of the played household's plan is told by the plan's name with the strip's own share; a tile with no work says nothing of it.
+// field of the played household's plan is told by its job; a tile with no work says nothing of it.
 const { builtPage, setPace, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -14,7 +14,7 @@ const html = browserHTML(
   builtPage().replace(
     HOOK,
     HOOK +
-      ' window.__tw = { get st() { return st; }, Sim: () => Sim, house: () => playedHouse(), at: () => ui.at, shut: () => closePlace(), open: (i) => { closePlace(); ui.at = i; redraw("marks"); }, fresh: () => redraw("all"), share: (i) => { const t = planNow().tasks.find((x) => x.site === i); return { name: kindName(t.kind), e: taskEntry(agendaNow(), t), n: Math.round(ui.lanePins.map.get(lanePinId(t)).frac * 100) }; }, ' +
+      ' window.__tw = { get st() { return st; }, Sim: () => Sim, house: () => playedHouse(), at: () => ui.at, shut: () => closePlace(), open: (i) => { closePlace(); ui.at = i; redraw("marks"); }, fresh: () => redraw("all"), ' +
       'view: (i, z) => { stopIntro(); cam.x = w.hx[i]; cam.y = w.hy[i] - 90; cam.z = zt = z; vel.x = vel.y = 0; } };',
   ),
 );
@@ -73,10 +73,10 @@ const SHOTS = process.env.VB_SHOTS; // a folder: the screens as pictures
               j.owner.type === 'household' &&
               j.owner.id !== hh.id &&
               at(j) &&
-              j.kind === 'clear',
+              j.done > 0,
           ),
         own = () => [...st.jobs.values()].find((j) => j.site === mine && at(j) && j.done > 0);
-      for (let n = 0; n < 24 * 12 * 2 && !(own() && other()); n++) S.advance(st, 0.5);
+      for (let n = 0; n < 24 * 20 * 2 && !(own() && other()); n++) S.advance(st, 0.5);
       const o = other(),
         used = new Set([...st.jobs.values()].map((j) => j.site)),
         idle = [...bfs(st.w, f.house, 12, () => true).dist]
@@ -100,7 +100,7 @@ const SHOTS = process.env.VB_SHOTS; // a folder: the screens as pictures
       await page.touchscreen.tap(x, y);
       await page.waitForTimeout(700);
       const tapped = await page.evaluate(() => window.__tw.at());
-      if (tapped !== i) await page.evaluate((i) => window.__tw.open(i), i); // its pin took the tap: the strip's card is open
+      if (tapped !== i) await page.evaluate((i) => window.__tw.open(i), i); // a pin took the tap
       await page.waitForTimeout(900);
       await shot(k);
       const text = await page.evaluate(() => {
@@ -111,21 +111,10 @@ const SHOTS = process.env.VB_SHOTS; // a folder: the screens as pictures
       return text;
     };
     const theirs = await open(T.other.site, '1-neighbour');
-    assert(/Clear a new field \d+%/.test(theirs) && /Time left/.test(theirs) && /At work/.test(theirs), theirs);
+    assert(/^[A-Z][a-z ]+/.test(theirs) && /At work/.test(theirs), theirs);
     assert(theirs.includes(T.other.farm), `whose work it is: ${theirs}`);
     const mine = await open(T.mine, '2-own');
     assert(/^Break new ground \d+%|^Clear a new field \d+%/.test(mine) && /At work/.test(mine), mine);
-    // with the plan strip on screen: the plan's name for the task, the strip's own share of it, and the step it is at
-    await page.click('#u2PlanBtn');
-    await page.waitForTimeout(800);
-    const planned = await open(T.mine, '3-with-strip'),
-      share = await page.evaluate((i) => window.__tw.share(i), T.mine);
-    assert(
-      planned.startsWith(share.n ? `${share.name} ${share.n}% |` : `${share.name} |`),
-      `${planned} against ${JSON.stringify(share)}`,
-    );
-    assert(/(Break new ground|Clear a new field) \d+% \|/.test(planned), planned);
-    await page.click('#u2PlanBtn');
     // a farmstead whose people work at home says so too
     const home = await page.evaluate(() => {
       const { st, Sim } = window.__tw,

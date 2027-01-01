@@ -72,7 +72,6 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   await tap('#u2Modes [data-sub="who"]');
   await frames();
   assert.ok(await page.locator('#u2Who').isVisible(), 'the paper is there');
-  assert.strictEqual(await page.locator('#u2Ahead').isVisible(), false, 'the plan strip gives way');
   assert.strictEqual(await page.locator('.u2-whop.none').count(), G.works.length, 'every place white: nobody goes yet');
   assert.match(await text('.u2-whofoot'), /Nobody goes here yet/);
   await shot('open.png');
@@ -467,9 +466,15 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   await frames();
   assert.strictEqual(await shown(), 'true,false,false,false');
   await dismissLife(page); // what befell the house in the days played
-  await tap('#u2PlanBtn');
-  await frames();
-  assert.strictEqual(await page.locator('#u2Who').isVisible(), false);
+  // its own button, out and in again
+  const lit = () => page.getAttribute('#u2PlanBtn', 'aria-pressed');
+  assert.strictEqual(await lit(), 'true');
+  for (const on of [false, true, false]) {
+    await tap('#u2PlanBtn');
+    await frames();
+    assert.strictEqual(await page.locator('#u2Who').isVisible(), on);
+    assert.strictEqual(await lit(), String(on));
+  }
   assert.strictEqual(await page.locator('.u2-whop').count(), 0, "the map's own marks again");
 }
 (async () => {

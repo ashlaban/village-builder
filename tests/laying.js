@@ -82,7 +82,7 @@ if (whole.crew.length > 1) {
 }
 assert.ok(steps(view({ id: crop, start: 0 })).get(crop).start >= st.t, 'never before now');
 // the fields of a crop follow one another in the plan's order: the first alone has an hour, and a move keeps the order the player gave them
-// (Kim, 29 Dec 2026: one line per crop; page/ui2crop)
+// (Kim, 29 Dec 2026: one line per crop)
 {
   const kept2 = plan(),
     fields = () =>
