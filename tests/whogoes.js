@@ -57,6 +57,19 @@ const alone = c0.ends;
 act(corn[0], { hand: [a, b] });
 assert(alone === null || find(corn[0]).ends < alone, 'two are done sooner');
 for (const m of men) for (const c of go().lanes[m]) assert(c.free >= 0 && c.free <= go().half);
+// each one's hours: in order, at one work at a time, those of the half days
+for (const m of men) {
+  const { hours, lanes, from, works } = go();
+  hours[m].forEach((x, k) => assert(x.to > x.from && (!k || x.from >= hours[m][k - 1].to - 1e-6), 'one after another'));
+  for (const x of hours[m])
+    assert(works[x.j].who.includes(m) && x.from >= works[x.j].starts && x.to <= (works[x.j].ends ?? Infinity) + 0.5);
+  assert.deepStrictEqual(
+    [...new Set(hours[m].map((x) => x.j))].sort(),
+    [...new Set(lanes[m].flatMap((c) => c.on))].sort(),
+    'the same works',
+  );
+  assert(hours[m].every((x) => x.from >= from));
+}
 // a list's order is the plan's
 act(hay[1], { hand: [a] });
 assert(find(hay[0]).starts < find(hay[1]).starts);
@@ -109,4 +122,16 @@ assert.strictEqual(fell().n, 5);
 assert(fell().hours > three);
 less();
 assert.deepStrictEqual([fell().n, fell().who], [3, [a]]);
+// an automatic household's days are laid already: its people's hours are those of its timetable
+Sim.setAuto(st, id, true);
+Sim.advance(st, 2 * DAY);
+const T = Sim.agenda(st, id).lanes,
+  G = go();
+assert(T && men.some((m) => T[m].length), 'a timetable');
+for (const m of men)
+  for (const x of T[m].filter((y) => y.i !== null && y.to - y.from >= 1 && y.from < st.t + DAY))
+    assert(
+      G.hours[m].some((y) => y.j !== null && y.j >= 0 && G.works[y.j].i === x.i && y.from < x.to && y.to > x.from),
+      `${x.kind} at its hours`,
+    );
 console.log('whogoes: ok (who goes where, half day by half day)');

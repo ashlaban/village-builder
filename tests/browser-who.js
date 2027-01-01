@@ -132,6 +132,22 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   // a day picked: who is where that day; the weeks
   await press('[data-hud="whoday"][data-k="2"]');
   await shot('day.png');
+  // its row is that day by the hour; a bar dragged past another there goes behind it; the day tapped again gives the week back
+  assert.strictEqual(await text('.u2-whorow.hours'), '69121518');
+  const dayBars = async () =>
+      await page.locator(`.u2-whobar[data-m="${a}"]`).evaluateAll((l) => l.map((e) => e.dataset.k)),
+    [d1, d2] = await dayBars();
+  assert.ok(d1 && d2 && d1 !== d2, 'two places that day');
+  const [u, v] = [await mid('.u2-whorows.day .u2-whobar >> nth=0'), await mid('.u2-whorows.day .u2-whobar >> nth=1')];
+  assert.ok(u[0] < v[0]);
+  const row0 = JSON.stringify(await works());
+  await drag(u, [v[0] + 60, u[1]]);
+  assert.deepStrictEqual((await dayBars()).slice(0, 2), [d2, d1], 'the other first now');
+  await undo();
+  assert.strictEqual(JSON.stringify(await works()), row0);
+  await press('[data-hud="whoday"][data-k="2"]');
+  assert.strictEqual(await page.locator('.u2-whorow.hours').count(), 0);
+  await press('[data-hud="whoday"][data-k="2"]');
   await press('[data-hud="whoweek"][data-k="2"]');
   await shot('week3.png');
   // the bin takes work off the plan; undo lays it as it was

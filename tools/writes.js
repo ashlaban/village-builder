@@ -122,7 +122,7 @@ const HINTS = {
   'sim/ahead': { entries: 'local', E: 'local', row: 'local', x: 'local' }, // the layout's own entries and its members' rows, made fresh each reading
   'sim/debtors': { r: 'local' }, // a tenant's or debtor's line, made fresh each reading
   'sim/projectview': { R: 'local', s: 'local', P: 'local' }, // the view's reckoning, steps and projects, made fresh each reading
-  'sim/whogoes': { m: 'local', x: 'local', w: 'local', part: 'local', ways: 'local' }, // the pass over the days, its people and works made fresh each reading
+  'sim/whogoes': { m: 'local', x: 'local', w: 'local', part: 'local', ways: 'local', last: 'local', on: 'local' }, // the pass over the days, its people and works made fresh each reading
   'sim/daylist': { t: 'local' }, // the list's cursor range {lo, mid, hi}, made fresh each reading
   'sim/matching': { memo: 'local' }, // matchRules' memo of rankings, made fresh with each set of rules
   'sim/walking': { foot: 'local', crop: 'local' }, // the route search's tables on the compiled ground (w.ground.steps), derived
