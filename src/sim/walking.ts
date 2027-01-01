@@ -165,7 +165,8 @@ const GROUND = Object.freeze({ snow: 1, marsh: 2, lake: 4, sea: 8, soft: 16 });
 // @notstock w.ground: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
 function compileGround(w: World, flags: Uint8Array) {
   // derived from the world and the season, rebuilt on load; never saved
-  w.ground = { cost: new Float64Array(w.N), ice: new Uint8Array(w.N), season: Uint8Array.from(flags) }; // lint-allow: owner derived
+  const slope = w.ground && w.ground.steps ? w.ground.steps.slope : null; // the land's alone, the same in every season
+  w.ground = { cost: new Float64Array(w.N), ice: new Uint8Array(w.N), season: Uint8Array.from(flags), slope }; // lint-allow: owner derived
   for (let i = 0; i < w.N; i++) recost(w, i);
   REACH.delete(w); // what stands may differ from the lists searched before (ice)
   return w.ground;
@@ -183,7 +184,7 @@ function withGround<T>(w: World, flags: Uint8Array, fn: () => T): T {
     const { cost, ice } = w.ground,
       stale: number[] = [];
     for (let i = 0; i < w.N; i++) if (w.river && w.crossing[i] === 1 && ice[i] !== kept.ice[i]) stale.push(i);
-    w.ground.steps = { ...kept, foot: stale.length ? kept.foot.slice() : kept.foot, cost, ice, stale };
+    w.ground.steps = { ...kept, foot: stale.length ? kept.foot.slice() : kept.foot, cost, ice, stale, lands: null };
   }
   try {
     return fn();
@@ -207,6 +208,7 @@ function recost(w: World, i: number) {
     was = g.cost[i];
   g.cost[i] = c;
   g.ice[i] = ice;
+  if (g.steps && was === Infinity && c < Infinity) g.steps.lands = null; // it may join two lands (sim/lands)
   return was !== c;
 }
 // Tile i comes to season f and is costed again: 1 if its cost changed, else 0.
@@ -394,6 +396,7 @@ type Steps = {
   trail: Float64Array;
   slope: Float64Array;
   stale: number[];
+  lands: Int32Array | null; // sim/lands', null until asked for and once a tile opens
 };
 // The steps of the ground as it stands, or null before the run has compiled it: worked out for the whole map when first asked for, then
 // again for the tiles recost was told of since (`stale`).
@@ -407,11 +410,13 @@ function stepsOf(w: World): Steps | null {
       foot: new Float64Array(w.N),
       crop: new Uint8Array(w.N),
       trail: new Float64Array(w.N),
-      slope: new Float64Array(w.N * 6),
+      slope: g.slope || new Float64Array(w.N * 6),
       stale: [],
+      lands: null,
     };
     for (let i = 0; i < w.N; i++) {
       stepsAt(w, g.steps, i);
+      if (g.slope) continue;
       for (let d = 0; d < 6; d++) {
         const j = w.nb[i * 6 + d];
         g.steps.slope[i * 6 + d] = j < 0 || cliffSide(w, i, d) ? Infinity : slopeFactor(w, i, j);

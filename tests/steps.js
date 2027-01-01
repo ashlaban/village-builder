@@ -137,6 +137,23 @@ sameReach('over ice and snow');
 compileGround(w, new Uint8Array(w.N));
 withGround(w, new Uint8Array(w.N).fill(GROUND.lake | GROUND.snow), () => sameReach('a winter tried on'));
 sameReach('the ground put back');
+// two lands with the sea between: no way is told at once (sim/lands), until a tile joins them
+{
+  const was = w.water.slice(),
+    strait = Array.from({ length: w.ROWS }, (_, r) => tileAt(w, 8, r)),
+    apart = () => VB.count.routeApart;
+  for (const t of strait) w.water[t] = 1;
+  compileGround(w, new Uint8Array(w.N));
+  const before = apart();
+  same('land cut in two');
+  assert(apart() > before + 50, 'ways over the strait are told at once');
+  const ford = strait[5];
+  change(ford, () => (w.water[ford] = 0));
+  same('the lands joined');
+  w.water.set(was);
+  compileGround(w, new Uint8Array(w.N));
+  same('the sea gone');
+}
 dropGround(w);
 sameReach('before the ground is compiled');
 assert.strictEqual(w.ground, null, 'the search leaves no ground behind');

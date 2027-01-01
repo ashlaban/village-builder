@@ -5,6 +5,7 @@ import { SPEED } from './rules.ts';
 import { axialOf, colOf, hexSteps, rowOf } from '../world/grid.ts';
 import { cliffSide } from '../world/cliffs.ts';
 import type { Steps } from './walking.ts';
+import { landsApart } from './lands.ts';
 import * as M_sim_walking from './walking.ts';
 import {
   through,
@@ -123,6 +124,7 @@ class Heap {
 }
 const heap = () => new Heap();
 VB.counter('routeSearch', 'A* searches started');
+VB.counter('routeApart', 'Searches answered "none" at once, the two tiles on lands no open step joins (sim/lands)');
 VB.counter('routeExpand', 'Tiles removed from the A* heap (including duplicates)');
 // The route a search found to `to`, from its start; its choice cost is noted.
 function arrived(S: ReturnType<typeof buffers>, to: number) {
@@ -134,6 +136,10 @@ function arrived(S: ReturnType<typeof buffers>, to: number) {
 // findRoute for a walker on the compiled ground (sim/walking stepsOf): the same search over the same costs, made in the same order so that
 // every sum is the same to the bit, but with a tile's cost, footing, crop and slopes read from tables, and its bound worked out once.
 function findByGround(w: World, T: Steps, from: number, to: number, maxCost: number, cls: number) {
+  if (landsApart(w, T, from, to)) {
+    VB.count.routeApart++;
+    return null;
+  }
   const S = buffers(w),
     { g, prev, mark, shut, time, bound } = S,
     { nb, dev } = w,
