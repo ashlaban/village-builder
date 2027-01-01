@@ -225,7 +225,7 @@ async function build(
   land = {},
   sum = undefined,
   label = '',
-  choosing = false,
+  watched = false,
 ) {
   const custom = typeof size === 'object' ? size : null,
     // a new world in the climate chosen (the editor's world in its own centre latitude); a loaded one takes its own from the save (sim/saves)
@@ -347,7 +347,9 @@ async function build(
 
   // Opening move: start on the whole chart, then glide down through the clouds to the village; for a new game, to the farm of the
   // scenario's suggestion, where whom to play opens (page/choose); for a loaded one with a pawn played, to its farm (VB-1027).
-  const asks = !save || choosing, // whom to play: in a new game, and in one left while it was asked (page/saves)
+  watching = watched;
+  // whom to play: in every game with nobody played, but one the player chose only to watch (page/choose; a saved one tells, page/saves)
+  const asks = !watched,
     sug = sim && asks && !sim.player ? suggestedPawn() : -1,
     scouted = landFirst ? Sim.landing.best(wd, 1) : [],
     mine = sim && save && sim.player && sim.pawns[sim.player.pawn].died === null ? sim.player.pawn : -1, // a loaded game opens on the played pawn's farm

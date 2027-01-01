@@ -1,7 +1,7 @@
 // @sys page/saves: saves in the browser (VB-214): one auto slot and each archipelago's three by hand, in IndexedDB, named by their build
 // ---- saves ----
-// A page save is {build, savedAt, label, land, choosing, save: Sim.save(st)}, as gzipped JSON; choosing: whom to play was still asked
-// (page/choose), and is asked again when it is loaded. An archipelago (scenario, seed and size) has three
+// A page save is {build, savedAt, label, land, watching, save: Sim.save(st)}, as gzipped JSON; watching: the player chose Watch only
+// (page/choose), else a game with nobody played asks whom to play when it is loaded. An archipelago (scenario, seed and size) has three
 // slots written by hand, 1 to 3. There is one auto slot for them all, written when the page is hidden: a new game's first takes the place
 // of the last game's (Kim, 30 Dec 2026). A slot is overwritten in place and no older save is kept.
 // The database keeps each slot's line (`saves`) apart from its bytes (`blobs`), so a list never reads the bytes.
@@ -54,7 +54,7 @@ async function packSave(s) {
   const savedAt = Date.now(),
     label = saveLabel(s),
     save = Sim.save(s),
-    text = JSON.stringify({ build: BUILD, savedAt, label, land: landSum(s.w), choosing: !!choose, save });
+    text = JSON.stringify({ build: BUILD, savedAt, label, land: landSum(s.w), watching, save });
   return { savedAt, label, format: save.format, blob: await gzip(text) };
 }
 let saveDb = null;
@@ -131,7 +131,7 @@ async function readSave(blob) {
   }
   if (!d || !(d.save || (d.format && d.state))) return { refused: 'This is not a save of the game.' };
   if (!d.save || !READS.includes(d.save.format)) return { refused: OTHER_BUILD };
-  return { save: d.save, land: d.land, label: d.label, choosing: !!d.choosing };
+  return { save: d.save, land: d.land, label: d.label, watching: !!d.watching };
 }
 // Goes on from a save read from a slot or a file; a file's run takes no slot until it is saved (Kim, 10 Nov).
 async function loadBlob(blob) {
@@ -147,7 +147,7 @@ async function loadBlob(blob) {
       {},
       r.land,
       r.label,
-      r.choosing,
+      r.watching,
     );
   }
   return r;
