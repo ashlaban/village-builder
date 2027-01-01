@@ -75,7 +75,8 @@ const HOOK = 'let st = null,\n';
           ),
         );
       const [paper, sea] = ['rgb(217, 194, 148)', 'rgb(22, 57, 95)'];
-      assert.deepStrictEqual(await grounds(), [sea, sea, paper], 'the sea behind the game');
+      assert.deepStrictEqual(await grounds(), [sea, sea, sea], 'the sea behind the game');
+      assert(!(await page.isVisible('#loader')), 'and nothing of the loader left over it');
       // as on an iPhone whose screen the page reaches the foot of: its corners are rounded there, and the frame's with them
       await page.addStyleTag({ content: '.loader-art { padding: 0 0 34px !important; }' });
       // a second chart in the same page shows its frame too: a rule for the game's own sheets once hid it from the second game on

@@ -162,6 +162,19 @@ const WAIT = 700; // ms: longer than a panel takes to be laid and measured (page
       await run(go);
       assert(await run('Math.abs(cam.x - w.hx[playedHouse().f.house]) < 1'), `${what}: a farm out of sight is gone to`);
     }
+    // the marks on the map stand still too, also that of a sowing not in the plan (Kim, 1 Jan 2027: "These wobble")
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await run('for (let i = 0; i < 48 && !planGapsShown().length; i++) Sim.advance(st, Sim.DAY)');
+    await look(await run('planGapsShown()[0].tile'), 195, 350);
+    assert(await page.locator('.u2-round.gap').count(), 'the mark of a sowing not in the plan');
+    const moving = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .map((a) => a.effect.target)
+        .filter((e) => e.closest('.u2-mark.u2-round'))
+        .map((e) => e.className),
+    );
+    assert.deepStrictEqual(moving, [], 'no mark on the map is animated');
     assert.deepStrictEqual(errors, []);
     console.log('browser-mapstill ok: no panel moves the map');
   } finally {
