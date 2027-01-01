@@ -4,8 +4,9 @@
 // An overlay is drawn over the map and has a key panel. Each registers here, from its own file before page/input:
 // registerOverlay({id, name, key, icon, group, set(on), refresh(), reset(), layer, keyEl}). `set` shows or hides its layer and draws it;
 // `refresh` is called every frame, on or off (off, it only drops its dirty marks); `reset` is called for a new world; `keyEl` is its key
-// panel, shown only while it is on; `keeps`: never let go of (below); `layer` its drawing's container (the browser check holds that one alone is seen); `key` is its
+// panel, shown only while it is on; `layer` its drawing's container (the browser check holds that one alone is seen); `key` is its
 // letter, or none for the next free digit.
+// `keeps`: never let go of (chooseOverlay).
 // The old map bar's list of them went with the old interface (Kim, 7 Dec 2026). The hex grid and the regions are not overlays: they are
 // keys of their own (G, R; page/input). The digits 1 to 5 choose a speed and 0 shows none, so an overlay's digit is 6 to 9; past
 // those, the free letters under them, Y, U and I, are handed out in turn (VB-1499).
