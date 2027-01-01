@@ -738,18 +738,9 @@ body:not(.ui2) .u2 {
   text-align: center;
   text-decoration: none;
 }
+/* a window that presses with nothing in the plan for it: a ring, and it stands still (Kim, 1 Jan 2027: "These wobble") */
 .u2-round.gap {
-  animation: u2pulse 1.6s ease-in-out infinite;
-}
-@keyframes u2pulse {
-  50% {
-    box-shadow: 0 0 0 5px rgba(168, 57, 43, 0.35);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .u2-round.gap {
-    animation: none;
-  }
+  box-shadow: 0 0 0 4px rgba(168, 57, 43, 0.35);
 }
 .u2-round.next {
   border-style: dashed;
@@ -1407,7 +1398,6 @@ body:not(.ui2) .u2 {
 .u2-band > .u2-gauges {
   flex: none;
   margin: 4px 6px 0 0;
-  animation: none;
 }
 .u2-inplan {
   display: flex;
