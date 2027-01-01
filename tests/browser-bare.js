@@ -1,6 +1,6 @@
 // @suite extended
-// The map alone (page/ui2 bareMap; Kim, 1 Jan 2027: "It must be possible to hide the ui!"): the eye hides every button, panel and mark,
-// a tap on the map then opens nothing, and the eye, the one thing left, brings back what was open. H and Esc do it on a keyboard.
+// The map alone (page/ui2 bareMap; Kim, 1 Jan 2027: "It must be possible to hide the ui!"): the overlay menu's last row hides every button, panel and mark,
+// a tap on the map then opens nothing, and the menu's corner, the one thing left, brings back what was open. H and Esc do it on a keyboard.
 const { builtPage, routeAssets, dismissLife } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -42,19 +42,21 @@ const html = browserHTML(builtPage().replace(HOOK, 'window.__keep = (s) => eval(
         ),
       at = await keep('ui.at'),
       before = await seen();
-    assert(before.length > 5 && before.includes('u2Eye'), `the interface shows: ${before}`);
-    await page.locator('#u2Eye').tap();
-    assert.deepStrictEqual(await seen(), ['u2Eye'], 'the eye alone is left');
-    assert.strictEqual(await page.locator('#u2Eye').getAttribute('aria-label'), 'Show the interface');
+    assert(before.length > 5 && before.includes('u2LensBtn'), `the interface shows: ${before}`);
+    await page.locator('#u2LensBtn').tap();
+    await page.locator('[data-u2hide]').tap();
+    await page.waitForTimeout(300);
+    assert.deepStrictEqual(await seen(), ['u2LensBtn'], 'the eye alone is left');
+    assert.strictEqual(await page.locator('#u2LensBtn').getAttribute('aria-label'), 'Show the interface');
     await page.touchscreen.tap(120, 600);
     await page.waitForTimeout(300);
-    assert.deepStrictEqual([await seen(), await keep('ui.at')], [['u2Eye'], at], 'a tap on the map opens nothing');
-    await page.locator('#u2Eye').tap();
+    assert.deepStrictEqual([await seen(), await keep('ui.at')], [['u2LensBtn'], at], 'a tap on the map opens nothing');
+    await page.locator('#u2LensBtn').tap();
     await page.waitForTimeout(300);
     assert.deepStrictEqual(await seen(), before, 'all is back as it was');
     await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
     await page.keyboard.press('h');
-    assert.deepStrictEqual(await seen(), ['u2Eye'], 'H hides it');
+    assert.deepStrictEqual(await seen(), ['u2LensBtn'], 'H hides it');
     await page.keyboard.press('Escape');
     assert.deepStrictEqual(await seen(), before, 'Esc brings it back, and closes nothing');
     await page.keyboard.press('h');
