@@ -405,6 +405,7 @@ registerOverlay({
   group: 'nature',
   set: setTileBasins,
   refresh: refreshTileBasins,
+  keeps: true, // the whole map's drainage is measured for it
   reset: resetTileBasins,
   layer: L.edbasins,
   keyEl: $('edbasinsKey'),
@@ -462,7 +463,7 @@ let htS = null,
 function drawHeight() {
   if (!w || htFor === w) return;
   htFor = w;
-  if (htS) htS.destroy({ texture: true, textureSource: true });
+  if (htS) dropPicture(htS);
   if (!htLabels) htLabels = tileLabels(L.edheight);
   const up = HEIGHT.up,
     M = worldMetres(w),
@@ -543,7 +544,7 @@ function refreshHeight() {
 }
 function resetHeight() {
   htFor = null;
-  if (htS) htS.destroy({ texture: true, textureSource: true });
+  if (htS) dropPicture(htS);
   htS = null;
   if (htDepth) htDepth.clear();
   if (htLabels) htLabels.clear();

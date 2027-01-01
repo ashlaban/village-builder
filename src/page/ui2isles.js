@@ -593,6 +593,7 @@ registerOverlay({
   group: 'people',
   set: setIsles,
   refresh: refreshIsles,
+  keeps: true,
   reset: resetIsles,
   layer: L.isles,
   keyEl: $('islesKey'),
