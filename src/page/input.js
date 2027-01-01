@@ -37,7 +37,7 @@ stage.addEventListener('pointerdown', (e) => {
     drag = null;
     pinch = null;
     mapBrush(e.clientX, e.clientY, true);
-  } else if (pointers.size === 1 && e.button === 0 && mapGrab && (grab = mapGrab(e.clientX, e.clientY))) {
+  } else if (pointers.size === 1 && e.button === 0 && mapGrab && !u2Bare && (grab = mapGrab(e.clientX, e.clientY))) {
     stroke = true;
     drag = null;
     pinch = null;
@@ -167,6 +167,7 @@ const SHORTCUTS = {
   g: () => (gridOn = !gridOn), // the hex grid and the regions: keys alone since the old map bar went (Kim, 7 Dec 2026)
   r: () => (L.regions.visible = !L.regions.visible),
   f: 'centre',
+  h: () => u2Live() && bareMap(!u2Bare), // the interface hidden, or shown again (page/ui2)
 };
 window.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.isComposing) return;
@@ -207,6 +208,7 @@ window.addEventListener('keydown', (e) => {
       startBack();
       return;
     } // on the start, Main menu
+    if (u2Bare) return bareMap(false);
     if (activePanel !== null) openPanel(null);
     else if (closeTop()) return;
     else if (st && !demo && !building && !skipping && $('genScreen').hidden) showLanding();

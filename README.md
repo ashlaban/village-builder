@@ -22,6 +22,6 @@ A village builder on a generated hex archipelago, in one HTML page (PixiJS 8). T
 
 On phones and tablets, the bottom bar opens People, Family records, Customs, or the Menu. People can be searched by person, farm, or village; expand a village and household to inspect its members and supplies. Select a person to find them on the map. Panels have collapse and close controls. Map layers, the minimap, and background-running settings are in Menu. Tap the current speed to choose another speed.
 
-**Hide UI** leaves the map visible and keeps time running at the chosen speed; **Show UI** restores the previous panel and selection. On a keyboard, H toggles the UI, Space pauses/resumes, and 1–5 choose speeds.
+**The eye** under the debug button hides the interface and leaves the map alone, with time running at the chosen speed; the eye that stays brings everything back as it was. On a keyboard, H does the same (Esc brings it back), Space pauses/resumes, and 1–5 choose speeds.
 
 The browser tests render each generated world once and then a frame a second, while simulation and UI updates keep their normal cadence; `VB_FULL_RENDER=1` renders every frame. `VB_TEST_JOBS=2` limits test workers; `VB_CHROMIUM` optionally selects a Chromium executable.

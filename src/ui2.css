@@ -5476,6 +5476,23 @@ p.u2-pinfo {
     top: calc(max(8px, env(safe-area-inset-top, 0px)) + 112px);
   }
 }
+/* the eye under it hides the interface (page/ui2 bareMap): all is kept in its place, unseen and out of reach, but the eye, fainter */
+.u2 > .u2-dbgwrap:has(#drawer:not([hidden])) > .u2-eye {
+  display: none;
+}
+body.bare .u2,
+body.bare .u2 *,
+body.bare .update-note {
+  visibility: hidden !important;
+}
+body.bare .u2 > .u2-dbgwrap > .u2-eye,
+body.bare .u2 > .u2-dbgwrap > .u2-eye * {
+  display: grid;
+  visibility: visible !important;
+}
+body.bare .u2 .u2-eye {
+  opacity: 0.6;
+}
 .u2 .u2-dbg[aria-expanded='true'] {
   background: var(--ink2);
   color: var(--paper);

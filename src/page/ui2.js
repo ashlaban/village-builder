@@ -37,6 +37,7 @@ const u2Folds = () => [
   ['ways', u2.waysp, u2.ways], // the faith's and the culture's (page/ui2ways)
 ];
 function u2Fold(which) {
+  if (which && u2Bare) bareMap(false); // opened from a life event's card, which shows over the bare map too
   for (const [k, fold, btn] of u2Folds()) {
     fold.hidden = which !== k;
     btn.setAttribute('aria-expanded', String(which === k));
@@ -44,6 +45,19 @@ function u2Fold(which) {
   }
   if (which === 'cal') redraw('cal');
   if (which === 'dec' || (which === null && st)) renderDec();
+}
+// The map alone (Kim, 1 Jan 2027: "It must be possible to hide the ui!"): the eye under the debug corner, or H, hides the interface and the
+// marks on the land, and the eye alone stays, to bring it all back as it was. The game goes on as it went; the map is dragged and zoomed,
+// and a tap on it opens nothing. What stops the game for an answer (a life event, a death) still shows.
+let u2Bare = false;
+function bareMap(on) {
+  u2Bare = on;
+  document.body.classList.toggle('bare', on);
+  const says = on ? 'Show the interface' : 'Hide the interface';
+  u2.eye.innerHTML = on ? ICON.eye : ICON.eyeOff;
+  u2.eye.setAttribute('aria-label', says);
+  u2.eye.title = `${says} (H)`;
+  hoverDirty = true;
 }
 let u2 = null, // the shell's elements, by name
   u2Editing = false, // the archipelago editor is on the stage: the shell shows its lens corner alone (page/editor)
@@ -216,7 +230,8 @@ function u2Init() {
     <button type="button" class="u2-job" id="u2Job" data-hud="selljob" hidden></button>
     <div class="u2-dbgwrap" id="u2Dbgwrap">
       <button type="button" class="u2-corner u2-dbg" id="u2Dbg" aria-expanded="false" aria-label="Debug" title="Debug">
-        ${ICON.bug}</button></div>
+        ${ICON.bug}</button>
+      <button type="button" class="u2-corner u2-eye" id="u2Eye"></button></div>
     <div class="u2-acol" id="u2Acol" role="group" aria-label="Alerts" hidden></div>
     <div class="u2-lens" id="u2Lens" role="group" aria-label="What the map shows" hidden></div>
     <div class="u2-key" id="u2Key" hidden></div>
@@ -279,6 +294,8 @@ function u2Init() {
   // and unfolded under it in its look (src/ui2.css)
   u2.dbgwrap.appendChild(document.getElementById('drawer'));
   u2.dbg.addEventListener('click', () => openDrawer('debug'));
+  u2.eye.addEventListener('click', () => bareMap(!u2Bare));
+  bareMap(false);
 }
 // Each frame (page/frame): the date and the speed pressed, written only when they change.
 function u2Frame() {
