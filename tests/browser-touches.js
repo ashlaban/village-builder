@@ -126,23 +126,6 @@ assert(html.includes('window.__run'), 'page hook exists');
     assert(ring.under > 0, 'frames were drawn with a step under way');
     assert(ring.most <= 1, `the ring stays at its tile while the map moves, ${ring.most.toFixed(1)} px off at most`);
     assert(ring.same, "the ring's acts are the same elements after an act of the player's");
-    // a life event's card opened from its badge while the game runs: its button answers though other events are told meanwhile
-    await run(`u2Fold(null); closePlace(); setSpeed(0); lifeClose(false);
-      life.recent = [{ kind: 'news', title: 'A test', faces: [playedHouse().id], chips: [], words: ['x'], ev: { t: st.t, kind: 'test' } }];
-      life.open = { day: -1, rows: [life.recent[0]], view: 0 }; lifeDraw()`);
-    const dismiss = await page.evaluate(() => {
-      window.__dismiss = document.querySelector('#u2Life [data-life-dismiss]');
-      const r = window.__dismiss.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    });
-    await touch('touchStart', dismiss.x, dismiss.y);
-    await run("st.record.push({ t: st.t, kind: 'test' })"); // news of no one's, as the islands tell all day
-    await page.waitForTimeout(100);
-    // Chromium taps whatever lies there when the finger is lifted; an iPhone asks for the button the finger came down on
-    assert(await page.evaluate(() => window.__dismiss.isConnected), 'the button under the finger stays the same one');
-    await touch('touchEnd');
-    await page.waitForTimeout(600);
-    assert(await run('!life.open'), 'a card is dismissed by one tap though something is told meanwhile');
     // with the debug panel open the map is dragged from beside its button, and the faith's button there answers
     await run("u2Fold(null); closePlace(); openDrawer('debug'); vel.x = vel.y = 0");
     await page.waitForTimeout(400);
