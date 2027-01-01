@@ -9,9 +9,11 @@ const assert = require('assert'),
 const { chromium } = require('playwright');
 const { browserHTML } = require('./lib/browser');
 const pixi = fs.readFileSync(path.join(__dirname, '../node_modules/pixi.js/dist/pixi.min.js'));
+const pixiFails = pixi + ';PIXI.__fail = () => { throw new Error("inside pixi"); };';
 const HOOK = 'let st = null,\n';
 const html = browserHTML(builtPage().replace(HOOK, 'window.__run = (code) => eval(code);\n' + HOOK));
 assert(html.includes('window.__run'), 'page hook exists');
+const CORS = { 'access-control-allow-origin': '*' }; // as jsDelivr answers
 const SHOTS = process.env.VB_SHOTS;
 
 (async () => {
@@ -29,7 +31,7 @@ const SHOTS = process.env.VB_SHOTS;
     await context.route('https://village.test/', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await context.route(/https:\/\/(cdn\.jsdelivr\.net|fonts\.)/, (r) =>
       /pixi(\.min)?\.js/.test(r.request().url())
-        ? r.fulfill({ contentType: 'application/javascript', body: pixi })
+        ? r.fulfill({ contentType: 'application/javascript', headers: CORS, body: pixiFails })
         : r.fulfill({ contentType: 'text/css', body: '' }),
     );
     const errors = [];
@@ -134,6 +136,23 @@ const SHOTS = process.env.VB_SHOTS;
     assert(await card(page).isHidden(), 'the same error is not told of again');
     assert(/no such grid/.test(await run(page, 'lastCrash()')), 'the last report is kept to copy later');
     assert.deepStrictEqual(errors, [], 'no page errors');
+
+    // an error in PixiJS, which comes from another site, is told whole; one in a stranger's script, of which the browser says nothing,
+    // shows no card and stands in the report
+    await context.route('https://cdn.jsdelivr.net/stranger.js', (r) =>
+      r.fulfill({ contentType: 'application/javascript', body: 'setTimeout(() => { throw new Error("secret"); });' }),
+    );
+    await page.evaluate(() => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/stranger.js';
+      document.body.append(s);
+    });
+    await page.waitForFunction(() => window.__run('run.errors.length') === 2);
+    assert(await card(page).isHidden(), "a stranger's error shows no card");
+    assert(/not the game's/.test(await run(page, 'crashReport(run, true)')), "a stranger's error stands in the report");
+    await page.evaluate(() => setTimeout(window.PIXI.__fail));
+    await card(page).waitFor();
+    assert(/inside pixi/.test(await page.locator('#crashWords').innerText()), 'an error in PixiJS is told whole');
     console.log(
       'browser-crash: ok (a kill told of, a second tab, a page left, one behind another app, an error told once)',
     );
