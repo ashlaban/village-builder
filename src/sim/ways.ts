@@ -53,8 +53,9 @@ const amount = (st: State, a: Amount | undefined) => (a === undefined ? 0 : type
 // The ways to good g: every kind whose record gives an amount of it (`per.gives`), in the kinds' order.
 function waysTo(st: State, g: string): Way[] {
   const out: Way[] = [];
-  for (const [k, K] of Object.entries(KINDS)) {
-    const n = amount(st, K.per?.gives?.[g]);
+  for (const k in KINDS) {
+    const K = KINDS[k], // no list of the kinds made: asked hundreds of times a mix
+      n = amount(st, K.per?.gives?.[g]);
     if (!(n > 0)) continue;
     const uses = Object.entries(K.per?.needs ?? {}).map(([u, a]) => ({ good: u, n: amount(st, a) }));
     out.push({ kind: k, good: g, n, uses, at: K.at[0] });

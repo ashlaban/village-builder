@@ -1,108 +1,116 @@
 // @sys page/animate: animating the settlement each frame: oxen at the plough, herds by the farm or out with their herder, the clock and the pawns
+// What runs every frame makes nothing anew for each pawn, house or herd where it can: 60 times a second over some 800 pawns it was most of
+// the memory the page threw away. A function made inside a loop that reads the loop's own variable is made for every one of them, used or
+// not, so the few it is for are handled in a function of their own.
 // ---- oxen at the plough (VB-138): the team walks ahead of its driver along the furrow, the ard's beam between them ----
+const teamsNow = new Set(); // the drivers whose team is drawn this frame
 function drawTeams(show) {
-  const used = new Set();
+  teamsNow.clear();
   teamOut.clear();
-  for (const a of st.agents) {
-    if (a.inside || !a.job || !(a.leg && a.leg.kind === 'work')) continue;
-    const oxen = Sim.withOxen(st, a) ? Sim.team(st, st.households[st.pawns[a.id].household]) : null;
-    if (!oxen || !oxen.length) continue;
-    for (const h of oxen) teamOut.add(h.id);
-    if (!show) continue;
-    used.add(a.id);
-    const ax = drawX[a.id],
-      ay = drawY[a.id]; // where its driver is drawn (VB-244)
-    let e = teamDraw.get(a.id);
-    if (!e) {
-      e = {
-        oxen: [0, 1].map(() => {
-          const sp = new PIXI.Sprite(art.cow[0][1]);
-          sp.anchor.set(0.5, 0.92);
-          L.objects.addChild(sp);
-          return sp;
-        }),
-        g: new PIXI.Graphics(),
-      };
-      L.objects.addChild(e.g);
-      teamDraw.set(a.id, e);
-    }
-    const dir = drawFacing[a.id],
-      sway = Math.sin(time * 3 + a.id) * 0.6;
-    oxen.forEach((h, k) => {
-      const sp = e.oxen[k],
-        tex = art.cow[(hash(h.id * 7 + 3) * COATS.length) | 0][1];
-      if (sp.texture !== tex) sp.texture = tex;
-      sp.visible = true;
-      sp.scale.set(dir * COW_SCALE.ox, COW_SCALE.ox);
-      sp.position.set(ax + dir * (21 + k * 2), ay - 3 + k * 5 + sway);
-      sp.zIndex = ay - 3 + k * 5;
-    });
-    e.g
-      .clear()
-      .moveTo(ax + dir * 2, ay - 8)
-      .lineTo(ax + dir * 12, ay - 6)
-      .stroke({ width: 1.1, color: 0x5a4128 });
-    e.g.zIndex = ay + 0.1;
-  }
+  for (const a of st.agents)
+    if (!a.inside && a.job && a.leg && a.leg.kind === 'work' && Sim.withOxen(st, a)) drawTeam(a, show);
   for (const [id, e] of teamDraw)
-    if (!used.has(id)) {
+    if (!teamsNow.has(id)) {
       for (const sp of e.oxen) sp.visible = false;
       e.g.clear();
     }
+}
+function drawTeam(a, show) {
+  const oxen = Sim.team(st, st.households[st.pawns[a.id].household]);
+  if (!oxen || !oxen.length) return;
+  for (const h of oxen) teamOut.add(h.id);
+  if (!show) return;
+  teamsNow.add(a.id);
+  const ax = drawX[a.id],
+    ay = drawY[a.id]; // where its driver is drawn (VB-244)
+  let e = teamDraw.get(a.id);
+  if (!e) {
+    e = {
+      oxen: [0, 1].map(() => {
+        const sp = new PIXI.Sprite(art.cow[0][1]);
+        sp.anchor.set(0.5, 0.92);
+        L.objects.addChild(sp);
+        return sp;
+      }),
+      g: new PIXI.Graphics(),
+    };
+    L.objects.addChild(e.g);
+    teamDraw.set(a.id, e);
+  }
+  const dir = drawFacing[a.id],
+    sway = Math.sin(time * 3 + a.id) * 0.6;
+  oxen.forEach((h, k) => {
+    const sp = e.oxen[k],
+      tex = art.cow[(hash(h.id * 7 + 3) * COATS.length) | 0][1];
+    if (sp.texture !== tex) sp.texture = tex;
+    sp.visible = true;
+    sp.scale.set(dir * COW_SCALE.ox, COW_SCALE.ox);
+    sp.position.set(ax + dir * (21 + k * 2), ay - 3 + k * 5 + sway);
+    sp.zIndex = ay - 3 + k * 5;
+  });
+  e.g
+    .clear()
+    .moveTo(ax + dir * 2, ay - 8)
+    .lineTo(ax + dir * 12, ay - 6)
+    .stroke({ width: 1.1, color: 0x5a4128 });
+  e.g.zIndex = ay + 0.1;
 }
 // The led animals (VB-429): a pawn on the way home with beasts has them on a halter, beside and a little behind it (ledBeasts); a dealer
 // leading beasts to or from the fair (VB-1478) has them the same way, on the road and on the host's green beside the goods it set out
 // (VB-1726). Up to three go one behind the other, more two abreast; sheep follow the first of them, which is on the halter. A pool by
 // pawn and place in its string, refilled each frame.
+const ledNow = new Set(); // the places in the strings drawn this frame, by pawn
 function drawLed(show) {
-  const used = new Set();
+  ledNow.clear();
   ledOut.clear();
-  for (const a of st.agents) {
-    if (a.inside) continue;
-    const beasts = ledBeasts(a); // asked first: what is led is not drawn in its herd, its leader in view or not
-    if (!show || !rigSeen(a.id)) continue;
-    const abreast = beasts.length > 3 ? 2 : 1;
-    beasts.forEach((b, k) => {
-      const key = a.id + ':' + k;
-      used.add(key);
-      let e = ledDraw.get(key);
-      if (!e) {
-        const sp = new PIXI.Sprite(art.cow[0][1]);
-        sp.anchor.set(0.5, 0.92);
-        L.objects.addChild(sp);
-        e = { sp, g: new PIXI.Graphics() };
-        L.objects.addChild(e.g);
-        ledDraw.set(key, e);
-      }
-      const sheep = b.cow === undefined,
-        dir = drawFacing[a.id],
-        x = drawX[a.id],
-        y = drawY[a.id],
-        row = Math.floor(k / abreast),
-        side = (k % abreast) * 5 + (abreast > 1 ? 0 : k), // the second beside the first, or a little below it
-        back = 13 + (sheep ? 10 : 15) * row + (k % abreast) * 3, // the next row a length further behind
-        sway = Math.sin(time * 3 + a.id + k) * 0.5,
-        tex = sheep ? art.sheep[0] : art.cow[b.cow][1];
-      if (e.sp.texture !== tex) e.sp.texture = tex;
-      e.sp.tint = b.tint ?? 0xffffff;
-      e.sp.visible = true;
-      e.sp.scale.set(dir * b.sc, b.sc);
-      e.sp.position.set(x - dir * back, y + 2 + side + sway);
-      e.sp.zIndex = y + 2 + side;
-      e.g.clear();
-      if (sheep && k) return;
-      e.g
-        .moveTo(x + dir * 1, y - 6)
-        .lineTo(x - dir * (back - (sheep ? 3.5 : 5)), y - (sheep ? 0.5 : 3) + side)
-        .stroke({ width: 1, color: 0x5a4128 });
-      e.g.zIndex = y + 2.1 + side;
-    });
-  }
+  for (const a of st.agents) if (!a.inside && mayLead(a)) drawString(a, show);
   for (const [key, e] of ledDraw)
-    if (!used.has(key)) {
+    if (!ledNow.has(key)) {
       e.sp.visible = false;
       e.g.clear();
     }
+}
+// Whether agent a can have beasts with it (ledBeasts): it has something in hand at a task, or a dealer's load.
+const mayLead = (a) => (a.hand && a.job) || st.pawns[a.id].load;
+function drawString(a, show) {
+  const beasts = ledBeasts(a); // asked first: what is led is not drawn in its herd, its leader in view or not
+  if (!show || !rigSeen(a.id)) return;
+  const abreast = beasts.length > 3 ? 2 : 1;
+  beasts.forEach((b, k) => {
+    const key = a.id + ':' + k;
+    ledNow.add(key);
+    let e = ledDraw.get(key);
+    if (!e) {
+      const sp = new PIXI.Sprite(art.cow[0][1]);
+      sp.anchor.set(0.5, 0.92);
+      L.objects.addChild(sp);
+      e = { sp, g: new PIXI.Graphics() };
+      L.objects.addChild(e.g);
+      ledDraw.set(key, e);
+    }
+    const sheep = b.cow === undefined,
+      dir = drawFacing[a.id],
+      x = drawX[a.id],
+      y = drawY[a.id],
+      row = Math.floor(k / abreast),
+      side = (k % abreast) * 5 + (abreast > 1 ? 0 : k), // the second beside the first, or a little below it
+      back = 13 + (sheep ? 10 : 15) * row + (k % abreast) * 3, // the next row a length further behind
+      sway = Math.sin(time * 3 + a.id + k) * 0.5,
+      tex = sheep ? art.sheep[0] : art.cow[b.cow][1];
+    if (e.sp.texture !== tex) e.sp.texture = tex;
+    e.sp.tint = b.tint ?? 0xffffff;
+    e.sp.visible = true;
+    e.sp.scale.set(dir * b.sc, b.sc);
+    e.sp.position.set(x - dir * back, y + 2 + side + sway);
+    e.sp.zIndex = y + 2 + side;
+    e.g.clear();
+    if (sheep && k) return;
+    e.g
+      .moveTo(x + dir * 1, y - 6)
+      .lineTo(x - dir * (back - (sheep ? 3.5 : 5)), y - (sheep ? 0.5 : 3) + side)
+      .stroke({ width: 1, color: 0x5a4128 });
+    e.g.zIndex = y + 2.1 + side;
+  });
 }
 // The beasts agent `a` leads, each as a herd's are drawn ({cow: its coat, or none for a sheep, sc, tint}; page/settlement herdAnimals):
 // the herd fetched home by the job `drove`, the ewes bought (`buy`), the cow of the job `lead` (VB-429), or a dealer's beasts in its load
@@ -237,16 +245,26 @@ function drawCarts(show, near) {
     for (const o of cartDraw[k].oxen) o.visible = false;
   }
 }
+// Whether herd hd is the one its sprites were made for: the same beasts in the same order, or as many sheep of each kind.
+function sameHerd(e, hd, gone) {
+  if (e.gone !== gone) return false;
+  if (gone) return true;
+  if (!hd.head) return !e.head && e.ewes === hd.ewes && e.rams === hd.rams && e.lambs === hd.lambs;
+  if (!e.head || e.head.length !== 2 * hd.head.length) return false;
+  for (let k = 0; k < hd.head.length; k++)
+    if (e.head[2 * k] !== hd.head[k].id || e.head[2 * k + 1] !== hd.head[k].kind) return false;
+  return true;
+}
 function drawHerds(c, show) {
   const out = Sim.stalled(c) || c.hour < 6 || c.hour >= 20,
     [x0, y0, x1, y1] = viewRect(60);
   for (const hd of st.herds) {
     let e = herdSprites.get(hd.id);
     const gone = hd.household === null && hd.at === undefined; // emptied (a herd left with nobody stands at its farm; VB-674)
-    const sig = gone ? '' : hd.head ? hd.head.map((h) => h.id + h.kind).join() : `${hd.ewes},${hd.rams},${hd.lambs}`;
-    if (!e || e.sig !== sig) {
+    if (!e || !sameHerd(e, hd, gone)) {
       if (e) for (const a of e.list) a.s.destroy();
-      e = { sig, list: [] };
+      const head = !gone && hd.head ? hd.head.flatMap((h) => [h.id, h.kind]) : null;
+      e = { gone, head, ewes: hd.ewes, rams: hd.rams, lambs: hd.lambs, list: [] };
       for (const an of gone ? [] : herdAnimals(hd)) {
         const s = new PIXI.Sprite(an.cow !== undefined ? art.cow[an.cow][0] : art.sheep[0]);
         s.anchor.set(0.5, 0.92);
@@ -339,6 +357,7 @@ function rowPlace(a, at) {
 }
 const Carts = VB['sim/carts'],
   CART_S = ART_S * 1.3; // a cart is drawn a little over the scale of the farm art, to read at the zoom the yard is seen from
+const posed = [0, 0, 0, 0]; // one pawn's place, face and stride, asked of the simulation into the same list for all
 function placePawns() {
   const n = st.agents.length;
   if (drawX.length < n) {
@@ -352,19 +371,19 @@ function placePawns() {
   const at = st.tick + stepShare; // drawn along each walker's leg, ahead of the simulation by less than a step (VB-474)
   for (let i = 0; i < n; i++) {
     const a = st.agents[i],
-      [x, y, face, stride] = Sim.poseOf(st, a, at); // a walker's place from its leg (VB-473)
+      pose = Sim.poseOf(st, a, at, posed); // a walker's place from its leg (VB-473)
     const rows = rowPlace(a, at) || standPlace(a, taken);
     if (rows) {
       drawX[i] = rows[0];
       drawY[i] = rows[1];
       drawFacing[i] = rows[2];
-      drawStride[i] = stride + rows[3] / 3.4;
+      drawStride[i] = pose[3] + rows[3] / 3.4;
       continue;
     }
-    drawX[i] = x;
-    drawY[i] = y;
-    drawFacing[i] = face;
-    drawStride[i] = stride;
+    drawX[i] = pose[0];
+    drawY[i] = pose[1];
+    drawFacing[i] = pose[2];
+    drawStride[i] = pose[3];
   }
 }
 let tAcc = 0;
@@ -394,7 +413,12 @@ function setDaylight(dark) {
   dayLight.style.opacity = dark.toFixed(3);
   dayLight.style.display = dark > 0 ? '' : 'none';
 }
-let begunHour = -1,
+// The charcoal stack at `tile`, drawn if none stands there yet (page/settlement drawStack).
+function stackFor(tile) {
+  if (!fireInfo.some((q) => q.tile === tile && q.jobs[0] === 'burncharcoal')) drawStack(w, tile);
+}
+let fencesRead = -1, // the quarter hour the fences' condition was last read
+  begunHour = -1,
   begunKey = '';
 function updateSettlement(dt) {
   if (!st) {
@@ -443,12 +467,17 @@ function updateSettlement(dt) {
   perfPiece('overlays, fields');
   seasonRound();
   perfPiece('season');
-  // a stretch is drawn again as it crosses into, or out of, broken (VB-2137: its condition is read, no pass marks it)
-  for (const f of fences) {
-    const broken = VB['sim/belongings'].fenceCondition(st, f.s) < 0.45;
-    if (broken !== f.broken) {
-      f.broken = broken;
-      redrawFence(f.g, sansOpen(f.s), broken);
+  // a stretch is drawn again as it crosses into, or out of, broken (VB-2137: its condition is read, no pass marks it); it wears over
+  // years, so it is read each quarter of a game hour, not each frame
+  const quarter = Math.floor(st.t * 4);
+  if (quarter !== fencesRead) {
+    fencesRead = quarter;
+    for (const f of fences) {
+      const broken = VB['sim/belongings'].fenceCondition(st, f.s) < 0.45;
+      if (broken !== f.broken) {
+        f.broken = broken;
+        redrawFence(f.g, sansOpen(f.s), broken);
+      }
     }
   }
   const c = Sim.cal(st.t),
@@ -553,14 +582,15 @@ function updateSettlement(dt) {
     h.smoke += ((fireLit ? 0.55 + (cooking ? 0.3 : 0) + (winter ? 0.15 : 0) : 0) - h.smoke) * ease;
     h.fire += ((fireLit ? night : 0) - h.fire) * ease;
     const smoking = near && h.smoke > 0.02;
-    h.puffs.forEach((p, k) => {
+    for (let k = 0; k < h.puffs.length; k++) {
+      const p = h.puffs[k];
       p.visible = smoking;
-      if (!smoking) return;
+      if (!smoking) continue;
       const ph = (time * 0.16 + k / h.puffs.length + h.f.id * 0.37) % 1;
       p.position.set(h.cx + ph * 9 + Math.sin(ph * 6 + k) * 1.4, h.cy - ph * 20);
       p.scale.set(0.09 + ph * 0.24);
       p.alpha = Math.min(0.95, (1 - ph * ph) * 2.2 * h.smoke * (ph < 0.1 ? ph * 10 : 1));
-    });
+    }
     const glowing = near && h.fire > 0.02,
       flicker = reduceMotion ? 1 : 0.86 + 0.14 * Math.sin(time * 7 + h.f.id * 1.7) * Math.sin(time * 2.3 + h.f.id);
     if (h.lit) {
@@ -587,25 +617,27 @@ function updateSettlement(dt) {
   }
   // a charcoal stack stands where one is burnt (page/settlement drawStack)
   for (const a of st.agents)
-    if (a.job && a.job.kind === 'burncharcoal' && a.leg && a.leg.kind === 'work')
-      if (!fireInfo.some((q) => q.tile === a.job.site && q.jobs[0] === 'burncharcoal')) drawStack(w, a.job.site);
+    if (a.job && a.job.kind === 'burncharcoal' && a.leg && a.leg.kind === 'work') stackFor(a.job.site);
   // the tar pits (VB-301) and the craft buildings' fires burn and smoke while someone works at them
   if (fireInfo.length) {
-    const burning = new Set();
-    for (const a of st.agents) if (a.job && a.leg && a.leg.kind === 'work') burning.add(`${a.job.kind}@${a.job.site}`);
+    for (const q of fireInfo) q.burns = false;
+    for (const a of st.agents)
+      if (a.job && a.leg && a.leg.kind === 'work')
+        for (const q of fireInfo) if (q.tile === a.job.site && q.jobs.includes(a.job.kind)) q.burns = true;
     for (const q of fireInfo) {
-      const burns = q.jobs.some((k) => burning.has(`${k}@${q.tile}`));
+      const burns = q.burns;
       if (q.show && burns !== q.lit) q.show((q.lit = burns));
       q.smoke += ((burns ? 0.9 : 0) - q.smoke) * ease;
       const on = near && q.smoke > 0.02;
-      q.puffs.forEach((p, k) => {
+      for (let k = 0; k < q.puffs.length; k++) {
+        const p = q.puffs[k];
         p.visible = on;
-        if (!on) return;
+        if (!on) continue;
         const ph = (time * 0.12 + k / q.puffs.length + q.tile * 0.13) % 1;
         p.position.set(q.x + ph * 7 + Math.sin(ph * 5 + k) * 1.6, q.y - ph * 26);
         p.scale.set(0.12 + ph * 0.32);
         p.alpha = Math.min(0.95, (1 - ph * ph) * 2 * q.smoke * (ph < 0.1 ? ph * 10 : 1));
-      });
+      }
     }
   }
   for (const l of labels) {

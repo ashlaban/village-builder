@@ -206,7 +206,8 @@ const HINTS = {
   'sim/lifecycle': { households: 'local', people: 'local', u: 'union' },
   'sim/meetings': { people: 'local' },
   'sim/jobs': { kept: 'local' }, // kept: the steps a household's review keeps (dropUnproposed), made fresh each review
-  'sim/steps': { s: 'plan.steps[]', view: 'local' }, // view: a household's tasks as a pawn's plan reads them, made fresh (householdTasks)
+  // view: a household's tasks as a pawn's plan reads them, made fresh (householdTasks); t: a task of a plan, its own module's record (taskAt)
+  'sim/steps': { s: 'plan.steps[]', view: 'local', t: 'local' },
   'sim/seasonal': {
     W: 'plan.season[]',
     H: 'plan.season[]',

@@ -91,10 +91,13 @@ function showField(o) {
     return;
   }
   const far = cam.z < PART_Z,
-    at = `${Math.floor(st.t * 4)} ${far} ${o.fd.stage} ${snowShown(o.fd.tile)}`;
+    quarter = Math.floor(st.t * 4),
+    stage = o.fd.stage,
+    snow = snowShown(o.fd.tile),
+    had = o.partAt; // compared one by one: a key written out each frame for every field was memory thrown away
   if (o.part) o.part.renderable = true;
-  if (at === o.partAt) return;
-  o.partAt = at;
+  if (had && had.quarter === quarter && had.far === far && had.stage === stage && had.snow === snow) return;
+  o.partAt = { quarter, far, stage, snow };
   const [ground, sown, from, to] = fieldParts(o.holder, o.fd, far),
     key = sown ? `${sown} ${from} ${to}` : '';
   if (ground !== o.stage) {
