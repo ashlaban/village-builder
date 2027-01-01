@@ -22,7 +22,7 @@ check(page.includes('app.ticker.add('), 'the page holds the page script');
 check(!!id, 'the page names its build, a hash of its sources');
 check(builtPage() === page, 'the same sources build the same page, in any directory');
 // the line on the menu and the loading screen (tools/lib/buildname): both the same; the week's island and its count, in Stockholm's time
-const lines = [...page.matchAll(/<p class="build-line">([^<]*)</g)].map((m) => m[1]);
+const lines = [...page.matchAll(/<p class="build-line[^"]*">([^<]*)</g)].map((m) => m[1]);
 check(lines.length === 2 && lines[0] === lines[1], `the menu and the loading screen tell the build: ${lines}`);
 const at = (...t) => t.map((x) => Date.parse(x));
 for (const [name, times] of [
