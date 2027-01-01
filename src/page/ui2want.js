@@ -2,9 +2,11 @@
 // ======== the map of wants (Kim, 22 Dec 2026) ========
 // One good at a time, chosen in a row of the goods wanted. The land round each house that wants it is shaded by how badly (goes without,
 // running low, would like it and would buy: sim/market villageWants), a mark gives the pieces; far out a village is one mark in the
-// colour of its worst level, its houses show as one zooms in (Kim). An order is drawn along the way people walk from its maker, wider
-// where more goes; a maker's mark, green, counts what is ordered of it. A want no maker has room for is ringed in dashes. A tap on a mark
-// lists who wants the good there and who makes it for them. All of it is a read of st; ui.want is the good chosen.
+// colour of its worst level, its houses show as one zooms in (Kim), and villages whose marks would lie over each other share one (Kim,
+// 1 Jan 2027), which parts as one zooms in. An order is drawn along the way people walk from its maker, wider where more goes; a maker's
+// mark, green, counts what is ordered of it. A want no maker has room for is ringed in dashes. A tap on a mark lists who wants the good
+// there and who makes it for them, a shared mark's its villages, each a tap from its own list. All of it is a read of st; ui.want is the
+// good chosen.
 const WANT_Z = 0.6, // zoomed in past this the houses have marks of their own
   WANT_LEVELS = [
     { word: 'without', say: 'goes without', color: 0xb3352a },
@@ -28,10 +30,11 @@ let wantOn = false,
   want = null, // {good, hour, list, goods, makers: Map(household -> pieces ordered of it)}
   wantWays = { day: -1, by: new Map() }; // the ways between two houses, found again each game day
 const wantNear = () => cam.z >= WANT_Z;
+const wantStep = () => Math.round(4 * Math.log2(cam.z)); // the zoom's step: what depends on the zoom is laid again as it turns
 const wantHouse = (hid) => st.farmsteads[st.households[hid].farmstead].house;
 const wantVillage = (hid) => st.farmsteads[st.households[hid].farmstead].village;
 const wantPieces = (list) => list.reduce((s, x) => s + x.n, 0);
-const wantWorst = (list) => Math.min(...list.map((x) => x.level));
+const wantWorst = (list) => Math.min(WANT_LEVELS.length, ...list.map((x) => x.level)); // past the last where none is wanted
 // no maker for it: none has room for the order, or it is not ordered yet and cannot be made at home
 const wantUnserved = (x) => x.maker === null && !x.own;
 // The good shown: the one chosen, else the one most ordered of the played household, else the mending for a household with a smithy, else
@@ -135,10 +138,11 @@ function refreshWant() {
     readWant();
   }
   if (wantLaid !== wantMarksKey()) {
-    wantLaid = wantMarksKey(); // zoomed in or out past WANT_Z too
+    wantLaid = wantMarksKey(); // zoomed in or out too
+    wantRehome();
     redraw('marks');
   }
-  const key = `${want.good}|${want.hour}|${Math.round(4 * Math.log2(cam.z))}`;
+  const key = `${want.good}|${want.hour}|${wantStep()}`;
   if (key === wantKey) return;
   wantKey = key;
   drawWant();
@@ -160,28 +164,85 @@ function resetWant() {
 }
 // ---- the marks ----
 // What the marks show, for the land's marks to be laid again (page/ui2land landMarks)
-const wantMarksKey = () => (wantOn && want ? `${want.good}|${want.hour}|${wantNear()}` : '');
+const wantMarksKey = () => (wantOn && want ? `${want.good}|${want.hour}|${wantNear() || wantStep()}` : '');
 const wantChip = (n, cls) => `<span class="${cls}">${sellN(n)}${goodIcon(want.good)}</span>`;
-function wantPins() {
-  if (!wantOn || !want) return [];
+// The marks by what they stand for: a house near, a village far out, [{id, tile, villages, list, made, x, y}]
+function wantPlaces() {
   const near = wantNear(),
     at = new Map(), // a house's tile near, a village's green far out
     place = (hid) => {
       const v = wantVillage(hid),
         tile = near ? wantHouse(hid) : st.villages[v].center;
-      if (!at.has(tile)) at.set(tile, { id: near ? `wanth${hid}` : `wantv${v}`, tile, list: [], made: 0 });
+      if (!at.has(tile))
+        at.set(tile, {
+          id: near ? `wanth${hid}` : `wantv${v}`,
+          tile,
+          villages: [v],
+          list: [],
+          made: 0,
+          x: w.hx[tile],
+          y: w.hy[tile],
+        });
       return at.get(tile);
     };
   for (const x of want.list) place(x.household).list.push(x);
   for (const [hid, n] of want.makers) place(hid).made += n;
-  return [...at.values()].map(({ id, tile, list, made }) => ({
+  return near ? [...at.values()] : wantJoin([...at.values()]);
+}
+// A mark's width on the screen: its chips, each its number, its icon and its padding (ui2.css .u2-want), at the size kept far out
+const WANT_AIR = 6, // the least room between two marks, px
+  WANT_TALL = 23 * U2_MARKET_MIN;
+const wantWide = ({ list, made }) =>
+  U2_MARKET_MIN *
+  [list.length ? wantPieces(list) : 0, made].filter((n) => n > 0).reduce((s, n) => s + 32 + 8 * sellN(n).length, 0);
+// The villages' marks joined, the nearest two first, until none lies over another: a joined mark stands in the middle of its greens and
+// has the name (id) of its first village. Reckoned at the far end of the zoom's step, so that none meet before it turns.
+function wantJoin(marks) {
+  const z = 2 ** ((wantStep() - 0.5) / 4),
+    left = marks.sort((a, b) => a.villages[0] - b.villages[0]);
+  for (;;) {
+    let best = null;
+    for (let i = 0; i < left.length; i++)
+      for (let j = i + 1; j < left.length; j++) {
+        const a = left[i],
+          b = left[j],
+          dx = Math.abs(a.x - b.x) * z,
+          dy = Math.abs(a.y - b.y) * z;
+        if (dx >= (wantWide(a) + wantWide(b)) / 2 + WANT_AIR || dy >= WANT_TALL + WANT_AIR) continue;
+        const d = Math.hypot(dx, dy);
+        if (!best || d < best.d) best = { d, a, b };
+      }
+    if (!best) return left;
+    const { a, b } = best,
+      n = a.villages.length,
+      m = b.villages.length;
+    a.x = (a.x * n + b.x * m) / (n + m);
+    a.y = (a.y * n + b.y * m) / (n + m);
+    a.villages.push(...b.villages);
+    a.list.push(...b.list);
+    a.made += b.made;
+    left.splice(left.indexOf(b), 1);
+  }
+}
+// The open panel kept at the mark that now holds its village, as the marks join and part
+function wantRehome() {
+  const P = ui.panel;
+  if (!want || wantNear() || !P || P.kind !== 'want' || !P.over.startsWith('wantv')) return;
+  const v = P.id ?? +P.over.slice(5),
+    mark = wantPlaces().find((m) => m.villages.includes(v));
+  if (mark) P.over = mark.id;
+}
+const wantChips = (list, made) =>
+  (list.length ? wantChip(wantPieces(list), `k${wantWorst(list)}${list.some(wantUnserved) ? ' unserved' : ''}`) : '') +
+  (made ? wantChip(made, 'maker') : '');
+function wantPins() {
+  if (!wantOn || !want) return [];
+  return wantPlaces().map(({ id, tile, list, made, x, y }) => ({
     id,
     tile,
-    cls: `u2-want${near ? '' : ' v'}`,
-    html:
-      (list.length
-        ? wantChip(wantPieces(list), `k${wantWorst(list)}${list.some(wantUnserved) ? ' unserved' : ''}`)
-        : '') + (made ? wantChip(made, 'maker') : ''),
+    off: [x - w.hx[tile], y - w.hy[tile]],
+    cls: `u2-want${id.startsWith('wantv') ? ' v' : ''}`,
+    html: wantChips(list, made),
     why: '',
   }));
 }
@@ -216,11 +277,44 @@ function wantRow(x) {
     `<i>${x.maker === null ? '' : actIcon('walk')}</i><span class="by">${who}</span>${wantClient(x)}</li>`
   );
 }
-// The panel of mark `mark` (a village's, wantv, or a house's, wanth), or null once the lens is off or the mark is gone
-function anchorWant(mark) {
+// The panel of a mark several villages share: a row a village, the worst off first; a tap on one opens its own list (ui.panel.id)
+function wantShared({ villages, list, made }) {
+  const rows = villages
+    .map((v) => ({
+      v,
+      wants: list.filter((x) => wantVillage(x.household) === v),
+      makes: [...want.makers].reduce((s, [hid, n]) => s + (wantVillage(hid) === v ? n : 0), 0),
+    }))
+    .sort((a, b) => wantWorst(a.wants) - wantWorst(b.wants) || wantPieces(b.wants) - wantPieces(a.wants))
+    .map(
+      ({ v, wants, makes }) =>
+        `<li class="u2-wantin"><button type="button" data-hud="wantin" data-v="${v}"><span>${esc(st.villages[v].name)}</span>` +
+        `<span class="u2-want">${wantChips(wants, makes)}</span></button></li>`,
+    );
+  return {
+    title: `${sellName(want.good)}, ${villages.length} villages`,
+    html:
+      `<div class="u2-atab"><section class="u2-aseg" data-seg="want">` +
+      `${sellHead(actIcon('purse'), made ? 'Wanted and made' : 'Wanted')}<ul class="u2-alist">${marketRows(rows)}</ul></section></div>`,
+  };
+}
+Object.assign(UI_CLICKS, {
+  // a village of a shared mark, or back to them all
+  wantin: (d) => {
+    ui.panel.id = d.v === '' ? undefined : +d.v;
+    ui.panel.more = 0;
+    redraw('marks');
+  },
+});
+// The panel of mark `mark` (a village's, wantv, or a house's, wanth), `one` the village chosen of a shared mark; null once the lens is
+// off or the mark is gone
+function anchorWant(mark, one) {
   if (!wantOn || !want) return null;
-  const id = +mark.slice(5),
-    here = mark.startsWith('wantv') ? (hid) => wantVillage(hid) === id : (hid) => hid === id,
+  const far = mark.startsWith('wantv'),
+    shared = far && !wantNear() ? wantPlaces().find((m) => m.id === mark && m.villages.length > 1) : null;
+  if (shared && one === undefined) return wantShared(shared);
+  const id = one ?? +mark.slice(5),
+    here = far ? (hid) => wantVillage(hid) === id : (hid) => hid === id,
     list = want.list.filter((x) => here(x.household)).sort((a, b) => a.level - b.level || b.n - a.n),
     made = [...want.makers].filter(([hid]) => here(hid)).sort((a, b) => b[1] - a[1]);
   if (!list.length && !made.length) return null;
@@ -232,9 +326,7 @@ function anchorWant(mark) {
       `<span class="by">${for_.map((x) => wantFace(x.household)).join('')}</span></li>`
     );
   });
-  const clients = wantMends() || want.good.startsWith('tool/'); // rows of two lines, a few at a time
-  const wants = list.map(wantRow),
-    shown = clients ? marketRows(wants) : wants.join('');
+  const shown = marketRows(list.map(wantRow)); // a few at a time
   const seg = (icon, name, body) =>
     body
       ? `<section class="u2-aseg" data-seg="want">${sellHead(icon, name)}<ul class="u2-alist">${body}</ul></section>`
@@ -243,7 +335,10 @@ function anchorWant(mark) {
     title: `${sellName(want.good)}, ${mark.startsWith('wantv') ? st.villages[id].name : sellWho(id).given}`,
     html:
       `<div class="u2-atab">${seg(actIcon('purse'), wantMends() ? 'Worn here' : 'Wanted here', shown)}` +
-      `${seg(actIcon('build'), wantMends() ? 'Mended here' : 'Made here', rows.join(''))}</div>`,
+      `${seg(actIcon('build'), wantMends() ? 'Mended here' : 'Made here', rows.join(''))}</div>` +
+      (shared
+        ? `<div class="u2-sellacts">${sellAct('data-hud="wantin" data-v=""', actIcon('back'), `All ${shared.villages.length} villages`)}</div>`
+        : ''),
   };
 }
 // ---- the row of goods, over the bottom corners ----
