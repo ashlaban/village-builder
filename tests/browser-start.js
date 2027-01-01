@@ -232,6 +232,19 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     if (game.coast !== coast) fail(`${sc}: the coast is "${game.coast}", not "${coast}" as asked for`);
     if (game.gap !== gap) fail(`${sc}: the islands lie ${game.gap} apart, not ${gap} as asked for`);
     if (game.goods !== goods) fail(`${sc}: the goods are "${game.goods}", not "${goods}" as asked for`);
+    // the loader said that it generates, and which archipelago (Kim, 1 Jan 2027)
+    const told = await page.evaluate(() => [
+      document.getElementById('loader').dataset.mode,
+      document.getElementById('loadName').textContent === window.__start.w.name,
+      document.getElementById('loadFacts').textContent,
+    ]);
+    if (
+      told[0] !== 'generate' ||
+      !told[1] ||
+      !told[2].includes('Tiny (') ||
+      !told[2].includes(`Seed${await page.evaluate(() => window.__start.w.seed)}`)
+    )
+      fail(`${sc}: the loader told ${JSON.stringify(told)}`);
     const made = await page.evaluate(() => [window.__start.w.lat, document.getElementById('meta').textContent]);
     if (!/ tiny map/.test(made[1])) fail(`${sc}: the map is not called tiny: ${made[1]}`);
     if (made[0] !== lat || (lat === 62) !== made[1].includes('northern climate'))

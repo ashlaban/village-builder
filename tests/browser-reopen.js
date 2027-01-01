@@ -66,6 +66,12 @@ const id = /const BUILD = '([^']+)'/.exec(html)[1];
     await open();
     assert.deepStrictEqual(await at(), was, 'back at the same moment and place, paused');
     assert(await page.locator('#landing').isHidden(), 'the main menu is not shown');
+    const told = await page.evaluate(() => [
+      document.getElementById('loader').dataset.mode,
+      document.getElementById('loadFacts').textContent,
+    ]);
+    assert.strictEqual(told[0], 'load', 'the loader says that a saved game is loaded');
+    assert(/Saved inYear \d+.*Seed7/.test(told[1]), `and which: ${told[1]}`);
     body = html.split(id).join('0'.repeat(id.length)); // a new build came out meanwhile
     await thrown();
     await open();

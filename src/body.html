@@ -420,9 +420,33 @@
 </div>
 
 <div class="loader" id="loader">
-  <div>
-    <p id="loadText" class="head">Generating the archipelago</p>
-    <div class="bar"><i id="loadBar"></i></div>
+  <div class="loader-art" id="loaderArt" aria-hidden="true">
+    <svg class="chart-sheet" id="chartSheet" fill="none" stroke="#3a2f22"></svg>
+    <div class="chart-sea" id="chartSea"></div>
+    <div class="ship" id="chartShip" hidden>
+      <svg viewBox="-44 -68 84 94" width="84" height="94" fill="none" stroke="#3a2f22" stroke-linejoin="round">
+        <path d="M-30-6Q-24 12-10 13H14Q28 10 34-9Q2 4-30-6Z" fill="#8a5a33" stroke-width="1.3" />
+        <path d="M-28-2Q2 6 33-4M-25 2Q2 10 30 0" stroke-width=".7" />
+        <path d="M1 0V-64" stroke-width="1.6" />
+        <path d="M-20-48H23Q34-28 24-9Q4-15-19-9Q-9-28-20-48Z" fill="#f8f0da" />
+        <path d="M-13-48H-5Q3-29-5-12.5L-13-10.6Q-4-28-13-48ZM3-48H11Q20-29 12-11.800L4-12.700Q12-29 3-48ZM18-48H23Q34-28 24-9L19-10.400Q28-28 18-48Z" fill="#a8392b" stroke="none" />
+        <path d="M-20-48H23Q34-28 24-9Q4-15-19-9Q-9-28-20-48Z" stroke-width="1.200" />
+        <path d="M1-56L17-60L1-64" fill="#a8392b" />
+        <path d="M-40 15q3-3 6.500 0t6.500 0t6.500 0t6.500 0M-4 18q3.500-3 7.500 0t7.500 0t7.500 0t7.500 0M-26 22q3-3 5.500 0t5.500 0t5.500 0t5.500 0" stroke-width=".9" />
+      </svg>
+    </div>
+  </div>
+  <!-- whether an archipelago is generated or a saved game loaded, which one, and how far it is (page/loader loaderShows); plain while the page itself starts -->
+  <div class="load-words">
+    <div class="load-title">
+      <p class="load-mode head" id="loadMode" hidden></p>
+      <h2 class="head" id="loadName">Skärgård</h2>
+    </div>
+    <div class="load-foot">
+      <div class="load-step head" role="status"><span id="loadText">Starting the game</span><span id="loadShare" aria-hidden="true"></span></div>
+      <div class="bar"><i id="loadBar"></i></div>
+      <ul id="loadFacts" hidden></ul>
+    </div>
   </div>
   <p class="build-line head">__BUILD_LINE__</p>
 </div>

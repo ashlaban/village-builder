@@ -25,6 +25,7 @@
   "page/water.js",
   "page/nearest.js",
   "page/loader.js",
+  "page/chart.js",
   "page/tileinfo.js",
   "page/input.js",
   "page/look.js",

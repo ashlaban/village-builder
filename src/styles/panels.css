@@ -611,32 +611,184 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
   color: #e3eeea;
   transition: opacity 0.7s;
 }
+/* the sea chart behind the words (page/chart): paper, before anything is drawn on it */
+.loader-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: radial-gradient(circle at center, #f3e8cb 20%, #d9c294 75%);
+}
+.loader-art .chart-sheet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.loader-art .chart-sheet text {
+  font-family: var(--head);
+  font-style: italic;
+  font-weight: 600;
+  text-anchor: middle;
+}
+/* the islands, cut by the sheet's inner line: its box is the screen's, so that page/chart places them by the screen's px */
+.chart-sea {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(11px);
+}
+.loader-art canvas,
+.loader-art .ship {
+  position: absolute;
+}
+.loader-art .isle {
+  animation: inked 1.2s ease-out;
+}
+/* the ship's keel stands at the element's corner, so that page/chart places it by one point */
+.loader-art .ship {
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  transition: transform 1.2s ease-out;
+}
+.loader-art .ship svg {
+  display: block;
+  margin: -81px 0 0 -44px;
+  transform-origin: 50% 85%;
+  animation: bob 3.6s ease-in-out infinite alternate;
+}
+@keyframes inked {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes bob {
+  from {
+    transform: rotate(-3deg) translateY(1px);
+  }
+  to {
+    transform: rotate(3deg) translateY(-2px);
+  }
+}
 .loader.done {
   opacity: 0;
   pointer-events: none;
 }
-.loader p {
+/* the words, written straight on the chart as an old map's are (Kim, 1 Jan 2027: blended into the background, as on the old screen): the
+   title over the map, what is done and the land's facts under it (page/chart lays the map and the ship between them) */
+.load-words {
+  position: absolute;
+  z-index: 1;
+  inset: calc(env(safe-area-inset-top, 0px) + 24px) 30px calc(env(safe-area-inset-bottom, 0px) + 50px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  color: #3a2f22; /* the chart's ink */
+}
+.load-words p,
+.load-words h2,
+.load-words ul {
   margin: 0;
+  padding: 0;
+}
+.load-title {
   text-align: center;
-  font-size: 22px;
+}
+/* what is under way, the two told apart by word, sign and ink: a new archipelago green, a saved game red */
+.load-words .load-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #1f5a3f;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.loader[data-mode='load'] .load-mode {
+  color: var(--red2);
+}
+.load-mode .ico {
+  width: 20px;
+  height: 20px;
+}
+/* the name as the game's own title is lettered (tools/logo) */
+.load-words h2 {
+  color: var(--red);
+  font:
+    700 58px/1 'Grenze Gotisch',
+    var(--head);
+}
+.load-foot {
+  width: min(100%, 460px);
+}
+.load-words .load-step {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
   color: inherit;
+  font-size: 19px;
+  line-height: 1.2;
 }
 .loader .bar {
-  width: min(280px, 70vw);
   height: 3px;
-  margin-top: 14px;
+  margin-top: 5px;
   border-radius: 3px;
   overflow: hidden;
-}
-.loader .bar {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(58, 47, 34, 0.22);
 }
 .loader .bar i {
   display: block;
   height: 100%;
   width: 0;
-  background: #9fd6c6;
+  background: #a8392b; /* the ship's sail */
 }
+/* the land's facts, small: they are looked up, not read */
+#loadFacts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px 14px;
+  margin-top: 9px;
+  list-style: none;
+  font: italic 500 14px/1.3 var(--head);
+}
+#loadFacts[hidden] {
+  display: none;
+}
+#loadFacts li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+#loadFacts .ico {
+  width: 14px;
+  height: 14px;
+}
+#loadFacts small {
+  font-size: inherit;
+}
+#loadFacts span {
+  font-weight: 700;
+}
+/* a phone on its side, and other low screens: the title on one line */
+@media (max-height: 520px) {
+  .load-title {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+  .load-words h2 {
+    font-size: 36px;
+  }
+}
+@media (min-width: 560px) {
+  .load-foot {
+    width: min(100%, 620px);
+  }
+}
+
 /* the build: its name, the time of its commit, the commit (tools/lib/buildname); at the menu card's foot and under the loading screen */
 .build-line {
   margin: 0;
@@ -654,9 +806,9 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
   font-size: 17px;
   color: inherit;
 }
-/* over the sea chart's pale paper, in ink as its card */
+/* over the sea chart's pale paper, in its ink */
 .loader-art ~ .build-line {
-  color: var(--ink2);
+  color: #3a2f22;
 }
 .err {
   max-width: 34ch;
@@ -667,7 +819,14 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
 }
 @media (prefers-reduced-motion: reduce) {
   .loader {
+    transition-duration: 1ms; /* not none: the chart is let go of when it ends (page/chart) */
+  }
+  .loader-art .ship {
     transition: none;
+  }
+  .loader-art .isle,
+  .loader-art .ship svg {
+    animation: none;
   }
 }
 

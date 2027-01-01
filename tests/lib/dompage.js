@@ -7,7 +7,11 @@ const { builtPage } = require('./page');
 
 // spring: every game the page seeds starts in spring, as before VB-2120 (a page test of drawing that needs the herds out and the fields worked)
 function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', painted = 3, spring = false } = {}) {
-  const html = patch(builtPage().replace(/<script src=[^>]+><\/script>/, ''));
+  // no sea chart behind the loading screen (page/chart; tests/browser-chart.js): the stand-in canvases cannot stand in the page
+  const open = 'function chartOpen() {\n',
+    built = builtPage();
+  if (!built.includes(open)) throw new Error('openPage: the page no longer has chartOpen');
+  const html = patch(built.replace(/<script src=[^>]+><\/script>/, '').replace(open, open + '  return;\n'));
   const out = { failed: 0 };
   const fail = (m) => {
     out.failed++;
