@@ -96,17 +96,20 @@ function seasonOf(at) {
     cl = at === null && st ? st.climate : null; // drawn-allow: the day fallen keys the redraw only
   return `${Math.floor(t / VB['sim/rules'].DAY)}:${cl ? `${cl.year}.${cl.day}` : at}`;
 }
+// The world on the stage takes the looks it was painted in; what the day makes of them is still to be worked out.
+function seasonOn() {
+  seasonFor = w;
+  seasonKey = null;
+  seasonShown = seasonPre.get(w) || null;
+  if (seasonShown) for (const o of roofSprites) roofLook(o);
+}
 function refreshSeason() {
   if (!w) return;
   // the archipelago editor's world: each tile as a normal winter has it at the start date chosen (page/editor edStartT), placed or not
   const at = edStartT(),
     key = seasonOf(at);
   if (seasonFor === w && seasonKey === key) return;
-  if (seasonFor !== w) {
-    seasonFor = w;
-    seasonShown = seasonPre.get(w) || null;
-    if (seasonShown) for (const o of roofSprites) roofLook(o);
-  }
+  if (seasonFor !== w) seasonOn();
   seasonKey = key;
   seasonJob = null;
   const now = at !== null ? Season.normalLooks(w, at) : st && st.w === w ? Season.tileLooks(st) : null;
@@ -129,6 +132,12 @@ function seasonRound() {
   do {
     if (seasonJob.steps.next().done) return void ((seasonKey = key), (seasonJob = null));
   } while (performance.now() < until);
+}
+// A game's first season, in steps, before its first frame (page/loader warmUp)
+function* seasonFirst() {
+  if (!st || st.w !== w || edStartT() !== null) return;
+  if (seasonFor !== w) seasonOn();
+  while (seasonKey !== seasonOf(null)) yield seasonRound();
 }
 // The looks `now` shown: in steps up to the last, which changes what is shown.
 function* showSeason(now) {
