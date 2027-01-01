@@ -130,7 +130,7 @@ async function readSave(blob) {
   }
   if (!d || !(d.save || (d.format && d.state))) return { refused: 'This is not a save of the game.' };
   if (!d.save || !READS.includes(d.save.format)) return { refused: OTHER_BUILD };
-  return { save: d.save, land: d.land };
+  return { save: d.save, land: d.land, label: d.label };
 }
 // Goes on from a save read from a slot or a file; a file's run takes no slot until it is saved (Kim, 10 Nov).
 async function loadBlob(blob) {
@@ -145,6 +145,7 @@ async function loadBlob(blob) {
       false,
       {},
       r.land,
+      r.label,
     );
   }
   return r;
@@ -335,7 +336,8 @@ function takeLeft() {
 }
 async function reopen(left) {
   reopening = left;
-  setLoad('Returning to the villages', 0);
+  loaderShows('load');
+  setLoad('Reading the save', 0);
   let r;
   try {
     r = await loadStored(left.key);

@@ -43,6 +43,7 @@ function failed(msg) {
   p.textContent = msg;
   p.classList.add('err');
   document.querySelector('.loader .bar').style.display = 'none';
+  $('loadShare').textContent = '';
 }
 if (!window.PIXI) {
   failed('The rendering library didn’t load. Check your connection and reload the page.');

@@ -3,8 +3,54 @@
 const loader = $('loader');
 const setLoad = (text, p) => {
   if (text) $('loadText').textContent = text;
-  if (p != null) $('loadBar').style.width = (p * 100).toFixed(1) + '%';
+  if (p != null) {
+    $('loadBar').style.width = (p * 100).toFixed(1) + '%';
+    $('loadShare').textContent = Math.round(p * 100) + '%';
+  }
 };
+// The archipelago's name, told by the generator as its work begins; its line keeps its height until then.
+const loaderNames = (name) => ($('loadName').textContent = name || '\u00a0');
+// What the loader says is under way (Kim, 1 Jan 2027: clearly whether it loads or generates, and which archipelago): `mode` 'generate', a new
+// one, or 'load', a saved game; its facts, in the start's words and icons, once they are known.
+function loaderShows(mode, facts = []) {
+  const load = mode === 'load';
+  loader.dataset.mode = mode;
+  $('loadMode').hidden = false;
+  $('loadMode').innerHTML = load
+    ? `${actIcon('barn')}Loading a saved game`
+    : `${ICON.dice}Generating a new archipelago`;
+  loaderNames('');
+  $('loadFacts').innerHTML = facts.map(([icon, what, val]) => placeRow(icon, what, esc(val))).join('');
+  $('loadFacts').hidden = !facts.length;
+}
+// The facts of the archipelago `opt` (the generator's options) makes of a seed. `size`: one of SIZES, or none for an editor's own land.
+// The coast and the goods are told only where they are not the usual ones. label: a save's (page/saves saveLabel), for when it stands and
+// who is played.
+function loadFacts(seed, scenario, size, opt, lat, label = '') {
+  const named = (sel, v) => {
+      const o = [.../** @type {HTMLSelectElement} */ ($(sel)).options].find((x) => x.value === v);
+      return o && o.textContent;
+    },
+    [when, who] = (label.split('): ')[1] || '').split(', playing '),
+    { isles, coast, goods, landFrac } = opt;
+  return [
+    when && [ICON.calendar, 'Saved in', when[0].toUpperCase() + when.slice(1)],
+    who && [sign('people'), 'Playing', who],
+    [
+      actIcon('village'),
+      'Scenario',
+      scenario === 'manual' ? 'Placed by hand' : (START_WORDS[scenario] || { name: scenario }).name,
+    ],
+    [ICON.dice, 'Seed', String(seed)],
+    [ICON.mapsize, 'Land', named('genSize', size) || `${opt.cols} by ${opt.rows} tiles`],
+    size
+      ? [goodIcon('rowboat'), 'Open sea', named('genIsles', seaChoice({ isles, gap: (isles && isles.gap) || 0 }))]
+      : landFrac && [actIcon('village'), 'Land share', `${Math.round(landFrac * 100)}%`],
+    [ICON.temp, 'Winter', named('genClimate', String(lat)) || `${lat}° N`],
+    coast && [ICON.shore, 'Coast', named('genCoast', coast)],
+    goods && [goodIcon('ore'), 'Ore, clay', named('genGoods', goods)],
+  ].filter(Boolean);
+}
 async function drive(gen, onP) {
   let r,
     last = performance.now();
@@ -159,7 +205,7 @@ const sizeOpt = (size, { isles = false, gap = 0, coast = '', goods = '' }) => ({
   ...(goods ? { goods } : {}),
 });
 // save: a save to go on from (Sim.save's data; page/saves), on the world regenerated from its seed and size; sum: the sum of the land it
-// was made on (page/saves landSum), where it says: a build that raises another land from the seed refuses it.
+// was made on (page/saves landSum), where it says: a build that raises another land from the seed refuses it; label: its own, for the loader.
 // size: one of SIZES, or the editor's generation options {cols, rows, landFrac, regionRadius, ..., apply, byHand, places} (page/editor),
 // `apply(wd)` laying what was changed by hand on the land raised and `places` what was placed, for the manual scenario. A game on land
 // changed by hand (byHand) is `unsaved`.
@@ -167,7 +213,7 @@ const sizeOpt = (size, { isles = false, gap = 0, coast = '', goods = '' }) => ({
 // (IslesShape), coast: 'fine' for the finer coast (src/coast), goods: 'own' for islands rich in a good each (gen/geology RICH;
 // Kim, 25 Dec 2026: a setting for now)}. A save
 // of an editor's world, or of one with any of them, has its land's options in it (`made`).
-async function build(seed, scenario, size, save = null, quick = false, land = {}, sum = undefined) {
+async function build(seed, scenario, size, save = null, quick = false, land = {}, sum = undefined, label = '') {
   const custom = typeof size === 'object' ? size : null,
     // a new world in the climate chosen (the editor's world in its own centre latitude); a loaded one takes its own from the save (sim/saves)
     lat = save ? undefined : custom && typeof custom.lat === 'number' ? custom.lat : choice.lat,
@@ -192,11 +238,15 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
   $('editor').hidden = true;
   building = true;
   loader.classList.remove('done');
-  setLoad('Generating the archipelago', 0);
+  loaderShows(
+    save ? 'load' : 'generate',
+    loadFacts(seed, scenario, custom ? null : size, opt, save ? save.lat : opt.lat, label),
+  );
+  setLoad(save ? 'Raising its land again' : 'Raising the land', 0);
   while (demoJob) await demoJob; // a showcase island is still being raised: it is swapped in first, and out again below
   await frame();
   await frame();
-  const wd = await drive(G.generate(seed, opt), (p) => setLoad(null, p * 0.5));
+  const wd = await drive(G.generate(seed, opt, loaderNames), (p) => setLoad(null, p * 0.5));
   VB['coast/shape'].begin(wd, opt); // the finer coast's trial (src/coast)
   if (custom && custom.apply) custom.apply(wd);
   // the land's options, kept with the world for its saves
@@ -206,7 +256,7 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
     wd.made = made;
   } else if (land.isles || land.coast || land.goods) wd.made = sizeOpt(size, land);
   setLoad(
-    save ? 'Returning to the villages' : scenario === 'solo' ? 'Landing the lone settler' : 'Settling the founders',
+    save ? 'Returning to the villages' : scenario === 'solo' ? 'Landing the lone settler' : 'Settling the villages',
     0.52,
   );
   await frame();

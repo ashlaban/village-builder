@@ -615,27 +615,101 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
   opacity: 0;
   pointer-events: none;
 }
-.loader p {
+.load-card {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw - 32px));
+  padding: 16px 18px;
+  color: var(--ink2);
+}
+.load-card p,
+.load-card h2 {
   margin: 0;
+}
+/* what is under way, the two told apart at a glance: a new archipelago green, a saved game dark */
+.load-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+  border-radius: 9px;
+  background: var(--pine);
+  color: #f3fbf4;
+  font: 800 15px/1.1 var(--body);
+}
+.loader[data-mode='load'] .load-mode {
+  background: var(--ink2);
+  color: var(--paper);
+}
+.load-mode .ico {
+  width: 20px;
+  height: 20px;
+}
+.load-card h2 {
+  padding-top: 10px;
   text-align: center;
-  font-size: 22px;
-  color: inherit;
+  font-size: 30px;
+  line-height: 1.15;
+}
+.load-step {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 15px;
+}
+.load-step b {
+  font-variant-numeric: tabular-nums;
 }
 .loader .bar {
-  width: min(280px, 70vw);
-  height: 3px;
-  margin-top: 14px;
+  height: 6px;
+  margin-top: 5px;
   border-radius: 3px;
   overflow: hidden;
-}
-.loader .bar {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(31, 42, 38, 0.16);
 }
 .loader .bar i {
   display: block;
   height: 100%;
   width: 0;
-  background: #9fd6c6;
+  background: var(--pine);
+}
+.loader[data-mode='load'] .bar i {
+  background: var(--ink2);
+}
+#loadFacts {
+  margin-top: 12px;
+  font-size: 15px;
+}
+#loadFacts li {
+  display: grid;
+  grid-template-columns: 22px auto 1fr;
+  gap: 8px;
+  padding: 4px 2px;
+}
+#loadFacts .u2-anum {
+  text-align: right;
+}
+#loadFacts .ico {
+  width: 18px;
+  height: 18px;
+}
+/* a phone on its side: the facts in two columns */
+@media (max-height: 480px) and (min-width: 560px) {
+  .load-card {
+    width: min(620px, calc(100vw - 32px));
+    padding: 12px 18px;
+  }
+  .load-card h2 {
+    padding-top: 6px;
+    font-size: 24px;
+  }
+  #loadFacts {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 20px;
+  }
 }
 .err {
   max-width: 34ch;
