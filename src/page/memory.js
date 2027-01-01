@@ -12,13 +12,20 @@ const memArrays = (o) => total(Object.values(o || {}).map((v) => (ArrayBuffer.is
 function memPictures() {
   const held = /** @type {any} */ (app.renderer).texture?.managedTextures || []; // Pixi's own list of what it put on the card
   let drawn = 0,
+    areas = 0, // of them, the areas' that are in use
     land = 0;
   for (const r of canvases) {
     const c = r.deref();
     if (c) drawn += c.width * c.height * 4;
   }
-  for (const ch of chunks.values()) if (ch.land) land += ch.land.img.data.length;
-  return { drawn, land, card: total(held.map(memTexels)) };
+  for (const ch of chunks.values()) {
+    if (ch.land) land += ch.land.img.data.length;
+    for (const sp of [ch.spr, ch.way]) {
+      const c = sp && sp.texture.source.resource;
+      if (c) areas += c.width * c.height * 4;
+    }
+  }
+  return { drawn, areas, land, card: total(held.map(memTexels)) };
 }
 // The records of a game: 16 bytes an object and 8 a field, 32 a pair of a Map or a Set, which is near what browsers take.
 function memRecords(root) {
@@ -84,7 +91,11 @@ function memParts(age) {
   const p = memPictures(),
     g = memCounted(age);
   return {
-    pictures: [p.drawn, 'pictures of the map, buildings and icons', 'counted'],
+    pictures: [
+      p.drawn,
+      `pictures of the map, buildings and icons, ${memMB(p.areas)} of them the areas painted`,
+      'counted',
+    ],
     card: [p.card, 'the same pictures on the graphics card', 'counted'],
     repaint: [p.land, 'land kept to repaint areas from', 'counted'],
     screen: [memScreen(), 'the screen', 'reckoned'],
