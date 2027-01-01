@@ -10,6 +10,8 @@ import { drafted, openOffer } from './offers.ts';
 import { askOffer } from './asking.ts';
 import { goesWith } from './holding.ts';
 import { isHolder } from './records.ts';
+import { kindOf } from './decisions.ts';
+import { freeToWed } from './unwed.ts';
 
 // The child of pawn id's household first in line for its farm who would live elsewhere at `home`, or null
 function heirGone(st: State, o: Offer, home: number, id: number) {
@@ -59,5 +61,24 @@ function askTable(st: State, id: number, args: { for?: number; partner?: number 
     o = c && drafted(st, c);
   return !o || typeof o === 'string' ? null : tableOf(st, o, id, set);
 }
-const X_PAGE = ['bargainTable', 'askTable'] as const;
-export { X_PAGE as PAGE, bargainTable, askTable };
+// Those of pawn id's household for whom it may ask the hand of `partner` (Kim, 1 Jan 2027: asked from that pawn's own panel), itself among
+// them, whoever the Decisions' list would show first: [{for, no (the key of the first prerequisite that fails, or null), offer (the open
+// match offer between the two, or null)}]; those it may not speak for are left out.
+function handsFor(st: State, id: number, partner: number) {
+  const q = st.pawns[partner],
+    hh = st.pawns[id].household,
+    K = kindOf('ask');
+  if (!K || !freeToWed(st, q) || q.household === null || q.household === hh) return [];
+  const out: { for: number; no: string | null; offer: Offer | null }[] = [];
+  for (const x of new Set([id, ...(hh === null ? [] : st.households[hh].members)])) {
+    const p = st.pawns[x];
+    if (p.sex === q.sex || !freeToWed(st, p)) continue;
+    const [man, woman] = p.sex === 'm' ? [x, partner] : [partner, x],
+      offer = st.offers.find((o) => o.basis === 'match' && o.gives.man === man && o.wants.woman === woman) ?? null,
+      no = offer ? null : (K.prereqs(st, id, { for: x, partner }).find((r) => !r.met)?.k ?? null);
+    if (no !== 'free to marry') out.push({ for: x, no, offer });
+  }
+  return out;
+}
+const X_PAGE = ['bargainTable', 'askTable', 'handsFor'] as const;
+export { X_PAGE as PAGE, bargainTable, askTable, handsFor };

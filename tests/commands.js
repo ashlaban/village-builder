@@ -1349,6 +1349,7 @@ console.log(
     'offersTo',
     'bargainTable',
     'askTable',
+    'handsFor',
     'comers',
     'placeTable',
     'successor',
