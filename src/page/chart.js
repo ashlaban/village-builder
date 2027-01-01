@@ -15,8 +15,9 @@ const loaderArt = $('loaderArt'),
   };
 let chart = null; // {room, sail, s, x, y}: a map unit in px, and where the map's corner stands, set by the first land; null while none is up
 // px: between the map and the sheet's frame, between the map and the words; canvas px a px, at most; how
-// much wider than the sheet the islands may be
-const SHEET = { edge: 14, gap: 10, dpr: 2, over: 1.35 };
+// much wider than the sheet the islands may be; the outer and the inner line of the frame from the screen's edge, and the radius of the outer
+// at a rounded corner of the screen: no page is told the screen's own, 47 to 62 px on iPhones, and 42 stays inside all of them
+const SHEET = { edge: 14, gap: 10, dpr: 2, over: 1.35, lines: [7, 11], round: 42 };
 
 // An island's canvas, of w by h px at x, y on the chart, its context scaled to px.
 function chartCanvas(x, y, w, h) {
@@ -49,6 +50,25 @@ function chartRose(x, y, r) {
     `<text y="${q(-1.07)}" font-size="${q(0.3)}" fill="${CHART.ink}" stroke="none">N</text></g>`
   );
 }
+// The radii of the frame's corners `inset` px from the screen's edge, [top, bottom]: rounded where the phone's screen is. The room it keeps
+// free at the foot (the home bar) tells that the page reaches the screen's foot, at a side that the phone is held sideways.
+function chartCorners(inset) {
+  const { paddingTop, paddingBottom, paddingLeft, paddingRight } = getComputedStyle(loaderArt),
+    r = SHEET.round + SHEET.lines[0] - inset,
+    side = parseFloat(paddingLeft) + parseFloat(paddingRight) > 0;
+  return [side || parseFloat(paddingTop) > 0 ? r : 0, side || parseFloat(paddingBottom) > 0 ? r : 0];
+}
+// The frame's line `inset` px from the edge of a screen of w by h px.
+function chartFrame(inset, w, h) {
+  const [t, b] = chartCorners(inset),
+    x = w - inset,
+    y = h - inset,
+    arc = (r, dx, dy) => `a${r} ${r} 0 0 1 ${dx * r} ${dy * r}`;
+  return (
+    `M${inset + t} ${inset}H${x - t}${arc(t, 1, 1)}V${y - b}${arc(b, -1, 1)}` +
+    `H${inset + b}${arc(b, -1, -1)}V${inset + t}${arc(t, 1, -1)}Z`
+  );
+}
 // The empty sheet: its frame, the lines of the wind and the rose. SVG, for a canvas of the whole screen takes
 // some 5 MB on a phone.
 function chartOpen() {
@@ -69,12 +89,15 @@ function chartOpen() {
     const a = (k * Math.PI) / 16;
     winds += `M${rx} ${ry}L${(rx + (w + h) * Math.cos(a)).toFixed(1)} ${(ry + (w + h) * Math.sin(a)).toFixed(1)}`;
   }
-  const sheet = $('chartSheet');
+  const sheet = $('chartSheet'),
+    [outer, inner] = SHEET.lines,
+    [t, b] = chartCorners(inner);
+  $('chartSea').style.clipPath = `inset(${inner}px round ${t}px ${t}px ${b}px ${b}px)`;
   sheet.setAttribute('viewBox', `0 0 ${w} ${h}`);
   sheet.innerHTML =
     `<path d="${winds}" stroke="rgba(120, 70, 40, 0.2)" stroke-width=".6"/>` +
-    `<rect x="7" y="7" width="${w - 14}" height="${h - 14}" stroke-width="1.4"/>` +
-    `<rect x="11" y="11" width="${w - 22}" height="${h - 22}" stroke-width=".6"/>` +
+    `<path d="${chartFrame(outer, w, h)}" stroke-width="1.4"/>` +
+    `<path d="${chartFrame(inner, w, h)}" stroke-width=".6"/>` +
     chartRose(rx, ry, r);
   // the ship's way: from the sheet's left toward the rose
   chart.sail = { x: 62, y: ry + r * 0.6, far: Math.max(0, rx - r - 62 - 46), size: way / 116 };
