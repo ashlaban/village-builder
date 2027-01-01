@@ -7,7 +7,7 @@ const HOUR_SECONDS = 2; // one game day lasts 48 seconds at 1x
 let fieldTex = null,
   art = null;
 let fieldSprites = [],
-  rigs = [],
+  rigs = [], // pawn id -> its rig, or none while it is not needed (page/settlement pawnRig)
   houseInfo = [],
   fireInfo = [], // the fires of work out of the house, tar pits and craft buildings, and their smoke (addFire; page/animate)
   fences = [],
@@ -79,7 +79,7 @@ function drawTalk(show) {
   if (show)
     for (const a of st.agents) {
       const tk = a.talk;
-      if (!tk || st.t < tk.at || st.t >= tk.until || !rigs[a.id].root.visible) continue;
+      if (!tk || st.t < tk.at || st.t >= tk.until || !rigSeen(a.id)) continue;
       const ax = drawX[a.id],
         ay = drawY[a.id]; // where the pawn is drawn (page/animate, VB-244)
       if (ax < x0 || ax > x1 || ay < y0 || ay > y1) continue;

@@ -396,7 +396,6 @@ function buildFarms(wd) {
   drawTarPits(wd);
   for (const v of st.villages) villageDrawn[v.id] = drawnBy(() => drawVillage(wd, v));
   if (labelsReady && labelSigOf() !== labelSig) buildLabels(wd);
-  for (const p of st.pawns) rigs.push(pawnRig(p));
   L.objects.addChild(ring, greenG);
   clearStill(); // the boats and the loads on the ground (page/stillart)
   greenKey = ''; // the loads on a gathering's green (page/gathering), drawn anew on this world
@@ -424,11 +423,6 @@ function keepStanding() {
   fences = fences.filter((o) => !o.g.destroyed);
   houseInfo = houseInfo.filter((o) => !o.wood.destroyed);
   fireInfo = fireInfo.filter((o) => !o.puffs[0].destroyed);
-}
-function redrawRig(id) {
-  if (!rigs[id]) return;
-  rigs[id].root.destroy({ children: true });
-  rigs[id] = pawnRig(st.pawns[id]);
 }
 // The whole layer asked for while the game is shown (st.visualDirty: a death, a village founded, a booth raised): every part drawn anew
 // where it stands, REBUILD_SLICE ms a frame, the farms and villages nearest the middle of the view first. All in one frame it held a
@@ -470,16 +464,24 @@ function redrawSettlement(wd) {
     st.farmDirty.clear();
     st.villageDirty.clear();
   }
-  for (const id of st.rigDirty) redrawRig(id);
-  while (rigs.length < st.pawns.length) rigs.push(pawnRig(st.pawns[rigs.length])); // the newborn and the newcome
+  for (const id of st.rigDirty) dropRig(id);
   st.rigDirty.clear();
 }
+// The people's rigs are some 40 display objects each, 28 MB for 800 people: a rig is made when its pawn first comes into view
+// (page/animate), and let go when the pawn is out of view and more than RIGS_KEPT are held. Of many come into view at once, as on zooming
+// in, those that RIG_SLICE ms do not reach are made in the frames after.
+const RIGS_KEPT = 120,
+  RIG_SLICE = 4;
 function pawnRig(p) {
-  const R = makeRig(p, wedded(p));
-  R.root.visible = false;
+  const R = (rigs[p.id] = makeRig(p, wedded(p)));
   L.objects.addChild(R.root);
   return R;
 }
+function dropRig(id) {
+  if (rigs[id]) rigs[id].root.destroy({ children: true });
+  rigs[id] = null;
+}
+const rigSeen = (id) => !!rigs[id] && rigs[id].root.visible; // its pawn is drawn in this frame
 // booths on their own tile (VB-784): a raised one stands, a worn one fades; one staked and being raised (its maker's plan, VB-1172) is a
 // ring of stakes
 function drawBooths(wd) {
@@ -547,9 +549,7 @@ function fenceHex(wd, tile, there, id, faded, gap = 0) {
     } else if (!taken.some(([x, y]) => near(x, (e.x1 + e.x2) / 2) && near(y, (e.y1 + e.y2) / 2))) edges.push(e);
   }
   if (!edges.length) return;
-  const g = new PIXI.Graphics();
-  drawFence(g, { id, edges }, faded);
-  L.fences.addChild(g);
+  L.fences.addChild(fenceMesh({ id, edges }, faded));
 }
 // The gate of the house on tile `house` (VB-1951; sim/entrances): two posts and a rail on the edge its walks cross, along that edge, the
 // gate swung half open; none where the house has no gate (open on every side).
@@ -909,9 +909,8 @@ function sansOpen(s) {
   return s.edges.some(open) ? { ...s, edges: s.edges.filter((e) => !open(e)) } : s;
 }
 function addFence(s) {
-  const g = new PIXI.Graphics();
-  const broken = VB['sim/belongings'].fenceCondition(st, s) < 0.45;
-  drawFence(g, sansOpen(s), broken);
+  const broken = VB['sim/belongings'].fenceCondition(st, s) < 0.45,
+    g = fenceMesh(sansOpen(s), broken);
   L.fences.addChild(g);
   fences.push({ g, s, broken });
 }
