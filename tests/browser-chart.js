@@ -1,13 +1,14 @@
 // @suite extended
 // The sea chart behind the loading screen (page/chart), on a phone held upright: a planned archipelago's islands are inked in one at a time,
 // clear of the words, the ship sails on with the work done, and the chart's canvases are let go of once the game is in sight, also when
-// motion is to be reduced.
+// motion is to be reduced. A second chart in the same page is seen whole.
 const { builtPage, routeAssets } = require('./lib/page');
 const { browserHTML } = require('./lib/browser');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
 const { chromium } = require('playwright');
+const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const HOOK = 'let st = null,\n';
 (async () => {
   const pixi = fs.readFileSync(path.join(__dirname, '..', 'node_modules/pixi.js/dist/pixi.min.js')),
@@ -63,6 +64,20 @@ const HOOK = 'let st = null,\n';
         'and never back',
       );
       assert.deepStrictEqual([seen.left, seen.hidden], [0, true], 'the chart is let go of');
+      // a second chart in the same page shows its frame too: a rule for the game's own sheets once hid it from the second game on
+      await page.evaluate(() => {
+        window.__work("build(7, 'founders', 't', null, false, { isles: true }); 1");
+      });
+      await page.waitForFunction(
+        () =>
+          document.getElementById('loader').getAnimations().length === 0 && document.querySelector('#loaderArt .isle'),
+      );
+      const shot = await loadImage(await page.screenshot()),
+        g = createCanvas(390, 664).getContext('2d');
+      g.drawImage(shot, 0, 0);
+      const row = g.getImageData(0, 500, 20, 1).data,
+        dark = Math.min(...Array.from({ length: 20 }, (_, x) => row[4 * x]));
+      assert(dark < 120, `the second chart's frame is seen: ${dark}`);
       assert.deepStrictEqual(errors, []);
       await page.close();
     }
