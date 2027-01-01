@@ -59,12 +59,16 @@ function placeOf(st: State, a: Agent): [number, number] {
   const [, x, y] = along(a, l, (workTick(st) - l.t) / TICKS);
   return [x, y];
 }
-// The way the pawn faces and the stride it has come to, e hours into walk leg l, standing at point i, (x, y) (the page's pose).
-function poseAt(a: Agent, l: Walk, e: number, i: number, x: number, y: number) {
+// The way the pawn faces and the stride it has come to, e hours into walk leg l, standing at point i, (x, y) (the page's pose), into `out`.
+function poseAt(a: Agent, l: Walk, e: number, i: number, x: number, y: number, out: number[] = []) {
   const P = a.path;
   if (!P) throw new Error(`pawn ${a.id} has no path to pose on`);
   const dx = i + 1 < P.length ? P[i + 1][0] - x : x - (i > l.seg ? P[i - 1][0] : l.x);
-  return [x, y, Math.abs(dx) > 0.3 ? Math.sign(dx) : a.face, (a.stride || 0) + (e * l.pace) / 3.4];
+  out[0] = x;
+  out[1] = y;
+  out[2] = Math.abs(dx) > 0.3 ? Math.sign(dx) : a.face;
+  out[3] = (a.stride || 0) + (e * l.pace) / 3.4;
+  return out;
 }
 // Walk leg l ends e hours in (its end, a cut, a journey's night): the tiles entered so far are trodden, and the pawn stands where its
 // The hours a walk still takes from now.
@@ -75,12 +79,19 @@ function walkHours(st: State, a: Agent) {
 }
 // The page's view of a pawn at time `at` (a tick, fractional: the page draws between steps, VB-474; the step now if absent): [x, y,
 // face, stride], a walker's worked out from its leg, ahead of the simulation by less than a step and never past the leg's due; read only.
-function poseOf(st: State, a: Agent, at = workTick(st)) {
+// It is written into `out` and that returned: the page asks it of every pawn every frame, and gives one list for them all.
+function poseOf(st: State, a: Agent, at = workTick(st), out: number[] = []) {
   const l = a.leg;
-  if (!a.path || !l || l.kind !== 'walk') return [a.x, a.y, a.face, a.stride || 0];
+  if (!a.path || !l || l.kind !== 'walk') {
+    out[0] = a.x;
+    out[1] = a.y;
+    out[2] = a.face;
+    out[3] = a.stride || 0;
+    return out;
+  }
   const e = Math.max(0, Math.min(at, l.due) - l.t) / TICKS,
     [i, x, y] = along(a, l, e);
-  return poseAt(a, l, Math.min(e, l.h.length ? l.h[l.h.length - 1] : 0), i, x, y);
+  return poseAt(a, l, Math.min(e, l.h.length ? l.h[l.h.length - 1] : 0), i, x, y, out);
 }
 // ---- the bed (VB-783; design.md, Sleeping away from home): where a pawn's day starts and ends; the stays are sim/journeys's ----
 // This module is the read side of sim/legs and sim/agents, which load after it and after its readers:

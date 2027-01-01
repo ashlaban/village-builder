@@ -371,15 +371,18 @@ function plansIn(st: State, hid: number) {
   return out;
 }
 // The task at a tile of goal kind `name` at `tile` in a plan of household hid's members (plansIn's order), the first by its pawn's
-// id, or null.
-const taskAt = (st: State, hid: number, name: string, tile: number, what?: string) => {
-  for (const pp of plansIn(st, hid)) {
-    const t = pp.tasks.find(
-      (x) => x.key === undefined && x.kind === name && x.site === tile && (what === undefined || x.what === what),
-    );
-    if (t) return t;
+// id, or null. The plans' steps are gone through as they stand, with no view of each made: it is asked thousands of times a day.
+const taskAt = (st: State, hid: number, name: string, tile: number, what?: string): PawnTask | null => {
+  if (hid === null || hid === undefined || !st.plans) return null;
+  const is = (x: PawnTask | undefined) =>
+    !!x && x.key === undefined && x.kind === name && x.site === tile && (what === undefined || x.what === what);
+  let found: PawnTask | undefined;
+  for (const id of plannersIn(st, hid)) {
+    found ??= pawnRecord(st, id)?.ahead.find((s) => is(s.what.goal))?.what.goal;
+    if (found) break;
   }
-  return null;
+  found ??= planFor(st, 'household', hid)?.ahead.find((s) => is(s.what.goal) && !isProposed(s))?.what.goal;
+  return found ?? null;
 };
 // The writes (the verb's ops, sim/controller's checks before them; the feeder's): on pawn id's record, made if it has none.
 function own(st: State, id: number) {
@@ -788,13 +791,13 @@ function plannersIn(st: State, hid: number) {
   if (hid === null || hid === undefined || !st.plans || !st.plans.pawns.size) return NONE;
   const hh = st.households[hid],
     out: number[] = [];
-  if (!hh) return out;
+  if (!hh) return NONE;
   VB.count.planRead += hh.members.length;
   for (const id of hh.members) {
     const plan = st.plans.pawns.get(id);
     if (plan && plan.lastTask !== undefined && st.pawns[id].household === hid) out.push(id);
   }
-  return out.sort((a, b) => a - b);
+  return out.length > 1 ? out.sort((a, b) => a - b) : out;
 }
 // The step whose goal is the task of `key` among household hid's: one of the household's own ({s, pawn: null}), else one of a
 // member's own plan ({s, pawn}); null for none. A card's read (sim/reasons).

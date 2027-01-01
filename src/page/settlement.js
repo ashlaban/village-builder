@@ -317,7 +317,7 @@ function addField(wd, holder, fd, th) {
     stooks.push(sk);
   }
   // what is sown or reaped of it in part is laid over it by the frame (page/fieldpart showField)
-  fieldSprites.push({ sp, holder, fd, stage: fieldLook(fd), stooks, ditch, part: null, partKey: '', partAt: '' });
+  fieldSprites.push({ sp, holder, fd, stage: fieldLook(fd), stooks, ditch, part: null, partKey: '', partAt: null });
 }
 // Farms and pawns. A load or a new game draws the whole settlement layer (buildFarms); st.visualDirty draws it again part by part over
 // frames (rebuildRound); a change to one farm or village (st.farmDirty, st.villageDirty) redraws that one alone, and a birth, a death or a
@@ -805,7 +805,7 @@ function addFire({ tile, jobs, x, y, tint, show = null }) {
     L.objects.addChild(p);
     puffs.push(p);
   }
-  fireInfo.push({ tile, jobs, x, y, puffs, smoke: 0, show, lit: false });
+  fireInfo.push({ tile, jobs, x, y, puffs, smoke: 0, show, lit: false, burns: false });
 }
 // the tar pits (VB-301): a funnel of dark earth on the pine slope, a barrel by its run-off, and smoke while tar is burnt (page/animate).
 // Of every household that has one; those drawn already are left as they stand, so that a pit just dug costs its own drawing alone

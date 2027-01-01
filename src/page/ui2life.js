@@ -438,9 +438,10 @@ function lifeTick() {
   const dead = lineNews && lineNews.t >= life.from ? lineNews.dead : -1,
     me = played();
   const fresh = [];
+  const since = life.from - Sim.DAY;
   for (let i = st.record.length - 1; i >= 0; i--) {
     const ev = st.record[i];
-    if (!ev || typeof ev !== 'object' || ev.t < life.from - Sim.DAY) break;
+    if (!ev || typeof ev !== 'object' || ev.t < since) break;
     if (ev.t < life.from || life.seen.has(ev)) continue;
     life.seen.add(ev);
     fresh.unshift(ev);
