@@ -4482,6 +4482,11 @@ p.u2-pinfo {
   font: 800 12px/1 var(--body);
   font-variant-numeric: tabular-nums;
 }
+/* in a compressed column the next entry covers an entry's foot: its count or kind stands at the top corner, in sight */
+.u2 .u2-acol .u2-acell.tight .u2-yalert > :is(b, .u2-okind) {
+  top: -2px;
+  bottom: auto;
+}
 .u2 .u2-acol .u2-yalert.a0 {
   background: #dfe9e2;
   color: var(--ink2);
