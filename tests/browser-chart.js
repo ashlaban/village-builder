@@ -80,8 +80,9 @@ const HOOK = 'let st = null,\n';
       // as on an iPhone whose screen the page reaches the foot of: its corners are rounded there, and the frame's with them
       await page.addStyleTag({ content: '.loader-art { padding: 0 0 34px !important; }' });
       // a second chart in the same page shows its frame too: a rule for the game's own sheets once hid it from the second game on
+      // (of another seed: the first one's land is kept, page/landstore, and its chart soon gone)
       await page.evaluate(() => {
-        window.__work("build(7, 'founders', 't', null, false, { isles: true }); 1");
+        window.__work("build(8, 'founders', 't', null, false, { isles: true }); 1");
       });
       await page.waitForFunction(
         () =>
