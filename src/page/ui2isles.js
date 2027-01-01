@@ -345,13 +345,18 @@ const isleOnLine = ({ a, b, x, y }, t) => [
   (1 - t) ** 2 * a.x + 2 * t * (1 - t) * x + t * t * b.x,
   (1 - t) ** 2 * a.y + 2 * t * (1 - t) * y + t * t * b.y,
 ];
+const mixColor = (a, b, k) =>
+  [16, 8, 0].reduce((c, s) => c | (Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k) << s), 0);
+const ISLE_UNDER = mixColor(0x6f8a80, ISLE_PAPER, 0.6); // the map under the wash, land and sea as one
 // The shape round a group: its discs joined along the shortest tree, `more` pixels beyond them
 function strokeGroup(g, more) {
   const P = g.villages.map((v) => isleAt.of.get(v)),
     joined = [P[0]],
     left = P.slice(1),
     G = isleG.shapes,
-    color = more > 0 ? g.color : mixColor(ISLE_PAPER, g.color, 0.34);
+    // whole, in the colour it would have at 0.8 over the washed map, so that where its parts overlap nothing shows. Thinned as one by a
+    // filter, the first tap on the lens held a phone 594 ms: the card built the filter's program (1 Jan 2027).
+    color = mixColor(ISLE_UNDER, more > 0 ? g.color : mixColor(ISLE_PAPER, g.color, 0.34), 0.8);
   while (left.length) {
     let best = null;
     for (const a of joined)
@@ -367,13 +372,9 @@ function strokeGroup(g, more) {
   for (const p of P) G.circle(p.x, p.y, (p.r + 11 + more) / cam.z);
   G.fill(color);
 }
-const mixColor = (a, b, k) =>
-  [16, 8, 0].reduce((c, s) => c | (Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k) << s), 0);
 function drawIsles() {
   if (!isleG) {
     isleG = { wash: new PIXI.Graphics(), shapes: new PIXI.Graphics(), lines: new PIXI.Graphics() };
-    // the shapes are drawn whole and thinned as one, so that where their parts overlap nothing shows
-    isleG.shapes.filters = [new PIXI.AlphaFilter({ alpha: 0.8 })];
     L.isles.addChild(isleG.wash, isleG.shapes, isleG.lines);
   }
   for (const k in isleG) isleG[k].clear();
