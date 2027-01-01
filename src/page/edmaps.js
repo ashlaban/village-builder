@@ -64,18 +64,16 @@ function groupLine(level) {
   return g;
 }
 const EDL_SIZE = 22; // the labels' font size, drawn at EDL.px on screen
-const labelText = () =>
-  new PIXI.Text({
-    text: '',
-    style: {
-      fontFamily: 'Inter, system-ui, sans-serif',
-      fontWeight: '700',
-      fontSize: EDL_SIZE,
-      fill: 0xffffff,
-      stroke: { color: 0x10283c, width: 4, join: 'round' },
-    },
-    resolution: 2,
-  });
+// One style object for all of them: Pixi paints a word once for all the texts that share a style, and once for each text that has its own
+// (398 pictures for 96 words on a phone, painted again as the map moved, up to 262 ms a frame: 1 Jan 2027).
+const EDL_STYLE = new PIXI.TextStyle({
+  fontFamily: 'Inter, system-ui, sans-serif',
+  fontWeight: '700',
+  fontSize: EDL_SIZE,
+  fill: 0xffffff,
+  stroke: { color: 0x10283c, width: 4, join: 'round' },
+});
+const labelText = () => new PIXI.Text({ text: '', style: EDL_STYLE, resolution: 2 });
 // An icon (`paths`, its svg on a box of `box`) as a texture for the labels, drawn as their text is: white, with a dark edge. Path2D reads the
 // icon's paths, so it
 // is drawn at once.
@@ -192,22 +190,28 @@ function groupSpot(g, on) {
     at = on.reduce((a, b) => (far(b) < far(a) ? b : a));
   return { x: w.hx[at], y: w.hy[at] };
 }
+const POOL_LEVEL = 1e6; // more than a map has tiles
 function tileLabels(layer) {
-  const pool = [],
+  const pool = new Map(), // by the tile or the group each stands on, so that a label keeps its words while the map is moved
     lines = [];
   let at = '',
     of = null,
     said = new Map(), // the groups' labels, kept a second while the map is moved: a group's is read from all its tiles
     saidFor = '',
-    saidAt = 0;
-  // label k of the pool, `s` its words, at x, y, no wider than `wide`, clear of `boxes` if that takes it no further than `far`; its own box
+    saidAt = 0,
+    laid = new Set(), // the tiles or groups labelled now
+    spare = []; // those of the pool out of view
+  // the label of tile or group k (one out of view is taken for a new one), `s` its words, at x, y, no wider than `wide`, clear of `boxes`
+  // if that takes it no further than `far`; its own box
   const put = (k, s, x, y, wide, boxes, far) => {
-    let t = pool[k];
+    let t = pool.get(k);
     if (!t) {
-      t = Object.assign(new PIXI.Container(), { key: null });
-      overText(layer).addChild(t);
-      pool.push(t);
+      const old = spare.pop();
+      if (old === undefined) overText(layer).addChild((t = Object.assign(new PIXI.Container(), { key: null })));
+      else ((t = pool.get(old)), pool.delete(old));
+      pool.set(k, t);
     }
+    laid.add(k);
     labelLay(t, typeof s === 'string' ? [s] : s);
     const z = Math.min(EDL.px / EDL_SIZE / cam.z, (EDL.fit * wide) / t.wide),
       hw = (t.wide * z) / 2,
@@ -238,24 +242,34 @@ function tileLabels(layer) {
       if (k === at && of === w) return;
       let n = 0,
         level = 0;
-      if (w) {
+      if (!w) laid = new Set();
+      else {
         level = groupLevel();
         const far = w.R * 7 ** (level / 2),
           hw = app.screen.width / 2 / cam.z + far,
           hh = app.screen.height / 2 / cam.z + far,
           boxes = nameBoxes(names),
-          seen = (x, y) => Math.abs(x - cam.x) <= hw && Math.abs(y - cam.y) <= hh;
+          seen = (x, y) => Math.abs(x - cam.x) <= hw && Math.abs(y - cam.y) <= hh,
+          groups = level ? VB['world/groups'].tileGroups(w, level).list : [],
+          // the pool's own number for tile or group j at this zoom, and whether one of the pool is still in view
+          own = (j) => level * POOL_LEVEL + j,
+          stays = (k) => {
+            const j = k - level * POOL_LEVEL;
+            if (j < 0 || j >= (level ? groups.length : w.N)) return false;
+            return level ? seen(groups[j].x, groups[j].y) : seen(w.hx[j], w.hy[j]);
+          };
+        laid = new Set();
+        spare = [...pool.keys()].filter((k) => !stays(k));
         if (!level)
           for (let i = 0; i < w.N && n < EDL.max; i++) {
             if (!seen(w.hx[i], w.hy[i])) continue;
             const v = value(i),
               s = v === null ? '' : label(v);
-            if (s && s.length) put(n++, s, w.hx[i], w.hy[i], w.HW, boxes, w.R * 0.6);
+            if (s && s.length) (n++, put(own(i), s, w.hx[i], w.hy[i], w.HW, boxes, w.R * 0.6));
           }
         else {
-          const groups = VB['world/groups'].tileGroups(w, level).list,
-            // the words of group g and where they stand
-            groupLabel = (g) => {
+          // the words of group g and where they stand
+          const groupLabel = (g) => {
               const own = [],
                 vs = [];
               for (const i of g.tiles) {
@@ -280,7 +294,7 @@ function tileLabels(layer) {
             if (!a.s || !a.s.length) continue;
             const moved = a.x !== g.x || a.y !== g.y,
               box = put(
-                n,
+                own(j),
                 a.s,
                 a.x,
                 a.y,
@@ -296,12 +310,12 @@ function tileLabels(layer) {
       }
       at = k;
       of = w;
-      for (let j = n; j < pool.length; j++) pool[j].visible = false;
+      for (const [j, t] of pool) if (!laid.has(j)) t.visible = false;
       for (let j = level ? n : 0; j < lines.length; j++) lines[j].visible = false;
     },
     clear() {
       at = saidFor = '';
-      for (const t of [...pool, ...lines]) t.visible = false;
+      for (const t of [...pool.values(), ...lines]) t.visible = false;
     },
   };
 }

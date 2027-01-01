@@ -188,11 +188,13 @@ function drawYield() {
   if (yieldHour === hour && yieldG) return;
   yieldHour = hour;
   if (!yieldG) {
-    yieldG = new PIXI.Graphics();
-    L.yields.addChild(yieldG);
+    yieldG = hexShade(
+      [...YIELD_GRASS, YIELD_CROP, YIELD_CROP, YIELD_CROP],
+      [...YIELD_GRASS.map(() => 0.55), 0.25, 0.45, 0.75],
+    );
+    L.yields.addChild(yieldG.mesh);
   }
-  const g = yieldG,
-    full = VB['sim/rules'].HERD.herding.grassFull,
+  const full = VB['sim/rules'].HERD.herding.grassFull,
     fields = new Map(),
     meadows = new Set();
   for (const f of st.farmsteads) {
@@ -200,33 +202,22 @@ function drawYield() {
     for (const m of f.meadows) meadows.add(m.tile);
   }
   yieldLand = { fields, meadows };
-  g.clear();
-  const bands = YIELD_GRASS.map(() => []),
-    crops = [[], [], []];
+  const band = new Uint8Array(w.N).fill(255); // a grass's colour, then a crop's three stages
   const G = VB['sim/grazing'];
   for (let i = 0; i < w.N; i++) {
     const fd = fields.get(i);
     if (fd) {
       const k = { sown: 0, growing: 1, ripe: 2 }[fd.stage];
-      if (k !== undefined) crops[k].push(i);
+      if (k !== undefined) band[i] = YIELD_GRASS.length + k;
       continue;
     }
     if (!G.groundGrass(w, i) || w.water[i] || w.river[i]) continue;
     if (st.used.has(i) && !meadows.has(i)) continue; // a house, a yard, the green: no grass to take, as its label has it
     const n = G.grassOf(st, i);
     if (n < 0.5) continue;
-    bands[YIELD_GRASS.indexOf(yieldColour(n / full))].push(i);
+    band[i] = YIELD_GRASS.indexOf(yieldColour(n / full));
   }
-  bands.forEach((tiles, k) => {
-    if (!tiles.length) return;
-    for (const i of tiles) g.poly(hexPoly(i));
-    g.fill({ color: YIELD_GRASS[k], alpha: 0.55 });
-  });
-  crops.forEach((tiles, k) => {
-    if (!tiles.length) return;
-    for (const i of tiles) g.poly(hexPoly(i));
-    g.fill({ color: YIELD_CROP, alpha: [0.25, 0.45, 0.75][k] });
-  });
+  yieldG.lay(band);
 }
 function yieldKey() {
   const sw = (c, a) => `<i class="rock" style="background:${hex6(c)};opacity:${a}"></i>`;
