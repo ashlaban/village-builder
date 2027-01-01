@@ -163,6 +163,16 @@ function alertsNow(hh, f) {
   Object.assign(alertMemo, { who: alertsWho(hh, f), key, st, A: r.value, epoch, at: performance.now() });
   return r.value;
 }
+// A game's first alerts, in steps, before its first frame (page/loader warmUp)
+function* alertsFirst() {
+  const { hh, f } = playedHouse();
+  if (!hh || !f || alertsHeld(hh, f)) return;
+  const key = alertsKey(hh, f),
+    epoch = u2Epoch,
+    A = yield* alertSteps(hh, f);
+  alertJob = null;
+  Object.assign(alertMemo, { who: alertsWho(hh, f), key, st, A, epoch, at: performance.now() });
+}
 // Once a drawing, before what shows them: as many conditions as the drawing has time for. An act or an hour come meanwhile waits for its
 // turn, so that the round always ends; what shows the alerts is drawn again if they changed.
 function alertsRound(hh, f) {

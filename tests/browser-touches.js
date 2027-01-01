@@ -193,6 +193,20 @@ assert(html.includes('window.__run'), 'page hook exists');
     const sum = Object.values(mem.parts).reduce((x, y) => x + y, 0);
     assert(Math.abs(mem.total - sum) <= 4, `the parts of memory add up: ${JSON.stringify(mem)}`);
     assert(/## Memory\n[\s\S]*\| all \| \d+ \|/.test(report), 'the report has the memory');
+    // a game opened is worked out behind the loader: its season and its alerts stand when the map comes into sight (page/loader warmUp)
+    const opened = await run(`(async () => {
+      const was = st, seen = [];
+      new MutationObserver(() => loader.classList.contains('done') &&
+        seen.push([st !== was, seasonFor === w && seasonKey === seasonOf(null), alertMemo.st === st]))
+        .observe(loader, { attributes: true, attributeFilter: ['class'] });
+      await loadBlob((await packSave(st)).blob);
+      return seen;
+    })()`);
+    assert.deepStrictEqual(
+      opened,
+      [[true, true, true]],
+      'another game open, its season and its alerts worked out before it is seen',
+    );
     assert.deepStrictEqual(errors, []);
     console.log('browser-touches: a trembling finger taps, and nothing is redrawn under a finger on the interface');
   } finally {

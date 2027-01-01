@@ -125,6 +125,27 @@ async function swapWorld(wd, sim, { wc, over }) {
   await buildSettlement(wd, sim);
   resetOverlays();
 }
+// What a game's first frame has to work out, done in steps while the loader still covers the map, and then that frame itself: in one go
+// it held Kim's phone for 343 to 997 ms just as the game came into sight (1 Jan 2027). What fails here is met, and told, by the frame.
+let warming = false; // no frame is drawn of the new game yet (page/frame)
+async function warmUp() {
+  warming = true;
+  try {
+    for (const first of [seasonFirst, alertsFirst]) {
+      let last = performance.now();
+      for (const _ of first()) {
+        if (performance.now() - last < 12) continue;
+        await frame();
+        last = performance.now();
+      }
+    }
+  } catch (e) {
+    console.error(e);
+  }
+  warming = false;
+  await frame();
+  await frame();
+}
 // The title line's words for a world's climate: a listed one by its name, another latitude (the editor's slider) in degrees.
 const climateWords = (label, lat) =>
   label === String(lat) ? `, ${lat}° N` : `, ${label.split(' (')[0].toLowerCase()} climate`;
@@ -297,7 +318,6 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
   }
   zt = cam.z;
   vel.x = vel.y = 0;
-  loader.classList.add('done');
   // a new game starts with the plan and the projects put away (Kim, 28 Dec 2026); a loaded one with the plan in sight
   planOver();
   ui.planOff = !save;
@@ -306,6 +326,10 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
   if (landFirst) openSite(seed);
   else if (quick && !sim.player && suggestedPawn() >= 0) playAs(suggestedPawn());
   else if (!save && !sim.player) openChoose();
+  const glide = intro;
+  await warmUp();
+  if (glide) glide.t = -0.6; // the glide begins when the map is seen
+  loader.classList.add('done');
   building = false;
 }
 
