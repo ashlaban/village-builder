@@ -1,7 +1,7 @@
 // @sys page/edmaps: the archipelago editor's overlays of how the land was made (Kim, 16 Dec 2026): drainage basins of the one drainage, height
 // ---- labels on the tiles in view ----
-// Kim's overlay rule (2 Dec): a tint and a small label per tile. A map holds tens of thousands of tiles, so the labels are a pool of texts
-// laid on the tiles in view only, once the map is zoomed in far enough to read them (TILE_PX), and laid again when the camera moves;
+// Kim's overlay rule (2 Dec): a tint and a small label per tile. A map holds tens of thousands of tiles, so the labels are laid
+// on the tiles in view only, once the map is zoomed in far enough to read them (TILE_PX), and laid again when the camera moves;
 // a label is never wider than EDL.fit of its tile (it is drawn smaller instead).
 // Zoomed out past that, one label stands for a group of seven tiles, at its middle, then for one of 49, then of 343 (Kim, 23 Dec 2026;
 // world/groups): the level at which the groups' middles are about as far apart on the screen as single tiles just large enough to be
@@ -63,20 +63,8 @@ function groupLine(level) {
   groupLines.set(key, g);
   return g;
 }
-const EDL_SIZE = 22; // the labels' font size, drawn at EDL.px on screen
-// One style object for all of them: Pixi paints a word once for all the texts that share a style, and once for each text that has its own
-// (398 pictures for 96 words on a phone, painted again as the map moved, up to 262 ms a frame: 1 Jan 2027).
-const EDL_STYLE = new PIXI.TextStyle({
-  fontFamily: 'Inter, system-ui, sans-serif',
-  fontWeight: '700',
-  fontSize: EDL_SIZE,
-  fill: 0xffffff,
-  stroke: { color: 0x10283c, width: 4, join: 'round' },
-});
-const labelText = () => new PIXI.Text({ text: '', style: EDL_STYLE, resolution: 2 });
-// An icon (`paths`, its svg on a box of `box`) as a texture for the labels, drawn as their text is: white, with a dark edge. Path2D reads the
-// icon's paths, so it
-// is drawn at once.
+// An icon (`paths`, its svg on a box of `box`) for the labels' sheet of letters (page/mapwords), drawn as they are: white, with a dark
+// edge. Path2D reads the icon's paths, so it is drawn at once.
 const labelIcons = new Map();
 function labelIcon(part) {
   const k = part.good || part.season,
@@ -105,49 +93,8 @@ function labelIcon(part) {
     g.lineWidth = width;
     for (const sh of shapes) g.stroke(sh);
   }
-  t = texFrom(c);
-  labelIcons.set(k, t);
-  return t;
-}
-// one label of the pool: rows of texts and icons (its slots, kept and reused), centred on its tile
-function labelLay(box, parts) {
-  const key = parts.map((x) => (typeof x === 'string' ? x : `\u0000${x.good || x.season}`)).join('\u0001');
-  if (box.key === key) return;
-  box.key = key;
-  const rows = [{ x: 0, at: [] }];
-  let k = 0;
-  for (const part of parts) {
-    if (part === '\n') {
-      rows.push({ x: 0, at: [] });
-      continue;
-    }
-    const row = rows[rows.length - 1],
-      txt = typeof part === 'string';
-    let c = box.children[k];
-    if (!c || c instanceof PIXI.Text !== txt) {
-      if (c) c.destroy();
-      c = txt ? labelText() : new PIXI.Sprite();
-      c.anchor.set(0, 0.5);
-      box.addChildAt(c, k);
-    }
-    if (txt) {
-      if (c.text !== part) c.text = part;
-    } else {
-      c.texture = labelIcon(part);
-      c.width = c.height = EDL_SIZE * 1.15;
-    }
-    c.visible = true;
-    c.x = row.x;
-    row.x += c.width + (txt ? 0 : 2);
-    row.at.push(c);
-    k++;
-  }
-  for (; k < box.children.length; k++) box.children[k].visible = false;
-  rows.forEach((row, n) => {
-    for (const c of row.at) ((c.x -= row.x / 2), (c.y = (n - (rows.length - 1) / 2) * EDL_SIZE * 1.15));
-  });
-  box.wide = Math.max(...rows.map((row) => row.x));
-  box.high = rows.length * EDL_SIZE * 1.15;
+  labelIcons.set(k, c);
+  return c;
 }
 // The boxes [x0, y0, x1, y1] of the names on the map at the zoom now, in map units: the places' (page/animate sizes them so and fades them out
 // by cam.z 1.5) and `more`, an overlay's own ({t}).
@@ -190,36 +137,22 @@ function groupSpot(g, on) {
     at = on.reduce((a, b) => (far(b) < far(a) ? b : a));
   return { x: w.hx[at], y: w.hy[at] };
 }
-const POOL_LEVEL = 1e6; // more than a map has tiles
 function tileLabels(layer) {
-  const pool = new Map(), // by the tile or the group each stands on, so that a label keeps its words while the map is moved
+  const words = mapWords(overText(layer)),
     lines = [];
   let at = '',
     of = null,
     said = new Map(), // the groups' labels, kept a second while the map is moved: a group's is read from all its tiles
     saidFor = '',
-    saidAt = 0,
-    laid = new Set(), // the tiles or groups labelled now
-    spare = []; // those of the pool out of view
-  // the label of tile or group k (one out of view is taken for a new one), `s` its words, at x, y, no wider than `wide`, clear of `boxes`
-  // if that takes it no further than `far`; its own box
-  const put = (k, s, x, y, wide, boxes, far) => {
-    let t = pool.get(k);
-    if (!t) {
-      const old = spare.pop();
-      if (old === undefined) overText(layer).addChild((t = Object.assign(new PIXI.Container(), { key: null })));
-      else ((t = pool.get(old)), pool.delete(old));
-      pool.set(k, t);
-    }
-    laid.add(k);
-    labelLay(t, typeof s === 'string' ? [s] : s);
-    const z = Math.min(EDL.px / EDL_SIZE / cam.z, (EDL.fit * wide) / t.wide),
-      hw = (t.wide * z) / 2,
-      hh = (t.high * z) / 2,
+    saidAt = 0;
+  // a label, `s` its words, at x, y, no wider than `wide`, clear of `boxes` if that takes it no further than `far`; its own box
+  const put = (s, x, y, wide, boxes, far) => {
+    const l = wordsLay(typeof s === 'string' ? [s] : s),
+      z = Math.min(EDL.px / WORDS.size / cam.z, (EDL.fit * wide) / l.wide),
+      hw = (l.wide * z) / 2,
+      hh = (l.high * z) / 2,
       at = clearOf(boxes, x, y, 2 * hw, 2 * hh, far);
-    t.position.set(x, at);
-    t.scale.set(z);
-    t.visible = true;
+    words.put(l, x, at, z);
     return [x - hw, at - hh, x + hw, at + hh];
   };
   // outline k of the pool, round the group about x, y; on the land, under the houses
@@ -238,38 +171,29 @@ function tileLabels(layer) {
     // lay the labels of `what` (value, label, join, least, fits, names: above) on the tiles or the groups in view, unless the camera and the text are
     // as they were
     lay({ value, label, join = meanOf, least = LABEL_LEAST, fits = null, names = [] }, key) {
-      const k = `${key}|${cam.x.toFixed(0)}|${cam.y.toFixed(0)}|${cam.z.toFixed(3)}|${labels.length}`;
+      const k = `${key}|${cam.x.toFixed(0)}|${cam.y.toFixed(0)}|${cam.z.toFixed(3)}|${labels.length}|${wordSheet.age}`;
       if (k === at && of === w) return;
       let n = 0,
         level = 0;
-      if (!w) laid = new Set();
-      else {
+      words.begin();
+      if (w) {
         level = groupLevel();
         const far = w.R * 7 ** (level / 2),
           hw = app.screen.width / 2 / cam.z + far,
           hh = app.screen.height / 2 / cam.z + far,
           boxes = nameBoxes(names),
-          seen = (x, y) => Math.abs(x - cam.x) <= hw && Math.abs(y - cam.y) <= hh,
-          groups = level ? VB['world/groups'].tileGroups(w, level).list : [],
-          // the pool's own number for tile or group j at this zoom, and whether one of the pool is still in view
-          own = (j) => level * POOL_LEVEL + j,
-          stays = (k) => {
-            const j = k - level * POOL_LEVEL;
-            if (j < 0 || j >= (level ? groups.length : w.N)) return false;
-            return level ? seen(groups[j].x, groups[j].y) : seen(w.hx[j], w.hy[j]);
-          };
-        laid = new Set();
-        spare = [...pool.keys()].filter((k) => !stays(k));
+          seen = (x, y) => Math.abs(x - cam.x) <= hw && Math.abs(y - cam.y) <= hh;
         if (!level)
           for (let i = 0; i < w.N && n < EDL.max; i++) {
             if (!seen(w.hx[i], w.hy[i])) continue;
             const v = value(i),
               s = v === null ? '' : label(v);
-            if (s && s.length) (n++, put(own(i), s, w.hx[i], w.hy[i], w.HW, boxes, w.R * 0.6));
+            if (s && s.length) (n++, put(s, w.hx[i], w.hy[i], w.HW, boxes, w.R * 0.6));
           }
         else {
-          // the words of group g and where they stand
-          const groupLabel = (g) => {
+          const groups = VB['world/groups'].tileGroups(w, level).list,
+            // the words of group g and where they stand
+            groupLabel = (g) => {
               const own = [],
                 vs = [];
               for (const i of g.tiles) {
@@ -294,7 +218,6 @@ function tileLabels(layer) {
             if (!a.s || !a.s.length) continue;
             const moved = a.x !== g.x || a.y !== g.y,
               box = put(
-                own(j),
                 a.s,
                 a.x,
                 a.y,
@@ -310,12 +233,14 @@ function tileLabels(layer) {
       }
       at = k;
       of = w;
-      for (const [j, t] of pool) if (!laid.has(j)) t.visible = false;
+      words.end();
       for (let j = level ? n : 0; j < lines.length; j++) lines[j].visible = false;
     },
     clear() {
       at = saidFor = '';
-      for (const t of [...pool.values(), ...lines]) t.visible = false;
+      words.begin();
+      words.end();
+      for (const g of lines) g.visible = false;
     },
   };
 }
