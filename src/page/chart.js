@@ -80,14 +80,17 @@ function chartOpen() {
 // The empty sheet, for the screen as it is: its frame, the lines of the wind and the rose. SVG, for a canvas of the whole screen takes
 // some 5 MB on a phone.
 function chartLay() {
-  const w = innerWidth,
-    h = innerHeight,
+  const w = loaderArt.clientWidth, // not the window's, which may be the old ones after the screen has grown (page/setup)
+    h = loaderArt.clientHeight,
+    old = chart.room,
     at = (part) => loader.querySelector(part).getBoundingClientRect(),
     y = at('.load-title').bottom + SHEET.gap,
     free = at('.load-foot').top - SHEET.gap - y, // between the title and what stands at the foot: the map, and the ship's way under it
     way = clamp(free * 0.3, 46, 116);
   // `room`: where the map may stand, px
   chart.room = { x: SHEET.edge + 4, y, w: w - 2 * SHEET.edge - 8, h: Math.max(60, free - way - SHEET.gap) };
+  if (chart.s)
+    chartShift(chart.room.x - old.x + (chart.room.w - old.w) / 2, chart.room.y - old.y + (chart.room.h - old.h) / 2);
   const r = way * 0.42,
     rx = w - r - 40,
     ry = y + free - way / 2 + r * 0.15;
@@ -109,6 +112,15 @@ function chartLay() {
   // the ship's way: from the sheet's left toward the rose
   chart.sail = { x: 62, y: ry + r * 0.6, far: Math.max(0, rx - r - 62 - 46), size: way / 116 };
   chartSail(chart.done);
+}
+// The islands already inked in, and those to come, moved by dx, dy px: they keep to the middle of their room.
+function chartShift(dx, dy) {
+  chart.x += dx;
+  chart.y += dy;
+  for (const c of loaderArt.querySelectorAll('canvas')) {
+    c.style.left = `${parseFloat(c.style.left) + dx}px`;
+    c.style.top = `${parseFloat(c.style.top) + dy}px`;
+  }
 }
 // The ship where the work done (0 to 1) has brought it.
 function chartSail(p) {
@@ -276,7 +288,7 @@ function chartClose() {
     c.remove();
   }
 }
-// the screen grown under an open chart (styles/panels: a home screen app is opened too short): the islands already inked in stay where they are
+// the screen grown under an open chart (styles/panels: a home screen app is opened too short)
 window.addEventListener('resize', () => chart && chartLay());
 loader.addEventListener('transitionend', (e) => {
   if (e.target === loader && loader.classList.contains('done')) chartClose();

@@ -88,19 +88,31 @@ const HOOK = 'let st = null,\n';
           document.getElementById('loader').getAnimations().length === 0 && document.querySelector('#loaderArt .isle'),
       );
       assert.deepStrictEqual(await grounds(), [paper, paper, paper], "the chart's paper behind the chart");
-      // a home screen app is opened too short, and grows while the chart is up: the frame and the ship follow
+      // a home screen app is opened too short, and grows while the chart is up without the browser telling of it, the window's own size left
+      // as it was: the frame, the ship, the islands and the map's canvas follow
       const foot = () =>
         page.evaluate(() => [
           document.querySelector('#chartSheet path:nth-of-type(2)').getBoundingClientRect().bottom,
           parseFloat(document.getElementById('chartShip').style.transform.split(',')[1]),
+          parseFloat(/** @type {HTMLElement} */ (document.querySelector('#loaderArt .isle')).style.top),
+          document.querySelector('#stage canvas').getBoundingClientRect().bottom,
         ]);
-      await page.setViewportSize({ width: 390, height: 617 });
-      const [short, ship] = await foot();
-      await page.setViewportSize({ width: 390, height: 664 });
-      await page.waitForFunction(() => document.getElementById('chartSheet').getAttribute('viewBox') === '0 0 390 664');
-      const [whole, ship2] = await foot();
-      assert(Math.abs(short - 610) < 2 && Math.abs(whole - 657) < 2, `the frame at the foot: ${short}, ${whole}`);
-      assert(ship2 > ship, `the ship's way with it: ${ship}, ${ship2}`);
+      const box = (h) =>
+        page.waitForFunction(
+          (h) =>
+            document.getElementById('chartSheet').getAttribute('viewBox') === `0 0 390 ${h}` &&
+            document.querySelector('#stage canvas').getBoundingClientRect().height === h,
+          h,
+        );
+      const short = await page.addStyleTag({ content: '#stage, .loader { bottom: 47px !important; }' });
+      await box(617);
+      const was = await foot();
+      await short.evaluate((e) => e.remove());
+      await box(664);
+      const now = await foot();
+      assert(Math.abs(was[0] - 610) < 2 && Math.abs(now[0] - 657) < 2, `the frame at the foot: ${was[0]}, ${now[0]}`);
+      assert(now[1] > was[1] && now[2] > was[2], `the ship and the islands with it: ${was}, ${now}`);
+      assert(now[3] === 664, `the map to the foot: ${now[3]}`);
       const shot = await loadImage(await page.screenshot()),
         g = createCanvas(390, 664).getContext('2d');
       g.drawImage(shot, 0, 0);
