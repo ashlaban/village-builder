@@ -143,8 +143,9 @@ assert(html.includes('window.__run'), 'page hook exists');
     await touch('touchEnd');
     await page.waitForTimeout(600);
     assert(await run('!life.open'), 'a card is dismissed by one tap though something is told meanwhile');
-    // with the debug panel open the map is dragged from beside its button, and the faith's button there answers
-    await run("u2Fold(null); closePlace(); openDrawer('debug'); vel.x = vel.y = 0");
+    // with the debug panel open the map is dragged from beside its button, and the faith's button there answers; from its house again, as on
+    // a slow machine the frames above have moved the map to its edge, where no drag moves it
+    await run("u2Fold(null); closePlace(); openDrawer('debug'); vel.x = vel.y = 0; centreOn(playedHouse().f.house)");
     await page.waitForTimeout(400);
     const x1 = await run('cam.x');
     await touch('touchStart', 250, 92);
