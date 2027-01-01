@@ -27,37 +27,34 @@ function dot(w: World, x: number, y: number, s: number) {
   k = Math.imul(k ^ (k >>> 13), 1274126177);
   return ((k ^ (k >>> 16)) >>> 0) / 4294967296;
 }
+// Of each point of the line outline draws: the line's direction there and its half-width.
+let T = new Float64Array(3 * 256); // lint-allow: scratch of outline, filled anew by each call
 // Adds to the current path the outline of a line at half-width h(point), with round ends, but cut straight at a shore. Every outline winds the same way, so one
 // fill of many outlines paints their union, and where lines overlap the colour does not build up.
 function outline(ctx: Ctx, pts: Point[], h: (p: Point) => number) {
-  const n = pts.length,
-    left: Vec2[] = [],
-    right: Vec2[] = [],
-    tan: [number, number, number][] = [];
+  const n = pts.length;
+  if (T.length < 3 * n) T = new Float64Array(6 * n);
   for (let k = 0; k < n; k++) {
     const p = pts[Math.max(0, k - 1)],
       q = pts[Math.min(n - 1, k + 1)],
       l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
-    const tx = (q[0] - p[0]) / l,
-      ty = (q[1] - p[1]) / l,
-      r = Math.max(0, h(pts[k]));
-    tan.push([tx, ty, r]);
-    left.push([pts[k][0] - ty * r, pts[k][1] + tx * r]);
-    right.push([pts[k][0] + ty * r, pts[k][1] - tx * r]);
+    T[3 * k] = (q[0] - p[0]) / l;
+    T[3 * k + 1] = (q[1] - p[1]) / l;
+    T[3 * k + 2] = Math.max(0, h(pts[k]));
   }
-  const cap = (p: Point, [tx, ty, r]: [number, number, number], sgn: number): Vec2[] => {
-    // half a circle from one side round the end to the other
-    const a0 = Math.atan2(sgn * tx, -sgn * ty),
-      out: Vec2[] = [];
-    for (let j = 1; j < 6; j++)
-      out.push([p[0] + Math.cos(a0 - (Math.PI * j) / 6) * r, p[1] + Math.sin(a0 - (Math.PI * j) / 6) * r]);
-    return out;
-  };
-  const end = pts[n - 1][4] ? cap(pts[n - 1], tan[n - 1], 1) : [],
-    start = pts[0][4] ? cap(pts[0], tan[0], -1) : [];
-  const ring = [...left, ...end, ...right.reverse(), ...start];
-  ctx.moveTo(ring[0][0], ring[0][1]);
-  for (let k = 1; k < ring.length; k++) ctx.lineTo(ring[k][0], ring[k][1]); // left open: a fill closes it, and closePath costs more the longer the path
+  ctx.moveTo(pts[0][0] - T[1] * T[2], pts[0][1] + T[0] * T[2]);
+  for (let k = 1; k < n; k++) ctx.lineTo(pts[k][0] - T[3 * k + 1] * T[3 * k + 2], pts[k][1] + T[3 * k] * T[3 * k + 2]);
+  if (pts[n - 1][4]) cap(ctx, pts[n - 1], n - 1, 1);
+  for (let k = n - 1; k >= 0; k--)
+    ctx.lineTo(pts[k][0] + T[3 * k + 1] * T[3 * k + 2], pts[k][1] - T[3 * k] * T[3 * k + 2]);
+  if (pts[0][4]) cap(ctx, pts[0], 0, -1); // left open: a fill closes it, and closePath costs more the longer the path
+}
+// Half a circle from one side round the end to the other.
+function cap(ctx: Ctx, p: Point, k: number, sgn: number) {
+  const a0 = Math.atan2(sgn * T[3 * k], -sgn * T[3 * k + 1]),
+    r = T[3 * k + 2];
+  for (let j = 1; j < 6; j++)
+    ctx.lineTo(p[0] + Math.cos(a0 - (Math.PI * j) / 6) * r, p[1] + Math.sin(a0 - (Math.PI * j) / 6) * r);
 }
 // Adds to the current path an uneven round pool of radius r at (x, y), wound like the outlines.
 function pool(w: World, ctx: Ctx, x: number, y: number, r: number) {
