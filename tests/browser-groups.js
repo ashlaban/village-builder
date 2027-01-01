@@ -61,7 +61,12 @@ assert(html.includes('window.__groups'), 'page hook exists');
     await run(`Sim.advance(st, Sim.DAY); u2Epoch++; redraw('all'); 0`);
     await dismissLife(page);
 
-    await run('ui.planOff = false; 0'); // the plan's pins show while the plan does
+    // a few of its things on the ground round the house (page/ui2lying)
+    await run(`{ const { hh, f } = playedHouse(), w = st.w, far = (i) => Math.hypot(w.hx[i] - w.hx[f.house], w.hy[i] - w.hy[f.house]),
+      used = new Set(st.farmsteads.flatMap((x) => [x.house, ...x.fields.map((q) => q.tile)])),
+      near = [...Array(w.N).keys()].filter((i) => !w.water[i] && !used.has(i)).sort((a, b) => far(a) - far(b));
+      for (const k of [2, 5, 9]) VB['sim/lying'].leave(st, 'hay', 10, near[k], { type: 'household', id: hh.id });
+      u2Epoch++; redraw('all'); 0 }`);
 
     // near: a pin a tile, no groups
     await zoom(1.3);

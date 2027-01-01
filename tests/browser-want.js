@@ -78,7 +78,6 @@ assert(html.includes('window.__want'), 'page hook exists');
     await page.locator('#u2LensBtn').tap(); // the list stays open: folded, it leaves the map free
     const mark = `wantv${made.v}`;
     await page.waitForFunction((k) => window.__want(`u2Anchor.has('${k}')`), mark);
-    if (await page.locator('#u2Ahead').isVisible()) await page.locator('#u2PlanBtn').tap();
     await page.locator('[data-want="cookpot"]').tap();
     const sees = (sel) => run(`u2Anchor.get('${mark}').el.querySelector('${sel}')?.textContent ?? null`);
     await page.waitForFunction((k) => window.__want(`!!u2Anchor.get('${k}').el.querySelector('.maker')`), mark);
