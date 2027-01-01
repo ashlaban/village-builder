@@ -364,6 +364,11 @@ const CRAFT = {
   'furnace/bloomery': { canvas: bloomeryCanvas, yard: true, sc: 0.11, foot: 0.93, hole: [60, 18], jobs: ['smelt'] },
   'furnace/copper': { canvas: copperCanvas, yard: true, sc: 0.105, foot: 0.92, hole: [58, 5], jobs: ['smeltcopper'] },
 };
-// The textures of every craft building, dark and lit, into `into` by kind (page/fieldart makeArt; again under roofSnow).
+// The textures of every craft building by kind, dark and lit, each drawn by T at its first use (page/fieldart makeArt).
 const craftTextures = (T) =>
-  Object.fromEntries(Object.entries(CRAFT).map(([kind, c]) => [kind, [T(c.canvas(false)), T(c.canvas(true))]]));
+  Object.fromEntries(
+    Object.entries(CRAFT).map(([kind, c]) => [
+      kind,
+      atFirstUse([() => T(() => c.canvas(false)), () => T(() => c.canvas(true))]),
+    ]),
+  );

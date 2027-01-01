@@ -167,7 +167,7 @@ function roofBase(o, base) {
   roofLook(o);
 }
 function roofLook(o) {
-  const t = (snowShown(o.tile) && art.snowOf && art.snowOf.get(o.base)) || o.base;
+  const t = (snowShown(o.tile) && snowLook(o.base)) || o.base;
   if (o.sp.texture !== t) o.sp.texture = t;
 }
 function addChunk(l, cx, cy, canvas, wayCanvas, land = null) {
@@ -190,8 +190,32 @@ function addChunk(l, cx, cy, canvas, wayCanvas, land = null) {
     canvas,
     land, // its land alone, to be painted on from (chunkJob)
     seen: frameNo,
+    gone: false, // the graphics card let go of a picture emptied here (emptyShown)
   });
 }
+// An area's picture that the graphics card has is not read again: its canvas, 1 MB, is emptied, so that it is held once (on a phone the card
+// shares the page's memory). The overview's stay, as a world set aside comes back with them. Where the card's copy goes too, as Pixi lets
+// go of one not shown for a minute or the browser takes the card away, the area is dropped, and painted again when it is wanted.
+let cardFrom = -1; // the last frame whose pictures may not be on the card: none is emptied up to it
+function emptyShown() {
+  if (frameNo <= cardFrom || /** @type {any} */ (app.renderer).gl?.isContextLost()) return;
+  const held = /** @type {any} */ (app.renderer).texture?.managedTextures || [];
+  for (const ch of chunks.values()) {
+    if (ch.l === 2 || !ch.spr.visible) continue;
+    for (const sp of [ch.spr, ch.way]) {
+      const source = sp && sp.texture.source;
+      if (!source?.resource?.width || !held.includes(source)) continue;
+      source.resource.width = 0;
+      source.once('unload', () => (ch.gone = true));
+    }
+  }
+}
+app.canvas.addEventListener('webglcontextlost', () => {
+  cardFrom = Infinity;
+  for (const [k, ch] of chunks) if (ch.l < 2) dropChunk(k);
+});
+// the next frame draws with the card again, and puts on it what was painted meanwhile
+app.canvas.addEventListener('webglcontextrestored', () => (cardFrom = frameNo + 1));
 const fresh = (k) => {
   const ch = chunks.get(k);
   return !!ch && !ch.stale;
@@ -410,8 +434,14 @@ function visit(l, cx, cy, view) {
   if (!all && ch) ch.spr.visible = true;
   return all || !!ch;
 }
+const LAND_KEPT = 600; // frames an area's land is kept to paint on from after it was last in view
 function display() {
-  for (const ch of chunks.values()) ch.spr.visible = false;
+  emptyShown(); // what the last frame drew
+  for (const [k, ch] of chunks) {
+    if (ch.gone) dropChunk(k);
+    ch.spr.visible = false;
+    if (frameNo - ch.seen > LAND_KEPT) ch.land = null;
+  }
   const view = viewRect(0),
     [a, b, c, d] = rangeIn(2, view);
   for (let cy = b; cy <= d; cy++) for (let cx = a; cx <= c; cx++) visit(2, cx, cy, view);
