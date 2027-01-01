@@ -506,8 +506,9 @@ function renderHerd() {
   const G = C.view === 'grass' ? grassPaper(grassSim()) : null,
     m = !G && L.meadows.find((q) => q.tile === C.sel);
   if (!G && !m) C.sel = -1;
-  // as tall as the year with the most rows, so that the paper does not jump from one to the next
-  const tall = Math.max(176, 38 + 21 + 26 * Math.max(...L.look.map((q) => q.rows.length)));
+  // as tall as the year with the most rows, so that the paper does not jump from one to the next: the air above and below them (ui2.css
+  // .u2-cropbody), the sums, the head, and the rows
+  const tall = Math.max(176, 9 + 12 + 38 + 21 + 26 * Math.max(...L.look.map((q) => q.rows.length)));
   patchHTML(
     u2.herd,
     herdTools() +

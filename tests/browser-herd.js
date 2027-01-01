@@ -136,6 +136,14 @@ const number = (s) => Number(s.replace('−', '-').replace(/[^0-9-]/g, ''));
         assert(Math.abs(hay.reduce((n, x) => n + +x, 0) - q.eaten) <= 3, `the herd's hay is what is eaten: ${what}`);
       };
     await mode('animals');
+    // the last row stands whole on the paper (Kim, 1 Jan 2027: the lambs were cut at its foot)
+    const whole = async (what) => {
+      const [foot, paper] = await page.evaluate(() => {
+        const body = document.querySelector('#u2Herd .u2-cropbody');
+        return [body.lastElementChild, body].map((e) => e.getBoundingClientRect().bottom);
+      });
+      assert(foot <= paper, `the last row on the paper, ${what}: ${foot}, ${paper}`);
+    };
     assert(await page.locator('#u2Herd').isVisible(), 'the paper is there');
     assert.equal(
       await page.locator('#u2Herd [data-hud="herdlook"]').getAttribute('aria-pressed'),
@@ -145,6 +153,10 @@ const number = (s) => Number(s.replace('−', '-').replace(/[^0-9-]/g, ''));
     assert.equal(await page.locator('.u2-cropf').count(), 4);
     assert.deepEqual(await mows(), ['000', '000', '000', '000'], 'its plan holds no haymaking yet');
     await adds('as it is');
+    for (const y of [1, 2, 0]) {
+      await hud('herdyear', `[data-k="${y}"]`);
+      await whole(`year ${y + 1}`);
+    }
     await shot('1-open');
     const still = () => run('[cam.x, cam.y, cam.z].join()'),
       cam = await still();
@@ -184,6 +196,7 @@ const number = (s) => Number(s.replace('−', '-').replace(/[^0-9-]/g, ''));
     await on(b);
     await hud('herdmow', '[data-y="1"]');
     assert.equal((await mows())[1], '101');
+    await whole('a meadow');
     await shot('4-meadow');
     await on(b);
     // the herd: a tap culls, a second keeps; a swipe goes over several; the batches
@@ -224,6 +237,7 @@ const number = (s) => Number(s.replace('−', '-').replace(/[^0-9-]/g, ''));
     assert.equal((await look()).years, 3);
     await hud('herdyear', '[data-k="total"]');
     assert.equal(await page.locator('#u2Herd .u2-croprow').count(), 8);
+    await whole('all years');
     await shot('6-all');
     assert.equal(await still(), cam, 'the map keeps still');
     // a new meadow begun on free ground, and given up by the undo
