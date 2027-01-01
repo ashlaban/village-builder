@@ -1365,6 +1365,43 @@ body:not(.brushing) .ed-fold {
 .saves-screen > .panel .choice-name::before {
   display: none;
 }
+/* the notice of a new version (page/update): a small pill over the map and the menu, under every dialog */
+.panel.update-note {
+  position: fixed;
+  z-index: 13;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 4px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+}
+.panel.update-note[hidden],
+body:has(#editor:not([hidden])) .update-note,
+body:has(#genScreen:not([hidden])) .update-note,
+body:has(#choose:not([hidden])) .update-note,
+body:has(#loader:not(.done)) .update-note {
+  display: none;
+}
+.update-note button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#updateGo {
+  padding: 4px 6px 4px 14px;
+  text-align: left;
+}
+#updateGo small {
+  display: block;
+}
+#updateClose {
+  min-width: 44px;
+}
 /* the crash report's card (page/crash): over every screen, at the foot, and in nobody's way but its own */
 .panel.crash {
   position: fixed;

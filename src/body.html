@@ -384,6 +384,12 @@
   </div>
 </div>
 
+<!-- A new version is out (page/update): one tap saves the game and loads it -->
+<div class="panel update-note" id="updateNote" role="status" hidden>
+  <button id="updateGo" type="button"><b id="updateTitle"></b><small id="updateWords" hidden></small></button>
+  <button id="updateClose" type="button" class="icon-btn" data-icon="close" aria-label="Not now" title="Not now"></button>
+</div>
+
 <!-- After an error, or a page the browser threw away in front of the player (page/crash): what is known, and the report to copy -->
 <div class="panel crash" id="crashCard" role="alertdialog" aria-labelledby="crashTitle" aria-describedby="crashWords" hidden>
   <b class="head" id="crashTitle"></b>

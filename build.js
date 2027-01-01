@@ -71,6 +71,11 @@ function commit() {
     return;
   }
   const target = path.join(root, 'index.html');
+  // What the site serves, for the notice of a new version (src/page/update.js): the build, and the save formats it goes on from.
+  const version = {
+    build: /const BUILD = '([0-9a-f]{10})'/.exec(page)[1],
+    reads: JSON.parse(/\bREADS = (\[[\d, ]+\])/.exec(read('sim/saves.ts'))[1]),
+  };
   if (process.argv.includes('--check')) {
     const have = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
     if (have !== page) {
@@ -81,6 +86,7 @@ function commit() {
     return;
   }
   fs.writeFileSync(target, page);
+  fs.writeFileSync(path.join(root, 'version.json'), JSON.stringify(version) + '\n');
   console.log(
     `index.html: ${Buffer.byteLength(page).toLocaleString('en-US')} bytes, ${(Number(process.hrtime.bigint() - t0) / 1e6) | 0} ms`,
   );
