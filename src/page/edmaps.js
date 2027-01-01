@@ -357,21 +357,20 @@ function drawTileBasins() {
   tbFor = w;
   tbSig = sig;
   if (!tbG) {
-    tbG = new PIXI.Graphics();
-    L.edbasins.addChild(tbG);
+    tbG = hexShade([], 1);
+    L.edbasins.addChild(tbG.mesh);
     tbLabels = tileLabels(L.edbasins);
   }
-  tbG.clear();
   const { basin, acc, size } = measureTileBasins(w),
     { rank, n } = basinRanks(size, BASIN.min);
   tbBasin = basin;
   tbAcc = acc;
-  const byRank = Array.from({ length: n }, () => []);
-  for (let i = 0; i < w.N; i++) if (basin[i] >= 0 && rank[basin[i]] >= 0) byRank[rank[basin[i]]].push(i);
-  byRank.forEach((tiles, r) => {
-    for (const i of tiles) tbG.poly(hexPoly(i));
-    tbG.fill({ color: toHex(basinColour(r)), alpha: BASIN.alpha });
-  });
+  const shown = Math.min(n, SHADE_COLOURS); // the largest, on a map of more
+  tbG.paint(
+    Array.from({ length: shown }, (_, r) => toHex(basinColour(r))),
+    BASIN.alpha,
+  );
+  tbG.lay(Array.from(basin, (b) => (b >= 0 ? rank[b] : -1)));
   const big = [...size].filter((s) => s >= BASIN.min).sort((a, b) => b - a);
   $('edbasinsKey').innerHTML =
     '<h2 class="menu-label">Drainage basins</h2><ul>' +
@@ -501,15 +500,14 @@ function drawHeight() {
     true,
   );
   L.edheight.addChildAt(htS, 0);
-  if (!htDepth) L.edheight.addChildAt((htDepth = new PIXI.Graphics()), 1);
-  htDepth.clear();
-  const nb = DEPTH.edges.length + 1;
-  for (let b = 0; b < nb; b++) {
-    let any = false;
-    for (let i = 0; i < w.N; i++)
-      if (w.water[i] && depthBand(tileDepth(w, i)) === b) ((any = true), htDepth.poly(hexPoly(i)));
-    if (any) htDepth.fill({ color: depthColour(b), alpha: DEPTH.alpha });
+  if (!htDepth) {
+    htDepth = hexShade(
+      [0, ...DEPTH.edges].map((_, b) => depthColour(b)),
+      DEPTH.alpha,
+    );
+    L.edheight.addChildAt(htDepth.mesh, 1);
   }
+  htDepth.lay(Array.from(w.water, (wet, i) => (wet ? depthBand(tileDepth(w, i)) : -1)));
   // the key: about eight even, round heights from the sea to the top (a whole number of contours apart), each marked with its unit
   const keyStep = step * Math.max(1, Math.ceil(top / 8 / step)),
     stops = Array.from({ length: Math.floor(top / keyStep) + 1 }, (_, k) => k * keyStep);
@@ -586,17 +584,17 @@ function rampColour(ramp, t) {
     }
   return ramp[ramp.length - 1].c;
 }
-function rampFill(g, v, lo, hi, ramp, alpha) {
+function rampFill(shade, v, lo, hi, ramp, alpha) {
   const band = new Int16Array(w.N).fill(-1);
   for (let i = 0; i < w.N; i++) {
     const x = v(i);
     if (x !== null) band[i] = Math.max(0, Math.min(RAMP_BANDS - 1, Math.floor(((x - lo) / (hi - lo)) * RAMP_BANDS)));
   }
-  for (let b = 0; b < RAMP_BANDS; b++) {
-    let any = false;
-    for (let i = 0; i < w.N; i++) if (band[i] === b) ((any = true), g.poly(hexPoly(i)));
-    if (any) g.fill({ color: toHex(rampColour(ramp, (b + 0.5) / RAMP_BANDS)), alpha });
-  }
+  shade.paint(
+    Array.from({ length: RAMP_BANDS }, (_, b) => toHex(rampColour(ramp, (b + 0.5) / RAMP_BANDS))),
+    alpha,
+  );
+  shade.lay(band);
 }
 
 // ---- the wind and the rain ----
@@ -623,6 +621,15 @@ const SHELTER_RAMP = [
   { at: 1, c: [37, 52, 148] },
 ];
 const WIND = { every: 4, alpha: 0.65 };
+// an arrow of `marks` (page/overlays markMesh) from x0, y0 to its point at x1, y1, its two barbs `head` long
+function arrow(marks, x0, y0, x1, y1, head) {
+  const long = Math.hypot(x1 - x0, y1 - y0) || 1,
+    ux = ((x1 - x0) / long) * head,
+    uy = ((y1 - y0) / long) * head,
+    wide = w.R * 0.16;
+  marks.line(x0, y0, x1, y1, wide);
+  for (const side of [-0.6, 0.6]) marks.line(x1 - ux + side * uy, y1 - uy - side * ux, x1, y1, wide);
+}
 const windFrom = ([ux, uy]) =>
   ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][
     Math.round((((Math.atan2(-ux, uy) * 180) / Math.PI + 360) % 360) / 45) % 8
@@ -641,9 +648,9 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon,
     if (!w || of === w) return;
     of = w;
     if (!g) {
-      g = new PIXI.Graphics();
-      ar = new PIXI.Graphics();
-      layer.addChild(g, ar);
+      g = hexShade([], 1);
+      ar = markMesh(0x10283c, 0.75);
+      layer.addChild(g.mesh, ar.mesh);
       labels = tileLabels(layer);
     }
     g.clear();
@@ -675,12 +682,9 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon,
             len = L * Math.min(2, sp),
             tx = w.hx[i] + (ux * len) / 2,
             ty = w.hy[i] + (uy * len) / 2;
-          ar.moveTo(w.hx[i] - (ux * len) / 2, w.hy[i] - (uy * len) / 2).lineTo(tx, ty);
-          ar.moveTo(tx - ux * head - uy * head * 0.6, ty - uy * head + ux * head * 0.6)
-            .lineTo(tx, ty)
-            .lineTo(tx - ux * head + uy * head * 0.6, ty - uy * head - ux * head * 0.6);
+          arrow(ar, w.hx[i] - (ux * len) / 2, w.hy[i] - (uy * len) / 2, tx, ty, head);
         }
-      ar.stroke({ width: w.R * 0.16, color: 0x10283c, alpha: 0.75, cap: 'round', join: 'round' });
+      ar.lay();
     }
     // a key mark's value at t (0..1 along the ramp): the fixed scale's, in its unit, or the share of the ramp's top as 0 to 100
     const keyValue = (t) => {
@@ -778,8 +782,8 @@ const signed = (x) => `${Math.round(x) > 0 ? '+' : ''}${deg(x)}`;
     if (!w || of === w) return;
     of = w;
     if (!g) {
-      g = new PIXI.Graphics();
-      layer.addChild(g);
+      g = hexShade([], 1);
+      layer.addChild(g.mesh);
       labels = tileLabels(layer);
     }
     g.clear();
@@ -853,9 +857,9 @@ const CURRENT_WORDS = ['still', 'slow', 'steady', 'brisk', 'fast'];
     if (!w || of === w) return;
     of = w;
     if (!g) {
-      g = new PIXI.Graphics();
-      ar = new PIXI.Graphics();
-      layer.addChild(g, ar);
+      g = hexShade([], 1);
+      ar = markMesh(0x10283c, 0.75);
+      layer.addChild(g.mesh, ar.mesh);
       labels = tileLabels(layer);
     }
     g.clear();
@@ -879,12 +883,9 @@ const CURRENT_WORDS = ['still', 'slow', 'steady', 'brisk', 'fast'];
             len = Lh * Math.min(2, 0.4 + (1.6 * sp) / span),
             tx = w.hx[i] + (ux * len) / 2,
             ty = w.hy[i] + (uy * len) / 2;
-          ar.moveTo(w.hx[i] - (ux * len) / 2, w.hy[i] - (uy * len) / 2).lineTo(tx, ty);
-          ar.moveTo(tx - ux * head - uy * head * 0.6, ty - uy * head + ux * head * 0.6)
-            .lineTo(tx, ty)
-            .lineTo(tx - ux * head + uy * head * 0.6, ty - uy * head - ux * head * 0.6);
+          arrow(ar, w.hx[i] - (ux * len) / 2, w.hy[i] - (uy * len) / 2, tx, ty, head);
         }
-      ar.stroke({ width: w.R * 0.16, color: 0x10283c, alpha: 0.75, cap: 'round', join: 'round' });
+      ar.lay();
     }
     const rows = [0, 0.25, 0.5, 0.75, 1].map((t, k) =>
       bandKeyRow(
@@ -1000,8 +1001,8 @@ function drawTemps() {
   if (!w || tpFor === w) return;
   tpFor = w;
   if (!tpG) {
-    tpG = new PIXI.Graphics();
-    L.edtemp.addChild(tpG);
+    tpG = hexShade([], 1);
+    L.edtemp.addChild(tpG.mesh);
     tpLabels = tileLabels(L.edtemp);
   }
   tpG.clear();

@@ -93,34 +93,26 @@ function reachKey(bands, seen) {
 function drawReach() {
   if (!w) return;
   if (!reachG) {
-    reachG = new PIXI.Graphics();
+    reachG = hexShade([], 1);
     reachLines = new PIXI.Graphics();
-    L.reach.addChild(reachG, reachLines);
+    L.reach.addChild(reachG.mesh, reachLines);
   }
   const bands = reachBands().slice(0, REACH_COLOUR.length),
     from = reachFrom >= 0 && reachFrom < w.N ? reachFrom : -1,
     band = from >= 0 ? reachMeasure(from, bands) : null;
   reachAt = time;
   if (band && reachFor === w && reachBand && band.every((b, i) => b === reachBand[i])) return;
-  const g = reachG,
-    seen = bands.map(() => 0).concat(0);
-  g.clear();
+  reachG.clear();
   reachLines.clear();
   reachFor = w;
   reachBand = band;
   if (!band) {
     reachFrom = -1;
-    reachKey(bands, seen);
+    reachKey(bands, []);
     return;
   }
-  for (let k = 0; k <= bands.length; k++) {
-    for (let i = 0; i < w.N; i++)
-      if (band[i] === k) {
-        g.poly(hexPoly(i));
-        seen[k]++;
-      }
-    if (seen[k]) g.fill({ color: k < bands.length ? REACH_COLOUR[k] : REACH_BEYOND, alpha: 0.62 });
-  }
+  reachG.paint([...REACH_COLOUR.slice(0, bands.length), REACH_BEYOND], 0.62);
+  const seen = reachG.lay(band);
   drawReachLines();
   reachKey(bands, seen);
 }

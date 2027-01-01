@@ -61,8 +61,8 @@ function overText(layer) {
 // Whole tiles shaded over the map, each in one of `colours`, as one mesh: a corner is 16 bytes. The same tiles as a PIXI.Graphics took
 // about 7 KB each, 100 MB for a medium map's land (House sites, 31 Dec 2026), and 30 to 60 ms in the frame that first drew them.
 // paint(colours, alpha): at most SHADE_COLOURS colours, `alpha` one for them all or one each; lay(band): band[i] is tile i's colour by its
-// place in `colours`, 255 for none; it returns how many tiles have each colour.
-const SHADE_COLOURS = 64;
+// place in `colours`, any other number (255, -1) for none; it returns how many tiles have each colour.
+const SHADE_COLOURS = 1024;
 /** @param {number[]} colours @param {number | number[]} alpha */
 function hexShade(colours, alpha) {
   const c = makeCanvas(SHADE_COLOURS, 1),
@@ -104,7 +104,7 @@ function hexShade(colours, alpha) {
     lay(band) {
       const seen = new Array(n).fill(0);
       let m = 0;
-      for (let i = 0; i < w.N; i++) if (band[i] !== 255) (m++, seen[band[i]]++);
+      for (let i = 0; i < w.N; i++) if (band[i] >= 0 && band[i] < n) (m++, seen[band[i]]++);
       if (!m) {
         put(empty());
         return seen;
@@ -116,7 +116,7 @@ function hexShade(colours, alpha) {
       let v = 0,
         t = 0;
       for (let i = 0; i < w.N; i++) {
-        if (band[i] === 255) continue;
+        if (!(band[i] >= 0 && band[i] < n)) continue;
         const u = (band[i] + 0.5) / SHADE_COLOURS;
         for (let k = 0; k < 12; k += 2) {
           at[2 * v + k] = w.hx[i] + hex[k];
@@ -129,6 +129,71 @@ function hexShade(colours, alpha) {
       }
       put(new PIXI.MeshGeometry({ positions: at, uvs: uv, indices: tri }));
       return seen;
+    },
+  };
+}
+// Round marks over the whole map, dots and round-ended lines in one colour, as one mesh: quads of a picture of a disc, two to three a mark.
+// A thousand arrows as a PIXI.Graphics took 80 to 140 ms in the frame that first drew them (1 Jan 2027).
+// clear(), then dot(x, y, radius) and line(x0, y0, x1, y1, width) for each, then lay().
+const MARK_PX = 64; // the disc's picture, across
+/** @param {number} colour @param {number} alpha */
+function markMesh(colour, alpha) {
+  const c = makeCanvas(MARK_PX, MARK_PX),
+    g = c.getContext('2d'),
+    R = MARK_PX / 2;
+  g.fillStyle = hex6(colour);
+  g.arc(R, R, R - 1, 0, 2 * Math.PI);
+  g.fill();
+  const at = [],
+    uv = [],
+    mesh = new PIXI.Mesh({
+      geometry: new PIXI.MeshGeometry({
+        positions: new Float32Array(8),
+        uvs: new Float32Array(8),
+        indices: new Uint32Array([0, 1, 2]),
+      }),
+      texture: texFrom(c, { autoGenerateMipmaps: true }),
+    });
+  mesh.alpha = alpha;
+  const lay = () => {
+    const n = at.length / 8,
+      tri = new Uint32Array(Math.max(3, 6 * n));
+    for (let q = 0; q < n; q++) tri.set([4 * q, 4 * q + 1, 4 * q + 2, 4 * q, 4 * q + 2, 4 * q + 3], 6 * q);
+    const was = mesh.geometry;
+    mesh.geometry = new PIXI.MeshGeometry({
+      positions: n ? new Float32Array(at) : new Float32Array(8),
+      uvs: n ? new Float32Array(uv) : new Float32Array(8),
+      indices: tri,
+    });
+    was.destroy(true);
+    at.length = uv.length = 0;
+  };
+  return {
+    mesh,
+    lay,
+    clear() {
+      at.length = uv.length = 0;
+      lay();
+    },
+    dot(x, y, r) {
+      r *= R / (R - 1); // the picture's clear rim
+      at.push(x - r, y - r, x + r, y - r, x + r, y + r, x - r, y + r);
+      uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    },
+    line(x0, y0, x1, y1, width) {
+      const r = ((width / 2) * R) / (R - 1),
+        long = Math.hypot(x1 - x0, y1 - y0) || 1,
+        ax = ((x1 - x0) / long) * r,
+        ay = ((y1 - y0) / long) * r;
+      // half a disc, its middle drawn out along the line, and its other half
+      for (const [xa, ya, ua, xb, yb, ub] of [
+        [x0 - ax, y0 - ay, 0, x0, y0, 0.5],
+        [x0, y0, 0.5, x1, y1, 0.5],
+        [x1, y1, 0.5, x1 + ax, y1 + ay, 1],
+      ]) {
+        at.push(xa + ay, ya - ax, xb + ay, yb - ax, xb - ay, yb + ax, xa - ay, ya + ax);
+        uv.push(ua, 0, ub, 0, ub, 1, ua, 1);
+      }
     },
   };
 }
