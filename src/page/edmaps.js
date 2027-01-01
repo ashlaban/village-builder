@@ -97,18 +97,9 @@ function labelIcon(part) {
   return c;
 }
 // The boxes [x0, y0, x1, y1] of the names on the map at the zoom now, in map units: the places' (page/animate sizes them so and fades them out
-// by cam.z 1.5) and `more`, an overlay's own ({t}).
-const NAME_SCALE = 0.55;
+// by cam.z 1.5; those that show, page/settlement namesShown) and `more`, an overlay's own ({t}).
 function nameBoxes(more) {
-  const k = NAME_SCALE / cam.z,
-    out = [];
-  if (cam.z < 1.49)
-    for (const { t, x, y } of labels) {
-      const wide = (t.width / t.scale.x) * k,
-        high = (t.height / t.scale.y) * k,
-        top = y - t.anchor.y * high;
-      out.push([x - wide / 2, top, x + wide / 2, top + high]);
-    }
+  const out = cam.z < 1.49 ? namesShown().map((l) => nameBox(l, cam.z)) : [];
   for (const { t } of more) out.push([t.x - t.width / 2, t.y - t.height / 2, t.x + t.width / 2, t.y + t.height / 2]);
   return out;
 }

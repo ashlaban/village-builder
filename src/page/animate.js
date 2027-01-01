@@ -640,11 +640,12 @@ function updateSettlement(dt) {
       }
     }
   }
+  namesShown();
   for (const l of labels) {
-    l.t.scale.set(0.55 / cam.z);
+    l.t.scale.set(NAME_SCALE / cam.z);
     l.t.position.set(l.x, l.y);
     l.t.alpha = clamp((1.5 - cam.z) / 0.5, 0, 1);
-    l.t.visible = l.t.alpha > 0.01;
+    l.t.visible = !l.hidden && l.t.alpha > 0.01;
   }
   tAcc += dt;
   if (tAcc > 0.25) {
