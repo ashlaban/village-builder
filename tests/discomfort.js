@@ -138,7 +138,7 @@ try {
     check(straight(), 'the frozen ford is crossed straight');
   }
 
-  // The cache: an entry a class, at weight 0 too (the standing crop weighs by load, DISCOMFORT.crop).
+  // The cache: an entry a class, at weight 0 too.
   {
     const w = grid(COLS, ROWS),
       st = { w, pathCache: new Map(), routeFallbacks: 0, routeDirty: new Set() };

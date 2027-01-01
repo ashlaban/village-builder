@@ -1,7 +1,7 @@
 // @sys sim/foot [kernel]: the ground inside the tiles: the wear of each of their 49 small hexes (world/nested), and what crossing one costs
 import type { World } from '../types.ts';
 import { B } from '../world/biomes.ts';
-import { FINE, EDGE } from '../world/nested.ts';
+import { FINE } from '../world/nested.ts';
 import { sideOf, hasYard, onGround } from '../world/yards.ts';
 import { lines as riverLines, noise } from '../world/courses.ts';
 import type { Line } from '../world/courses.ts';
@@ -11,16 +11,13 @@ import { marks } from '../coast/shape.ts';
 // (sim/routes, sim/paths); where in them it goes is found over the small hexes (sim/smallhex) by the costs here. =====
 
 // @tunable SMALL: at: the crossings from which a small hex is worn to stage 1, 2, 3, 4 (halving as PATHS), set once a game day; ease: the
-// share of the ground's cost each stage takes off, so that walkers follow each other's way; strip: the unploughed edge of a field, in map
-// units; field and crop: what a small hex inside a field costs, bare and with its crop standing; wild: the share of rough ground's extra
-// cost that counts; water and ford: a small hex in the river, and one at its ford; bank: how far from the
+// share of the ground's cost each stage takes off, so that walkers follow each other's way, the one thing that makes a field or a meadow
+// cheaper to cross here than there (Kim, 2 Jan 2027: a field costs what its ground costs); wild: the share of rough ground's extra cost
+// that counts; water and ford: a small hex in the river, and one at its ford; bank: how far from the
 // water, in map units, a small hex still counts as in it; wall: one kept for a building of a yard (world/yards), which walkers go round.
 const SMALL = {
   at: [0, 5, 20, 80, 320],
   ease: [0, 0.1, 0.25, 0.42, 0.52],
-  strip: 5,
-  field: 2.5,
-  crop: 4,
   wild: 0.6,
   water: 14,
   ford: 2.5,
@@ -142,13 +139,12 @@ function builtOver(w: World, t: number) {
 function unprice(w: World, t: number) {
   costsOf(w).key[t] = -1;
 }
-// @reads w.soil, w.veg, w.shut: the key of what a tile's costs were worked out from, looked at for every tile a search opens
+// @reads w.soil, w.veg: the key of what a tile's costs were worked out from, looked at for every tile a search opens
 // Tile t's costs in the tables are those of its ground as it stands.
 function price(w: World, c: Costs, t: number) {
   const ice = iced(w, t),
     key =
       w.dev[t] +
-      (w.shut && w.shut[t] ? 8 : 0) +
       (ice ? 16 : 0) +
       32 * (w.crossing ? w.crossing[t] : 0) +
       256 * w.biome[t] +
@@ -168,7 +164,6 @@ function price(w: World, c: Costs, t: number) {
     const x = w.hx[t] + FINE.x[s] * w.HW,
       y = w.hy[t] + FINE.y[s] * w.HW;
     let v = ground;
-    if (w.dev[t] === 1 && EDGE[s] * w.HW >= SMALL.strip) v = w.shut && w.shut[t] ? SMALL.crop : SMALL.field;
     v *= 0.75 + 0.5 * rough(w, x, y, 22, 7) + (wood ? 0.7 * rough(w, x, y, 11, 9) : 0);
     v *= 1 - SMALL.ease[stage ? stage[s] : 0];
     for (const l of river) v = Math.max(v, wading(w, t, l, x, y));
