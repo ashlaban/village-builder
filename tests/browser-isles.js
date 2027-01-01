@@ -86,6 +86,7 @@ assert(html.includes('window.__isle'), 'page hook exists');
         .forEach(([X, Y, R]) => assert(Math.hypot(x - X, y - Y) > r + R, `discs apart: ${JSON.stringify(far)}`)),
     );
     await shot('family');
+    await page.waitForSelector('#u2KeyBtn'); // the key is back a frame after the list is folded
     const row = await page.locator('#u2Isleviews').boundingBox(),
       strip = await page.locator('#u2KeyBtn').boundingBox();
     assert(row.x >= 0 && row.x + row.width <= strip.x, `the row clear of the key: ${JSON.stringify([row, strip])}`);
