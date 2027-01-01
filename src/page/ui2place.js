@@ -923,7 +923,9 @@ function pullEnd(e) {
   if (!pull || e.pointerId !== pull.id) return;
   const P = pull;
   pull = null;
-  if (e.type === 'pointerup' && !P.moved) pullTo(P, P.up ? 1 : -1);
+  if (e.type === 'pointercancel')
+    pullTo(P, 0); // the phone took the touch for itself (page/away): the number is as it was
+  else if (!P.moved) pullTo(P, P.up ? 1 : -1);
   redraw('marks');
   renderHud();
 }

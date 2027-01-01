@@ -10,7 +10,8 @@ for (const k of ['gesturestart', 'gesturechange'])
 const pointers = new Map();
 let drag = null,
   pinch = null,
-  moved = 0;
+  moved = 0,
+  before = { x: 0, y: 0, z: 1, follow: false }; // the map as the first finger came down
 // How far from where it came down a finger may stray and still tap. Measured to the farthest point, not summed along the way: a finger
 // at rest trembles by a pixel an event, 120 events a second, and a tap held a moment longer was taken for a drag (Kim, 29 Dec: "some
 // touches are missed").
@@ -32,6 +33,7 @@ stage.addEventListener('pointerdown', (e) => {
   stopIntro();
   vel.x = vel.y = 0;
   zt = cam.z;
+  if (pointers.size === 1) before = { x: cam.x, y: cam.y, z: cam.z, follow: followPlayed };
   if (pointers.size === 1 && mapBrush && e.button === 0) {
     stroke = true;
     drag = null;
@@ -137,7 +139,23 @@ function endPointer(e) {
   }
 }
 stage.addEventListener('pointerup', endPointer);
-stage.addEventListener('pointercancel', endPointer);
+// A touch the phone took for itself, a swipe to another app (Kim, 1 Jan 2027), was never meant for the map: nothing is tapped, and the
+// map goes back to where it was. The other fingers down with it are let go of too.
+stage.addEventListener('pointercancel', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.clear();
+  if (stroke && grab) grab(e.clientX, e.clientY, 'cancel');
+  else if (stroke && mapBrush) mapBrush(e.clientX, e.clientY, null);
+  else if (drag || pinch) {
+    Object.assign(cam, { x: before.x, y: before.y, z: before.z });
+    zt = cam.z;
+    followPlayed = before.follow;
+  }
+  stroke = false;
+  grab = drag = pinch = null;
+  vel.x = vel.y = 0;
+  stage.classList.remove('dragging');
+});
 stage.addEventListener('pointerleave', (e) => {
   // in play the tile tapped stays marked while the pointer is over its panel or ring (Kim, 15 Dec: the outline went as the mouse
   // left the map for the panel); its callout's closing clears it (page/ui2land)

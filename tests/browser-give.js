@@ -70,14 +70,14 @@ assert(html.includes('window.__give'), 'page hook exists');
       last = Number(await num.getAttribute('aria-valuemax')),
       cdp = await page.context().newCDPSession(page),
       touch = (type, x, y) =>
-        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }),
-      pull = async (dy, off = 0) => {
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: /End|Cancel/.test(type) ? [] : [{ x, y }] }),
+      pull = async (dy, off = 0, end = 'touchEnd') => {
         const r = await num.boundingBox(),
           x = r.x + r.width / 2,
           y = r.y + r.height / 2 + off;
         await touch('touchStart', x, y);
         for (let k = 1; dy && k <= 8; k++) await touch('touchMove', x, y + (dy * k) / 8);
-        await touch('touchEnd');
+        await touch(end);
         await page.waitForTimeout(100);
       };
     await pull(-40);
@@ -91,6 +91,10 @@ assert(html.includes('window.__give'), 'page hook exists');
     assert.strictEqual(await given(), was + 1, 'a tap on its upper half adds one');
     await pull(0, 12);
     assert.strictEqual(await given(), was, 'and on its lower half takes one');
+    for (const dy of [0, -60]) {
+      await pull(dy, 0, 'touchCancel');
+      assert.strictEqual(await given(), was, 'a touch the phone took leaves the number as it was (page/away)');
+    }
     await num.press('ArrowUp');
     assert.strictEqual(await given(), was + 1, 'and an arrow key does as well');
     await pull(-330);

@@ -328,7 +328,17 @@ addEventListener('pointermove', (e) => {
   herdSwipe(j);
   renderHud();
 });
-for (const name of ['pointerup', 'pointercancel']) addEventListener(name, () => ui.herd && (ui.herd.swipe = null));
+addEventListener('pointerup', () => ui.herd && (ui.herd.swipe = null));
+// a swipe the phone took for itself (page/away) picks nothing: the plan is as it was
+addEventListener('pointercancel', () => {
+  const C = ui.herd,
+    s = C && C.swipe;
+  if (!s) return;
+  C.swipe = null;
+  if (C.past.at(-1)?.plan === s.plan) C.past.pop();
+  herdLay(s.plan, null);
+  renderHud();
+});
 // by the keyboard: a click no finger made
 u2.herd.addEventListener('click', (e) => {
   const b = herdCell(e);
