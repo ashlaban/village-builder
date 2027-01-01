@@ -59,29 +59,34 @@ function overText(layer) {
   return c;
 }
 // Whole tiles shaded over the map, each in one of `colours`, as one mesh: a corner is 16 bytes. The same tiles as a PIXI.Graphics took
-// about 7 KB each, 100 MB for a medium map's land (House sites, 31 Dec 2026).
-// lay(band): band[i] is tile i's colour by its place in `colours`, 255 for none.
-/** @param {number[]} colours @param {number} alpha */
+// about 7 KB each, 100 MB for a medium map's land (House sites, 31 Dec 2026), and 30 to 60 ms in the frame that first drew them.
+// paint(colours, alpha): at most SHADE_COLOURS colours, `alpha` one for them all or one each; lay(band): band[i] is tile i's colour by its
+// place in `colours`, 255 for none; it returns how many tiles have each colour.
+const SHADE_COLOURS = 64;
+/** @param {number[]} colours @param {number | number[]} alpha */
 function hexShade(colours, alpha) {
-  const n = colours.length,
-    c = makeCanvas(1, 1),
-    g = c.getContext('2d');
-  c.width = n;
-  c.height = 1;
-  colours.forEach((x, k) => {
-    g.fillStyle = hex6(x);
-    g.fillRect(k, 0, 1, 1);
-  });
-  const texture = PIXI.Texture.from(c),
+  const c = makeCanvas(SHADE_COLOURS, 1),
+    g = c.getContext('2d'),
     empty = () =>
       new PIXI.MeshGeometry({
         positions: new Float32Array(6),
         uvs: new Float32Array(6),
         indices: new Uint32Array([0, 1, 2]),
       });
-  texture.source.scaleMode = 'nearest';
-  const mesh = new PIXI.Mesh({ geometry: empty(), texture });
-  mesh.alpha = alpha;
+  let n = 0;
+  /** @param {number[]} colours @param {number | number[]} alpha */
+  const fill = (colours, alpha) => {
+    n = colours.length;
+    g.clearRect(0, 0, SHADE_COLOURS, 1);
+    colours.forEach((x, k) => {
+      g.globalAlpha = typeof alpha === 'number' ? alpha : alpha[k];
+      g.fillStyle = hex6(x);
+      g.fillRect(k, 0, 1, 1);
+    });
+  };
+  fill(colours, alpha);
+  const texture = texFrom(c, { scaleMode: 'nearest' }),
+    mesh = new PIXI.Mesh({ geometry: empty(), texture });
   const put = (geometry) => {
     const was = mesh.geometry;
     mesh.geometry = geometry;
@@ -90,23 +95,40 @@ function hexShade(colours, alpha) {
   return {
     mesh,
     clear: () => put(empty()),
+    /** @param {number[]} colours @param {number | number[]} alpha */
+    paint(colours, alpha) {
+      fill(colours, alpha);
+      texture.source.update();
+    },
+    /** @param {ArrayLike<number>} band */
     lay(band) {
+      const seen = new Array(n).fill(0);
       let m = 0;
-      for (let i = 0; i < w.N; i++) if (band[i] !== 255) m++;
-      if (!m) return put(empty());
+      for (let i = 0; i < w.N; i++) if (band[i] !== 255) (m++, seen[band[i]]++);
+      if (!m) {
+        put(empty());
+        return seen;
+      }
       const at = new Float32Array(12 * m),
         uv = new Float32Array(12 * m),
-        tri = new Uint32Array(12 * m);
+        tri = new Uint32Array(12 * m),
+        hex = hexPoly(0).map((x, k) => x - (k % 2 ? w.hy[0] : w.hx[0])); // a tile's corners about its middle
       let v = 0,
         t = 0;
       for (let i = 0; i < w.N; i++) {
         if (band[i] === 255) continue;
-        at.set(hexPoly(i), 2 * v);
-        for (let k = 0; k < 6; k++) uv.set([(band[i] + 0.5) / n, 0.5], 2 * (v + k));
-        for (let k = 1; k < 5; k++) tri.set([v, v + k, v + k + 1], 3 * t++);
+        const u = (band[i] + 0.5) / SHADE_COLOURS;
+        for (let k = 0; k < 12; k += 2) {
+          at[2 * v + k] = w.hx[i] + hex[k];
+          at[2 * v + k + 1] = w.hy[i] + hex[k + 1];
+          uv[2 * v + k] = u;
+          uv[2 * v + k + 1] = 0.5;
+        }
+        for (let k = 1; k < 5; k++) ((tri[t++] = v), (tri[t++] = v + k), (tri[t++] = v + k + 1));
         v += 6;
       }
       put(new PIXI.MeshGeometry({ positions: at, uvs: uv, indices: tri }));
+      return seen;
     },
   };
 }

@@ -42,8 +42,8 @@ function wearMeasure(bands) {
 function drawWear() {
   if (!w || !w.wear) return;
   if (!wearG) {
-    wearG = new PIXI.Graphics();
-    L.wear.addChild(wearG);
+    wearG = hexShade(WEAR_COLOUR, 0.7);
+    L.wear.addChild(wearG.mesh);
   }
   const bands = wearBands(),
     band = wearMeasure(bands);
@@ -51,17 +51,7 @@ function drawWear() {
   if (wearFor === w && wearBand && band.every((b, i) => b === wearBand[i])) return;
   wearFor = w;
   wearBand = band;
-  const g = wearG,
-    seen = bands.map(() => 0);
-  g.clear();
-  for (let k = 0; k < bands.length; k++) {
-    for (let i = 0; i < w.N; i++)
-      if (band[i] === k) {
-        g.poly(hexPoly(i));
-        seen[k]++;
-      }
-    if (seen[k]) g.fill({ color: WEAR_COLOUR[k], alpha: 0.7 });
-  }
+  const seen = wearG.lay(band);
   const row = (b, k) => {
     const day = wearPerDay(b.at),
       kept = b.stage ? `, about ${day < 1.5 ? Math.round(day * 2) / 2 : Math.round(day)} a day kept up` : '';

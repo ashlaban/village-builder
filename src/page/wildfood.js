@@ -5,10 +5,11 @@
 // own reading of it today (sim/forage stock, sim/fish stock), never worked out here; the sea is not shown (it does not run down), nor
 // any tile with neither. The first band ends at a trip's least (FORAGE.least, FISH.least), read from the rules. The key always lists every
 // band, so that full is told from empty before any is taken (Kim, 23 November). The bands are worked out
-// again at most twice a second, and the tiles drawn again only when one has changed; a new world wipes them. bandFill: page/woodland.
+// again at most twice a second, and the tiles drawn again only when one has changed; a new world wipes them. bandDiscs: page/woodland.
 const FORAGE_COLOUR = [0xfeebe2, 0xfbb4b9, 0xf768a1, 0xae017e], // empty to full (RdPu)
   FISH_COLOUR = [0xeff3ff, 0xbdd7e7, 0x6baed6, 0x2171b5]; // empty to full (Blues)
-let wildG = null,
+let wildG = null, // the fish
+  wildLand = null, // the forage
   wildOn = false,
   wildFor = null,
   wildAt = -1,
@@ -36,14 +37,15 @@ function drawWildFood() {
   wildAt = time;
   if (wildFor === w && wildBand && band.every((b, i) => b === wildBand[i])) return;
   if (!wildG) {
+    wildLand = hexShade(FORAGE_COLOUR, BAND_ALPHA);
     wildG = new PIXI.Graphics();
-    L.wildfood.addChild(wildG);
+    L.wildfood.addChild(wildLand.mesh, wildG);
   }
   wildG.clear();
   wildFor = w;
   wildBand = band;
-  const forage = bandFill(wildG, band.subarray(0, N), FORAGE_COLOUR, 0),
-    fish = bandFill(wildG, band.subarray(N), FISH_COLOUR, 0.42),
+  const forage = wildLand.lay(band.subarray(0, N)),
+    fish = bandDiscs(wildG, band.subarray(N), FISH_COLOUR, 0.42),
     rows = (seen, colours, cls, least) =>
       seen.some(Boolean)
         ? wildRows(least)
@@ -69,7 +71,7 @@ function refreshWildFood() {
 function resetWildFood() {
   wildFor = null;
   wildBand = null;
-  if (wildG) wildG.clear();
+  if (wildG) (wildG.clear(), wildLand.clear());
   if (wildOn) drawWildFood();
 }
 registerOverlay({

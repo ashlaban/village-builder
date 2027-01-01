@@ -50,18 +50,19 @@ function drawFertility() {
   )
     return;
   if (!fertilityG) {
-    fertilityG = new PIXI.Graphics();
-    L.fertility.addChild(fertilityG);
+    fertilityG = hexShade(
+      FERTILITY_BANDS.map((b) => b.c),
+      0.62,
+    );
+    L.fertility.addChild(fertilityG.mesh);
   }
   fertilityFor = w;
   fertilityOf = fertilityCrop;
   fertilityBands = band;
-  fertilityG.clear();
-  const rows = [];
+  const rows = [],
+    seen = fertilityG.lay(band);
   FERTILITY_BANDS.forEach((b, k) => {
-    if (!band.includes(k)) return;
-    for (let i = 0; i < w.N; i++) if (band[i] === k) fertilityG.poly(hexPoly(i));
-    fertilityG.fill({ color: b.c, alpha: 0.62 });
+    if (!seen[k]) return;
     rows.push(
       `<li data-mark="${esc(b.mark)}"><i class="rock" style="background:${hex6(b.c)}"></i>` +
         `<b>${cap(b.word)}</b> ${b.says}</li>`,

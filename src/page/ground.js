@@ -5,6 +5,7 @@
 // Every deposit is known to all (Kim, 21 Dec: veins are open knowledge). The marks stand for the deposit, not its loads left, so the
 // ground is redrawn only for a new world.
 let groundG = null,
+  groundRock = null,
   groundOn = false,
   groundFor = null,
   groundAt = -1;
@@ -25,24 +26,17 @@ function drawGround() {
   if (!w || !w.rock) return;
   if (groundFor === w) return;
   if (!groundG) {
+    groundRock = hexShade(ROCK_COLOUR, 0.5);
     groundG = new PIXI.Graphics();
-    L.ground.addChild(groundG);
+    L.ground.addChild(groundRock.mesh, groundG);
   }
   const g = groundG,
     R = w.R,
-    rocks = Strata.ROCKS.map(() => 0),
+    rocks = groundRock.lay(Array.from(w.rock, (r) => r || 255)),
     deps = Strata.DEPOSITS.map(() => 0);
   g.clear();
   groundFor = w;
   groundAt = time;
-  for (let r = 1; r < Strata.ROCKS.length; r++) {
-    for (let i = 0; i < w.N; i++)
-      if (w.rock[i] === r) {
-        g.poly(hexPoly(i));
-        rocks[r]++;
-      }
-    if (rocks[r]) g.fill({ color: ROCK_COLOUR[r], alpha: 0.5 });
-  }
   for (let d = 1; d < Strata.DEPOSITS.length; d++) {
     let n = 0;
     for (let i = 0; i < w.N; i++) {
@@ -93,7 +87,7 @@ function refreshGround() {
 // A new world: the old one's ground is wiped, and drawn anew if the overlay is on.
 function resetGround() {
   groundFor = null;
-  if (groundG) groundG.clear();
+  if (groundG) (groundG.clear(), groundRock.clear());
   if (groundOn) drawGround();
 }
 registerOverlay({

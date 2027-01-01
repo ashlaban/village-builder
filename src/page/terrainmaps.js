@@ -23,29 +23,28 @@ function drawWarmth() {
   if (!w || !w.gdd || wmFor === w) return;
   wmFor = w;
   if (!wmG) {
-    wmG = new PIXI.Graphics();
+    wmG = hexShade([], 1);
     wmLine = new PIXI.Graphics();
-    L.edwarmth.addChild(wmG, wmLine);
+    L.edwarmth.addChild(wmG.mesh, wmLine);
     wmLabels = tileLabels(L.edwarmth);
   }
-  wmG.clear();
   wmLine.clear();
   const S = WARMTH.step;
   let lo = Infinity,
     hi = -Infinity;
   for (let i = 0; i < w.N; i++) if (!w.water[i]) ((lo = Math.min(lo, w.gdd[i])), (hi = Math.max(hi, w.gdd[i])));
-  if (lo > hi) return;
+  if (lo > hi) return wmG.clear();
   lo = Math.floor(lo / S) * S;
   hi = Math.max(lo + WARMTH.span, Math.ceil(hi / S) * S);
   const n = Math.round((hi - lo) / S),
     colour = (b) => toHex(rampColour(WARMTH_RAMP, (b + 0.5) / n)),
-    band = new Int16Array(w.N).fill(-1);
+    band = new Uint8Array(w.N).fill(255);
   for (let i = 0; i < w.N; i++) if (!w.water[i]) band[i] = Math.min(n - 1, Math.floor((w.gdd[i] - lo) / S));
-  for (let b = 0; b < n; b++) {
-    let any = false;
-    for (let i = 0; i < w.N; i++) if (band[i] === b) ((any = true), wmG.poly(hexPoly(i)));
-    if (any) wmG.fill({ color: colour(b), alpha: WARMTH.alpha });
-  }
+  wmG.paint(
+    Array.from({ length: n }, (_, b) => colour(b)),
+    WARMTH.alpha,
+  );
+  wmG.lay(band);
   // the oak line: the edges between a land tile below it and a land tile at or above it
   const oak = VB['gen/biomes'].COVER.oakGdd;
   let oakSeen = false;
@@ -137,10 +136,12 @@ function drawSoil() {
   slFor = w;
   slSig = sig;
   if (!slG) {
-    slG = new PIXI.Graphics();
-    L.edsoil.addChild(slG);
+    slG = hexShade(
+      SOIL_MAP.map(({ c }) => c),
+      SOIL_ALPHA,
+    );
+    L.edsoil.addChild(slG.mesh);
   }
-  slG.clear();
   for (const p of slPatches) p.t.destroy();
   const SOIL = VB['world/terrain'].SOIL,
     byCode = new Map(SOIL_MAP.map(({ code, c }) => [SOIL[code], { name: SOIL_NAMES[SOIL[code]], c, n: 0 }])),
@@ -152,11 +153,8 @@ function drawSoil() {
     const s = byCode.get(w.soil[i]);
     if (s) s.n++;
   }
-  for (const [code, s] of byCode) {
-    if (!s.n) continue;
-    for (let i = 0; i < w.N; i++) if (kindOf(i) === code) slG.poly(hexPoly(i));
-    slG.fill({ color: s.c, alpha: SOIL_ALPHA });
-  }
+  const order = [...byCode.keys()];
+  slG.lay(Array.from({ length: w.N }, (_, i) => (kindOf(i) < 0 ? 255 : order.indexOf(kindOf(i)))));
   slPatches = patchLabels(L.edsoil, tilePatches(w, kindOf), (code) => byCode.get(code).name);
   const C = VB['sim/crops'],
     walk = VB['sim/walking'].TERRAIN.soil,
@@ -268,11 +266,10 @@ function drawWinter() {
   if (!w || wnFor === w) return;
   wnFor = w;
   if (!wnG) {
-    wnG = new PIXI.Graphics();
-    L.edwinter.addChild(wnG);
+    wnG = hexShade([], 1);
+    L.edwinter.addChild(wnG.mesh);
     wnLabels = tileLabels(L.edwinter);
   }
-  wnG.clear();
   for (const p of wnPatches) p.t.destroy();
   const { kind, days } = winterKinds(w);
   wnDays = days;
@@ -287,10 +284,8 @@ function drawWinter() {
         ? toHex(rampColour(WINTER_LAND_RAMP, (k - WINTER.landKind - few) / span))
         : WINTER_WATER[k][1],
     order = [...n.keys()].sort((a, b) => b - a);
-  for (const k of order) {
-    for (let i = 0; i < w.N; i++) if (kind[i] === k) wnG.poly(hexPoly(i));
-    wnG.fill({ color: colour(k), alpha: WINTER.alpha });
-  }
+  wnG.paint(order.map(colour), WINTER.alpha);
+  wnG.lay(Array.from(kind, (k) => (k ? order.indexOf(k) : 255)));
   wnPatches = patchLabels(
     L.edwinter,
     tilePatches(w, (i) => (kind[i] ? kind[i] : -1)),
