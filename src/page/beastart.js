@@ -136,9 +136,11 @@ function sheepCanvas(look) {
   }
   return K.c;
 }
-// Roundpole fence along a stretch of hex edges: paired posts with slanted rails; a neglected stretch sags and loses rails. Each is drawn
-// twice, a dark contour under the wood's own colour. A map has some 40,000 poles twice over: as strokes of a PIXI.Graphics they took a
-// record of path each, so a stretch is one mesh of them, four corners a pole.
+// Roundpole fence along a stretch of hex edges: paired posts with slanted rails; a neglected stretch sags and loses rails. Each pole is
+// drawn twice, a dark contour under the wood's own colour. A map has hundreds of stretches and some 40,000 poles, but few sides that
+// differ: each look of a side (the way it runs, whole or one of FENCE.broken broken) is painted once on a sheet, when first asked for, and a
+// stretch is a mesh of its sides' pictures, four corners a side. Pixi draws so small a mesh together with the others; as a mesh of
+// poles each stretch was a draw call of its own, 87 of the 91 of a far view (1 Jan 2027).
 // each kind of pole: its contour, then the wood
 const FENCE_POLES = {
   rail: [
@@ -154,78 +156,119 @@ const FENCE_POLES = {
     { width: 0.75, ink: '#c49a5c' },
   ],
 };
-const FENCE_INKS = Object.values(FENCE_POLES).flatMap((p) => p.map((x) => x.ink));
-let fenceTex = null; // a texel for each ink
-function fenceInks() {
-  const c = makeCanvas(FENCE_INKS.length, 1),
-    g = c.getContext('2d');
-  FENCE_INKS.forEach((ink, k) => {
-    g.fillStyle = ink;
-    g.fillRect(k, 0, 1, 1);
-  });
-  return texFrom(c, { scaleMode: 'nearest' });
-}
-function fencePoles(s, broken) {
-  const at = [], // the corners' x and y
-    ink = []; // each pole's texel
+const FENCE = {
+  k: 5, // the sheet's pixels to a map unit: the closest view's on a phone (page/setup zMax, two pixels a point)
+  // the sheets, in pixels: the whole sides', and the broken ones', made once a fence breaks; room for every look there is, a hex's sides
+  // and, whole, the shorter ones beside a church's gate (tests/fencesheet.js)
+  sheets: [
+    { wide: 720, high: 232 },
+    { wide: 1024, high: 472 },
+  ],
+  gap: 8, // between two pictures, in pixels, so that they do not run together in the sheet's smaller copies
+  broken: 3, // the broken looks of each side
+};
+const fenceSheets = FENCE.sheets.map(() => ({ canvas: null, texture: null, spots: new Map(), x: 0, y: 0, rowH: 0 }));
+// The poles of a side that runs dx, dy from 0, 0, on g in map units: all their contours, then the wood.
+function paintFence(g, dx, dy, look) {
+  const len = Math.hypot(dx, dy),
+    ux = dx / len,
+    uy = dy / len,
+    n = Math.max(2, Math.round(len / 5.2)),
+    run = 6.5;
   for (const pass of [0, 1]) {
-    const r = Noise.mulberry32(s.id * 97 + (s.edges[0].tile | 0));
+    const r = Noise.mulberry32(look * 97);
     const pole = (kind, x1, y1, x2, y2) => {
-      const { width, ink: colour } = FENCE_POLES[kind][pass],
-        k = width / 2 / Math.hypot(x2 - x1, y2 - y1),
-        px = (y1 - y2) * k, // half the pole's width, across it
-        py = (x2 - x1) * k;
-      at.push(x1 + px, y1 + py, x2 + px, y2 + py, x2 - px, y2 - py, x1 - px, y1 - py);
-      ink.push(FENCE_INKS.indexOf(colour));
+      const { width, ink } = FENCE_POLES[kind][pass];
+      g.lineWidth = width;
+      g.strokeStyle = ink;
+      g.beginPath();
+      g.moveTo(x1, y1);
+      g.lineTo(x2, y2);
+      g.stroke();
     };
-    for (const e of s.edges) {
-      const dx = e.x2 - e.x1,
-        dy = e.y2 - e.y1,
-        L = Math.hypot(dx, dy),
-        ux = dx / L,
-        uy = dy / L,
-        n = Math.max(2, Math.round(L / 5.2));
-      for (let k = 0; k < n * 2; k++) {
-        if (broken && r() < 0.45) continue;
-        const t0 = k / (n * 2),
-          x = e.x1 + dx * t0,
-          y = e.y1 + dy * t0,
-          run = 6.5;
-        pole('rail', x, y - 0.2, x + ux * run, y + uy * run - 4.6);
-      }
-      for (let k = 0; k <= n; k++) {
-        const x = e.x1 + dx * (k / n),
-          y = e.y1 + dy * (k / n);
-        pole('post', x - 0.5, y + 0.6, x - 0.5, y - 5.2);
-        pole('post', x + 0.6, y + 0.6, x + 0.6, y - 5.2);
-      }
-      if (broken)
-        for (let k = 0; k < 2; k++) {
-          const t0 = r(),
-            x = e.x1 + dx * t0,
-            y = e.y1 + dy * t0 + 1.5;
-          pole('fallen', x, y, x + ux * 6, y + uy * 6 + 0.8);
-        }
+    for (let k = 0; k < n * 2; k++) {
+      if (look && r() < 0.45) continue;
+      const x = (dx * k) / (n * 2),
+        y = (dy * k) / (n * 2);
+      pole('rail', x, y - 0.2, x + ux * run, y + uy * run - 4.6);
+    }
+    for (let k = 0; k <= n; k++) {
+      const x = (dx * k) / n,
+        y = (dy * k) / n;
+      pole('post', x - 0.5, y + 0.6, x - 0.5, y - 5.2);
+      pole('post', x + 0.6, y + 0.6, x + 0.6, y - 5.2);
+    }
+    for (let k = 0; look && k < 2; k++) {
+      const t0 = r(),
+        x = dx * t0,
+        y = dy * t0 + 1.5;
+      pole('fallen', x, y, x + ux * 6, y + uy * 6 + 0.8);
     }
   }
-  return { at, ink };
 }
+// The picture of a side that runs dx (0 or more), dy, in its look (0 whole, else broken), painted if it is not yet: its place on its
+// sheet {u, v, wide, high} in pixels, and its corner x, y from the side's first end in map units.
+function fenceSpot(dx, dy, look) {
+  const S = fenceSheets[look ? 1 : 0],
+    room = FENCE.sheets[look ? 1 : 0],
+    { k, gap } = FENCE,
+    tenth = (v) => Math.round(10 * v + 0.3), // off the halves, where a side and its like elsewhere on the map would round apart
+    key = `${tenth(dx)},${tenth(dy)},${look}`,
+    had = S.spots.get(key);
+  if (had) return had;
+  const len = Math.hypot(dx, dy),
+    ex = dx + (dx / len) * 7, // where the last rail ends
+    ey = dy + (dy / len) * 7,
+    x = -2,
+    y = Math.min(0, ey) - 6,
+    wide = Math.ceil((ex + 2 - x) * k),
+    high = Math.ceil((Math.max(0, ey) + 4 - y) * k);
+  if (!S.canvas) {
+    S.canvas = makeCanvas(room.wide, room.high);
+    // one of its smaller copies, not a blend of two, which told softer than the poles had been
+    S.texture = texFrom(S.canvas, { autoGenerateMipmaps: true, mipmapFilter: 'nearest' });
+  }
+  if (S.x + wide > room.wide) ((S.x = 0), (S.y += S.rowH + gap), (S.rowH = 0));
+  if (S.y + high > room.high) throw new Error(`no room for the fence side ${key}`);
+  const spot = { u: S.x, v: S.y, wide, high, x, y },
+    g = S.canvas.getContext('2d');
+  g.setTransform(k, 0, 0, k, S.x - x * k, S.y - y * k);
+  paintFence(g, dx, dy, look);
+  S.x += wide + gap;
+  S.rowH = Math.max(S.rowH, high);
+  S.spots.set(key, spot);
+  S.texture.source.update();
+  return spot;
+}
+// A side that runs to the left is the picture of its mirror image.
 function fenceGeometry(s, broken) {
-  const { at, ink } = fencePoles(s, broken),
-    uvs = new Float32Array(at.length),
-    indices = new Uint32Array(6 * ink.length);
-  ink.forEach((k, i) => {
+  const room = FENCE.sheets[broken ? 1 : 0],
+    n = s.edges.length,
+    positions = new Float32Array(8 * n),
+    uvs = new Float32Array(8 * n),
+    indices = new Uint32Array(6 * n);
+  s.edges.forEach((e, i) => {
+    const look = broken ? 1 + ((s.id + i) % FENCE.broken) : 0,
+      dx = e.x2 - e.x1,
+      way = dx < -0.05 ? -1 : 1,
+      p = fenceSpot(Math.abs(dx), e.y2 - e.y1, look);
     for (let c = 0; c < 4; c++) {
-      uvs[8 * i + 2 * c] = (k + 0.5) / FENCE_INKS.length;
-      uvs[8 * i + 2 * c + 1] = 0.5;
+      const right = c === 1 || c === 2 ? p.wide : 0,
+        down = c > 1 ? p.high : 0;
+      positions[8 * i + 2 * c] = e.x1 + way * (p.x + right / FENCE.k);
+      positions[8 * i + 2 * c + 1] = e.y1 + p.y + down / FENCE.k;
+      uvs[8 * i + 2 * c] = (p.u + right) / room.wide;
+      uvs[8 * i + 2 * c + 1] = (p.v + down) / room.high;
     }
-    for (const [c, v] of [0, 1, 2, 0, 2, 3].entries()) indices[6 * i + c] = 4 * i + v;
+    indices.set([4 * i, 4 * i + 1, 4 * i + 2, 4 * i, 4 * i + 2, 4 * i + 3], 6 * i);
   });
-  return new PIXI.MeshGeometry({ positions: new Float32Array(at), uvs, indices });
+  const geometry = new PIXI.MeshGeometry({ positions, uvs, indices });
+  geometry.batchMode = 'batch'; // a long stretch too, which Pixi would else draw by itself
+  return geometry;
 }
 function fenceMesh(s, broken) {
-  if (!fenceTex) fenceTex = fenceInks();
-  const g = new PIXI.Mesh({ geometry: fenceGeometry(s, broken), texture: fenceTex });
+  const geometry = fenceGeometry(s, broken), // first, as it makes the sheet
+    g = new PIXI.Mesh({ geometry, texture: fenceSheets[broken ? 1 : 0].texture });
   g.once('destroyed', () => g.geometry.destroy(true));
   return g;
 }
@@ -233,5 +276,6 @@ function fenceMesh(s, broken) {
 function redrawFence(g, s, broken) {
   const old = g.geometry;
   g.geometry = fenceGeometry(s, broken);
+  g.texture = fenceSheets[broken ? 1 : 0].texture;
   old.destroy(true);
 }
