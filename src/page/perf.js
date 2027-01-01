@@ -430,6 +430,19 @@ Mean ms a 6-minute step, by hour of the day: ${hours.join(', ')}.
 
 Work counters a game day (VB.counter): ${counts.join(', ')}.`;
 }
+// How long the game open took to open (page/loader `opened`).
+function openedReport() {
+  const s = opened.steps,
+    sec = (ms) => `${(ms / 1000).toFixed(1)} s`;
+  if (s.length < 2) return 'Not measured.';
+  return (
+    `${sec(s[s.length - 1][1] - s[0][1])} behind the loading screen, the land ${opened.kept ? 'read from the device' : 'raised'}: ` +
+    `${s
+      .slice(0, -1)
+      .map(([text, t], i) => `${text} ${sec(s[i + 1][1] - t)}`)
+      .join(', ')}. The first line came ${sec(s[0][1])} after the page began to load.`
+  );
+}
 // The whole report, as Markdown.
 function perfReport() {
   const run = perfSum(perf.run),
@@ -445,6 +458,7 @@ function perfReport() {
       "Frames that keep to 33 ms with little work in them are the phone's own limit: an iPhone in Low Power Mode draws 30 a second.",
   ];
   out.push('## Memory', memReport()); // page/memory
+  out.push('## Opening the game', openedReport());
   if (run.frames) out.push('## Frames while running', framesReport(run));
   if (run.steps) out.push('## Simulation', simReport(run));
   if (paused.frames) out.push('## Frames while paused', framesReport(paused));
