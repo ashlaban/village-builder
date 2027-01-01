@@ -9,7 +9,8 @@ const WATER_WALKS = [0.25, 0.5, 1, 2, 4], // hours: the upper bounds of the walk
   WATER_NONE = 0x6b6b6b, // no fresh water to walk to
   WATER_MARK = 0x0b1d33, // the well's mark
   WATER_DOT = [0.3, 0.19, 0.09]; // the mark's radius, of the hex's, by band: shallow, middling, deep; no mark where no well can be dug
-let waterG = null,
+let waterG = null, // the wells
+  waterLand = null, // the walks
   waterOn = false,
   waterFor = null,
   waterLaid = false;
@@ -78,13 +79,14 @@ function drawWater() {
   if (!w) return;
   if (waterFor === w && waterLaid === !!w.freshWalk) return;
   if (!waterG) {
-    waterG = new PIXI.Graphics();
-    L.freshwater.addChild(waterG);
+    waterG = markMesh(WATER_MARK, 0.8);
+    waterLand = hexShade([...WATER_RAMP.slice(0, WATER_WALKS.length + 1), WATER_NONE], 0.6);
+    L.freshwater.addChild(waterLand.mesh, waterG.mesh);
   }
   const g = waterG,
     { BANDS, band, bandHours } = Water,
     n = WATER_WALKS.length + 2,
-    tiles = Array.from({ length: n }, () => []),
+    walk = new Uint8Array(w.N).fill(255),
     wells = [[], [], []];
   waterFor = w;
   waterLaid = !!w.freshWalk;
@@ -92,21 +94,16 @@ function drawWater() {
   if (w.fresh && w.freshWalk)
     for (let i = 0; i < w.N; i++) {
       if (w.water[i]) continue;
-      tiles[w.freshWalk[i] < Infinity ? waterBand(w.freshWalk[i]) : n - 1].push(i);
+      walk[i] = w.freshWalk[i] < Infinity ? waterBand(w.freshWalk[i]) : n - 1;
       const k = band(w.waterDepth[i]);
       if (k < 3 && !w.river[i]) wells[k].push(i);
     }
   const colour = (k) => (k === n - 1 ? WATER_NONE : WATER_RAMP[k]);
-  tiles.forEach((list, k) => {
-    if (!list.length) return;
-    for (const i of list) g.poly(hexPoly(i));
-    g.fill({ color: colour(k), alpha: 0.6 });
-  });
+  const seen = waterLand.lay(walk);
   wells.forEach((list, k) => {
-    if (!list.length) return;
-    for (const i of list) g.circle(w.hx[i], w.hy[i], w.R * WATER_DOT[k]);
-    g.fill({ color: WATER_MARK, alpha: 0.8 });
+    for (const i of list) g.dot(w.hx[i], w.hy[i], w.R * WATER_DOT[k]);
   });
+  g.lay();
   const walkName = (k) =>
       k === 0
         ? `Within ${walkWords(WATER_WALKS[0])}`
@@ -119,9 +116,7 @@ function drawWater() {
     word = (k) =>
       k === n - 1 ? ' data-mark="∞"' : k === n - 2 ? ` data-mark="&gt;${WATER_WALKS[WATER_WALKS.length - 1]}h"` : '',
     row = (k) =>
-      tiles[k].length
-        ? `<li${word(k)}><i class="rock" style="background:${hex6(colour(k))}"></i>${walkName(k)}</li>`
-        : '',
+      seen[k] ? `<li${word(k)}><i class="rock" style="background:${hex6(colour(k))}"></i>${walkName(k)}</li>` : '',
     dot = (k) => {
       const d = Math.round(14 * WATER_DOT[k] * 2.4);
       return (
@@ -133,7 +128,7 @@ function drawWater() {
   $('freshwaterKey').innerHTML =
     '<h2 class="menu-label">The walk to fresh water</h2>' +
     (waterLaid
-      ? `<ul>${tiles.map((t, k) => row(k)).join('')}</ul>` +
+      ? `<ul>${seen.map((_, k) => row(k)).join('')}</ul>` +
         '<p>One way on foot over pathless ground, to a lake or running water; marsh is poor water, and not counted.</p>' +
         `<ul>${[0, 1, 2].map(dot).join('')}</ul>` +
         '<p>The dot: how deep a well would be here, as it is guessed from the land. No dot: no well can be dug.</p>'
@@ -150,7 +145,7 @@ function refreshWater() {
 }
 function resetWater() {
   waterFor = null;
-  if (waterG) waterG.clear();
+  if (waterG) (waterG.clear(), waterLand.clear());
   if (waterOn) drawWater();
 }
 registerOverlay({

@@ -107,10 +107,12 @@ function drawBiomeMap() {
   bmFor = w;
   bmSig = sig;
   if (!bmG) {
-    bmG = new PIXI.Graphics();
-    L.biomemap.addChild(bmG);
+    bmG = hexShade(
+      Biomes.BIOMES.map((_, b) => BIOME_MAP_COLOUR[bmKeyOf(b)] ?? 0),
+      BIOME_MAP_ALPHA,
+    );
+    L.biomemap.addChild(bmG.mesh);
   }
-  bmG.clear();
   for (const p of bmPatches) p.t.destroy();
   bmPatches = [];
   const n = new Array(Biomes.BIOMES.length).fill(0);
@@ -119,12 +121,7 @@ function drawBiomeMap() {
     n[w.biome[i]]++;
     if (!w.water[i]) land++;
   }
-  for (let b = 0; b < Biomes.BIOMES.length; b++) {
-    const c = BIOME_MAP_COLOUR[bmKeyOf(b)];
-    if (c === undefined || !n[b]) continue;
-    for (let i = 0; i < w.N; i++) if (w.biome[i] === b) bmG.poly(hexPoly(i));
-    bmG.fill({ color: c, alpha: BIOME_MAP_ALPHA });
-  }
+  bmG.lay(Array.from(w.biome, (b) => (BIOME_MAP_COLOUR[bmKeyOf(b)] === undefined ? -1 : b)));
   bmPatches = patchLabels(
     L.biomemap,
     tilePatches(w, (i) => (bmKeyOf(w.biome[i]) in BIOME_MAP_COLOUR ? w.biome[i] : -1)),
