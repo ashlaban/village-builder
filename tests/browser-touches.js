@@ -158,6 +158,32 @@ assert(html.includes('window.__run'), 'page hook exists');
     });
     assert.strictEqual(ways, 'u2Ways', "nothing lies over the faith's button");
     await run('openPanel(null)');
+    // a tap while a long step is under way does not force it through: the step goes on over the frames, and the tap is answered after it
+    await run('setSpeed(10)');
+    await page.waitForTimeout(300);
+    const pace = await run(`(() => {
+      const step = { left: 30, forced: 0, answered: -1 };
+      window.__step = step;
+      owed = 1;
+      const real = { stepUnderWay: Sim.stepUnderWay, advanceWithin: Sim.advanceWithin, finishStep: Sim.finishStep };
+      window.__real = () => Object.assign(Sim, real);
+      Sim.stepUnderWay = () => step.left > 0;
+      Sim.advanceWithin = (st, spent) => { while (!spent()); return (step.left = Math.max(0, step.left - 1)) === 0; };
+      Sim.finishStep = () => { if (step.left > 0) step.forced++; step.left = 0; };
+      const b = u2.pace, r = b.getBoundingClientRect();
+      b.addEventListener('click', () => (step.answered = step.left), { once: true });
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    })()`);
+    await touch('touchStart', ...pace);
+    await touch('touchEnd');
+    await page.waitForFunction(() => window.__step.answered >= 0);
+    const step = await page.evaluate(() => (window.__real(), window.__step));
+    assert.deepStrictEqual(
+      [step.forced, step.answered],
+      [0, 0],
+      'the tap waited for the step, which was not forced through',
+    );
+    await run('setSpeed(0); u2Fold(null)');
     // a tap the browser makes a click of presses once; one it makes none of (touchend refused stands for it) presses once all the same
     await run('u2Fold(null); setSpeed(0)');
     await page.evaluate(() => {
@@ -193,6 +219,17 @@ assert(html.includes('window.__run'), 'page hook exists');
     const sum = Object.values(mem.parts).reduce((x, y) => x + y, 0);
     assert(Math.abs(mem.total - sum) <= 4, `the parts of memory add up: ${JSON.stringify(mem)}`);
     assert(/## Memory\n[\s\S]*\| all \| \d+ \|/.test(report), 'the report has the memory');
+    // a finger that slides 10 px on a plain button presses it, though the browser makes no click of it (page/taps)
+    const slid = await run(`(async () => {
+      let n = 0;
+      const b = u2.pace, r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      b.addEventListener('click', (e) => { n++; e.stopPropagation(); }, { once: true });
+      for (const [type, dx] of [['pointerdown', -5], ['pointermove', 5], ['pointerup', 5]])
+        b.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: x + dx, clientY: y }));
+      await new Promise((ok) => setTimeout(ok, 600));
+      return n;
+    })()`);
+    assert.strictEqual(slid, 1, 'a finger sliding 10 px on a button presses it');
     // a game opened is worked out behind the loader: its season and its alerts stand when the map comes into sight (page/loader warmUp)
     const opened = await run(`(async () => {
       const was = st, seen = [];

@@ -990,7 +990,8 @@ function daysOf(st: State, owner: { type: string; id: number } | null | undefine
 // with it, as have the days of the holders `changed` (their keys: every household's at the morning and at 14:00, or one the due-queue's
 // slot found no hand for). A task gone again before its turn is passed over.
 // Then each household of `reviewed` (its review's, sim/jobs) has the tasks its review made more urgent slotted again (reweigh).
-function slotArrived(st: State, arrived: Job[], changed: Iterable<string>, c: Cal, reviewed: number[] = []) {
+// It may rest after each household (sim/rests).
+function* slotArrived(st: State, arrived: Job[], changed: Iterable<string>, c: Cal, reviewed: number[] = []): Rests {
   const whole: Set<number> = new Set();
   for (const key of changed) {
     const [type, n] = key.split(':');
@@ -1002,6 +1003,7 @@ function slotArrived(st: State, arrived: Job[], changed: Iterable<string>, c: Ca
       const hh = st.households[id];
       if (whole.has(id) || !hh || hh.dissolved) continue;
       if (!slotIn(st, hh, j, c)) whole.add(id);
+      yield;
     }
   }
   if (reviewed.length) {
@@ -1010,9 +1012,10 @@ function slotArrived(st: State, arrived: Job[], changed: Iterable<string>, c: Ca
       const hh = st.households[id];
       if (whole.has(id) || !hh || hh.dissolved) continue;
       if (!reweigh(st, hh, c, came)) whole.add(id);
+      yield;
     }
   }
-  allotDays(st, whole, c);
+  yield* allotDays(st, whole, c);
 }
 VB.counter(
   'dayRose',
@@ -1159,11 +1162,13 @@ function abed(st: State, idle: Agent[]) {
   return up;
 }
 // The days of households `ids` allotted whole, in the order of their ids.
-function allotDays(st: State, ids: Iterable<number>, c: Cal) {
+function* allotDays(st: State, ids: Iterable<number>, c: Cal): Rests {
   const morning = st.tick % (DAY * TICKS) < MORNING.from + MORNING.last; // the asks still to come (morningAsks)
   for (const id of [...ids].sort((x, y) => x - y)) {
     const hh = st.households[id];
-    if (hh && !hh.dissolved) allot(st, hh, c, morning);
+    if (!hh || hh.dissolved) continue;
+    allot(st, hh, c, morning);
+    yield;
   }
 }
 // As work starts (sim/clock step, 6:00 to 6:24, after the player's own queue; `turn` the steps since 6:00): the day planned in the night
