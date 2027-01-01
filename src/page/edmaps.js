@@ -6,7 +6,7 @@
 // Zoomed out past that, one label stands for a group of seven tiles, at its middle, then for one of 49, then of 343 (Kim, 23 Dec 2026;
 // world/groups): the level at which the groups' middles are about as far apart on the screen as single tiles just large enough to be
 // labelled. The group's outline is drawn round it. The pins on the land group by the same level (page/ui2notes).
-// What an overlay labels, `of`: value(i), what tile i has, or null for none; label(v), its words: a string, or a list of parts, each a
+// What an overlay labels, `of`: value(i), what tile i has, or null for none; label(v, level), its words: a string, or a list of parts, each a
 // string, '\n' for a new line, {season: k}, that season's icon (page/cardicons SEASON_PATHS; Kim, 17 Dec 2026: a temperature as "<degrees>
 // <winter icon> / <degrees> <summer icon>"), or {good: k}, a good's (page/goodicons); join(vs), a group's value from its tiles' (their
 // mean when not given); least, the share of a group's tiles that must have a value for it to be labelled (LABEL_LEAST when not given);
@@ -194,7 +194,7 @@ function tileLabels(layer) {
               if (!vs.length || vs.length < least * 7 ** level) return { s: '' };
               const all = join(vs),
                 on = fits ? own.filter((_, k) => fits(vs[k], all)) : own;
-              return { s: label(all), ...groupSpot(g, on) };
+              return { s: label(all, level), ...groupSpot(g, on) };
             },
             fresh = `${key}|${level}`,
             now = performance.now();
