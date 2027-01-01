@@ -98,6 +98,9 @@ const SHOTS = process.env.VB_SHOTS;
     assert(await card(page).isHidden(), 'a page its player left is no crash');
 
     // thrown away behind another app: listed, not told
+    await page.waitForFunction(() => window.__run('!!st && !building'));
+    await run(page, 'beatRun()');
+    const screenMB = await run(page, 'memMB(memScreen())');
     await page.evaluate(() => {
       Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));
@@ -107,6 +110,12 @@ const SHOTS = process.env.VB_SHOTS;
     await page.waitForFunction(() => window.__run('pastEnds().length') === 2);
     assert(await card(page).isHidden(), 'a page thrown away behind another app is not told of');
     assert.deepStrictEqual(await run(page, 'pastEnds().map((e) => e.how)'), ['in front', 'in the background']);
+    const left = await run(page, 'pastEnds()[1]');
+    assert(
+      left.code === (await run(page, 'run.code')) && left.app === false && left.found >= left.t,
+      'which page it was',
+    );
+    assert(screenMB > 0 && left.away <= left.memory - screenMB + 1, `held once left: ${JSON.stringify(left)}`);
     assert(/threw away, the latest last/.test(await run(page, 'perfReport()')), 'the performance report lists them');
 
     // an error in every frame: told once, and the frames go on
