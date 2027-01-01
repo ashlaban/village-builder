@@ -16,6 +16,7 @@ const html = builtPage().replace(
     ' window.__rs = { open: () => !!st && !demo && !building, left: () => pending + (job ? 1 : 0), ' +
     'go: (dx) => { stopIntro(); cam.x += dx; cam.z = zt = 1.5; vel.x = vel.y = 0; }, ' +
     'all: () => [...chunks].map(([k, c]) => ({ k, l: c.l, shown: c.spr.visible, land: !!c.land, width: c.canvas.width })), ' +
+    'canvas: () => app.canvas, screen: () => ({ canvas: [app.canvas.width, app.canvas.height], view: [app.screen.width, app.screen.height] }), ' +
     'giveUp: () => { redecorate(); for (let n = 0; n < 30; n++) { if (!job) schedule(0.01); if (!job) return false; const k = job.k; ' +
     'while (!job.out.whole && !job.gen.next().done); const on = !!(job.out.whole && job.out.whole.width); dropJob(); if (on) return true; chunks.get(k).stale = false; } }, ' +
     'own: () => new Set([...chunks.values()].flatMap((c) => [c.spr, c.way]).filter(Boolean).map((s) => s.texture.source.resource)), ' +
@@ -70,9 +71,26 @@ assert(html.includes('window.__rs'), 'page hook exists');
       Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));
       const now = window.__rs.all();
-      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
       return { was, now };
     });
+    // the screen's own picture is let go meanwhile, and on return drawn whole at once, before a frame, at the size of then
+    const size = () => page.evaluate(() => window.__rs.screen());
+    assert.deepStrictEqual((await size()).canvas, [1, 1], 'the canvas is let go while the page is hidden');
+    await page.setViewportSize({ width: 699, height: 390 });
+    const back = await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      const c = document.createElement('canvas');
+      [c.width, c.height] = [60, 40];
+      const g = c.getContext('2d');
+      g.drawImage(window.__rs.canvas(), 0, 0, 60, 40);
+      const px = new Uint32Array(g.getImageData(0, 0, 60, 40).data.buffer);
+      return { ...window.__rs.screen(), colours: new Set(px).size, empty: px.filter((v) => v >>> 24 === 0).length };
+    });
+    assert.deepStrictEqual(back.canvas, [699, 390], 'the canvas is as large as the turned screen');
+    assert(back.colours > 100 && !back.empty, `the map is drawn at once: ${JSON.stringify(back)}`);
+    await page.setViewportSize({ width: 390, height: 699 });
+    await page.waitForFunction(() => window.__rs.screen().canvas[0] === 390);
     assert(
       r.was.some((c) => c.land),
       'the land is kept while the game is looked at',
