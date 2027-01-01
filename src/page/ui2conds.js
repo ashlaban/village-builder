@@ -71,7 +71,7 @@ const mendActs = (hh, i) => {
   );
 };
 // The other work the played head's household is suggested, on the ring of the tile it is done at (the grinding on the house's), nobody's
-// until a tap plans it: the plan strip has no row of it (Kim, 28 Dec 2026). Left out is what has an act of its own there: mending
+// until a tap plans it (Kim, 28 Dec 2026). Left out is what has an act of its own there: mending
 // (mendActs), the trips and the brewing (page/ui2wood TRIPS), the felling, and the slaughter (page/ui2cull).
 const IDEA_OWN = new Set(['mendfacility', 'slaughter', 'wood', 'firewood']);
 const ideaActs = (hh, i) => {

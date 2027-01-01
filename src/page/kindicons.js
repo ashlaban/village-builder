@@ -14,8 +14,6 @@ const ACT_PATHS = {
     '<path d="M3 3v18h18"/><rect x="6" y="5" width="8" height="3" rx=".6"/><rect x="10" y="10.5" width="9" height="3" rx=".6"/>' +
     '<rect x="7" y="16" width="6" height="2.5" rx=".6"/>',
   // the build mode's queue toggle (Kim, 1 Dec): a new task to the front of the queue, or to its back
-  enlarge: '<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>',
-  reduce: '<path d="M14 4v6h6M10 20v-6H4M20 4l-6 6M4 20l6-6"/>',
   qfront: '<path d="M10 11h10M10 16h10M10 21h10M5 10V3M2 6l3-3 3 3"/>',
   qback: '<path d="M10 3h10M10 8h10M10 13h10M5 14v7M2 18l3 3 3-3"/>',
   // a traveller in mid-stride with a staff: going somewhere on foot
@@ -88,11 +86,8 @@ const ACT_PATHS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
   ale: '<path d="M6 7h10v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM16 10h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2M6 7c0-2 2-3 4-2 1-1.5 4-1.5 5 .5"/>', // a tankard
-  // a task against its deadline (page/ui2plan's card, ui2 lane-v2): its verdict a ring with a mark (in time, tight, late), the work a
-  // stopwatch, a wait an hourglass
+  // in time: a ring with a mark; the work a stopwatch, a wait an hourglass
   vok: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.8 2.8L16.5 9"/>',
-  vtight: '<circle cx="12" cy="12" r="8.5"/><path fill="currentColor" d="M12 12V6.5A5.5 5.5 0 0 0 7.2 9.3z"/>',
-  vlate: '<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
   // a board on two posts, a notice pinned to it (page/ui2notice)
   notice: '<path d="M5 3v18.5M19 3v18.5M3 5.5h18v9.5H3z"/><path d="M8 8.5h8M8 12h5"/>',
   clock: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.8 2M10 2.8h4M12 2.8V6"/>',
@@ -266,8 +261,6 @@ const ACT_STEN = {
   minus: '<path class="l" d="M5 12h14"/>',
   ale: '<path d="M5.5 6h10v14.5h-10z"/><path d="M5 3.5h11v2.2H5z"/><path class="l" d="M16 9.5h2c1.8 0 1.8 6 0 6h-2"/>',
   vok: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M7.8 12.5l3 3L16.5 9"/>',
-  vtight: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M12 5.5V12L6.4 8.8"/>',
-  vlate: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M8.7 8.7l6.6 6.6M15.3 8.7l-6.6 6.6"/>',
   notice:
     '<path d="M4 2.5h2.4v2.5h11.2V2.5H20V5h1.5v10.5H20v6h-2.4v-6H6.4v6H4v-6H2.5V5H4z"/><path class="c" d="M7.5 8.5h9M7.5 12h5.5"/>',
   clock: '<circle cx="12" cy="13.5" r="8"/><path class="c" d="M12 9.5v4l2.8 2"/><path class="l" d="M10 2.5h4"/>',
@@ -360,8 +353,6 @@ const ACT_STEN = {
     '<path class="l" d="M4 21.5L6 3M20 21.5L18 3"/><rect x="4.5" y="3.8" width="15" height="2.8"/>' +
     '<path class="l" d="M9 6.5v9M15 6.5v9"/><circle cx="9" cy="17.8" r="1.6"/><circle cx="15" cy="17.8" r="1.6"/>' +
     '<path class="l" d="M12 6.5v9"/><circle cx="12" cy="17.8" r="1.6"/>',
-  enlarge: '<path class="l" d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>',
-  reduce: '<path class="l" d="M14 4v6h6M10 20v-6H4M20 4l-6 6M4 20l6-6"/>',
   qfront: '<path class="l" d="M10.5 11h9.5M10.5 16h9.5M10.5 21h9.5M5 10V3.5M2 6.5l3-3 3 3"/>',
   qback: '<path class="l" d="M10.5 3h9.5M10.5 8h9.5M10.5 13h9.5M5 14v6.5M2 17.5l3 3 3-3"/>',
 };

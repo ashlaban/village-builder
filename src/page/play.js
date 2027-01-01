@@ -27,48 +27,6 @@ const clockOf = (t) => {
   const m = Math.floor(Sim.cal(t).hour * 60 + 1e-6);
   return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 };
-const holderName = (o) =>
-  !o ? '' : o.type === 'village' ? st.villages[o.id].name : st.farmsteads[st.households[o.id].farmstead].name;
-const VERB_WORDS = {
-  work: 'Work',
-  walkTo: 'Walk to a tile',
-  goHome: 'Go home',
-  idle: 'Idle',
-  drink: 'Drink',
-  argue: 'Argue for a cause',
-  dropCause: 'Drop the cause',
-  leave: 'Move out to new land',
-  claim: 'Claim an empty farm',
-  serve: 'Take service',
-  give: 'Give grain',
-  slander: 'Speak ill of someone',
-  visit: 'Visit a village',
-};
-// A command in words: a queued one, or an opportunity (which also has its kind and holder).
-function commandWords(c) {
-  if (c.verb === 'work') {
-    const j = st.jobs.get(c.target),
-      kind = c.kind || (j && j.kind),
-      owner = c.holder || (j && j.owner);
-    return `${kind ? Sim.KINDS[kind].name : 'Work'}${owner ? ` for ${holderName(owner)}` : ''}`;
-  }
-  if (c.verb === 'idle')
-    return c.args && c.when === undefined ? `Idle until ${clockOf(c.args.until)}` : 'Idle for an hour';
-  if (c.verb === 'walkTo') return c.target === null ? 'Walk here' : 'Walk to a tile';
-  if (c.verb === 'argue') {
-    const d = Customs.DIMS[c.args.dim];
-    return `${d.label}: ${d.opts[c.args.option][1].toLowerCase()}`;
-  }
-  if (c.verb === 'dropCause') return `Drop the cause: ${Customs.DIMS[c.args.dim].label.toLowerCase()}`;
-  if (c.verb === 'claim') return `Claim ${st.farmsteads[c.target].name}`;
-  if (c.verb === 'give' && Number.isInteger(c.target))
-    return `Give ${c.args.n} grain to ${st.farmsteads[st.households[c.target].farmstead].name}`;
-  if (c.verb === 'callAt') return `Call at ${st.farmsteads[c.target].name}`;
-  if (c.verb === 'slander' && Number.isInteger(c.target)) return `Speak ill of ${Sim.fullName(st.pawns[c.target])}`;
-  if (c.verb === 'serve')
-    return c.target === null ? 'Take service' : `Take service at ${holderName({ type: 'household', id: c.target })}`;
-  return VERB_WORDS[c.verb] || c.verb;
-}
 const pc = (x) => `${Math.round(x * 100)}%`; // a share as a percentage (page/meter reads it too)
 // The camera brought to pawn id's farm (VB-1027): where a player starts, whatever errand the pawn is on at that hour.
 function flyToFarmOf(id) {

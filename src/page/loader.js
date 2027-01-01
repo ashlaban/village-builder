@@ -368,9 +368,9 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
   }
   zt = cam.z;
   vel.x = vel.y = 0;
-  // a new game starts with the plan and the projects put away (Kim, 28 Dec 2026); a loaded one with the plan in sight
-  planOver();
-  ui.planOff = !save;
+  // a game starts with the projects and the plan put away (Kim, 28 Dec 2026), and nothing of the last game's in the planning modes
+  projOpen(false);
+  for (const mode of [whoMode, cropsMode, herdMode]) mode(false);
   // a quick start asks nothing: the scenario's suggested pawn is played at once
   if (site && !landFirst) closeSite(); // a solo landing left for another game: its choice of a site ends with it (page/ui2site)
   if (landFirst) openSite(seed);

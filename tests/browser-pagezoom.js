@@ -38,13 +38,12 @@ assert(html.includes('window.__keep'), 'page hook exists');
     await page.locator('button', { hasText: 'Play as' }).first().click();
     await page.waitForFunction(() => !document.getElementById('u2').hidden);
     await dismissLife(page);
-    // a field planned beside the house, and the plan open, which shows its pins: a new game's plan is empty and put away (Kim, 28 Dec 2026)
-    assert(
-      await run(`[...VB['sim/hex'].bfs(w, playedHouse().f.house, 8, () => true).dist].some(
-        ([t, d]) => d > 0 && VB['sim/crops'].farmable(w, t) && Sim.plan(st, st.player.pawn, 'add', { plant: t }) === true)`),
-      'a field to plan near the house',
-    );
-    await page.click('#u2PlanBtn');
+    // some hay left lying near the house, which the map tells by a pin (page/ui2lying)
+    await run(`{ const { hh, f } = playedHouse(), used = new Set(st.farmsteads.flatMap((x) => [x.house, ...x.fields.map((q) => q.tile)])),
+      near = VB['sim/hex'].bfs(w, f.house, 9, () => true).dist;
+      for (const t of [...near].filter(([t, d]) => d > 1 && !w.water[t] && !used.has(t)).slice(0, 3).map(([t]) => t))
+        VB['sim/lying'].leave(st, 'hay', 10, t, { type: 'household', id: hh.id });
+      u2Epoch++; 0 }`);
     // zoomed out to where the pins stand by group, one of them tapped: its panel over the land, as in Kim's picture
     await run(`setSpeed(0); stopIntro(); cam.z = zt = 0.45; vel.x = vel.y = 0;
       centreOn(playedHouse().f.house); redraw('all')`);

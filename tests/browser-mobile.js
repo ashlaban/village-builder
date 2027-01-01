@@ -273,7 +273,7 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     await page.evaluate(() => {
       const st = window.__mobile.st,
         hh = st.households.find((h) => !h.dissolved && h.holder !== null && h.farmstead !== null);
-      return window.__mobile.play(hh.holder); // on automatic planning, so that the strip has bars
+      return window.__mobile.play(hh.holder); // on automatic planning, so that the plan has work
     });
     await setPace(page, 0);
     await page.waitForSelector('#u2Bottom:visible');
@@ -343,28 +343,12 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     // a month on, somebody may have wed, borne or died: its card is read and put away
     while (await page.locator('#u2Life [data-life-ok]').isVisible()) await page.click('#u2Life [data-life-ok]');
     await page.setViewportSize({ width: 390, height: 844 });
-    // the plan strip (Kim, 22 Dec 2026): bars tall enough for a finger, and a clash's "!" small, on the bar's upper edge, off the middle
-    // of the icon under it
-    await page.click('#u2Mode');
-    await page.click('#u2Modes [data-mode="plan"]');
-    await page.click('#u2Modes .u2-moderow:has([data-mode="plan"]) [data-sub]');
-    await page.click('#u2PlanBtn'); // a new game starts with it put away
-    await page.waitForSelector('.u2-ahead .u2-lbar:not(.side) svg');
-    await fits('.u2-ahead');
-    const strip = await page.evaluate(() => {
-      const bar = [...document.querySelectorAll('.u2-ahead .u2-lbar:not(.side)')].find((b) => b.querySelector('svg')),
-        mark = document.createElement('button');
-      mark.className = 'u2-lrisk';
-      mark.style.left = bar.style.left;
-      bar.parentElement.append(mark);
-      const [b, m, i] = [bar, mark, bar.querySelector('svg')].map((e) => e.getBoundingClientRect());
-      mark.remove();
-      return { bar: b.height, mark: m.width, clear: i.top + i.height / 2 - m.bottom };
-    });
-    assert(
-      strip.bar >= 28 && strip.mark <= 14 && strip.clear >= 0,
-      `bars of 28 px, the mark off the icon: ${JSON.stringify(strip)}`,
-    );
+    // who goes where, by its button: on the screen, its rows tall enough for a finger
+    await page.click('#u2PlanBtn');
+    await page.waitForSelector('#u2Who .u2-wholane');
+    await fits('#u2Who .u2-croppaper');
+    const lane = await page.locator('#u2Who .u2-wholane').first().boundingBox();
+    assert(lane.height >= 28, `rows of 28 px: ${lane.height}`);
     assert.deepStrictEqual(errors, [], 'no console or page errors');
     console.log(
       'browser-mobile: whom to play on a phone, drag/pinch and a tap that keeps the map still, the corners at six sizes with 44 px targets',

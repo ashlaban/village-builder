@@ -169,7 +169,6 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   await tap('#u2Modes [data-sub="crops"]');
   await frames();
   assert.ok(await page.locator('#u2Crops').isVisible(), 'the paper is there');
-  assert.strictEqual(await page.locator('#u2Ahead').isVisible(), false, 'the plan strip gives way');
   assert.strictEqual(await page.locator('.u2-cropf').count(), G.fields.length);
   assert.strictEqual(await page.locator('[data-hud="croplook"]').getAttribute('aria-pressed'), 'true', 'it only looks');
   await adds('as it is');
@@ -313,10 +312,13 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   assert.match(await text('.u2-croptools p'), /Tap the bin again/);
   assert.strictEqual(Number(await at(`playedHouse().f.fields.length`)), G.fields.length);
   await on(c);
-  // out: the plan strip's button
+  // out: the button of who goes where
   await tap('#u2PlanBtn');
   await frames();
   assert.strictEqual(await page.locator('#u2Crops').isVisible(), false);
+  assert.ok(await page.locator('#u2Who').isVisible());
+  await tap('#u2PlanBtn');
+  await frames();
   assert.strictEqual(await page.locator('.u2-cropf').count(), 0, "the map's own marks again");
   await at(`Sim.advance(st, 30 * Sim.DAY); 1`);
 }

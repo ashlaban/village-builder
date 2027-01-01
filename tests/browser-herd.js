@@ -137,7 +137,6 @@ const number = (s) => Number(s.replace('−', '-').replace(/[^0-9-]/g, ''));
       };
     await mode('animals');
     assert(await page.locator('#u2Herd').isVisible(), 'the paper is there');
-    assert(await page.locator('#u2Ahead').isHidden(), 'the plan strip gives way');
     assert.equal(
       await page.locator('#u2Herd [data-hud="herdlook"]').getAttribute('aria-pressed'),
       'true',
