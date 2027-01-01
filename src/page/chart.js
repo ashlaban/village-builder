@@ -290,6 +290,12 @@ function chartClose() {
 }
 // the screen grown under an open chart (styles/panels: a home screen app is opened too short)
 window.addEventListener('resize', () => chart && chartLay());
+// the words come to stand otherwise once their own font is there, which may be after the chart is laid between them (Kim, 1 Jan 2027: the
+// ship lay over them)
+if (typeof ResizeObserver === 'function') {
+  const words = new ResizeObserver(() => chart && chartLay());
+  for (const part of ['.load-title', '.load-foot']) words.observe(loader.querySelector(part));
+}
 loader.addEventListener('transitionend', (e) => {
   if (e.target === loader && loader.classList.contains('done')) chartClose();
 });
