@@ -236,7 +236,9 @@ function setYield(on) {
   if (on) drawYield();
 }
 // Zoomed out, what each group of tiles yields together, over the whole land (Kim, 23 Dec 2026): its grass, and its crops in rations, each
-// now and, in brackets, at the end of the season; a crop not ripe has nothing now. As yieldOfTile, from the tables kept by drawYield.
+// now and, in brackets, at the end of the season; a crop not ripe has nothing now. Far out, a label for YIELD_FAR or more, only now, so that the
+// numbers are large enough to read (1 Jan 2027). As yieldOfTile, from the tables kept by drawYield.
+const YIELD_FAR = 2; // the level of groups (49 tiles) from which a label leaves out the season's end
 const YIELD_GROUP = {
   value(i) {
     const fd = yieldLand.fields.get(i);
@@ -251,9 +253,15 @@ const YIELD_GROUP = {
   },
   join: (vs) =>
     Object.fromEntries(['grass', 'grassEnd', 'corn', 'cornEnd'].map((k) => [k, sumOf(vs.map((v) => v[k]))])),
-  label(v) {
+  label(v, level) {
     const row = (now, end, good) =>
-        end < 0.5 ? [] : [...(now < 0.5 ? [] : [String(Math.round(now))]), { good }, ` (${Math.round(end)})`],
+        level >= YIELD_FAR
+          ? now < 0.5
+            ? []
+            : [String(Math.round(now)), { good }]
+          : end < 0.5
+            ? []
+            : [...(now < 0.5 ? [] : [String(Math.round(now))]), { good }, ` (${Math.round(end)})`],
       rows = [row(v.grass, v.grassEnd, 'hay'), row(v.corn, v.cornEnd, 'grain')].filter((x) => x.length);
     return rows.flatMap((x, k) => (k ? ['\n', ...x] : x));
   },

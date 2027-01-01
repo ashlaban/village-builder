@@ -180,6 +180,29 @@ assert(html.includes('window.__groups'), 'page hook exists');
         await shot(`${id}-${level}`);
       }
     }
+    // the places' names: far out a name that would lie over one that matters more is left out, the played village's always there; near
+    // enough all are back (Kim, 1 Jan 2027)
+    await run('chooseOverlay(null); 0');
+    const names = async (z) => {
+      await run(`cam.z = zt = ${z}; 0`);
+      await until(
+        `Math.abs(cam.z - ${z}) < 1e-3 && namesFor.key.startsWith(Math.round(6 * Math.log2(${z})) + '|') && labels.every((l) => l.t.visible === !l.hidden)`,
+      );
+      return JSON.parse(
+        await run(`{
+          const shown = labels.filter((l) => l.t.visible),
+            B = shown.map((l) => nameBox(l, cam.z)).map(([x0, y0, x1, y1]) => [x0, y0 + (y1 - y0) * NAME_TRIM, x1, y1 - (y1 - y0) * NAME_TRIM]);
+          JSON.stringify({ all: labels.length, shown: shown.length,
+            over: B.some((p, i) => B.slice(i + 1).some((q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3])),
+            home: shown.some((l) => l.village === isleHome() || (l.farm !== undefined && st.farmsteads[l.farm].village === isleHome())) })
+        }`),
+      );
+    };
+    const out = await names(await run('zMin()'));
+    assert(!out.over && out.home && out.shown < out.all, `far out no name over another: ${JSON.stringify(out)}`);
+    await shot('names-far');
+    const near = await names(0.9);
+    assert(near.shown > out.shown, `names are back as there is room: ${JSON.stringify(near)}`);
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('browser-groups ok: numbers and notifications by group, the list of one, and to a tile of it');
   } finally {

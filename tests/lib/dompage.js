@@ -181,12 +181,14 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
     Texture: class {
       constructor(o) {
         this.o = o;
+        this.source = o && o.source;
       }
     },
     CanvasSource: class {
       constructor(o) {
         if (!o.resource) throw new Error('no resource');
       }
+      update() {}
     },
   };
   for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))

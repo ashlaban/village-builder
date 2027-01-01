@@ -147,6 +147,44 @@ function buildLabels(wd) {
   const Marks = VB['world/landmarks'];
   for (const t of Marks.landmarks(wd)) mkLabel(Marks.nameOf(wd, t), wd.hx[t], wd.hy[t] - wd.R * 1.35, 22, { mark: t });
 }
+// ---- which names show (Kim, 1 Jan 2027: far out they lay over each other) ----
+// A name shows where it lies over none that matters more: the played pawn's village first, then the villages and lone farms by their
+// farms, the most first, then the landmarks. Chosen anew as the zoom's step turns, for its far end, where the names lie closest.
+const NAME_SCALE = 0.55, // a name's size on the screen, of its text's own
+  NAME_TRIM = 0.2; // the share of a text's height above and below its letters
+let namesFor = { labels: null, key: '' };
+// Name l's box [x0, y0, x1, y1] at zoom z, in map units
+function nameBox({ t, x, y }, z) {
+  const k = NAME_SCALE / z,
+    wide = (t.width / t.scale.x) * k,
+    high = (t.height / t.scale.y) * k,
+    top = y - t.anchor.y * high;
+  return [x - wide / 2, top, x + wide / 2, top + high];
+}
+// The names that show at the zoom now
+function namesShown() {
+  const step = Math.round(6 * Math.log2(cam.z)),
+    home = isleHome(),
+    key = `${step}|${home}`;
+  if (namesFor.labels !== labels || namesFor.key !== key) {
+    namesFor = { labels, key };
+    const z = 2 ** ((step - 0.5) / 6),
+      villageOf = (l) => l.village ?? (l.farm === undefined ? -1 : st.farmsteads[l.farm].village),
+      weight = (l) => {
+        const v = villageOf(l);
+        return v < 0 ? 0 : v === home ? Infinity : l.farm === undefined ? st.villages[v].farmsteads.length : 1;
+      },
+      taken = [];
+    for (const [l] of labels.map((l) => [l, weight(l)]).sort(([, a], [, b]) => (a === b ? 0 : b - a))) {
+      const [x0, y0, x1, y1] = nameBox(l, z),
+        trim = (y1 - y0) * NAME_TRIM,
+        box = [x0, y0 + trim, x1, y1 - trim];
+      l.hidden = taken.some((o) => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3]);
+      if (!l.hidden) taken.push(box);
+    }
+  }
+  return labels.filter((l) => !l.hidden);
+}
 // A cottage in building, by stage: foundation stones, the log walls rising, then the turf roof.
 function cottageStage(g, x, y, n) {
   if (n >= 1)

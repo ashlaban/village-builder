@@ -6,7 +6,7 @@
 // Zoomed out past that, one label stands for a group of seven tiles, at its middle, then for one of 49, then of 343 (Kim, 23 Dec 2026;
 // world/groups): the level at which the groups' middles are about as far apart on the screen as single tiles just large enough to be
 // labelled. The group's outline is drawn round it. The pins on the land group by the same level (page/ui2notes).
-// What an overlay labels, `of`: value(i), what tile i has, or null for none; label(v), its words: a string, or a list of parts, each a
+// What an overlay labels, `of`: value(i), what tile i has, or null for none; label(v, level), its words: a string, or a list of parts, each a
 // string, '\n' for a new line, {season: k}, that season's icon (page/cardicons SEASON_PATHS; Kim, 17 Dec 2026: a temperature as "<degrees>
 // <winter icon> / <degrees> <summer icon>"), or {good: k}, a good's (page/goodicons); join(vs), a group's value from its tiles' (their
 // mean when not given); least, the share of a group's tiles that must have a value for it to be labelled (LABEL_LEAST when not given);
@@ -97,18 +97,9 @@ function labelIcon(part) {
   return c;
 }
 // The boxes [x0, y0, x1, y1] of the names on the map at the zoom now, in map units: the places' (page/animate sizes them so and fades them out
-// by cam.z 1.5) and `more`, an overlay's own ({t}).
-const NAME_SCALE = 0.55;
+// by cam.z 1.5; those that show, page/settlement namesShown) and `more`, an overlay's own ({t}).
 function nameBoxes(more) {
-  const k = NAME_SCALE / cam.z,
-    out = [];
-  if (cam.z < 1.49)
-    for (const { t, x, y } of labels) {
-      const wide = (t.width / t.scale.x) * k,
-        high = (t.height / t.scale.y) * k,
-        top = y - t.anchor.y * high;
-      out.push([x - wide / 2, top, x + wide / 2, top + high]);
-    }
+  const out = cam.z < 1.49 ? namesShown().map((l) => nameBox(l, cam.z)) : [];
   for (const { t } of more) out.push([t.x - t.width / 2, t.y - t.height / 2, t.x + t.width / 2, t.y + t.height / 2]);
   return out;
 }
@@ -203,7 +194,7 @@ function tileLabels(layer) {
               if (!vs.length || vs.length < least * 7 ** level) return { s: '' };
               const all = join(vs),
                 on = fits ? own.filter((_, k) => fits(vs[k], all)) : own;
-              return { s: label(all), ...groupSpot(g, on) };
+              return { s: label(all, level), ...groupSpot(g, on) };
             },
             fresh = `${key}|${level}`,
             now = performance.now();
