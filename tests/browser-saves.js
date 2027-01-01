@@ -66,8 +66,11 @@ const check = (ok, m) => {
       { timeout: 90000 },
     ); // a game, not the menu's showcase island (VB-307)
   const pause = () => setPace(page, 0);
+  // Read once the page has drawn the state: a frame empties the run's list of trees to paint anew and keeps the ways it asked for, both saved
+  // with it, so that one read before a late frame differs from the same game saved after it.
   const hash = () =>
-    page.evaluate(() => {
+    page.evaluate(async () => {
+      for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r));
       const { st, Sim } = window.__play,
         t = JSON.stringify(Sim.save(st));
       let h = 0;
