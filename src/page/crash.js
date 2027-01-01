@@ -20,7 +20,8 @@ const RUN_KEY = 'vb.run.', // the line of a page, by its id
  * @typedef {{t: number, text: string, stack: string, n: number}} RunError
  * @typedef {{t: number, total: number, parts: Record<string, number>}} RunMemory
  * @typedef {{id: string, code: string, device: string, from: number, at: number, hidden: boolean, opening: boolean, speed: string,
- *   when: string, game: string, taps: RunTap[], errors: RunError[], memory: RunMemory[], frames: number[]}} Run
+ *   when: string, game: string, taps: RunTap[], errors: RunError[], memory: RunMemory[], frames: number[], app: boolean,
+ *   away: number | null}} Run
  */
 /** @type {Run} */
 const run = {
@@ -38,6 +39,8 @@ const run = {
   errors: [],
   memory: [], // each beat's, the last minute's
   frames: [], // each beat's longest time from one frame to the next, in ms
+  app: matchMedia('(display-mode: standalone)').matches || !!(/** @type {any} */ (navigator).standalone), // opened from the home screen
+  away: null, // MB held once the page was left and had let go of what it can (page/chunks)
 };
 let runGone = false, // the page is being left: its line is taken away and not written again
   runFrame = 0,
@@ -122,6 +125,11 @@ window.addEventListener(
 );
 document.addEventListener('visibilitychange', () => {
   runFrame = 0; // no frames are drawn meanwhile: that is no long one
+  run.away = null;
+  keepRun();
+  if (document.visibilityState !== 'hidden') return;
+  const m = memoryNow(); // after page/chunks, which listens before, has let go
+  run.away = m && m.total;
   keepRun();
 });
 window.addEventListener('pagehide', () => {
@@ -167,7 +175,8 @@ app.canvas.addEventListener('webglcontextlost', () => {
 const agoText = (ms) => (ms < 90e3 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 60e3)} min`);
 // What the log says of the end; the cause itself no browser tells.
 function endWords(r) {
-  if (r.hidden) return 'It was thrown away behind another app or with the screen off.';
+  if (r.hidden)
+    return 'It was thrown away behind another app or with the screen off, or closed by hand in the app switcher.';
   if (r.opening) return 'It stopped while a game was being opened.';
   const tap = r.taps[r.taps.length - 1];
   if (tap && !tap.ran) return `It stopped within a second of a tap on “${tap.on}”.`;
@@ -218,20 +227,36 @@ function crashReport(r, live) {
 /**
  * How the latest pages thrown away ended, the latest last.
  * @returns {{t: number, how: string, after: number, memory: number | null, words: string,
- *   when: string, speed: string}[]}
+ *   when: string, speed: string, code?: string, app?: boolean, away?: number | null, found?: number}[]}
  */
 const pastEnds = () => stored(ENDS_KEY) || [];
 const endsReport = (ends) =>
   table(
-    ['last sign of life', 'how', 'open for', 'game', 'speed', 'memory MB', 'end'],
+    [
+      'last sign of life',
+      'opened again',
+      'code',
+      'in',
+      'how',
+      'open for',
+      'game',
+      'speed',
+      'MB in front',
+      'MB once left',
+      'end',
+    ],
     ends.map((e) =>
       row(
-        new Date(e.t).toISOString().slice(0, 16),
+        new Date(e.t).toISOString().slice(0, 19),
+        e.found ? `${agoText(e.found - e.t)} later` : '?',
+        e.code || '?',
+        e.app === undefined ? '?' : e.app ? 'home screen app' : 'browser',
         e.how,
         agoText(e.after),
         e.when || 'none',
         e.speed,
         e.memory ?? '?',
+        e.away ?? '?',
         e.words.replace(/\|/g, '/'),
       ),
     ),
@@ -268,6 +293,10 @@ async function readEnds(again) {
     words: endWords(r),
     when: r.when,
     speed: r.speed,
+    code: r.code,
+    app: r.app,
+    away: r.away,
+    found: Date.now(),
   }));
   const front = dead.filter((r) => !r.hidden).pop();
   if (front) store(CRASH_KEY, front);
