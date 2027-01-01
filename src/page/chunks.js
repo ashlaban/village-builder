@@ -47,7 +47,7 @@ function recolour(wd, tiles) {
 }
 const dropPaint = (wd) => paints.delete(wd);
 // out, if given, gets out.way: the chunk's ways over its fields and meadows and the trees reaching over them, a canvas of their own
-// (draw/paths drawOver, draw/bake overFields), or null; and
+// (draw/paths drawOver, draw/bake overFields), cut to what is on it (cutWay), or null; and
 // out.land, the chunk's land with nothing on it and what it was painted by, which it may bring from the last time: then only the tiles
 // changed since are painted. It is taken out while the job works on it, so a job dropped half way leaves none.
 // A chunk is painted in the season's look its tiles show (seasonLookOf): read when the job starts, the job painted again if a tile turns
@@ -66,11 +66,32 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   Paths.drawChunk(wd, ctx, LV[l], cx, cy, l, look, roads); // over the rivers: a road crosses at a ford, on top of the water
   Cliffs.drawChunk(wd, ctx, LV[l], cx, cy, l, decorShare());
   yield 1;
-  if (out && l < 2) out.way = Paths.drawOver(wd, LV[l], cx, cy, l, () => makeCanvas(TEX, TEX), look, roads);
+  const box = [...Paths.NO_BOX],
+    make = () => makeCanvas(TEX, TEX);
+  let way = out && l < 2 ? Paths.drawOver(wd, LV[l], cx, cy, l, make, look, roads, box) : null;
   yield 1;
-  const over = out && (() => (out.way ??= makeCanvas(TEX, TEX)).getContext('2d'));
-  for (const _ of Bake.decorateSteps(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look, decorShare(), roads, over))
-    yield 1;
+  const over = out && (() => (way ??= make()).getContext('2d')),
+    sprites = SPR || (SPR = landSprites());
+  for (const _ of Bake.decorateSteps(wd, ctx, l, cx, cy, sprites, look, decorShare(), roads, over, box)) yield 1;
+  if (way) out.way = cutWay(way, LV[l], cx, cy, box);
+}
+// The ways' canvas of a chunk cut to `box` (draw/paths Box), {canvas, x, y} with its corner's place on the whole in texels, or null where
+// nothing was painted: about half of each lay empty (1 Jan 2027). Cut on every WAY_GRID-th texel, so that its smaller copies for a view
+// from afar are blended as the whole's were.
+const WAY_GRID = 16;
+function cutWay(whole, lv, cx, cy, box) {
+  const at = (v, c, round) => clamp(WAY_GRID * round(((v - c * lv.size) * lv.scale) / WAY_GRID), 0, TEX),
+    x = at(box[0], cx, Math.floor),
+    y = at(box[1], cy, Math.floor),
+    wide = at(box[2], cx, Math.ceil) - x,
+    high = at(box[3], cy, Math.ceil) - y;
+  let canvas = null;
+  if (wide > 0 && high > 0) {
+    canvas = makeCanvas(wide, high);
+    canvas.getContext('2d').drawImage(whole, -x, -y);
+  }
+  whole.width = 0; // let go of at once
+  return canvas && { canvas, x, y };
 }
 // ---- the season on the map (VB-083; draw/season): the land's tint, snow and ice, a tile at a time ----
 // The page shows each tile in a look (seasonShown, draw/season's codes) and paints its chunks in it. The looks are worked out again when
@@ -170,11 +191,11 @@ function roofLook(o) {
   const t = (snowShown(o.tile) && snowLook(o.base)) || o.base;
   if (o.sp.texture !== t) o.sp.texture = t;
 }
-function addChunk(l, cx, cy, canvas, wayCanvas, land = null) {
+function addChunk(l, cx, cy, canvas, way, land = null) {
   const s = LV[l].size,
-    mk = (c, layer) => {
+    mk = (c, layer, x = 0, y = 0) => {
       const sp = new PIXI.Sprite(texFrom(c, { autoGenerateMipmaps: true, mipmapFilter: 'linear' }));
-      sp.position.set(cx * s, cy * s);
+      sp.position.set(cx * s + (x * s) / TEX, cy * s + (y * s) / TEX);
       sp.scale.set(s / TEX);
       sp.visible = false;
       layer.addChild(sp);
@@ -186,7 +207,7 @@ function addChunk(l, cx, cy, canvas, wayCanvas, land = null) {
     cx,
     cy,
     spr: mk(canvas, lodLayer[l]),
-    way: wayCanvas ? mk(wayCanvas, L.ways) : null,
+    way: way ? mk(way.canvas, L.ways, way.x, way.y) : null,
     canvas,
     land, // its land alone, to be painted on from (chunkJob)
     seen: frameNo,

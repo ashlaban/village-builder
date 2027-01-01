@@ -849,6 +849,7 @@ function overFields(w: World, items: Mark[]) {
 // look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
 // share: the share of the decorations drawn, 1 for all of them (fewer). roads: the network they are kept off, the world's now if not given.
 // over: asked, where trees reach over a field or meadow, for the canvas the page draws above those (draw/paths drawOver), to draw them there too.
+// box: widened by the fields drawn over so (draw/paths widen).
 // Generator: yields between its steps, as bakeChunk does.
 function* decorateSteps(
   w: World,
@@ -861,6 +862,7 @@ function* decorateSteps(
   share = 1,
   roads?: Network,
   over?: () => Ctx,
+  box?: M_draw_paths.Box,
 ) {
   if (l >= 2) return;
   const { R, HW, AP, COLS, ROWS, hx, hy, biome } = w;
@@ -895,6 +897,7 @@ function* decorateSteps(
   const { tall, fields } = overFields(w, placed);
   if (!tall.length) return;
   const above = over();
+  if (box) M_draw_paths.widen(box, w, fields, [-Infinity, -Infinity, Infinity, Infinity]);
   above.save();
   above.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
   M_draw_paths.panes(above, w, fields);
