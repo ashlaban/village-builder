@@ -292,6 +292,24 @@ function restPictures() {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && coarse && !building) restPictures();
 });
+// The picture of the screen with its samples, some 42 MB on Kim's iPhone, is let go too while the page is left: the canvas is made one
+// pixel, which Pixi is not told, as it draws nothing meanwhile. It is made whole and drawn before the return is shown, at the screen's
+// size of then, as the phone may have been turned.
+let screenKept = null; // the canvas' size when the page was left, [width, height]
+function screenRest() {
+  const c = app.canvas,
+    hidden = document.visibilityState === 'hidden';
+  if (hidden && coarse && !screenKept) {
+    screenKept = [c.width, c.height];
+    c.width = c.height = 1;
+  } else if (!hidden && screenKept) {
+    if (c.width === 1) [c.width, c.height] = screenKept; // else Pixi has given it the turned phone's size
+    screenKept = null;
+    app.resize();
+  }
+}
+document.addEventListener('visibilitychange', screenRest);
+window.addEventListener('pageshow', screenRest); // a page kept whole and come back to
 // Repaint what the simulation changed on the map: tiles whose tree density stage changed or whose biome changed, recoloured first.
 // The chunks over them are marked stale and painted again within the frame budget, shown until then: levels 0 and 1 where they are
 // wanted, the always-resident overview (level 2) wherever the view is.
