@@ -144,31 +144,37 @@ window.addEventListener('pageshow', (e) => {
 
 // ---- the errors of this page ----
 // The same error again only counts: one in each frame is one error, told of once.
-function crashError(err) {
-  const text = String((err && err.message) || err),
-    stack = String((err && err.stack) || '').slice(0, 1500),
-    was = run.errors.find((x) => x.text === text);
-  if (was) return void was.n++;
-  if (run.errors.length >= CRASH_ERRORS) return;
-  run.errors.push({ t: Date.now(), text: text.slice(0, 300), stack, n: 1 });
+function noteError(text, stack = '') {
+  const said = text.slice(0, 300),
+    was = run.errors.find((x) => x.text === said);
+  if (was) was.n++;
+  if (was || run.errors.length >= CRASH_ERRORS) return false;
+  run.errors.push({ t: Date.now(), text: said, stack: stack.slice(0, 1500), n: 1 });
   keepRun();
+  return true;
+}
+// where: the file and line, for an error that came without a stack
+function crashError(err, where = '') {
+  const text = String((err && err.message) || err);
+  if (!noteError(text, String((err && err.stack) || where))) return;
   store(CRASH_KEY, { ...run, live: true });
   showCrash('Something went wrong', text.slice(0, 160), () => crashReport(run, true));
 }
 window.addEventListener('error', (e) => {
   // a browser's own notice that a watched size changed again within a frame, which breaks nothing
-  if (!/^ResizeObserver loop/.test(e.message)) crashError(e.error || e.message);
+  if (/^ResizeObserver loop/.test(e.message)) return;
+  // All a browser says of an error in a script of another site. The page's own scripts are told of whole (PixiJS's too, by its crossorigin
+  // in body.html), so it is somebody else's, such as a browser extension's: told in the report alone (Kim's iPhone, 1 Jan 2027)
+  if (!e.error && /^Script error\.?$/.test(e.message))
+    return void noteError(
+      "An error in a script that is not the game's, such as a browser extension: the browser tells no more of it",
+    );
+  crashError(e.error || e.message, e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : '');
 });
 window.addEventListener('unhandledrejection', (e) => crashError(e.reason));
 // The graphics card let go of the map (Pixi builds it anew): told in the report alone
 app.canvas.addEventListener('webglcontextlost', () => {
-  run.errors.push({
-    t: Date.now(),
-    text: 'The browser took the graphics card away from the map',
-    stack: '',
-    n: 1,
-  });
-  keepRun();
+  noteError('The browser took the graphics card away from the map');
 });
 
 // ---- the report ----
