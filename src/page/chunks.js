@@ -488,7 +488,7 @@ function visit(l, cx, cy, view) {
   if (!all && ch) ch.spr.visible = true;
   return all || !!ch;
 }
-const LAND_KEPT = 600; // frames an area's land is kept to paint on from after it was last in view
+const LAND_KEPT = coarse ? 120 : 600; // frames an area's land is kept to paint on from after it was last in view
 function display() {
   emptyShown(); // what the last frame drew
   for (const [k, ch] of chunks) {
@@ -500,10 +500,12 @@ function display() {
     [a, b, c, d] = rangeIn(2, view);
   for (let cy = b; cy <= d; cy++) for (let cx = a; cx <= c; cx++) visit(2, cx, cy, view);
   for (const ch of chunks.values()) if (ch.way) ch.way.visible = ch.spr.visible;
-  // keep memory bounded: evict the least recently seen chunks of levels 0 and 1
+  // keep memory bounded: evict the least recently seen chunks of levels 0 and 1. A phone keeps few out of view: each is some 2 MB with
+  // its ways, and they were 40 MB of the 311 on Kim's iPhone (2 Jan 2027)
   for (const l of [0, 1]) {
     const [a2, b2, c2, d2] = rangeIn(l, viewRect(LV[l].size * 0.25));
-    const cap = Math.ceil((c2 - a2 + 1) * (d2 - b2 + 1) * 1.6) + 8;
+    const near = (c2 - a2 + 1) * (d2 - b2 + 1),
+      cap = coarse ? Math.ceil(near * 1.25) + 2 : Math.ceil(near * 1.6) + 8;
     const list = [...chunks.values()].filter((ch) => ch.l === l);
     if (list.length <= cap) continue;
     list.sort((p, q) => p.seen - q.seen);
