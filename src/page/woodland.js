@@ -4,7 +4,7 @@
 // ramp of its kind (Kim, 17 Dec 2026): broadleaf pale to dark green (YlGn), pine pale to dark blue-green (GnBu); any other tile is
 // left as it is. The bands are worked out again at most twice a second and the tiles drawn again
 // only when a band has changed; a new world wipes them.
-// bandFill and bandKeyRow are shared with page/wildfood: a band's tiles are filled in one batch, its count kept for the key.
+// bandDiscs and bandKeyRow are shared with page/wildfood: a band's tiles are filled in one batch, its count kept for the key.
 const WOOD_COLOUR = [0xffffcc, 0xd9f0a3, 0xaddd8e, 0x78c679, 0x31a354, 0x006837]; // broadleaf, bare to full (YlGn)
 const PINE_COLOUR = [0xf7fcf0, 0xccebc5, 0xa8ddb5, 0x7bccc4, 0x2b8cbe, 0x084081]; // pine, bare to full (GnBu)
 const WOOD_BANDS = [
@@ -27,20 +27,16 @@ let woodG = null,
   woodFor = null,
   woodAt = -1,
   woodBand = null;
-// Fill each tile whose band is k in colours[k] (a disc of `disc` tile radii, or the whole hex with none); the tiles counted by band.
-function bandFill(g, band, colours, disc) {
+// A disc of `disc` tile radii in colours[k] on each tile whose band is k; the tiles counted by band. Whole tiles: page/overlays hexShade.
+function bandDiscs(g, band, colours, disc) {
   const seen = colours.map(() => 0);
   for (let k = 0; k < colours.length; k++) {
     for (let i = 0; i < band.length; i++)
       if (band[i] === k) {
-        if (disc) g.circle(w.hx[i], w.hy[i], w.R * disc);
-        else g.poly(hexPoly(i));
+        g.circle(w.hx[i], w.hy[i], w.R * disc);
         seen[k]++;
       }
-    if (seen[k])
-      disc
-        ? g.fill({ color: colours[k], alpha: 0.9 }).stroke({ width: w.R * 0.08, color: 0x10283c, alpha: 0.8 })
-        : g.fill({ color: colours[k], alpha: BAND_ALPHA });
+    if (seen[k]) g.fill({ color: colours[k], alpha: 0.9 }).stroke({ width: w.R * 0.08, color: 0x10283c, alpha: 0.8 });
   }
   return seen;
 }
@@ -62,14 +58,13 @@ function drawWoodland() {
   woodAt = time;
   if (woodFor === w && woodBand && band.every((b, i) => b === woodBand[i])) return;
   if (!woodG) {
-    woodG = new PIXI.Graphics();
-    L.woodland.addChild(woodG);
+    woodG = hexShade(WOOD_COLOUR.concat(PINE_COLOUR), BAND_ALPHA);
+    L.woodland.addChild(woodG.mesh);
   }
-  woodG.clear();
   woodFor = w;
   woodBand = band;
   const n = WOOD_BANDS.length,
-    seen = bandFill(woodG, band, WOOD_COLOUR.concat(PINE_COLOUR), 0);
+    seen = woodG.lay(band);
   // the key: each kind on the map, with every band of it (a heading row, the strip's group word), the share standing as the mark
   const kinds = WOOD_KINDS.map((K, j) => {
     const of = seen.slice(j * n, j * n + n);

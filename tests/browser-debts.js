@@ -154,6 +154,8 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     await page.click('[data-hud="askfield"]');
     await page.waitForFunction(() => /agrees/.test(document.querySelector('.u2-owesaid')?.textContent || ''));
     assert.match((await owing.innerText()).replace(/\s+/g, ' '), / 2 \d+ 25$/, 'a second field, and that debt met');
+    // the card of the farm that becomes a tenant, told in a frame after it, lies over the list
+    await page.waitForFunction(() => document.getElementById('u2Life')?.hidden === false);
     await dismissLife(page);
     // its lease run out: Renew
     await page.evaluate(() =>

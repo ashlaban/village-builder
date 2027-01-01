@@ -40,8 +40,8 @@ function grazingMeasure(bands) {
 function drawGrazing() {
   if (!w || !st || !w.graze) return;
   if (!grazingG) {
-    grazingG = new PIXI.Graphics();
-    L.grazing.addChild(grazingG);
+    grazingG = hexShade(GRAZING_COLOUR, GRAZING_ALPHA);
+    L.grazing.addChild(grazingG.mesh);
   }
   const bands = grazingBands(),
     band = grazingMeasure(bands);
@@ -49,17 +49,7 @@ function drawGrazing() {
   if (grazingFor === w && grazingBand && band.every((b, i) => b === grazingBand[i])) return;
   grazingFor = w;
   grazingBand = band;
-  const g = grazingG,
-    seen = bands.map(() => 0);
-  g.clear();
-  for (let k = 0; k < bands.length; k++) {
-    for (let i = 0; i < w.N; i++)
-      if (band[i] === k) {
-        g.poly(hexPoly(i));
-        seen[k]++;
-      }
-    if (seen[k]) g.fill({ color: GRAZING_COLOUR[k], alpha: GRAZING_ALPHA[k] });
-  }
+  const seen = grazingG.lay(band);
   const row = (k) =>
     `<li><i class="rock" style="background:${hex6(GRAZING_COLOUR[k])}"></i>From ${bands[k].at} cow-hour${bands[k].at === 1 ? '' : 's'}: ` +
     `${bands[k].what}${seen[k] ? '' : ' (none now)'}</li>`;
