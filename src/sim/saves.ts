@@ -8,6 +8,8 @@ import { rebuildLiving } from './records.ts';
 import * as M_sim_climate from './climate.ts';
 import { LISTS, formed } from './forms.ts';
 import type { Kind } from './forms.ts';
+import { finish } from './rests.ts';
+import type { Rests } from './rests.ts';
 
 // ---- encoding a graph of plain data ----
 // encode(v) gives JSON-compatible data; decode(encode(v)) is a deep copy of v with the same sharing: an object reached twice comes back as
@@ -88,13 +90,16 @@ const SPELL = [
 ];
 // What pack holds for an object: its name to revive it by (REVIVE) and its data.
 type Packed = { as: string; data: unknown };
+const REACH_REST = 2000; // objects between two rests
 // Pass 1 of encode: which objects are reached more than once. count holds 1, 2... for an object reached once, twice...; a packed object starts
 // at -1 and goes down (-2 reached once, -3 or less shared), so neither pass looks it up in pack.
-function reached(root: unknown, pack: Map<unknown, Packed> | null) {
+function* reached(root: unknown, pack: Map<unknown, Packed> | null): Rests<Map<unknown, number>> {
   const count = new Map<unknown, number>(),
     stack: unknown[] = [root];
+  let n = 0;
   if (pack) for (const o of pack.keys()) count.set(o, -1);
   while (stack.length) {
+    if (++n % REACH_REST === 0) yield;
     const v = stack.pop(),
       c = count.get(v);
     if (c !== undefined) {
@@ -121,13 +126,14 @@ function reached(root: unknown, pack: Map<unknown, Packed> | null) {
   return count;
 }
 // forms: the records with a form in memory (sim/forms), whose empty fields are left out.
-function encode(
-  root: unknown,
-  stop: Set<unknown> | null = null,
-  pack: Map<unknown, Packed> | null = null,
-  forms: Set<unknown> | null = null,
-): unknown {
-  const count = reached(root, pack);
+// It gives enc, which writes a value out, the path enc keeps, and bare, whether nothing is said of an object but what it holds:
+// reached once, not packed and no record with a form. count: what `reached` found.
+function encoder(
+  count: Map<unknown, number>,
+  stop: Set<unknown> | null,
+  pack: Map<unknown, Packed> | null,
+  forms: Set<unknown> | null,
+) {
   // pass 2: write it out; the path to the value being written is kept as (kind, key) pairs and spelled out only for an error
   const ids = new Map<unknown, number>(),
     path: unknown[] = [];
@@ -226,7 +232,51 @@ function encode(
     }
     return o === null ? v : o;
   };
-  return enc(root);
+  return { enc, path, bare: (v: object) => count.get(v) === 1 && !forms?.has(v) };
+}
+type Encoder = ReturnType<typeof encoder>;
+const encode = (
+  root: unknown,
+  stop: Set<unknown> | null = null,
+  pack: Map<unknown, Packed> | null = null,
+  forms: Set<unknown> | null = null,
+) => encoder(finish(reached(root, pack)), stop, pack, forms).enc(root);
+// What enc gives of v, with rests (sim/rests): after each thing held by v, a list, a Map or a plain object, and by the plain objects in it
+// down to `deep`. Any other value, and each thing in a list or a Map, is written in one go.
+function* encSteps(v: unknown, deep: number, by: Encoder): Rests<unknown> {
+  const { enc, path, bare } = by;
+  if (!deep || v === null || typeof v !== 'object' || !bare(v)) return enc(v);
+  const at = (kind: number, key: unknown, x: unknown) => {
+    path.push(kind, key);
+    const e = enc(x);
+    path.length -= 2;
+    return e;
+  };
+  if (v instanceof Map) {
+    const a: unknown[] = [];
+    for (const [k, x] of v) {
+      a.push(at(2, a.length / 2, k), at(3, k, x));
+      yield;
+    }
+    return { $kv: a };
+  }
+  if (Array.isArray(v)) {
+    const a: unknown[] = [];
+    for (let i = 0; i < v.length; i++) {
+      a.push(i in v ? at(0, i, v[i]) : UNDEF);
+      yield;
+    }
+    return a;
+  }
+  if (!isPlain(v)) return enc(v);
+  const o: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v)) {
+    path.push(1, k);
+    o[k.charCodeAt(0) === 36 ? '$' + k : k] = yield* encSteps(x, deep - 1, by);
+    path.length -= 2;
+    yield;
+  }
+  return o;
 }
 // A save's data as JSON reads it: plain values, arrays and objects (the tags above among them).
 type Data = { seed: number; [key: string]: any };
@@ -464,15 +514,23 @@ function rebuildJobsBy(st: State) {
 const lists = (st: Record<string, any>): [Kind, unknown[]][] =>
   Object.entries(LISTS).map(([k, kind]) => [kind, st[k].$arr || st[k]]);
 // A save: the format, what makes the world (scenario, seed, size), the tiles above and the whole state, with st.w as null in its place.
-// It shares parts with the state (encode): write it out before the state changes.
-function save(st: State) {
+// It shares parts with the state (encode): write it out before the state changes. saveSteps rests on the way, for a page to draw frames
+// (page/saves autosaveDue): a state that is played on meanwhile makes a save of two moments, to be thrown away.
+function* saveSteps(st: State) {
   const w = st.w,
     state: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(st)) if (v !== undefined && !(k in DERIVED)) state[k] = k === 'w' ? null : v;
   const world: Record<string, unknown> = {};
-  for (const k of WORLD) if (w[k]) world[k] = encode(w[k]);
+  for (const k of WORLD) {
+    if (w[k]) world[k] = yield* encSteps(w[k], 1, encoder(yield* reached(w[k], null), null, null, null));
+    yield;
+  }
   const pack = new Map<unknown, Packed>();
-  for (const p of st.pawns) if (p.rel instanceof Map) pack.set(p.rel, { as: 'rel', data: packRel(p.rel) });
+  for (const p of st.pawns) {
+    if (p.rel instanceof Map) pack.set(p.rel, { as: 'rel', data: packRel(p.rel) });
+    yield;
+  }
+  const forms = new Set(lists(st).flatMap((x) => x[1]));
   return {
     format: FORMAT,
     scenario: st.scenario,
@@ -483,9 +541,10 @@ function save(st: State) {
     landmarks: landmarks(w).length > 0, // false: the world is raised again without them, its land the same (gen/landmarks lay)
     ...(w.made ? { made: w.made } : {}), // how the editor made its land, where it did: the page makes it so again
     world,
-    state: encode(state, new Set([w]), pack, new Set(lists(st).flatMap((x) => x[1]))),
+    state: yield* encSteps(state, 3, encoder(yield* reached(state, pack), new Set([w]), pack, forms)),
   };
 }
+const save = (st: State) => finish(saveSteps(st));
 // ---- migrations (VB-1945) ----
 // What a load fills in a field an older save lacks, or makes again from the land as loaded, is declared by the field's owner beside its
 // code, VB.migration(at, fn) (src/vb.ts; `grep -rn "VB.migration(" src`); a load runs them all, fn(st, data), once the derived fields
@@ -536,5 +595,18 @@ function load(w: World, data: Data | null): State {
   return st;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['save', 'load'] as const;
-export { encode, decode, save, load, FORMAT, READS, DERIVED, WORLD, WORLD_DERIVED, GENERATED, X_PAGE as PAGE };
+const X_PAGE = ['save', 'saveSteps', 'load'] as const;
+export {
+  encode,
+  decode,
+  save,
+  saveSteps,
+  load,
+  FORMAT,
+  READS,
+  DERIVED,
+  WORLD,
+  WORLD_DERIVED,
+  GENERATED,
+  X_PAGE as PAGE,
+};

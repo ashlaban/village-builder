@@ -40,23 +40,64 @@ function saveLabel(s) {
 // A slot's line of before says no format: its save is read, and refused then if it must be.
 const READS = VB['sim/saves'].READS;
 const opens = (l) => l.format === undefined || READS.includes(l.format);
-function landSum(wd) {
+const landSum = (wd) => VB['sim/rests'].finish(landSumSteps(wd));
+function* landSumSteps(wd) {
   let h = 7;
   for (const a of [wd.elev, wd.water, wd.region]) {
     const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
-    for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 16777619) >>> 0;
+    for (let i = 0; i < b.length; i++) {
+      h = Math.imul(h ^ b[i], 16777619) >>> 0;
+      if (i % 65536 === 65535) yield;
+    }
   }
   return h;
 }
-const gzip = (text) => new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+const gzip = (texts) => new Response(new Blob(texts).stream().pipeThrough(new CompressionStream('gzip'))).blob();
 const gunzip = (blob) => new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
-async function packSave(s) {
+// A save written out: what storeSave keeps of it and its JSON, in `texts`, strings and Blobs to be joined. It may rest on the way
+// (sim/rests), while the game stands still (autosaveDue).
+function* saveTexts(s) {
   const savedAt = Date.now(),
     label = saveLabel(s),
-    save = Sim.save(s),
-    text = JSON.stringify({ build: BUILD, savedAt, label, land: landSum(s.w), watching, save });
-  return { savedAt, label, format: save.format, blob: await gzip(text) };
+    save = yield* Sim.saveSteps(s),
+    texts = [''];
+  const land = yield* landSumSteps(s.w);
+  yield* jsonSteps({ build: BUILD, savedAt, label, land, watching, save }, JSON_DEEP, texts);
+  return { savedAt, label, format: save.format, texts };
 }
+// JSON.stringify(v) added to texts, with a rest after each part: an object's values down to `deep` objects in, a list's a few at a time.
+const JSON_DEEP = 5,
+  JSON_FEW = 16,
+  JSON_TEXT = 1 << 20; // characters a text, about: a Blob of a hundred thousand is slow
+function* jsonSteps(v, deep, texts) {
+  const add = (t) => {
+    const last = texts.length - 1;
+    texts[last] += t;
+    if (texts[last].length < JSON_TEXT) return;
+    texts[last] = new Blob([texts[last]]); // now, or the whole of them took 80 ms at the end
+    texts.push('');
+  };
+  if (Array.isArray(v) && v.length > JSON_FEW) {
+    for (let i = 0; i < v.length; i += JSON_FEW) {
+      add((i ? ',' : '[') + JSON.stringify(v.slice(i, i + JSON_FEW)).slice(1, -1));
+      yield;
+    }
+    add(']');
+  } else if (deep && v && typeof v === 'object' && !Array.isArray(v)) {
+    let first = true;
+    for (const [k, x] of Object.entries(v)) {
+      if (x === undefined) continue;
+      add((first ? '{' : ',') + JSON.stringify(k) + ':');
+      first = false;
+      yield* jsonSteps(x, deep - 1, texts);
+    }
+    add(first ? '{}' : '}');
+  } else {
+    add(JSON.stringify(v));
+    yield;
+  }
+}
+const packSave = (s) => VB['sim/rests'].finish(saveTexts(s));
 let saveDb = null;
 const openSaves = () =>
   saveDb ||
@@ -87,12 +128,15 @@ const deleteSaves = (keys) =>
       b.delete(k);
     }
   });
-async function storeSave(slot) {
+// made: the save already written out (autosaveDue), or it is written here and now, whole.
+async function storeSave(slot, made = null) {
   if (!st || demo || unsaved || building || !SAVE_SLOTS.includes(slot)) return null;
+  roundSteps = null; // a round's save under way would be older than this one
   const s = st,
     arch = archOf(s),
     key = `${arch}:${slot}`,
-    p = await packSave(s);
+    p = made || packSave(s),
+    blob = await gzip(p.texts);
   const line = {
     key,
     arch,
@@ -106,7 +150,7 @@ async function storeSave(slot) {
     seed: s.w.seed,
     size: sizeOf(s.w),
     ...askedLand(s.w.made),
-    bytes: p.blob.size,
+    bytes: blob.size,
   };
   const others = slot === 'auto' ? (await listSaves()).filter((l) => l.slot === 'auto' && l.key !== key) : [];
   await saveTx('readwrite', (m, b) => {
@@ -115,7 +159,7 @@ async function storeSave(slot) {
       b.delete(l.key);
     }
     m.put(line);
-    b.put({ key, blob: p.blob });
+    b.put({ key, blob });
   });
   return line;
 }
@@ -159,9 +203,9 @@ const loadStored = async (key) => {
 async function saveToFile() {
   if (!st || demo || unsaved || building) return;
   const s = st,
-    p = await packSave(s),
+    blob = await gzip(packSave(s).texts),
     a = document.createElement('a'),
-    url = URL.createObjectURL(p.blob);
+    url = URL.createObjectURL(blob);
   a.href = url;
   a.download = `${s.w.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${s.scenario}-${s.w.seed}-year${Sim.shownYear(s.t)}.json.gz`;
   document.body.appendChild(a);
@@ -377,8 +421,18 @@ document.addEventListener('visibilitychange', () => {
 // nothing: a paused game changes too, by who is played and what is planned (Kim, 1 Jan 2027: a pawn just taken was lost).
 let autoAt = -1,
   autoOf = null,
-  touched = false; // a press or a key since the last save
-for (const k of ['pointerdown', 'keydown']) document.addEventListener(k, () => (touched = true), true);
+  touched = false, // a press or a key since the last save
+  touchAt = 0; // when a press last began or ended, or a key was last pressed
+for (const k of ['pointerdown', 'pointerup', 'click', 'keydown'])
+  document.addEventListener(
+    k,
+    () => {
+      touched = true;
+      touchAt = performance.now();
+      roundSteps = null; // what the press does may change the game half written out: it begins again
+    },
+    true,
+  );
 document.addEventListener('visibilitychange', () => {
   if (
     document.visibilityState !== 'hidden' ||
@@ -397,18 +451,21 @@ document.addEventListener('visibilitychange', () => {
 });
 // Each autumn, after the village year's reading (once the moving round's place; VB-215; a save at the late reference takes 278 ms,
 // VB-226): the step that crosses its step, in whatever way the run went (a step, a frame of steps, the uncapped speed), makes a save of
-// the auto slot due. A skip does not. The state is written out whole, in one frame, which held a phone for 0.45 s in a small game (Kim, 26
-// Dec 2026), so it waits for the game to stand still, where nobody sees it: until the player, or an event's card, pauses it, or the page is
-// hidden; after ROUND_WAIT of a game never paused it is written all the same.
+// the auto slot due. A skip does not. Written out in one frame the state held a phone for 0.45 s in a small game and 0.57 s in a large one
+// (Kim, 26 Dec 2026, 1 Jan 2027), so it waits for the game to stand still, until the player, or an event's card, pauses it, and is then
+// written ROUND_MS a frame; a press, or the game going on, throws it away half done. When the page is hidden, and after ROUND_WAIT of a
+// game never still for long enough, it is written whole.
 const ROUND_WAIT = 180e3, // ms
-  ROUND_STILL = 400; // ms the game has stood paused: the tap that paused it has been answered
+  ROUND_STILL = 400, // ms the game has stood paused and untouched: the tap that paused it has been answered
+  ROUND_MS = 8; // ms of a frame
 const roundEnd = (year) => {
   const { ASK, SEASON_DAYS, YEAR, DAY, TICKS } = VB['sim/rules'];
   return year * YEAR + (2 * SEASON_DAYS + ASK.day) * DAY + 18 + 1 / TICKS;
 };
 let autoRound = null,
   roundDue = 0, // when the save became due, 0: none is
-  stillAt = 0; // since when the game has stood paused, 0: it runs
+  stillAt = 0, // since when the game has stood paused, 0: it runs
+  roundSteps = null; // the save half written out (saveTexts)
 function autosaveRound(from) {
   if (!st || demo || building || skipping || autoRound) return;
   const end = roundEnd(Math.floor(st.t / VB['sim/rules'].YEAR));
@@ -420,14 +477,24 @@ function autosaveRound(from) {
 function autosaveDue() {
   const now = performance.now();
   stillAt = speed === 0 ? stillAt || now : 0;
+  if (!stillAt || autoOf !== st) roundSteps = null;
   if (!roundDue) return;
   if (autoOf !== st) return void (roundDue = 0); // another game's
   if (demo || building || skipping || autoRound || drag || pinch) return;
-  if (!(stillAt && now - stillAt > ROUND_STILL) && now - roundDue < ROUND_WAIT) return;
+  if (now - touchAt < ROUND_STILL || (stillAt ? now - stillAt < ROUND_STILL : now - roundDue < ROUND_WAIT)) return;
+  let made = null;
+  if (stillAt) {
+    roundSteps ||= saveTexts(st);
+    do {
+      const r = roundSteps.next();
+      if (r.done) made = r.value;
+    } while (!made && performance.now() - now < ROUND_MS);
+    if (!made) return;
+  }
   roundDue = 0;
   autoAt = st.t;
   touched = false;
-  autoRound = storeSave('auto')
+  autoRound = storeSave('auto', made)
     .catch((err) => console.warn('autosave failed', err))
     .finally(() => (autoRound = null));
 }

@@ -116,7 +116,7 @@ const HINTS = {
   'sim/surprise': { d: 'local' }, // the review's own data, made fresh each review (sim/plans reviewed)
   culture: { p: 'pawn', s: 'settlement', c: 'culture', nc: 'culture', a: 'local' }, // the culture's people are st.pawns
   'sim/attitudes': { p: 'pawn', s: 'settlement', c: 'culture', a: 'local' }, // the people of the environment are st.pawns
-  'sim/saves': { v: 'local', h: 'household|village', e: 'local' },
+  'sim/saves': { v: 'local', h: 'household|village', e: 'local', path: 'local' },
   'sim/byre': { a: 'candidate' }, // byre: a candidate for slaughter {herd, head | sheep}
   'sim/rng': { r: 'st.rng' },
   'sim/crops': { FIELDS: 'local' }, // a rule's values derived at load from the crops' hours (FIELDS.perHand), not state

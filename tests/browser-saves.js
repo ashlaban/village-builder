@@ -46,7 +46,7 @@ const check = (ok, m) => {
         builtPage().replace(
           HOOK,
           HOOK +
-            ' window.__play = { get st() { return st; }, Sim, get speed() { return speed; }, set speed(v) { speed = v; }, roundEnd: (y) => roundEnd(y), autosaveRound: (f) => autosaveRound(f), get roundDue() { return roundDue; }, listSaves: () => listSaves(), saveTx: (...a) => saveTx(...a), paintOf };',
+            ' window.__play = { get st() { return st; }, Sim, get speed() { return speed; }, set speed(v) { speed = v; }, roundEnd: (y) => roundEnd(y), autosaveRound: (f) => autosaveRound(f), get roundDue() { return roundDue; }, get roundSteps() { return roundSteps; }, listSaves: () => listSaves(), saveTx: (...a) => saveTx(...a), paintOf };',
         ),
       ),
     }),
@@ -230,6 +230,29 @@ const check = (ok, m) => {
   await until(async (a) => (await window.__play.listSaves()).find((x) => x.slot === 'auto').savedAt !== a, a2);
   const tr = await page.evaluate(() => window.__play.st.t);
   check(tr >= end, 'the round autosave fell at ' + tr + ', the round ending at ' + end);
+  // it is written a little a frame; a press meanwhile begins it again, and what is kept is the state as it stands (Kim, 1 Jan 2027)
+  const begun = await page.evaluate(async (from) => {
+    const P = window.__play,
+      frame = () => new Promise((r) => requestAnimationFrame(r)),
+      auto = async () => (await P.listSaves()).find((x) => x.slot === 'auto');
+    await new Promise((r) => setTimeout(r, 500));
+    const was = await auto();
+    P.autosaveRound(from);
+    for (let i = 0; i < 600 && !P.roundSteps; i++) await frame();
+    const first = P.roundSteps;
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    const dropped = first && !P.roundSteps && P.roundDue > 0;
+    while ((await auto()).savedAt === was.savedAt) await frame();
+    const rec = await P.saveTx('readonly', (m, b) => b.get(was.key)),
+      text = await new Response(rec.blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return {
+      first: !!first,
+      dropped,
+      same: JSON.stringify(JSON.parse(text).save) === JSON.stringify(P.Sim.save(P.st)),
+    };
+  }, end - 0.1);
+  check(begun.first && begun.dropped, 'a press did not begin the round autosave again: ' + JSON.stringify(begun));
+  check(begun.same, 'the round autosave is not the state as it stands');
   const h3b = await hash();
   check((await keys()).length === 3, 'slots after the auto save: ' + (await keys()));
 
