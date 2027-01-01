@@ -133,6 +133,28 @@ const BAR = () =>
     );
     await page.evaluate(() => document.querySelector('#u2Season .u2-yline').click());
     await page.waitForFunction(() => !document.querySelector('#u2Season .u2-ypanel'));
+    // a tap in the debug panel is the panel's own: the season and the alerts stay (Kim, 1 Jan 2027: after "Copy for Claude" the season's
+    // part was blank, as the tap was also taken for one on a tab over the top bar)
+    await page.tap('#u2Dbg');
+    await page.tap('#drawer [data-act="perf"]');
+    if (process.env.VB_SHOTS) await page.screenshot({ path: path.join(process.env.VB_SHOTS, 'debug.png') });
+    await page.tap('#u2Dbg');
+    await page.waitForFunction(() => document.getElementById('drawer').hidden);
+    await page.waitForTimeout(300);
+    if (process.env.VB_SHOTS) await page.screenshot({ path: path.join(process.env.VB_SHOTS, 'after.png') });
+    const shown = await page.evaluate(() => ({
+      season: getComputedStyle(document.querySelector('#u2Season .u2-yline')).visibility,
+      alerts: document.getElementById('u2Acol').classList.contains('empty') ? 'blank' : 'shown',
+    }));
+    assert.deepStrictEqual(shown, { season: 'visible', alerts: 'shown' }, `after a report: ${JSON.stringify(shown)}`);
+    // the corner buttons at the foot are all as solid, the plan's too while the plan is put away (Kim, 1 Jan 2027)
+    const solid = await page.evaluate(() =>
+      ['u2Mode', 'u2PlanBtn', 'u2ProjBtn', 'u2LensBtn'].map((id) => {
+        const el = document.getElementById(id);
+        return [el.getAttribute('aria-pressed') !== 'true', getComputedStyle(el).opacity].join();
+      }),
+    );
+    assert.deepStrictEqual(solid, Array(4).fill('true,1'), `the foot's buttons are solid, unpressed: ${solid}`);
     // a tap on a field of the farm (a pin's tile) opens its ring; the calendar and its season stay
     await page.evaluate(() => {
       const r = document.querySelector('#u2Pins > .u2-mark.u2-round').getBoundingClientRect();
