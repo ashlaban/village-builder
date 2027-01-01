@@ -80,13 +80,13 @@ try {
  *   pause?: boolean, shown?: number,
  *   n?: number, mkey?: string | null, first?: string, village?: number}} LifeRow */
 /** @typedef {{day: number, rows: LifeRow[], stack?: boolean, under?: LifeCard, view?: number}} LifeCard */
-/** @type {{st: object | null, from: number, seen: WeakSet<object>, cards: LifeCard[], open: LifeCard | null, resume: number,
+/** @type {{st: object | null, from: number, read: number, cards: LifeCard[], open: LifeCard | null, resume: number,
  *   recent: LifeRow[], keys: Set<string>, gseen: number[], givers: Set<string>, shows: string}} */
 const life = {
   shows: '', // what the card says, as it was last written
   st: null,
   from: 0,
-  seen: new WeakSet(),
+  read: 0, // how much of the run's record has been looked through (lifeTick)
   cards: [],
   open: null,
   resume: 0,
@@ -424,7 +424,7 @@ function lifeTick() {
     Object.assign(life, {
       st,
       from: st.t,
-      seen: new WeakSet(),
+      read: 0,
       cards: [],
       open: null,
       recent: [],
@@ -438,13 +438,10 @@ function lifeTick() {
   const dead = lineNews && lineNews.t >= life.from ? lineNews.dead : -1,
     me = played();
   const fresh = [];
-  const since = life.from - Sim.DAY;
-  for (let i = st.record.length - 1; i >= 0; i--) {
-    const ev = st.record[i];
-    if (!ev || typeof ev !== 'object' || ev.t < since) break;
-    if (ev.t < life.from || life.seen.has(ev)) continue;
-    life.seen.add(ev);
-    fresh.unshift(ev);
+  // the record only grows, so each frame goes on from where the last one ended; a folded slot is a number, of long ago
+  for (; life.read < st.record.length; life.read++) {
+    const ev = st.record[life.read];
+    if (ev && typeof ev === 'object' && ev.t >= life.from) fresh.push(ev);
   }
   const hhs = new Set();
   for (const id of [me, dead]) if (id >= 0 && st.pawns[id].household !== null) hhs.add(st.pawns[id].household);
