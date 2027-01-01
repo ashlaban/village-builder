@@ -62,7 +62,6 @@ assert(html.includes('window.__isle'), 'page hook exists');
       return 0;
     })()`);
     await dismissLife(page);
-    if (await page.locator('#u2Ahead').isVisible()) await page.locator('#u2PlanBtn').tap();
     assert(await page.locator('#u2Isleviews').isHidden(), 'no views with the lens off');
     const lens = async () => {
       await page.locator('#u2LensBtn').tap();

@@ -256,7 +256,7 @@ async function added(page, { at, tap, box, frames, shot }) {
   const cut = async () => {
     await page.waitForTimeout(500); // a tap right after a panel shut presses nothing (page/ui2hud)
     await at(
-      `projOpen(false); ui.planOff = true; centreOn(playedHouse().f.house); ui.at = playedHouse().f.house; ui.ring = null; redraw('all'); 1`,
+      `projOpen(false); centreOn(playedHouse().f.house); ui.at = playedHouse().f.house; ui.ring = null; redraw('all'); 1`,
     );
     await frames();
     await tap('[data-hud="ringgrp"][data-slot="home"]');
@@ -314,7 +314,8 @@ async function added(page, { at, tap, box, frames, shot }) {
     await dismissLife(page);
     assert.strictEqual(await lit(), 'false,false', 'a new game starts with both put away');
     await tap('#u2PlanBtn');
-    assert.strictEqual(await lit(), 'true,false', 'the plan strip is shown');
+    await frames();
+    assert.strictEqual(await lit(), 'true,false', 'who goes where is shown');
     await tap('#u2ProjBtn');
     await page.waitForSelector('.u2-jrow [data-k="hay"]');
     await frames();
@@ -405,8 +406,7 @@ async function added(page, { at, tap, box, frames, shot }) {
     await page.waitForSelector('.u2-jmore');
     await frames();
     assert.strictEqual(await at('projG.context.instructions.length'), 0, 'the rings are gone');
-    // the Plan button puts the plan strip in its place, the Projects button brings the panel back, and closes it to the strip
-    await at('planAside(true)'); // the strip stood aside for a tall panel: asked for, it comes all the same
+    // the Plan button puts who goes where in its place, the Projects button brings the panel back, and closes it to the bare map
     await tap('#u2PlanBtn');
     await page.waitForFunction(() => document.getElementById('u2Proj').hidden);
     assert.strictEqual(await lit(), 'true,false');
@@ -414,7 +414,7 @@ async function added(page, { at, tap, box, frames, shot }) {
     await page.waitForSelector('.u2-jrow [data-k="hay"]');
     await tap('.u2-jclose');
     await page.waitForFunction(() => document.getElementById('u2Proj').hidden);
-    assert.strictEqual(await lit(), 'true,false');
+    assert.strictEqual(await lit(), 'false,false');
     // a workshop begun that is in nobody's plan says so, and its button puts its work there (VB-2415)
     await at(`{ const v = Sim.projectsView(), dig = v.projects.find((P) => P.key === 'work:dig');
       v.projects.push({ ...dig, key: 'shop:1', kind: 'shop', name: 'smithy', icon: 'build', todo: 'raisestage:f1' });

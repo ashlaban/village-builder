@@ -1,5 +1,4 @@
-// @sys page/ui2plan: the new interface's plan bar: every day's routine, the sleeping hours and the tasks in order as a row of icons, each with its card
-// ---- the plan: every day's routine, the sleeping hours and the tasks in order, a row of icons; the words are a tap away ----
+// @sys page/ui2plan: the plan as the page reads it: its tasks' names, icons and entries, dates in words, and the card of the sleeping hours
 // Planned by hand (Kim; whoever is played, 28 Dec 2026): the played pawn follows the plan the player lays (Sim.plan, Sim.planView;
 // VB-1646), automatic planning off.
 // The first morning's sleeping hours: 9 of them, an hour more than a day's need (SLEEP.need 8), so a walk home after the hour struck
@@ -58,27 +57,11 @@ const TILE_CHAINS = Object.fromEntries(
     .filter(([, g]) => g.tileAct)
     .map(([k, g]) => [k, { ...g.tileAct, icon: chainIcon(g.tileAct.icon) }]),
 );
-// Why a task of the plan waits (Sim.planView's `waits`, VB-1651), in words; '' while it is worked or next.
+// When a game hour comes, in words: at its hour today, tomorrow, or in so many days
 const whenWords = (t) => {
   const d = Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY);
   return d <= 0 ? `at ${clockHour(Math.floor(t % Sim.DAY))}` : d === 1 ? 'tomorrow' : `in ${fmtDays(d)}`;
 };
-function waitsWords(x) {
-  if (!x) return '';
-  if (x.why === 'hand') {
-    const ago = x.since === null ? '' : `, begun ${fmtWork(Math.max(1, st.t - x.since))} ago`;
-    return `Waits for the order given by hand (${commandWords(x)})${ago}: it goes first.`;
-  }
-  if (x.why === 'before') return `Waits its turn: number ${x.i + 1} in the plan is worked first.`;
-  if (x.why === 'routine') return `Waits for the day’s routine (${kindName(x.kind).toLowerCase()}).`;
-  if (x.why === 'vital')
-    return `Waits for the household’s ${kindName(x.kind).toLowerCase()}, which nobody else is given today.`;
-  if (x.why === 'sleep') return `Waits for the night to end, at ${clockHour(x.until)}.`;
-  if (x.why === 'opens') return `Waits for ${x.what}, ${whenWords(x.t)}: nothing of it can be done before.`;
-  if (x.why === 'unposted' && x.text) return `Cannot go on now: ${x.text}.`;
-  if (x.why === 'unposted') return `Cannot go on now: there is no work open for “${kindName(x.kind)}” at present.`;
-  return `Cannot go on: ${x.text}.`;
-}
 // Task t's entry in the agenda A: by its kind and tile for every goal, whether or not a tile's ring offers it (a fishing has none, and
 // read the hours of whatever other task had no job yet), else by its job
 const taskEntry = (A, t) =>
@@ -101,217 +84,157 @@ const agendaEntry = (A, key) =>
       A.queue.find((x) => x.key === key) ||
       A.open.find((x) => x.key === key)
     : null;
+// Each frame (renderHud): the plan's button, lit while Who goes where is open (page/ui2who); the sleep card; the Projects panel
 function renderPlan() {
-  if (!needsRead('plan')) return laneNow();
+  if (!needsRead('plan')) return;
   const P = planNow();
-  if (!P) return (u2.pcard.hidden = u2.ahead.hidden = u2.proj.hidden = true);
+  if (!P) return (u2.pcard.hidden = u2.proj.hidden = true);
   const S = Sim.sleepOf(st),
-    A = agendaNow(),
-    owed = S ? Math.floor(S.owed) : 0,
     key = [
       Math.floor(st.t * 4),
       ui.pc,
-      Sim.controlOf(st, st.player.pawn).auto,
       JSON.stringify(P),
-      owed,
+      S ? Math.floor(S.owed) : 0,
       ui.msg ? ui.msg.text : '',
-      ui.pmove ? `${ui.pmove.from}>${ui.pmove.to}` : '',
       ui.pinfo || '',
-      ui.planOff || ui.planAside ? 'off' : '', // the strip put away (page/ui2ahead)
-      ui.brole || '', // the role its lanes are for
-      ui.laneSpan || '',
-      ui.laneBig ? 'big' : '', // the strip made larger
-      ui.proj.on ? 'proj' : '', // the Projects panel in its place (page/ui2proj)
+      !!ui.who,
+      ui.proj.on ? 'proj' : '',
     ].join('|');
-  if (!needsDraw('plan', key)) return laneNow();
+  if (!needsDraw('plan', key)) return;
+  patchHTML(u2.planbtn, actIcon('queue'));
+  u2.planbtn.setAttribute('aria-pressed', String(!!ui.who));
+  u2.planbtn.setAttribute('aria-label', (u2.planbtn.title = 'Who goes where'));
   u2.pcard.hidden = !ui.pc;
-  if (ui.pc) writeHTML(u2.pcard, planCard(P, A, S));
-  renderAhead(A, P);
+  if (ui.pc) writeHTML(u2.pcard, sleepCard(P, S));
   renderProjects();
 }
-// A chip of the plan's card: its icons, its number and its kind; its words a tap away (ui.pinfo: a fact's k, or 'all' under "i").
-function planCard(P, A, S) {
-  const [what, arg] = String(ui.pc).split(':'),
-    btn = (act, label, extra = '') =>
-      `<button type="button" class="u2-chip" data-hud="${act}"${extra}>${label}</button>`;
-  let title,
-    icon = '',
-    facts = [],
-    warn = '',
-    acts = '';
-  if (what === 'r') {
-    const r = P.routine.find((x) => x.kind === arg);
-    title = kindName(arg);
-    icon = actIcon(KIND_ICON[arg] || 'hoe');
-    facts.push({ k: 'every', icon: actIcon('round'), n: '', label: 'Every day', why: 'Every day, in the routine.' });
-    if (r)
-      facts.push(
-        r.done
-          ? {
-              k: 'state',
-              icon: actIcon('vok'),
-              n: '',
-              cls: 'v0',
-              label: 'Done today',
-              why: 'Seen to today: its icon is faded until tomorrow.',
-            }
-          : r.open
-            ? { k: 'state', icon: actIcon('next'), n: '', label: 'Next', why: 'Next in turn today.' }
-            : { k: 'state', icon: actIcon('wait'), n: '', label: 'Nothing yet', why: 'Nothing of it to do yet today.' },
-      );
-    else
-      facts.push({ k: 'state', icon: actIcon('no'), n: '', label: 'Not in the routine', why: 'Not in the routine.' });
-    if (r && !r.done) facts.push(...dayFacts(A, P, ui.pc));
-  } else if (what === 'sleep') {
-    const owed = S ? S.owed : 0;
-    ui.sleepWas = P.sleep || ui.sleepWas || SLEEP_HOURS;
-    title = 'Sleep';
-    icon = actIcon('idle');
-    facts.push(
-      P.sleep
-        ? {
-            k: 'hours',
-            icon: actIcon('clock'),
-            n: `${clockHour(P.sleep.from).slice(0, 2)}–${clockHour(P.sleep.until).slice(0, 2)}`,
-            label: `Sleeps ${clockHour(P.sleep.from)} to ${clockHour(P.sleep.until)}`,
-            why: `Sleeps ${clockHour(P.sleep.from)} to ${clockHour(P.sleep.until)}. Work in the plan stops for the night and is taken up in the morning.`,
-          }
-        : {
-            k: 'hours',
-            icon: actIcon('no'),
-            n: '',
-            label: 'No hours for sleep',
-            why: 'No hours for sleep. The plan’s work stops at 18:00 all the same and is taken up at 6:00.',
-          },
-    );
-    const h = Math.round(owed);
-    facts.push(
-      owed < 1
-        ? { k: 'owed', icon: actIcon('vok'), n: '', cls: 'v0', label: 'Rested', why: 'Rested.' }
-        : {
-            k: 'owed',
-            icon: actIcon('wait'),
-            n: `${h}h`,
-            cls: owed >= 16 ? 'v2' : owed >= 8 ? 'v1' : '',
-            label: `Owes ${h} hours of sleep`,
-            why:
-              `Owes ${plural(h, 'hour')} of sleep` +
-              (S.mood ? `: mood ${S.mood}` : '') +
-              (S.health ? ', and health suffers' : '') +
-              '.',
-          },
-    );
-    const night = (st.player.days || []).slice(-1)[0],
-      rough = night ? (night.why.cold || 0) + (night.why.damp || 0) : 0;
-    if (rough >= 0.25)
-      facts.push({
-        k: 'rough',
-        icon: goodIcon('chill'),
-        n: '',
-        cls: 'v2',
-        label: 'A cold, damp night',
-        why: 'The last night was cold and damp, and took of its health: a roof would mend that.',
-      });
-    if (P.sleep)
-      acts +=
-        btn('psleep', 'To bed earlier', ` data-from="${P.sleep.from - 1}" data-until="${P.sleep.until}"`) +
-        btn('psleep', 'To bed later', ` data-from="${P.sleep.from + 1}" data-until="${P.sleep.until}"`) +
-        btn('psleep', 'Up earlier', ` data-from="${P.sleep.from}" data-until="${P.sleep.until - 1}"`) +
-        btn('psleep', 'Up later', ` data-from="${P.sleep.from}" data-until="${P.sleep.until + 1}"`) +
-        btn('psleep', 'No sleep', ' data-off="1"');
-    else acts += btn('psleep', 'Sleep at night', ` data-from="${ui.sleepWas.from}" data-until="${ui.sleepWas.until}"`);
-  } else if (what === 't') {
-    const i = +arg,
-      t = P.tasks[i],
-      e = t && taskEntry(A, t);
-    if (!t) return ((ui.pc = null), '');
-    title = laneShort(t);
-    icon = `${taskIcon(t)}<s class="sq">${i + 1}</s>`;
-    facts = [...laneTaskFacts(t, e, i), ...dayFacts(A, P, ui.pc, t)];
-    // a reorder that would make another task worse waits here for the player's word (page/ui2ahead laneKnock): the task, the red
-    // badge of its new verdict, the deadline and its day; the sentence behind "i"
-    const pm = ui.pmove && ui.pmove.from === i ? ui.pmove : null;
-    if (pm) {
-      facts = [
-        ...pm.worse.map((k) => ({
-          k: 'knock',
-          chip: false,
-          icon: k.icon + laneVerdictIcon(k.to),
-          cls: `v${VERDICT_TONE[k.to] || 0}`,
-          why: `${laneKnockWords(k)} Move: change the order anyway. Keep: leave it as it is.`,
-        })),
-        ...facts,
-      ];
-      warn =
-        '<div class="u2-knock">' +
-        pm.worse
-          .map(
-            (k) =>
-              `<button type="button" class="u2-kn" data-hud="pinfo" data-k="knock" aria-pressed="${ui.pinfo === 'knock'}" ` +
-              `aria-label="${esc(laneKnockWords(k))}" title="${esc(laneKnockWords(k))}">${k.icon}` +
-              `<span class="u2-fact v${VERDICT_TONE[k.to] || 0}">${laneVerdictIcon(k.to)}</span>` +
-              `${laneDeadIcon(k.deadline)}<b>${esc(laneDayN(k.deadline.t))}</b></button>`,
-          )
-          .join('') +
-        '</div>' +
-        '<div class="u2-row2">' +
-        btn(
-          'pmove',
-          `${actIcon(pm.to < i ? 'back' : 'next')}Move`,
-          ` data-from="${i}" data-to="${pm.to}" data-sure="1" aria-label="Move ${pm.to < i ? 'earlier' : 'later'} anyway"`,
-        ) +
-        `${btn('pmovecancel', `${actIcon('pin')}Keep`, ' aria-label="Keep the order"')}</div>`;
-    }
+// The button: in from any mode or tab (the build menu too), and out again
+UI_CLICKS.planstrip = () => {
+  const on = !ui.who;
+  u2Open(null);
+  whoMode(on);
+};
+// The sleeping hours, opened by the alert of a lack of sleep (page/ui2alerts). Its chips' words are a tap away (ui.pinfo: a fact's k, or
+// 'all' under "i").
+function sleepCard(P, S) {
+  const btn = (act, label, extra = '') =>
+      `<button type="button" class="u2-chip" data-hud="${act}"${extra}>${label}</button>`,
+    facts = [];
+  let acts = '';
+  const owed = S ? S.owed : 0;
+  ui.sleepWas = P.sleep || ui.sleepWas || SLEEP_HOURS;
+  facts.push(
+    P.sleep
+      ? {
+          k: 'hours',
+          icon: actIcon('clock'),
+          n: `${clockHour(P.sleep.from).slice(0, 2)}–${clockHour(P.sleep.until).slice(0, 2)}`,
+          label: `Sleeps ${clockHour(P.sleep.from)} to ${clockHour(P.sleep.until)}`,
+          why: `Sleeps ${clockHour(P.sleep.from)} to ${clockHour(P.sleep.until)}. Work in the plan stops for the night and is taken up in the morning.`,
+        }
+      : {
+          k: 'hours',
+          icon: actIcon('no'),
+          n: '',
+          label: 'No hours for sleep',
+          why: 'No hours for sleep. The plan’s work stops at 18:00 all the same and is taken up at 6:00.',
+        },
+  );
+  const h = Math.round(owed);
+  facts.push(
+    owed < 1
+      ? { k: 'owed', icon: actIcon('vok'), n: '', cls: 'v0', label: 'Rested', why: 'Rested.' }
+      : {
+          k: 'owed',
+          icon: actIcon('wait'),
+          n: `${h}h`,
+          cls: owed >= 16 ? 'v2' : owed >= 8 ? 'v1' : '',
+          label: `Owes ${h} hours of sleep`,
+          why:
+            `Owes ${plural(h, 'hour')} of sleep` +
+            (S.mood ? `: mood ${S.mood}` : '') +
+            (S.health ? ', and health suffers' : '') +
+            '.',
+        },
+  );
+  const night = (st.player.days || []).slice(-1)[0],
+    rough = night ? (night.why.cold || 0) + (night.why.damp || 0) : 0;
+  if (rough >= 0.25)
+    facts.push({
+      k: 'rough',
+      icon: goodIcon('chill'),
+      n: '',
+      cls: 'v2',
+      label: 'A cold, damp night',
+      why: 'The last night was cold and damp, and took of its health: a roof would mend that.',
+    });
+  if (P.sleep)
     acts +=
-      (t.site >= 0 ? btn('fly', `${actIcon('target')}Show`, ` data-tile="${t.site}"`) : '') +
-      // its place and hands are set by dragging its bar (Kim, 28 Dec 2026: no Earlier, Later or Keep; Remove much smaller)
-      btn('premove', actIcon('no'), ` data-i="${i}" data-small aria-label="Remove from the plan" title="Remove"`);
-  } else if (what === 'q') {
-    const q = Sim.controlOf(st, st.player.pawn).queue[+arg];
-    if (!q) return ((ui.pc = null), '');
-    title = `Now: ${commandWords(q)}`;
-    icon = `<s>!</s>${actIcon(KIND_ICON[String(q.target).split(':')[0]] || 'walk')}`;
-    facts.push({
-      k: 'hand',
-      chip: false,
-      icon: '<s>!</s>',
-      why: 'Ordered by hand: it goes before the plan, and is not broken off for sleep.',
-    });
-    acts += btn('unqueue', q.begun !== null ? 'Stop' : 'Remove', ` data-i="${arg}"`);
-  } else if (what === 'l') {
-    const g = laneLyingCard(arg);
-    if (!g) return ((ui.pc = null), '');
-    ({ title, icon, facts, acts } = g);
-  } else if (what === 'g') {
-    const g = laneGapCard(+arg);
-    if (!g) return ((ui.pc = null), '');
-    ({ title, icon, facts, acts } = g);
-  } else {
-    title = 'Nothing planned';
-    icon = goodIcon('tile');
-    facts.push({
-      k: 'how',
-      chip: false,
-      icon: goodIcon('tile'),
-      why: `Tap the land where work is to be done, and add it to the plan. Until then ${st.pawns[played()].given} waits.`,
-    });
-  }
+      btn('psleep', 'To bed earlier', ` data-from="${P.sleep.from - 1}" data-until="${P.sleep.until}"`) +
+      btn('psleep', 'To bed later', ` data-from="${P.sleep.from + 1}" data-until="${P.sleep.until}"`) +
+      btn('psleep', 'Up earlier', ` data-from="${P.sleep.from}" data-until="${P.sleep.until - 1}"`) +
+      btn('psleep', 'Up later', ` data-from="${P.sleep.from}" data-until="${P.sleep.until + 1}"`) +
+      btn('psleep', 'No sleep', ' data-off="1"');
+  else acts += btn('psleep', 'Sleep at night', ` data-from="${ui.sleepWas.from}" data-until="${ui.sleepWas.until}"`);
   const chips = factChips(facts, 'pinfo'),
-    head =
-      what === 't'
-        ? `<button type="button" class="u2-pico" data-hud="pinfo" data-k="place" aria-pressed="${ui.pinfo === 'place'}" ` +
-          `aria-label="Its place in the plan">${icon}</button>`
-        : // the card's own icon folds it, as a second tap on what opened it does (the playtest of 12 Dec: the sleep card opened by the
-          // lack-of-sleep alert would not close by any tap on the card)
-          `<button type="button" class="u2-pico" data-pc="${esc(String(ui.pc))}" aria-label="Close: ${esc(title)}">${icon}</button>`;
+    // the card's own icon folds it, as a second tap on what opened it does (the playtest of 12 Dec)
+    head = `<button type="button" class="u2-pico" data-pc="sleep" aria-label="Close: Sleep">${actIcon('idle')}</button>`;
   return (
-    `<div class="u2-verdict">${head}<h2>${esc(title)}</h2>` +
-    (facts.length ? factI('pinfo') : '') + // closed by a tap on its step again: no close button
+    `<div class="u2-verdict">${head}<h2>Sleep</h2>` +
+    factI('pinfo') +
     '</div>' +
     (chips ? `<div class="u2-facts">${chips}</div>` : '') +
     factWords(facts, 'pinfo') +
     (ui.msg ? `<p class="u2-msg${ui.msg.bad ? '' : ' ok'}">${esc(ui.msg.text)}</p>` : '') +
-    warn +
-    (acts && !warn ? `<div class="u2-row2">${acts}</div>` : '')
+    (acts ? `<div class="u2-row2">${acts}</div>` : '')
   );
+}
+// ---- dates, deadlines and what work is of, as the planning views say them ----
+// Half a working day, the morning or the afternoon: what a week is planned by (page/ui2who, page/ui2projdrag).
+const LANE_HALF = (Sim.WORK[1] - Sim.WORK[0]) / 2;
+// A game hour as the calendar's words: "autumn day 9".
+const laneDate = (t) => {
+  const c = Sim.cal(t);
+  return `${Sim.SEASONS[c.season]} day ${c.sday + 1}`;
+};
+// The icon of a deadline, by what it is: the frost, a sowing's end, the end of haymaking.
+const laneDeadIcon = (d) =>
+  /frost/.test(d.what)
+    ? goodIcon('cold')
+    : /sowing/.test(d.what)
+      ? actIcon('sow')
+      : /hay/.test(d.what)
+        ? actIcon('hay')
+        : actIcon('target');
+// The day of the season a game hour falls on: the chip's number for a date.
+const laneDayN = (t) => String(Sim.cal(t).sday + 1);
+// A second date after a first: its day alone in the same season ("10"), else in full.
+const laneDayOf = (a, b) => (Sim.cal(a).season === Sim.cal(b).season ? laneDayN(b) : laneDate(b));
+// The plan's task steps, by the tasks' index (at risk: state 'at-risk', risk.short in hours).
+const laneSteps = () => {
+  const pp = VB['sim/steps'].taskPlan(st, st.player.pawn); // a head's tasks are its household's
+  return pp ? pp.steps : [];
+};
+// The crop's work a task of the plan is of: 'plant:barley', 'harvest:rye', 'hay'; null for any other. New ground is planted with barley
+// (sim/projectview fieldsByCrop says so too), and ground that waits for its season (the crop plan) is a line of its own.
+function laneCropOf(t) {
+  if (t.kind === 'hay') return 'hay';
+  if (t.kind !== 'plant' && t.kind !== 'harvest') return null;
+  const { f } = playedHouse(),
+    fd = f && f.fields.find((x) => x.tile === t.site),
+    crop = fd ? fd.crop : 'barley',
+    waits =
+      !fd &&
+      VB['sim/projects']
+        .projectsOf(st, 'household', playedHouse().hh.id)
+        .some((p) => p.opens > st.t && p.steps[0].place === t.site),
+    C = VB['sim/crops'].CROPS[crop];
+  return C && !C.fallow && !waits ? `${t.kind}:${crop}` : null;
+}
+
+// The household whose plan the played pawn makes by hand, or null
+function laneOwn() {
+  const { hh } = playedHouse(),
+    { headOf, byHand } = VB['sim/steps'];
+  return hh && headOf(st, played()) === hh.id && byHand(st, hh.id) ? hh.id : null;
 }

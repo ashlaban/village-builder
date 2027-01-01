@@ -100,7 +100,7 @@ type PlanEntry = Omit<Entry, 'walk' | 'starts' | 'ends' | 'key' | 'kind'> & {
   starts: number | null;
   ends: number | null;
   step?: string | null;
-  toil?: number; // its own hours of work left, by one hand at the norm: they fall only as it is worked, whoever is given it (the strip's share done)
+  toil?: number; // its own hours of work left, by one hand at the norm: they fall only as it is worked, whoever is given it
   part?: number; // which part of its field (sim/parts)
   rough?: boolean;
   steps?: ReturnType<typeof stepOfPart>[];
@@ -400,7 +400,7 @@ function keyTask(st: State, id: number, who: number | null, tk: PawnTask, nm: nu
   return { parts, mid: e ? e.mid : 0, entry };
 }
 // A part of a task at a tile as its entry's step: its kind, job key, hours and estimate, the hour it may begin and what it waits for then
-// (the haymaking): read by the plan strip's list of the task's steps (page/ui2lpop).
+// (the haymaking): read by whoever lists a task's steps.
 const stepOfPart = (x: Part) => ({
   kind: x.kind,
   key: x.key,
@@ -1138,7 +1138,7 @@ function patchDays(st: State, lanes: Record<number, Laid[]>, key: string | null)
 }
 // The agenda of pawn id as pawn `who` reckons it (the pawn itself by default; the strip's looker), or null when it is no pawn or dead:
 // {queue, open, day, days, plan, owed, routine}. Over its own queue and its household's and village's open work only; `others` false: the
-// open work left out, each job of which is reckoned with its walk, for a caller that reads the days alone (page/ui2ahead laneLaid).
+// open work left out, each job of which is reckoned with its walk, for a caller that reads the days alone.
 function agenda(st: State, id: number, who: number | null = id, others = true) {
   if (!Number.isInteger(id) || !st.pawns[id] || st.pawns[id].died !== null) return null;
   const a = st.agents[id],

@@ -1,10 +1,8 @@
 // @sys page/ui2tilework: the work on a tile, told in its panel: what it is, how far it is, who is at it (Kim, 30 Dec 2026)
 // Kim: "clicking a tile where there is work should show info about the work". Whoever's work it is: the played household's, a neighbour's,
 // a village's. Work is on a tile when someone is given to it, some of it is done, or the played pawn's plan holds it; a job only posted is
-// not (the ring offers the household's own as acts). A task of the plan is told by the plan's name and with the strip's own share done, so
-// that the two never disagree, and under it the step it is at; without the strip on screen, whose shares then stand still, by its job.
+// not (the ring offers the household's own as acts). A task of the plan whose work is begun is told by its job.
 const TILE_WORKS = 3; // at most so many a tile; the rest are counted
-const taskFrac = (t) => (u2.ahead.hidden ? null : (ui.lanePins?.map.get(lanePinId(t))?.frac ?? null));
 // The share of job j done, and the hours until it is done by those at it (sim/estimate, as the plan's own: the walk not counted; NaN with
 // nobody at it). Of work that goes on load after load (felling, cutting firewood) no share: its end is not the job's.
 function jobStands(j) {
@@ -13,9 +11,8 @@ function jobStands(j) {
     frac = K.loads || !(whole > 0) ? null : Math.min(1, VB['sim/progress'].doneOf(st, j, whole) / whole);
   return { frac, left: j.claims.length ? VB['sim/estimate'].estimate(st, null, j, j.claims).mid : NaN };
 }
-// The works on tile i, those with people at them first: {icon, name, step (the step a task of the plan is at, and `at` its own
-// share), frac, left, ids (who is given
-// to it now), given (whom the plan names, nobody being at it), of (whose it is, the played household's own unsaid)}.
+// The works on tile i, those with people at them first: {icon, name, step (the step a task of the plan not begun is at), frac, left, ids
+// (who is given to it now), given (whom the plan names, nobody being at it), of (whose it is, the played household's own unsaid)}.
 function tileWorks(i, hh) {
   const P = planNow(),
     A = agendaNow(),
@@ -29,17 +26,14 @@ function tileWorks(i, hh) {
       j = key ? st.jobs.get(key) : undefined;
     if ((t.site !== i && !(j && j.site === i)) || (j && told.has(j.key))) return; // the parts of a field are one job
     if (j) told.add(j.key);
-    const frac = taskFrac(t),
-      whole = frac !== null || !j,
-      name = whole ? kindName(t.kind) : jobName(j.kind, j.key),
-      step = whole && TILE_CHAINS[t.kind] ? (j && j.kind) || t.step : null,
+    const name = j ? jobName(j.kind, j.key) : kindName(t.kind),
+      step = !j && TILE_CHAINS[t.kind] ? t.step : null,
       s = steps[n];
     out.push({
-      icon: whole ? taskIcon(t) : actIcon(KIND_ICON[j.kind] || 'hoe'),
+      icon: j ? actIcon(KIND_ICON[j.kind] || 'hoe') : taskIcon(t),
       name,
       step: step && kindName(step) !== name ? step : null,
-      at: whole && j ? jobStands(j).frac : null,
-      ...(j && !whole ? jobStands(j) : { frac, left: tasksLeft(e) }),
+      ...(j ? jobStands(j) : { frac: null, left: tasksLeft(e) }),
       ids: j ? j.claims : [],
       given: (s && s.who) || [],
       of: '',
@@ -51,7 +45,6 @@ function tileWorks(i, hh) {
         icon: actIcon(KIND_ICON[j.kind] || 'hoe'),
         name: jobName(j.kind, j.key),
         step: null,
-        at: null,
         ...jobStands(j),
         ids: j.claims,
         given: [],
@@ -59,7 +52,7 @@ function tileWorks(i, hh) {
       });
   return out.sort((a, b) => +!!b.ids.length - +!!a.ids.length);
 }
-// The hours of a task of the plan left, the steps after it to the sowing counted in (as its card's, page/ui2ahead laneWorkFact)
+// The hours of a task of the plan left, the steps after it to the sowing counted in
 const tasksLeft = (e) =>
   e && e.hours ? e.hours.mid + (e.then ? e.then.steps.reduce((n, x) => n + x.hours.mid, 0) : 0) : NaN;
 // Whose job j is, by its farm's or village's name; '' of the played household's own
@@ -75,7 +68,7 @@ const workFaces = (ids) =>
   `<span class="u2-workers">${ids
     .map((p) => `<i class="u2-lface" title="${esc(st.pawns[p].given)}">${faceImg(p, 'face')}</i>`)
     .join('')}${ids.length === 1 ? esc(st.pawns[ids[0]].given) : ''}</span>`;
-// A share done, unsaid while there is none (as the strip's card)
+// A share done, unsaid while there is none
 const workShare = (frac) => (frac > 0.005 ? `${Math.round(Math.min(1, frac) * 100)}%` : '');
 // The panel's section of them, '' with none. `owned`: the panel says already whose the tile is.
 function tileWorkSeg(i, hh, owned = false) {
@@ -86,7 +79,7 @@ function tileWorkSeg(i, hh, owned = false) {
     const at = x.ids.filter(atIt),
       way = x.ids.filter((p) => !atIt(p));
     rows += placeRow(x.icon, esc(x.name), workShare(x.frac), 'The share done');
-    if (x.step) rows += placeRow(actIcon('next'), esc(kindName(x.step)), workShare(x.at), 'The step it is at');
+    if (x.step) rows += placeRow(actIcon('next'), esc(kindName(x.step)), '', 'The step it is at');
     if (Number.isFinite(x.left) && x.left > 0)
       rows += placeRow(actIcon('clock'), 'Time left', fmtWork(Math.max(1, Math.round(x.left)), 'short'));
     if (at.length) rows += placeRow(goodIcon('people'), 'At work', workFaces(at));

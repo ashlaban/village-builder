@@ -8,6 +8,7 @@ const fs = require('fs'),
   crypto = require('crypto'),
   { execFileSync } = require('child_process');
 const esbuild = require('esbuild');
+const { buildLine } = require('./tools/lib/buildname');
 
 const root = __dirname,
   src = path.join(root, 'src');
@@ -45,7 +46,9 @@ async function build() {
     body.split('<!--__MODULES__-->\n').join(modules).split('<!--__PAGE__-->\n').join(script);
   // The build id (VB-214): a short hash of the page's sources, so the same sources make the same page; a page save names it.
   const id = crypto.createHash('sha256').update(page).digest('hex').slice(0, 10);
-  return page.split('__BUILD_ID__').join(id).split('__COMMIT__').join(commit());
+  // The line on the menu and the loading screen; the Pages workflow's builds are main's, and only those have a name.
+  const line = buildLine(root, process.env.GITHUB_REF === 'refs/heads/main');
+  return page.split('__BUILD_ID__').join(id).split('__COMMIT__').join(commit()).split('__BUILD_LINE__').join(line);
 }
 // The commit built, for the performance report (page/perf); no part of the build id, so a commit that leaves src/ alone refuses no save.
 function commit() {

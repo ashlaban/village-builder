@@ -111,6 +111,5 @@ Object.assign(UI_CLICKS, {
       Sim.command(st, { actor: id, verb: 'toSmith', target: +d.pawn, source: 'player' }),
       'The way to the smithy is planned.',
     );
-    ui.aheadHTML = '';
   },
 });
