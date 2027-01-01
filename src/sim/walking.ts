@@ -94,6 +94,11 @@ const DISCOMFORT = {
     wood: { [B.PINE]: 0.2, [B.FOREST]: 0.5 } as ByCode,
   },
   wet: { [SOIL.PEAT]: 0.6 } as ByCode,
+  // crop: a field in crop, or a meadow in grass under the custom `ways` (sim/passage, w.shut 1), crossed off a path (worn below
+  // OPEN_WAY): each hex of it crossed adds `crop` meadow steps (Kim, 29 Nov: D = 3, 22.5 minutes of walking) to the choice, flat (not
+  // times the step) and times the load (a cart minds it most), half on entering the hex and half on leaving it; read even at weight 0,
+  // for it stands where a wall stood. Ties go round. See standingCost.
+  crop: 3,
   ford: 2.3,
   bridge: 0,
   load: [1, 1.5, 2.5],
@@ -107,8 +112,7 @@ const DISCOMFORT = {
 // and its wear takes away a share of what its ground costs above meadow (PATHS.clear, VB-439; not at a ford or on a bridge);
 // the green (w.dev 2) wears no path.
 // A field in crop, or a meadow in grass where the practice `passage` is `ways` (sim/passage, VB-816: w.shut 1), is crossed as any field
-// (Kim, 29 Nov: fields and meadows are passable to all; 2 Jan 2027: at their ground's cost, standing or bare); a herd keeps off it
-// (herdStep).
+// (Kim, 29 Nov: fields and meadows are passable to all); standing, it is a discomfort to the route search (DISCOMFORT.crop).
 // The ground by season (VB-808; design.md, Climate and travel beyond walking, The ground by season; WINTER): ice that bears is crossed at
 // WINTER.ice whatever lies under it (a lake, every river tile, the sea near land); snow, and the soft ground of the thaw, multiply what a
 // tile with no lane trodden on it costs; frozen marsh is ground of WINTER.marsh in place of TERRAIN's.
@@ -197,7 +201,7 @@ function dropGround(w: World) {
 function recost(w: World, i: number) {
   const g = w.ground;
   if (!g) return false;
-  if (g.steps) g.steps.stale.push(i); // its wear or footing may have changed though its cost did not
+  if (g.steps) g.steps.stale.push(i); // its wear, crop or footing may have changed though its cost did not
   const f = g.season[i],
     c = groundCost(w, i, f),
     ice = f && onIce(w, i, f) ? 1 : 0,
@@ -324,7 +328,7 @@ const stepCost = (w: World, a: number, b: number) => {
 // what a path there would (PATHS.clear and speed at stage 2: broadleaf 1.59, pine 1.36), the trail the party cuts before it carries
 // anything; every other tile what it costs now (tileCost). A step along it is stepCost's, by these costs.
 const TRAIL = 2;
-// The worn stage from which a herd is driven over a standing crop (VB-816): a path or a lane.
+// The worn stage from which a standing crop is no discomfort to cross (VB-816): a path or a lane.
 const OPEN_WAY = 2;
 // The worn stage of a lane: trodden under snow, and firm in the thaw (VB-808).
 const LANE = 3;
@@ -372,13 +376,15 @@ function choiceCost(w: World, a: number, b: number, cls = 0) {
 // The same for a step that takes time t (a wader's, a herd's).
 function chosen(w: World, a: number, b: number, t: number, cls: number) {
   const k = DISCOMFORT.weight * DISCOMFORT.load[cls];
-  return k ? t * (1 + (k * (discomfort(w, a) + discomfort(w, b))) / 2) : t;
+  return (k ? t * (1 + (k * (discomfort(w, a) + discomfort(w, b))) / 2) : t) + standingCost(w, a, b, cls);
 }
-// Whether tile i stands in crop or hay off a way: marked shut by sim/passage, worn below OPEN_WAY.
+// Whether tile i stands in crop or hay off a way (DISCOMFORT.crop): marked shut by sim/passage, worn below OPEN_WAY.
 const standing = (w: World, i: number) => !!w.shut && w.shut[i] === 1 && (w.worn ? w.worn[i] : 0) < OPEN_WAY;
+// What the standing crop adds to choosing the step from a to b (DISCOMFORT.crop): half a hex's worth for each of its two tiles that
+// stands, in meadow steps (TERRAIN's meadow, a step's time on flat untrodden meadow), times the walker's load; 0 off the fields.
 // ---- the steps compiled ----
 // What the searches of sim/routes ask of a tile at every step, on the ground compiled: its cost and whether ice bears it (w.ground's), its
-// discomfort (foot), its cost once a trail is blazed through it (trail; 0 where none would
+// discomfort (foot), 1 where it stands in crop off a way (crop), its cost once a trail is blazed through it (trail; 0 where none would
 // be: its cost stands), and slopeFactor to each of its six neighbours (slope, by i * 6 + d; Infinity over a cliff or off the map).
 // Choosing by them is choosing by choiceCost, to the bit (tests/steps.js). Only cost and ice are the
 // season's, and whether a ford is waded (foot).
@@ -386,6 +392,7 @@ type Steps = {
   cost: Float64Array;
   ice: Uint8Array;
   foot: Float64Array;
+  crop: Uint8Array;
   trail: Float64Array;
   slope: Float64Array;
   stale: number[];
@@ -401,6 +408,7 @@ function stepsOf(w: World): Steps | null {
       cost: g.cost,
       ice: g.ice,
       foot: new Float64Array(w.N),
+      crop: new Uint8Array(w.N),
       trail: new Float64Array(w.N),
       slope: g.slope || new Float64Array(w.N * 6),
       stale: [],
@@ -421,13 +429,19 @@ function stepsOf(w: World): Steps | null {
   return g.steps;
 }
 // Tile i's, all but its slopes, which nothing in play changes.
-function stepsAt(w: World, { foot, trail }: Steps, i: number) {
+function stepsAt(w: World, { foot, crop, trail }: Steps, i: number) {
   foot[i] = discomfort(w, i);
+  crop[i] = standing(w, i) ? 1 : 0;
   trail[i] = unblazed(w, i) ? blazedCost(w, i) : 0;
 }
 // A herd's step (VB-329; Kim, 29 Nov: herds keep off standing crops, as cattle went by fenced lanes): stepCost, but never onto a tile
 // standing in crop or hay off a way, for sim/routes findRoute's `step`.
 const herdStep = (w: World, a: number, b: number) => (standing(w, b) ? Infinity : stepCost(w, a, b));
+function standingCost(w: World, a: number, b: number, cls = 0) {
+  if (!w.shut) return 0;
+  const n = (standing(w, a) ? 1 : 0) + (standing(w, b) ? 1 : 0);
+  return n ? (n / 2) * DISCOMFORT.crop * DISCOMFORT.load[cls] : 0;
+}
 
 function invalidateReach(w: World, tile: number) {
   const r = REACH.get(w),
@@ -507,6 +521,7 @@ export {
   discomfort,
   choiceCost,
   chosen,
+  standingCost,
   standing,
   stepsOf,
   herdStep,

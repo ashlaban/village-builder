@@ -134,7 +134,7 @@ function arrived(S: ReturnType<typeof buffers>, to: number) {
   return p.reverse();
 }
 // findRoute for a walker on the compiled ground (sim/walking stepsOf): the same search over the same costs, made in the same order so that
-// every sum is the same to the bit, but with a tile's cost, footing and slopes read from tables, and its bound worked out once.
+// every sum is the same to the bit, but with a tile's cost, footing, crop and slopes read from tables, and its bound worked out once.
 function findByGround(w: World, T: Steps, from: number, to: number, maxCost: number, cls: number) {
   if (landsApart(w, T, from, to)) {
     VB.count.routeApart++;
@@ -143,7 +143,7 @@ function findByGround(w: World, T: Steps, from: number, to: number, maxCost: num
   const S = buffers(w),
     { g, prev, mark, shut, time, bound } = S,
     { nb, dev } = w,
-    { cost, ice, foot, slope } = T,
+    { cost, ice, foot, crop, slope } = T,
     run = ++S.run,
     open = S.open || (S.open = heap()),
     k = DISCOMFORT.weight * DISCOMFORT.load[cls],
@@ -172,7 +172,9 @@ function findByGround(w: World, T: Steps, from: number, to: number, maxCost: num
       if ((home || (dev && dev[j] === 3)) && gateMiss(w, i, j)) continue;
       const t = ((ci + (cost[j] < Infinity ? cost[j] : 1)) / 2) * (ice[i] && ice[j] ? 1 : rise),
         tj = time[i] + t,
-        gj = g[i] + (k ? t * (1 + (k * (foot[i] + foot[j])) / 2) : t);
+        n = crop[i] + crop[j],
+        gj =
+          g[i] + (k ? t * (1 + (k * (foot[i] + foot[j])) / 2) : t) + (n / 2) * DISCOMFORT.crop * DISCOMFORT.load[cls];
       if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
       if (mark[j] !== run) bound[j] = h(j);
       g[j] = gj;
@@ -327,7 +329,7 @@ function reachCosts(
   const S = buffers(w),
     { g, mark, shut, tgt, time } = S,
     { nb, dev } = w,
-    { cost, ice, foot, slope } = T,
+    { cost, ice, foot, crop, slope } = T,
     run = ++S.run,
     open = S.open || (S.open = heap()),
     k = DISCOMFORT.weight * DISCOMFORT.load[0];
@@ -350,10 +352,13 @@ function reachCosts(
         rise = slope[i * 6 + d];
       if (rise === Infinity || shut[j] === run || (tgt[j] !== run && !(cost[j] < Infinity))) continue;
       if ((home || (dev && dev[j] === 3)) && gateMiss(w, i, j)) continue;
-      // chosen as findRoute chooses (its time weighed with discomfort), bounded and reported by its time
+      // chosen as findRoute chooses (its time weighed with discomfort, the standing crop added), bounded and reported by its time
       const t = ((ci + (cost[j] < Infinity ? cost[j] : 1)) / 2) * (ice[i] && ice[j] ? 1 : rise),
         tj = time[i] + t,
-        gj = g[i] + (k ? t * (1 + (k * (foot[i] + foot[j])) / 2) : t);
+        gj =
+          g[i] +
+          (k ? t * (1 + (k * (foot[i] + foot[j])) / 2) : t) +
+          ((crop[i] + crop[j]) / 2) * DISCOMFORT.crop * DISCOMFORT.load[0];
       if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
       g[j] = gj;
       time[j] = tj;
@@ -551,9 +556,10 @@ VB.counter(
   'Walks given a straight line for want of a route (sim/routes route): nothing teleports, so the count stays 0 (VB-1688)',
 );
 // The route a walker of load class `cls` takes (findRoute), from the cache: keyed by the class as well while discomfort weighs (VB-448),
-// so a laden walk and an unladen one between the same tiles are two entries under the one bound.
+// so a laden walk and an unladen one between the same tiles are two entries under the one bound (the standing crop weighs by load, so
+// the classes are kept apart at weight 0 too).
 function route(st: State, from: number, to: number, cls = 0) {
-  const c = cls,
+  const c = cls, // the standing crop weighs by load even at weight 0 (DISCOMFORT.crop)
     N = st.w.N,
     o = c * N * N,
     k = o + from * N + to;

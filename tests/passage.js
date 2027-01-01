@@ -1,12 +1,12 @@
 // @suite fast
 // VB-816: passage on foot (Kim, 29 Nov: fields and meadows are passable to all). A field in crop is marked standing (sim/passage) and is
-// crossed by every walker, its holder's too, by the same way and at the same cost standing or bare (Kim, 2 Jan 2027); a herd goes round
-// it (sim/walking herdStep), but not along a path or a lane; it is unmarked at its reaping; a meadow in grass is marked where
+// crossed by every walker, its holder's too; standing, it is a discomfort to the route search (sim/walking DISCOMFORT.crop), which
+// goes round it, but not along a path or a lane; it is unmarked at its reaping; a meadow in grass is marked where
 // the custom `passage` is `ways`, and not where it is `free`. On a small constructed state (tests/lib/tiny.js).
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { findRoute } = VB['sim/routes'],
-  { through, passable, herdStep } = VB['sim/walking'],
+  { through, passable, DISCOMFORT } = VB['sim/walking'],
   { passageDay } = VB['sim/passage'],
   { cal } = VB['sim/rules'];
 let failed = 0;
@@ -37,7 +37,7 @@ function across(w, st) {
   return null;
 }
 
-// a sown field is crossed by a walker and gone round by a herd; along a path, or reaped, a herd crosses it too
+// a sown field is gone round; along a path it is crossed; reaped, it is crossed
 {
   const { w, st } = make(),
     x = across(w, st);
@@ -52,23 +52,31 @@ function across(w, st) {
     sweep(st);
     check(w.shut[x.F] === 1, `sown, the field is marked standing: ${w.shut[x.F]}`);
     check(through(w, x.F) && passable(w, x.F), 'a field in crop is crossed and stood on');
-    for (const cls of [0, 1, 2])
-      check(
-        findRoute(w, x.a, x.b, undefined, cls)?.[1] === x.F,
-        `sown, a walker of load ${cls} crosses it as in stubble: ${findRoute(w, x.a, x.b, undefined, cls)}`,
-      );
-    const herd = () => findRoute(w, x.a, x.b, undefined, 0, herdStep),
-      round = herd();
-    check(round && !round.includes(x.F) && round.length > 3, `sown, a herd goes round it: ${round}`);
-    w.worn[x.F] = 2; // a path over it: the way between the strips
-    check(herd()?.[1] === x.F, `along a path a herd crosses it in crop: ${herd()}`);
-    w.worn[x.F] = 0;
+    // the crop's discomfort (DISCOMFORT.crop, D = 3 meadow steps a hex crossed) counts with the general discomfort on or off
+    for (const weight of [0, 1]) {
+      const was = DISCOMFORT.weight;
+      DISCOMFORT.weight = weight;
+      try {
+        const round = findRoute(w, x.a, x.b);
+        check(
+          round && !round.includes(x.F) && round.length > 3,
+          `sown (weight ${weight}), the way goes round it: ${round}`,
+        );
+        const home = findRoute(w, st.farmsteads[x.f.id].house, x.F);
+        check(home && home[home.length - 1] === x.F, 'a route still ends on the field in crop (its holder works it)');
+        w.worn[x.F] = 2; // a path over it: the way between the strips
+        const along = findRoute(w, x.a, x.b);
+        check(along && along[1] === x.F, `along a path the field is crossed in crop: ${along}`);
+        w.worn[x.F] = 0;
+      } finally {
+        DISCOMFORT.weight = was;
+      }
+    }
     x.fd.stage = 'stooks';
     sweep(st);
     check(w.shut[x.F] === 0, 'reaped, the field is open');
     const after = findRoute(w, x.a, x.b);
-    check(after && after[1] === x.F, `reaped, the way crosses it still: ${after}`);
-    check(herd()?.[1] === x.F, `reaped, a herd crosses it too: ${herd()}`);
+    check(after && after[1] === x.F, `reaped, the way crosses it again: ${after}`);
   }
 }
 
@@ -102,7 +110,7 @@ function across(w, st) {
   check(through(w, F), 'and it is crossed');
 }
 
-// a meadow in grass: not marked where passage is free, marked standing where it is `ways`
+// a meadow in grass: no discomfort where passage is free, marked standing where it is `ways`
 for (const [rule, want] of [
   ['free', 0],
   ['ways', 1],
