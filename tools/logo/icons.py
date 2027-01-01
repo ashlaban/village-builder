@@ -9,8 +9,8 @@ The hex is cut from the middle of the map, its top and bottom corners just insid
 land tiles: smoothed at 64 px and under (where a tile is under a pixel), tile by tile above. The frame is thinner at small sizes, to
 leave the pixels to the map. Each size is drawn at a multiple of itself and scaled down once.
 
-The home screen icon is the map edge to edge, without the hex: iOS fills what is transparent with a colour of its own and rounds the
-corners itself, so the picture is an opaque square.
+The home screen icon is the logo on paper, an opaque square (Kim, 1 Jan 2027): iOS fills what is transparent with a colour of its own, and
+rounds the corners itself.
 
 The generator has changed since the logo was chosen: paint.js now paints another seed 38. The map the logo was cut from is kept outside the
 repository (project files, logo/final), so run this on that map, or the logo's island changes.
@@ -19,6 +19,7 @@ import argparse, json, math, os
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
 INK = (31, 42, 38)
+PAPER = (239, 228, 203)  # behind the hex on the home screen
 SIZES = [16, 32, 48, 64, 128, 180, 256, 512, 1024]
 FRAME = {16: 1, 32: 1.5, 48: 2, 64: 2.4, 128: 4, 180: 5, 256: 7, 512: 12, 1024: 24}  # the frame's width, in pixels of the size
 
@@ -43,24 +44,18 @@ def hexagon(S, r):
     return [(c + r * math.cos(math.radians(a)), c + r * math.sin(math.radians(a))) for a in range(-90, 270, 60)]
 
 
-def inked(P, M, S, blur, lw):
-    """The painted map at S pixels a side, its colours strengthened, with the ink coast."""
-    img = P.resize((S, S), Image.LANCZOS)
-    img = ImageEnhance.Contrast(ImageEnhance.Color(img).enhance(1.35)).enhance(1.25)
-    land = M.resize((S, S), Image.LANCZOS).filter(ImageFilter.GaussianBlur(blur)).point(lambda v: 255 if v > 118 else 0)
-    coast = ImageChops.subtract(land.filter(ImageFilter.MaxFilter(1 + 2 * lw)), land)
-    img.paste(INK, (0, 0), coast)
-    return img
-
-
 def icon(P, M, size):
     K = 8 if size <= 64 else 4 if size <= 256 else 2 if size <= 512 else 1
     S = size * K
+    img = P.resize((S, S), Image.LANCZOS)
+    img = ImageEnhance.Contrast(ImageEnhance.Color(img).enhance(1.35)).enhance(1.25)
     if size <= 64:
         blur, lw = S / 90, int(S / 110)
     else:
         blur, lw = 0.4 * K, max(1, round(size / 200 * K / 2))
-    img = inked(P, M, S, blur, lw)
+    land = M.resize((S, S), Image.LANCZOS).filter(ImageFilter.GaussianBlur(blur)).point(lambda v: 255 if v > 118 else 0)
+    coast = ImageChops.subtract(land.filter(ImageFilter.MaxFilter(1 + 2 * lw)), land)
+    img.paste(INK, (0, 0), coast)
     clip = Image.new("L", (S, S), 0)
     ImageDraw.Draw(clip).polygon(hexagon(S, S / 2 * 0.96), fill=255)
     out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
@@ -69,11 +64,11 @@ def icon(P, M, size):
     return out.resize((size, size), Image.LANCZOS)
 
 
-def touch(P, M, size=180):
-    """The home screen icon: an opaque square of the map, a little inside its edge."""
-    K, e = 4, round(P.size[0] * 0.015)
-    box = (e, e, P.size[0] - e, P.size[1] - e)
-    return inked(P.crop(box), M.crop(box), size * K, 0.4 * K, K).resize((size, size), Image.LANCZOS)
+def touch(logo):
+    """The home screen icon: the logo on an opaque square of paper."""
+    out = Image.new("RGBA", logo.size, PAPER + (255,))
+    out.alpha_composite(logo)
+    return out.convert("RGB")
 
 
 if __name__ == "__main__":
@@ -86,6 +81,6 @@ if __name__ == "__main__":
     icons = {s: icon(P, M, s) for s in SIZES}
     for s, im in icons.items():
         im.save(os.path.join(a.out, f"skargard-{s}.png"), optimize=True)
-    touch(P, M).save(os.path.join(a.out, "touch-180.png"), optimize=True)
+    touch(icons[180]).save(os.path.join(a.out, "touch-180.png"), optimize=True)
     icons[48].save(os.path.join(a.out, "favicon.ico"), sizes=[(48, 48), (32, 32), (16, 16)], append_images=[icons[32], icons[16]])
     print(f"{len(icons)} sizes, favicon.ico and touch-180.png -> {a.out}")
