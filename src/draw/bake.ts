@@ -239,7 +239,7 @@ class Reading {
   readonly left = new Int32Array(TEX);
   readonly right = new Int32Array(TEX);
   readonly part = new Float64Array(TEX);
-  readonly place: (v: number, down: boolean) => [number, number, number];
+  readonly place: (v: number, down: boolean, to: Reading, k: number) => void;
   up = 0;
   low = 0;
   partY = 0;
@@ -247,10 +247,21 @@ class Reading {
   constructor(grid: Float32Array, xs: Float64Array, place: Reading['place']) {
     this.grid = grid;
     this.place = place;
-    for (let k = 0; k < TEX; k++) [this.left[k], this.right[k], this.part[k]] = place(xs[k], false);
+    for (let k = 0; k < TEX; k++) place(xs[k], false, this, k);
   }
   row(y: number) {
-    [this.up, this.low, this.partY] = this.place(y, true);
+    this.place(y, true, this, 0);
+  }
+  put(down: boolean, k: number, before: number, after: number, part: number) {
+    if (down) {
+      this.up = before;
+      this.low = after;
+      this.partY = part;
+    } else {
+      this.left[k] = before;
+      this.right[k] = after;
+      this.part[k] = part;
+    }
   }
   at(k: number) {
     const { grid, up, low, partY: ty } = this,
@@ -266,20 +277,20 @@ class Reading {
 }
 // The brush texture at x * sx + ox, y * sy + oy, as noiseAt.
 const brushed = (tile: Float32Array, xs: Float64Array, [sx, sy]: number[], [ox, oy]: number[]) =>
-  new Reading(tile, xs, (v, down) => {
+  new Reading(tile, xs, (v, down, to, i) => {
     const q = down ? v * sy + oy : v * sx + ox,
       f = Math.floor(q),
       step = down ? 256 : 1;
-    return [(f & 255) * step, ((f + 1) & 255) * step, q - f];
+    to.put(down, i, (f & 255) * step, ((f + 1) & 255) * step, q - f);
   });
 // A coarse-cell array, as csample.
 const coarse = (w: World, arr: Float32Array, xs: Float64Array) =>
-  new Reading(arr, xs, (v, down) => {
+  new Reading(arr, xs, (v, down, to, i) => {
     const most = (down ? w.CH : w.CW) - 1.001,
       g = Math.min(Math.max(v / w.STEP, 0), most),
       k = g | 0,
       step = down ? w.CW : 1;
-    return [k * step, (k + 1) * step, g - k];
+    to.put(down, i, k * step, (k + 1) * step, g - k);
   });
 
 // What the painting of a tile's texels needs of it. shown: whether anything is painted (open water off the shore is not); meets: whether
