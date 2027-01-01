@@ -12,13 +12,15 @@ import { marks } from '../coast/shape.ts';
 
 // @tunable SMALL: at: the crossings from which a small hex is worn to stage 1, 2, 3, 4 (halving as PATHS), set once a game day; ease: the
 // share of the ground's cost each stage takes off, so that walkers follow each other's way; strip: the unploughed edge of a field, in map
-// units; field and crop: what a small hex inside a field costs, bare and with its crop standing; wild: the share of rough ground's extra
-// cost that counts; water and ford: a small hex in the river, and one at its ford; bank: how far from the
+// units (6: the 24 small hexes along a tile's sides, a band joined all the way round; at 5 it was 18 in six groups at the corners, and
+// walkers went between them through the crop: Kim, 1 Jan 2027, "A band along the side"); field and crop: what a small hex inside a field
+// costs, bare and with its crop standing; wild: the share of rough ground's extra cost that counts; water and ford: a small hex in the
+// river, and one at its ford; bank: how far from the
 // water, in map units, a small hex still counts as in it; wall: one kept for a building of a yard (world/yards), which walkers go round.
 const SMALL = {
   at: [0, 5, 20, 80, 320],
   ease: [0, 0.1, 0.25, 0.42, 0.52],
-  strip: 5,
+  strip: 6,
   field: 2.5,
   crop: 4,
   wild: 0.6,
