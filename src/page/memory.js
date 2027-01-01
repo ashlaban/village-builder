@@ -85,8 +85,9 @@ function memCounted(age) {
   return memKept;
 }
 // The screen: the picture drawn and the one shown, and four samples a point of colour and of depth to smooth the edges (page/setup antialias).
-// The canvas' own size: one pixel while a phone's page is left (page/chunks).
-const memScreen = () => app.canvas.width * app.canvas.height * 4 * (2 + 4 + 4);
+// None while a phone's page is left: its canvas is then one pixel (page/chunks screenRest).
+const memScreen = () =>
+  screenKept ? 0 : app.screen.width * app.screen.height * (app.renderer.resolution || 1) ** 2 * 4 * (2 + 4 + 4);
 // What is held: {name: [bytes, what, how it is known]}, in the order told.
 function memParts(age) {
   const p = memPictures(),
