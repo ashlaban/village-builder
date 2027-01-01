@@ -52,7 +52,7 @@ if (document.documentElement.classList.contains('app')) {
       document.documentElement.classList.add('grown');
       window.scrollTo(0, 0);
     },
-    look = () => innerHeight >= screen.height - 1 && grown();
+    look = () => stage.clientHeight >= screen.height - 1 && grown();
   window.addEventListener('resize', look);
   look();
   setTimeout(grown, 3000);
@@ -274,8 +274,20 @@ function zoomAt(sx, sy, f) {
 /** @type {DOMRect | null} */
 let stageAt = null;
 const stageBox = () => stageAt || (stageAt = stage.getBoundingClientRect());
-window.addEventListener('resize', () => (stageAt = null));
-if (typeof ResizeObserver === 'function') new ResizeObserver(() => (stageAt = null)).observe(stage);
+// An iPhone's home screen app grows to the whole screen with no word to the page, its innerHeight left at the old one (Kim's iPhone, 1 Jan
+// 2027: the chart's frame kept its first height). So the stage is what tells the screen's size, and where it changes without the browser
+// saying so the page says it to itself, for the map (PixiJS), the panels and the chart.
+let stageSaid = ''; // the stage's size at the last resize told
+const stageSize = () => `${stage.clientWidth}x${stage.clientHeight}`;
+window.addEventListener('resize', () => {
+  stageAt = null;
+  stageSaid = stageSize();
+});
+if (typeof ResizeObserver === 'function')
+  new ResizeObserver(() => {
+    stageAt = null;
+    if (stageSaid !== stageSize()) window.dispatchEvent(new Event('resize'));
+  }).observe(stage);
 const toWorld = (sx, sy) => {
   const r = stage.getBoundingClientRect();
   return [cam.x + (sx - r.left - r.width / 2) / cam.z, cam.y + (sy - r.top - r.height / 2) / cam.z];

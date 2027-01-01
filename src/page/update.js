@@ -23,7 +23,7 @@ const playing = () => !!st && !demo;
 let updateSeat = null;
 function seatUpdate() {
   const r = u2 && u2.mid.getBoundingClientRect();
-  $('updateNote').style.bottom = r && r.width ? `${Math.round(innerHeight - r.bottom + 6)}px` : '';
+  $('updateNote').style.bottom = r && r.width ? `${Math.round(stageBox().height - r.bottom + 6)}px` : '';
 }
 async function lookForUpdate() {
   if (updating || document.visibilityState === 'hidden' || Date.now() < updateQuiet || losesWork()) return;

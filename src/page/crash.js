@@ -27,7 +27,9 @@ const RUN_KEY = 'vb.run.', // the line of a page, by its id
 const run = {
   id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
   code: `commit ${COMMIT}`,
-  device: `${navigator.userAgent}; ${innerWidth}x${innerHeight} of ${screen.width}x${screen.height} at ${devicePixelRatio}`,
+  device:
+    `${navigator.userAgent}; ${innerWidth}x${innerHeight}, the stage ${stage.clientWidth}x${stage.clientHeight}, ` +
+    `of ${screen.width}x${screen.height} at ${devicePixelRatio}`,
   from: Date.now(),
   at: Date.now(),
   hidden: document.visibilityState === 'hidden',

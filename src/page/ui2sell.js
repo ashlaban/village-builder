@@ -361,7 +361,7 @@ function sellFit(f) {
   const body = /** @type {HTMLElement} */ (seg.closest('.u2-abody')),
     frame = /** @type {HTMLElement} */ (body.offsetParent),
     z = frame.getBoundingClientRect().width / frame.offsetWidth,
-    foot = innerHeight - 70 - (home ? 12 : 40), // a mark under it
+    foot = stageBox().height - 70 - (home ? 12 : 40), // a mark under it
     over = z * body.offsetHeight - (foot - U2_TOP_FOOT);
   marketShorter(over / z); // laid again with fewer rows, then measured again
 }

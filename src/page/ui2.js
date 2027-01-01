@@ -191,7 +191,7 @@ function u2Place() {
 const U2_TOP_FOOT = 76; // the foot of the top bar, and a little air
 function panelSide(h, top, foot, down) {
   const up = top - U2_TOP_FOOT,
-    under = innerHeight - 70 - foot;
+    under = stageBox().height - 70 - foot;
   ui.panel.sided = true;
   if (h <= (down ? under : up) || (down ? under >= up : up >= under)) return;
   ui.panel.down = !down;
