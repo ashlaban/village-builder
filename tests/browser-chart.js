@@ -67,6 +67,17 @@ const HOOK = 'let st = null,\n';
         'and never back',
       );
       assert.deepStrictEqual([seen.left, seen.hidden], [0, true], 'the chart is let go of');
+      // the page behind has the game's sea again, and the chart's paper while it is up: an iPhone's bar with the clock takes its colour from it
+      const grounds = () =>
+        page.evaluate(() =>
+          [document.documentElement, document.body, document.getElementById('loader')].map(
+            (e) => getComputedStyle(e).backgroundColor,
+          ),
+        );
+      const [paper, sea] = ['rgb(217, 194, 148)', 'rgb(22, 57, 95)'];
+      assert.deepStrictEqual(await grounds(), [sea, sea, paper], 'the sea behind the game');
+      // as on an iPhone whose screen the page reaches the foot of: its corners are rounded there, and the frame's with them
+      await page.addStyleTag({ content: '.loader-art { padding: 0 0 34px !important; }' });
       // a second chart in the same page shows its frame too: a rule for the game's own sheets once hid it from the second game on
       await page.evaluate(() => {
         window.__work("build(7, 'founders', 't', null, false, { isles: true }); 1");
@@ -75,12 +86,19 @@ const HOOK = 'let st = null,\n';
         () =>
           document.getElementById('loader').getAnimations().length === 0 && document.querySelector('#loaderArt .isle'),
       );
+      assert.deepStrictEqual(await grounds(), [paper, paper, paper], "the chart's paper behind the chart");
       const shot = await loadImage(await page.screenshot()),
         g = createCanvas(390, 664).getContext('2d');
       g.drawImage(shot, 0, 0);
       const row = g.getImageData(0, 500, 20, 1).data,
         dark = Math.min(...Array.from({ length: 20 }, (_, x) => row[4 * x]));
       assert(dark < 120, `the second chart's frame is seen: ${dark}`);
+      const darkest = (x, y) => {
+        const d = g.getImageData(x, y, 9, 9).data;
+        return Math.min(...Array.from({ length: 81 }, (_, k) => d[4 * k]));
+      };
+      assert(darkest(4, 4) < 120, 'a square corner at the top');
+      assert(darkest(4, 651) > 120 && darkest(377, 651) > 120, 'none where the screen is rounded, at the foot');
       assert.deepStrictEqual(errors, []);
       await page.close();
     }

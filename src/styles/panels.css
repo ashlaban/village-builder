@@ -607,16 +607,24 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
   z-index: 10;
   display: grid;
   place-items: center;
-  background: var(--sea);
   color: #e3eeea;
   transition: opacity 0.7s;
 }
-/* the sea chart behind the words (page/chart): paper, before anything is drawn on it */
+/* the chart's paper at its edge, on the page behind it too while it is up: an iPhone colours the bar with its clock by the page's ground or by
+   what is fixed at its top (Kim, 1 Jan 2027: the bar was the sea's blue) */
+.loader,
+html:has(.loader:not(.done)),
+html:has(.loader:not(.done)) body {
+  background: #d9c294;
+}
+/* the sea chart behind the words (page/chart): paper, before anything is drawn on it. Its padding moves nothing, all in it being placed by the
+   screen: page/chart reads from it where the phone's screen is rounded */
 .loader-art {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
   background: radial-gradient(circle at center, #f3e8cb 20%, #d9c294 75%);
 }
 .loader-art .chart-sheet {
@@ -631,11 +639,10 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
   font-weight: 600;
   text-anchor: middle;
 }
-/* the islands, cut by the sheet's inner line: its box is the screen's, so that page/chart places them by the screen's px */
+/* the islands, cut by the sheet's inner line (page/chart): its box is the screen's, so that page/chart places them by the screen's px */
 .chart-sea {
   position: absolute;
   inset: 0;
-  clip-path: inset(11px);
 }
 .loader-art canvas,
 .loader-art .ship {
