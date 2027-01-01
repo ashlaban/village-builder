@@ -13,7 +13,9 @@ const loaderArt = $('loaderArt'),
     red: '#a8392b',
     light: '#f3e8cb',
   };
-let chart = null; // {room, sail, s, x, y}: a map unit in px, and where the map's corner stands, set by the first land; null while none is up
+// {room, sail, done, s, x, y}: where the map may stand, the ship's way, the work done (0 to 1), a map unit in px, and where the map's corner stands, both set
+// by the first land; null while none is up
+let chart = null;
 // px: between the map and the sheet's frame, between the map and the words; canvas px a px, at most; how
 // much wider than the sheet the islands may be; the outer and the inner line of the frame from the screen's edge, and the radius of the outer
 // at a rounded corner of the screen: no page is told the screen's own, 47 to 62 px on iPhones, and 42 stays inside all of them
@@ -69,10 +71,15 @@ function chartFrame(inset, w, h) {
     `H${inset + b}${arc(b, -1, -1)}V${inset + t}${arc(t, 1, -1)}Z`
   );
 }
-// The empty sheet: its frame, the lines of the wind and the rose. SVG, for a canvas of the whole screen takes
-// some 5 MB on a phone.
 function chartOpen() {
   chartClose();
+  chart = { s: 0, done: 0 };
+  chartLay();
+  chartShip.hidden = false;
+}
+// The empty sheet, for the screen as it is: its frame, the lines of the wind and the rose. SVG, for a canvas of the whole screen takes
+// some 5 MB on a phone.
+function chartLay() {
   const w = innerWidth,
     h = innerHeight,
     at = (part) => loader.querySelector(part).getBoundingClientRect(),
@@ -80,7 +87,7 @@ function chartOpen() {
     free = at('.load-foot').top - SHEET.gap - y, // between the title and what stands at the foot: the map, and the ship's way under it
     way = clamp(free * 0.3, 46, 116);
   // `room`: where the map may stand, px
-  chart = { s: 0, room: { x: SHEET.edge + 4, y, w: w - 2 * SHEET.edge - 8, h: Math.max(60, free - way - SHEET.gap) } };
+  chart.room = { x: SHEET.edge + 4, y, w: w - 2 * SHEET.edge - 8, h: Math.max(60, free - way - SHEET.gap) };
   const r = way * 0.42,
     rx = w - r - 40,
     ry = y + free - way / 2 + r * 0.15;
@@ -101,12 +108,12 @@ function chartOpen() {
     chartRose(rx, ry, r);
   // the ship's way: from the sheet's left toward the rose
   chart.sail = { x: 62, y: ry + r * 0.6, far: Math.max(0, rx - r - 62 - 46), size: way / 116 };
-  chartSail(0);
-  chartShip.hidden = false;
+  chartSail(chart.done);
 }
 // The ship where the work done (0 to 1) has brought it.
 function chartSail(p) {
   if (!chart) return;
+  chart.done = p;
   const { x, y, far, size } = chart.sail;
   chartShip.style.transform = `translate(${(x + far * p).toFixed(1)}px, ${(y - 14 * p * size).toFixed(1)}px) scale(${size.toFixed(2)})`;
 }
@@ -269,6 +276,8 @@ function chartClose() {
     c.remove();
   }
 }
+// the screen grown under an open chart (styles/panels: a home screen app is opened too short): the islands already inked in stay where they are
+window.addEventListener('resize', () => chart && chartLay());
 loader.addEventListener('transitionend', (e) => {
   if (e.target === loader && loader.classList.contains('done')) chartClose();
 });

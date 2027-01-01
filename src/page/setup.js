@@ -45,6 +45,18 @@ function failed(msg) {
   document.querySelector('.loader .bar').style.display = 'none';
   $('loadShare').textContent = '';
 }
+// As a home screen app the page is left uncut until it has grown to the whole screen (styles/panels), or for 3 s where it does not.
+if (document.documentElement.classList.contains('app')) {
+  const grown = () => {
+      if (document.documentElement.classList.contains('grown')) return;
+      document.documentElement.classList.add('grown');
+      window.scrollTo(0, 0);
+    },
+    look = () => innerHeight >= screen.height - 1 && grown();
+  window.addEventListener('resize', look);
+  look();
+  setTimeout(grown, 3000);
+}
 if (!window.PIXI) {
   failed('The rendering library didn’t load. Check your connection and reload the page.');
   return;

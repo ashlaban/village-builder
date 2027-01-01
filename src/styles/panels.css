@@ -129,6 +129,15 @@ body {
   -webkit-font-smoothing: antialiased;
   accent-color: var(--accent);
 }
+/* A home screen app that reaches up behind an iPhone's clock is opened too short by the clock's strip, which is then left empty at the foot
+   (WebKit bug 301994), and nothing in the page can be drawn there. iOS lets the page grow to the whole screen where the page is as tall as
+   that, and not cut, as it opens (html.app, head.html); page/setup cuts it again once it has grown. */
+html.app {
+  height: 100vh;
+}
+html.app:not(.grown) body {
+  overflow: visible;
+}
 #stage {
   position: fixed;
   inset: 0;
@@ -627,10 +636,7 @@ html:has(.loader:not(.done)) body {
   overflow: hidden;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
     env(safe-area-inset-left, 0px);
-  /* darker behind the clock, which iOS writes in white where the page reaches up behind it */
-  background:
-    linear-gradient(rgba(58, 47, 34, 0.6), rgba(58, 47, 34, 0) calc(env(safe-area-inset-top, 0px) * 1.5)),
-    radial-gradient(circle at center, #f3e8cb 20%, #d9c294 75%);
+  background: radial-gradient(circle at center, #f3e8cb 20%, #d9c294 75%);
 }
 .loader-art .chart-sheet {
   position: absolute;
