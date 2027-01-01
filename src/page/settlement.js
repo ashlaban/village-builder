@@ -773,7 +773,7 @@ function drawFarm(wd, f) {
       f.rung === 'shelter'
         ? null
         : hall
-          ? place(art.hallLit, sx, sy, 0.5, HALL.foot, L.objects, H.s)
+          ? place(art.hallLit[0], sx, sy, 0.5, HALL.foot, L.objects, H.s)
           : place(art.lit, sx, sy, 0.5, 0.92);
     if (lit) {
       lit.zIndex = sy + 0.01;
