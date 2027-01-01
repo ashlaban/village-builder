@@ -134,7 +134,7 @@ function drawModes() {
     sub = u2SubNow(mode),
     lens = overlayOn ? overlayOn.id : '',
     mark = played() >= 0 && (!!ui.buildCall || planGapsShown().length > 0),
-    key = `${mode}|${sub}|${lens}|${wantIcon()}|${mark}|${!!ui.buildCall}|${u2SubsOpen}|${u2LensGroup}|${u2Editing}`;
+    key = `${mode}|${sub}|${lens}|${wantIcon()}|${mark}|${!!ui.buildCall}|${u2SubsOpen}|${u2LensGroup}|${u2Editing}|${u2Bare}`;
   u2.dock.classList.toggle('off', mode !== 'plan' || !!ui.crops || !!ui.herd || !!ui.who);
   if (!needsDraw('modes', key)) return;
   const M = U2_MODES.find((m) => m.k === mode),
@@ -161,9 +161,9 @@ function drawModes() {
         : '') +
       '</div>',
   ).join('');
-  u2.lensbtn.innerHTML = u2LensIcon(L);
-  u2.lensbtn.setAttribute('aria-label', `The map: ${L.name}`);
-  u2.lensbtn.title = L.name;
+  u2.lensbtn.innerHTML = u2Bare ? ICON.eye : u2LensIcon(L);
+  u2.lensbtn.setAttribute('aria-label', u2Bare ? 'Show the interface' : `The map: ${L.name}`);
+  u2.lensbtn.title = u2Bare ? 'Show the interface (H)' : L.name;
   // Each group: tapped, its lenses unfold in a column to its left, a lens a row with its name beside it, and the groups lose
   // their labels. The column starts at its group's row, or higher where the rows under it are too few
   const top = lens ? u2LensTop(lens) : null;
@@ -172,7 +172,7 @@ function drawModes() {
     at = groups.findIndex((g) => g.k === u2LensGroup),
     column = at < 0 ? [] : u2GroupLenses(groups[at]),
     from = Math.max(0, Math.min(at, groups.length - column.length));
-  u2.lenses.innerHTML = groups
+  const rows = groups
     .map((g, row) => {
       const on = !!top && u2GroupLenses(g).includes(top),
         l = column[row - from];
@@ -188,6 +188,13 @@ function drawModes() {
       );
     })
     .join('');
+  // the last row, by the corner's button, hides the interface (page/ui2 bareMap; Kim, 1 Jan 2027); the editor has none
+  u2.lenses.innerHTML =
+    rows +
+    (u2Editing
+      ? ''
+      : '<div class="u2-moderow u2-lensrow"><button type="button" data-u2hide aria-label="Hide the interface" title="Hide the interface (H)">' +
+        `<span>Hide all</span><b>${ICON.eyeOff}</b></button></div>`);
 }
 // A tap on lens k: shown, or put away when it, or a view of it, is the one on (Kim, 23 Dec 2026: no button for the plain map)
 function tapLens(k) {
@@ -218,6 +225,7 @@ u2.mode.addEventListener('click', () => {
   if (st && played() >= 0) renderHud();
 });
 u2.lensbtn.addEventListener('click', () => {
+  if (u2Bare) return bareMap(false); // the map alone: the corner is the eye
   // the corner opens on the group of the lens shown, unfolded
   const top = overlayOn ? u2LensTop(overlayOn.id) : null,
     g = top && U2_LENS_GROUPS.find((x) => x.lenses.includes(top.k));
@@ -230,7 +238,10 @@ u2.bottom.addEventListener('click', (e) => {
     s = e.target.closest('[data-sub]'),
     l = e.target.closest('[data-u2lens]'),
     g = e.target.closest('[data-u2grp]');
-  if (g) {
+  if (e.target.closest('[data-u2hide]')) {
+    u2Fold(null);
+    bareMap(true);
+  } else if (g) {
     // a group of one lens shows it at once, or puts it away; else its lenses unfold, or fold again. The list stays open: the corner's
     // button folds it
     const G = U2_LENS_GROUPS.find((x) => x.k === g.dataset.u2grp),

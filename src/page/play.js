@@ -71,7 +71,7 @@ const yoursMark = () =>
 function drawPlayMark() {
   playMark.clear();
   const id = played();
-  if (id < 0) return;
+  if (id < 0 || u2Bare) return;
   const p = st.pawns[id],
     a = st.agents[id],
     f = farmOf(p),

@@ -309,6 +309,26 @@ const BAR = () =>
       ],
       `a long column overlaps every entry equally and counts the rest: ${JSON.stringify(many)}`,
     );
+    // many alerts overlap on a tall screen too, with room for all of them whole (Kim, 1 Jan); four stand whole
+    const tall = await page.evaluate(() =>
+      [4, 5, 8, 15].map((n) => {
+        const box = document.createElement('div'),
+          list = Array.from({ length: n }, (_, i) => ({ k: `t${i}`, level: i % 3, icon: '', line: 't' }));
+        box.innerHTML = window.__topTest.col(list, 2000);
+        const cells = [...box.querySelectorAll('.u2-acell')];
+        return [cells.length, [...new Set(cells.slice(0, -1).map((c) => c.style.marginBottom))].join()];
+      }),
+    );
+    assert.deepStrictEqual(
+      tall,
+      [
+        [4, ''],
+        [5, '-14px'],
+        [8, '-32px'],
+        [15, '-32px'],
+      ],
+      `many alerts overlap by one step whatever the room: ${JSON.stringify(tall)}`,
+    );
     // the fix marked where the player acts (Kim, 2 Dec): the ripe field's tile carries the warning's "!", its ring the harvest act
     // with it; the house's ring marks Cut firewood with the fire's problem once the woodpile is gone
     const tile0 = await page.evaluate(() => window.__topTest.farm().fields[0].tile);

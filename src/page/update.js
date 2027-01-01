@@ -64,6 +64,7 @@ async function update() {
       await autoRound; // a save under way, of a moment before
       autoOf = st;
       autoAt = st.t;
+      touched = false;
       if (!(await storeSave('auto'))) throw new Error('no save was made');
     }
     leaveFor(playing());

@@ -1,6 +1,7 @@
 // @sys page/saves: saves in the browser (VB-214): one auto slot and each archipelago's three by hand, in IndexedDB, named by their build
 // ---- saves ----
-// A page save is {build, savedAt, label, land, save: Sim.save(st)}, as gzipped JSON. An archipelago (scenario, seed and size) has three
+// A page save is {build, savedAt, label, land, choosing, save: Sim.save(st)}, as gzipped JSON; choosing: whom to play was still asked
+// (page/choose), and is asked again when it is loaded. An archipelago (scenario, seed and size) has three
 // slots written by hand, 1 to 3. There is one auto slot for them all, written when the page is hidden: a new game's first takes the place
 // of the last game's (Kim, 30 Dec 2026). A slot is overwritten in place and no older save is kept.
 // The database keeps each slot's line (`saves`) apart from its bytes (`blobs`), so a list never reads the bytes.
@@ -53,7 +54,7 @@ async function packSave(s) {
   const savedAt = Date.now(),
     label = saveLabel(s),
     save = Sim.save(s),
-    text = JSON.stringify({ build: BUILD, savedAt, label, land: landSum(s.w), save });
+    text = JSON.stringify({ build: BUILD, savedAt, label, land: landSum(s.w), choosing: !!choose, save });
   return { savedAt, label, format: save.format, blob: await gzip(text) };
 }
 let saveDb = null;
@@ -130,7 +131,7 @@ async function readSave(blob) {
   }
   if (!d || !(d.save || (d.format && d.state))) return { refused: 'This is not a save of the game.' };
   if (!d.save || !READS.includes(d.save.format)) return { refused: OTHER_BUILD };
-  return { save: d.save, land: d.land, label: d.label };
+  return { save: d.save, land: d.land, label: d.label, choosing: !!d.choosing };
 }
 // Goes on from a save read from a slot or a file; a file's run takes no slot until it is saved (Kim, 10 Nov).
 async function loadBlob(blob) {
@@ -146,6 +147,7 @@ async function loadBlob(blob) {
       {},
       r.land,
       r.label,
+      r.choosing,
     );
   }
   return r;
@@ -371,9 +373,12 @@ async function reopen(left) {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && coarse) keepLeft();
 });
-// When the page is hidden the run is saved to its auto slot, unless nothing has passed since the last one.
+// When the page is hidden the run is saved to its auto slot, unless no time has passed since the last one and the player has touched
+// nothing: a paused game changes too, by who is played and what is planned (Kim, 1 Jan 2027: a pawn just taken was lost).
 let autoAt = -1,
-  autoOf = null;
+  autoOf = null,
+  touched = false; // a press or a key since the last save
+for (const k of ['pointerdown', 'keydown']) document.addEventListener(k, () => (touched = true), true);
 document.addEventListener('visibilitychange', () => {
   if (
     document.visibilityState !== 'hidden' ||
@@ -381,11 +386,12 @@ document.addEventListener('visibilitychange', () => {
     demo ||
     building ||
     skipping ||
-    (autoOf === st && autoAt === st.t)
+    (autoOf === st && autoAt === st.t && !touched)
   )
     return;
   autoOf = st;
   autoAt = st.t;
+  touched = false;
   roundDue = 0;
   storeSave('auto').catch((err) => console.warn('autosave failed', err));
 });
@@ -420,6 +426,7 @@ function autosaveDue() {
   if (!(stillAt && now - stillAt > ROUND_STILL) && now - roundDue < ROUND_WAIT) return;
   roundDue = 0;
   autoAt = st.t;
+  touched = false;
   autoRound = storeSave('auto')
     .catch((err) => console.warn('autosave failed', err))
     .finally(() => (autoRound = null));

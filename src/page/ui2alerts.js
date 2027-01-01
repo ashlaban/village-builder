@@ -227,9 +227,11 @@ function alertTick(hh, f) {
 }
 // The alerts as one column at the left edge, under the portrait (Kim, 6 Dec; VB-2176): an inverted stack, read from its foot up, problems
 // at the foot, then warnings, then info; within a level the newest nearest the foot. Every entry is the same round mark, its level its
-// colour; a tap unfolds its words and its act beside it. `room` is the column's height in px: when the entries do not fit, those farthest
-// from the foot overlap (a compressed stack), and past that a +N stands for the rest. An empty column is all well.
+// colour; a tap unfolds its words and its act beside it. Many entries overlap (a compressed stack), also where the screen has height to
+// spare; `room` is the height there is, in px, and what it cannot hold is a +N. An empty column is all well.
 const ALERT_STEP = 56, // a whole entry's height and its gap (each entry's box as tall as a problem's mark, 48 px)
+  ALERT_WHOLE = 4, // as many stand whole; more are many, and overlap into the height of these (Kim, 6 Dec and 1 Jan)
+  ALERT_READ = 24, // the least step while there is room: half an icon shows, and a finger finds it; the column grows instead
   ALERT_TIGHT = 14, // the least step of a compressed column; past it the rest are counted as +N
   ALERT_MORE = 28; // the +N's height and its gap
 function alertOrder(list) {
@@ -240,10 +242,13 @@ function alertOrder(list) {
   // top to foot: info first, problems last; within a level the oldest first
   return [...list].sort((a, b) => a.level - b.level || seen.get(a.k) - seen.get(b.k));
 }
-// The column in `room` px: {step, shown, rest}. Whole entries while they fit; else every entry overlaps the one above it by the same
-// step (Kim, 7 Dec: all compressed equally), the foot's entry whole and in front; past the least step the rest are counted as +N.
+// The column in `room` px: {step, shown, rest}. A few entries stand whole; of many, every entry overlaps the one above it by the same
+// step (Kim, 7 Dec: all compressed equally), the foot's entry whole and in front. Short of room the step shrinks further; past the
+// least step the rest are counted as +N.
 function alertFit(n, room) {
-  if (n * ALERT_STEP - 8 <= room) return { step: ALERT_STEP, shown: n, rest: 0 };
+  const many = Math.floor(((ALERT_WHOLE - 1) * ALERT_STEP) / Math.max(1, n - 1)),
+    want = n <= ALERT_WHOLE ? ALERT_STEP : Math.max(ALERT_READ, many);
+  if ((n - 1) * want + 48 <= room) return { step: want, shown: n, rest: 0 };
   const fit = Math.max(1, Math.floor((room - 48) / ALERT_TIGHT) + 1),
     shown = fit >= n ? n : Math.max(1, Math.floor((room - 48 - ALERT_MORE) / ALERT_TIGHT) + 1),
     step =
@@ -266,7 +271,8 @@ function alertColumn(list, room) {
           // a later entry is drawn over the one above it: the foot's in front (problems over the rest, Kim)
           css = i < all.length - 1 && step < ALERT_STEP ? ` style="margin-bottom:${step - ALERT_STEP}px"` : '';
         return (
-          `<div class="u2-acell${open ? ' open' : ''}" data-key="${esc(a.k)}"${css}><button type="button" class="u2-yalert a${a.level}" ` +
+          `<div class="u2-acell${open ? ' open' : ''}${step < ALERT_STEP ? ' tight' : ''}" data-key="${esc(a.k)}"${css}>` +
+          `<button type="button" class="u2-yalert a${a.level}" ` +
           `${a.offer ? offerOpens(a.offer) : 'data-hud="pinfo"'} ` + // a match: the table (page/ui2table)
           `data-slot="yinfo" data-k="alert-${a.k}" aria-pressed="${open}" aria-label="${esc(`${cap(ALERT_LEVEL[a.level])}: ${a.line}`)}" ` +
           `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>` +
