@@ -86,7 +86,7 @@ const number = (s) => Number(s.replace('−', '-').replace(/[^0-9-]/g, ''));
       },
       mows = async () => (await look()).meadows.map((m) => m.mow.map(Number).join('')),
       cdp = await page.context().newCDPSession(page),
-      drag = async (points) => {
+      drag = async (points, end = 'touchEnd') => {
         const send = (type, p) =>
           cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
         await send('touchStart', points[0]);
@@ -96,7 +96,7 @@ const number = (s) => Number(s.replace('−', '-').replace(/[^0-9-]/g, ''));
               'touchMove',
               [0, 1].map((a) => points[i - 1][a] + ((points[i][a] - points[i - 1][a]) * k) / 6),
             );
-        await send('touchEnd');
+        await send(end);
         await wait();
       },
       // the year's names and numbers on the paper
@@ -217,6 +217,10 @@ const number = (s) => Number(s.replace('−', '-').replace(/[^0-9-]/g, ''));
     await cells('cow').nth(1).tap();
     await wait();
     assert.deepEqual((await row('cow')).goes, []);
+    const kept = [(await row('ewe')).goes, await run('ui.herd.past.length')];
+    await drag([await mid('ewe', 3), await mid('ewe', 1)], 'touchCancel');
+    const after = [(await row('ewe')).goes, await run('ui.herd.past.length')];
+    assert.deepEqual(after, kept, 'a swipe the phone took picks none (page/away)');
     await drag([await mid('ewe', 3), await mid('ewe', 1)]);
     const swept = [0, 1, 2, 3, 4, 5, 6, 7]; // the old go by the rule already
     assert.deepEqual((await row('ewe')).goes, swept, 'three batches of two more');
