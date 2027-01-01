@@ -73,10 +73,11 @@ const SHOTS = process.env.VB_SHOTS; // a folder: the screens as pictures
               j.owner.type === 'household' &&
               j.owner.id !== hh.id &&
               at(j) &&
-              j.kind === 'clear',
+              (j.kind === 'clear' || j.kind === 'break'),
           ),
         own = () => [...st.jobs.values()].find((j) => j.site === mine && at(j) && j.done > 0);
-      for (let n = 0; n < 24 * 12 * 2 && !(own() && other()); n++) S.advance(st, 0.5);
+      // the game starts in winter: no field is cleared before the ground thaws (Kim, 30 Dec 2026), some 12 days on
+      for (let n = 0; n < 24 * 16 * 2 && !(own() && other()); n++) S.advance(st, 0.5);
       const o = other(),
         used = new Set([...st.jobs.values()].map((j) => j.site)),
         idle = [...bfs(st.w, f.house, 12, () => true).dist]
@@ -111,7 +112,10 @@ const SHOTS = process.env.VB_SHOTS; // a folder: the screens as pictures
       return text;
     };
     const theirs = await open(T.other.site, '1-neighbour');
-    assert(/Clear a new field \d+%/.test(theirs) && /Time left/.test(theirs) && /At work/.test(theirs), theirs);
+    assert(
+      /(Clear a new field|Break new ground) \d+%/.test(theirs) && /Time left/.test(theirs) && /At work/.test(theirs),
+      theirs,
+    );
     assert(theirs.includes(T.other.farm), `whose work it is: ${theirs}`);
     const mine = await open(T.mine, '2-own');
     assert(/^Break new ground \d+%|^Clear a new field \d+%/.test(mine) && /At work/.test(mine), mine);

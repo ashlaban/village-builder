@@ -38,7 +38,13 @@ declare module '../types.ts' {
     pasture?: Pasture;
     grazing?: GrazingLand;
   }
+  interface Agent {
+    /** the farm, not its own, whose herds or milk it has with it */
+    herdsFor?: number;
+  }
 }
+// @state agent.herdsFor: absent but while a hand hired or lent to another household has its herds or their milk with it: that household, to whose
+//   farm it takes them before it goes home. Written here only.
 //   (VB-709)
 
 /** A village's way out to the outland (@state village.droveway, sim/grazing wayOf): the season it was chosen in, its outland pasture's tile
@@ -680,6 +686,7 @@ function milkOut(hh: Household, n: number) {
 // The herds still by the farm go out with the herder; a flock waiting at the fold to be shorn stays in (VB-679).
 function driveOut(st: State, hh: Household, id: number, c: Cal) {
   if (homing(c)) return;
+  takesFor(st, hh, id);
   for (const hid of hh.herds) {
     const hd = st.herds[hid];
     if (hd.afield || unshorn(hd, c) > 0) continue;
@@ -692,6 +699,7 @@ const homing = (c: Cal) => stalled(c) || c.doy >= HERD.stall[0] - 2;
 // The herds tended on the pasture by pawn `id`: those it brought stay there, and it takes the milk; one to be shorn, and all of them before the
 // stall or to be moved to another pasture, it leads home.
 function tended(st: State, hh: Household, site: number, id: number, c: Cal) {
+  takesFor(st, hh, id);
   // brought to the hex it was sent to; those out already are where they have wandered
   if (hh.pasture && hh.pasture.tile !== site && !herdsOut(st, hh).length)
     hh.pasture = { tile: site, since: c.day, fed: hh.pasture.fed };
@@ -710,10 +718,30 @@ function tended(st: State, hh: Household, site: number, id: number, c: Cal) {
     g.milk = 0;
   }
 }
+// Pawn `id` tends the herds of household hh: as another farm's hand it has them, and their milk, for that farm; those of a third it leaves.
+function takesFor(st: State, hh: Household, id: number) {
+  const a = st.agents[id];
+  if (a.herdsFor !== hh.id) leaveHerds(st, id);
+  if (st.pawns[id].household !== hh.id) a.herdsFor = hh.id;
+}
+// Pawn `id` can go on no longer with the herds or the milk of another farm it has with it, if it has any (it died, moved, or has no way there).
+function leaveHerds(st: State, id: number) {
+  const h = st.agents[id].herdsFor;
+  if (h !== undefined) driveHome(st, st.households[h], id);
+}
+// The household of another farm whose herds or milk pawn `id` has still to take there, or null
+function herdsOwed(st: State, id: number) {
+  const h = st.agents[id].herdsFor;
+  return h !== undefined && broughtTo(st, h, id) && !st.households[h].dissolved ? st.households[h] : null;
+}
+// Whether pawn `id` has herds of household h with it, or their milk
+const broughtTo = (st: State, h: number, id: number) =>
+  st.households[h].herds.some((k) => st.herds[k].herder === id) || st.households[h].grazing?.pail?.by === id;
 // The herder is home: its household's herds with it are back by the farm. With `carried`, the milk it brings is there too
 // (sim/byre); else (it died, or went elsewhere) the milk is left at the pasture for the next to fetch.
 function driveHome(st: State, hh: Household, id: number, carried = false) {
   for (const hid of hh.herds) if (st.herds[hid].herder === id) st.herds[hid].herder = null;
+  if (st.agents[id].herdsFor === hh.id) st.agents[id].herdsFor = undefined;
   const g = hh.grazing;
   if (!g || !g.pail || g.pail.by !== id) return;
   const n = g.pail.n;
@@ -721,16 +749,17 @@ function driveHome(st: State, hh: Household, id: number, carried = false) {
   if (!carried) return milkOut(hh, n);
   emit(st, 'milkHome', { household: hh.id, n });
 }
-// Whether pawn `id` has something of the pasture's to take home: its herds, or the milk.
+// Whether pawn `id` has something of the pasture's to take home, or to the farm it tended for: the herds, or the milk.
 function homeBound(st: State, id: number) {
   const h = st.pawns[id].household,
     g = h === null ? null : st.households[h].grazing;
-  return driven(st, id) > 0 || (!!g && !!g.pail && g.pail.by === id);
+  return driven(st, id) > 0 || (!!g && !!g.pail && g.pail.by === id) || herdsOwed(st, id) !== null;
 }
-// Head the pawn drives (its household's herds out with it), 0 for none: on the move they wear the tiles it crosses (sim/agents).
+// Head the pawn drives (the herds out with it, its household's or those of the farm it tends for), 0 for none: on the move they wear the
+// tiles it crosses (sim/agents).
 function driven(st: State, id: number) {
-  const p = st.pawns[id],
-    hh = p.household === null ? null : st.households[p.household];
+  const h = st.agents[id].herdsFor ?? st.pawns[id].household,
+    hh = h === null ? null : st.households[h];
   if (!hh || !hh.herds.length) return 0;
   let n = 0;
   for (const hid of hh.herds) {
@@ -857,6 +886,8 @@ export {
   homeBound,
   unshorn,
   driveHome,
+  leaveHerds,
+  herdsOwed,
   driven,
   unherded,
   KIND,

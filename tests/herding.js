@@ -300,6 +300,56 @@ check(!st.herds.some((hd) => hd.afield), `herds still out: ${st.herds.filter((hd
   check(reports('in the pastures of'), "a tile laid out in two farms' pastures is not reported");
 }
 
+// --- a hand of another farm brings the herds it tended, and their milk, to the farm they are of before it goes home; one that dies or moves
+// with them leaves them (a night's run of 31 Dec 2026: a hired hand kept a neighbour's milk to its death)
+{
+  const tend = (after) => {
+    const s = scenario('populous', 7);
+    Sim.advance(s, 15 * Sim.DAY + 10 - s.t);
+    const grown = (h) =>
+        h.members.find((m) => {
+          const a = s.agents[m];
+          return s.pawns[m].age >= 18 && !a.job && !a.path && a.away === undefined && !a.journey;
+        }),
+      hh = s.liveHouseholds
+        .map((h) => s.households[h])
+        .find((h) => h.pasture && h.herds.some((k) => s.herds[k].afield) && !h.grazing.pail),
+      near = (h) => hexSteps(s.w, s.farmsteads[h.farmstead].house, s.farmsteads[hh.farmstead].house),
+      [other] = s.liveHouseholds
+        .map((h) => s.households[h])
+        .filter((h) => h !== hh && grown(h) !== undefined)
+        .sort((x, y) => near(x) - near(y)),
+      id = grown(other),
+      a = s.agents[id];
+    a.inside = false;
+    a.x = s.w.hx[hh.pasture.tile];
+    a.y = s.w.hy[hh.pasture.tile];
+    hh.grazing.milk = 5; // lint-allow: owner a test's milk of a week
+    KINDS.herd.done(s, { site: hh.pasture.tile }, hh, Sim.cal(s.t), id);
+    check(
+      hh.grazing.pail?.by === id && Z.homeBound(s, id),
+      `the hand has the milk: ${JSON.stringify(hh.grazing.pail)}`,
+    );
+    return after(s, hh, id, a);
+  };
+  tend((s, hh, id, a) => {
+    check(Sim.command(s, { actor: id, verb: 'goHome', source: 'player' }) === true, 'sent home');
+    const house = s.farmsteads[hh.farmstead].house,
+      end = a.path && a.path[a.path.length - 1];
+    check(end && Math.hypot(end[0] - s.w.hx[house], end[1] - s.w.hy[house]) < s.w.HW, 'by the farm it tended for');
+    for (let i = 0; i < 40 && hh.grazing.pail; i++) Sim.advance(s, 0.1);
+    check(!hh.grazing.pail && !hh.grazing.milk, `the milk is there: ${JSON.stringify(hh.grazing.pail)}`);
+    check(a.herdsFor === undefined && !Z.homeBound(s, id), 'and the hand is free of it');
+  });
+  tend((s, hh, id, a) => {
+    VB['sim/lifecycle'].killPawn(s, id);
+    check(
+      !hh.grazing.pail && hh.grazing.milk === 5 && a.herdsFor === undefined,
+      'a dead hand leaves the milk at the pasture',
+    );
+  });
+}
+
 // --- a herd on the move wears the tiles it crosses, a quarter crossing a head
 {
   const s = scenario('populous', 7),
