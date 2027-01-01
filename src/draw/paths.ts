@@ -440,5 +440,5 @@ function thin<T extends { t: string; x: number; y: number }>(
   items.length = n;
   return items;
 }
-export { LOOK, FIELD_PANE, NO_BOX, drawChunk, drawOver, panes, thin, widen };
+export { LOOK, FIELD_PANE, NO_BOX, drawChunk, drawOver, thin };
 export type { Box };
