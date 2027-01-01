@@ -12,6 +12,7 @@ import { answerOpinion } from './offers.ts';
 import { opinionOf } from './relations.ts';
 import { regard } from './regard.ts';
 import { log, atHousehold, played } from './records.ts';
+import type { Rests } from './rests.ts';
 // A farm that takes a hex of another farm's pasture into its own claims it. Both herds graze it until the autumn meeting (Kim: "The autumn
 // meeting decides"), where the heads of the farms take sides (Kim: "Each head backs the farm they like better. An even count leaves the land
 // with the farm that had it"), each head's word weighing by its standing (Kim: "Standing also plays a role here"), as a voice in any dispute
@@ -264,7 +265,8 @@ function settlePastures(st: State) {
 // ---- the other farms ----
 // Once a year, the herds out: each head that is not played, and has no claim, weighs one on the neighbour that grazes most of the land it would
 // have were it first. It claims where its pasture comes notably nearer, the neighbour is no friend, and as the heads stand now they would side with it.
-function farmsClaim(st: State) {
+// It may rest after each (sim/rests).
+function* farmsClaim(st: State): Rests {
   let had = holders(st);
   for (const id of [...(st.liveHouseholds ?? [])]) {
     const hh = st.households[id];
@@ -274,6 +276,7 @@ function farmsClaim(st: State) {
       far = (tiles: number[]) => tiles.reduce((s, t) => s + hexSteps(st.w, house, t), 0) / Math.max(1, tiles.length),
       now = far(landOf(hh));
     if (now < 1 + GRASSCLAIM.nearer) continue;
+    yield;
     const wish = layOver(st, hh, new Set(had.keys())),
       of = new Map<Household, number[]>();
     for (const t of wish) {

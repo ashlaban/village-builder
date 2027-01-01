@@ -11,7 +11,9 @@ let bMark = new Int32Array(0),
   bStamp = 0,
   bDepth = new Int32Array(0),
   bBusy = false;
-function bfs(w: World, from: number, maxSteps: number, pass: (j: number, i: number, k: number) => boolean) {
+type Pass = (j: number, i: number, k: number) => boolean;
+// The same with no Map: the tiles found, and `depth`, a tile's steps, good until the next search begins. For searches made by the hundred.
+function spread(w: World, from: number, maxSteps: number, pass: Pass) {
   const own = !bBusy;
   let mark = bMark,
     depth = bDepth,
@@ -48,8 +50,12 @@ function bfs(w: World, from: number, maxSteps: number, pass: (j: number, i: numb
   } finally {
     if (own) bBusy = false;
   }
-  const dist = new Map<number, number>();
-  for (let h = 0; h < q.length; h++) dist.set(q[h], depth[q[h]]);
+  return { tiles: q, depth };
+}
+function bfs(w: World, from: number, maxSteps: number, pass: Pass) {
+  const { tiles, depth } = spread(w, from, maxSteps, pass),
+    dist = new Map<number, number>();
+  for (const t of tiles) dist.set(t, depth[t]);
   return { dist };
 }
 // Steps from `from` to `to` by the same search as bfs, or -1 beyond maxSteps; it stops once `to` is reached (VB-145: the yearly ties
@@ -165,4 +171,4 @@ function rimFull(w: World, center: number, t: number, house: (j: number) => bool
   };
   return n >= GREEN_HOUSES || side(1) || side(5);
 }
-export { bfs, stepsTo, land, hexSteps, landComponents, cutsOff, rimFull };
+export { bfs, spread, stepsTo, land, hexSteps, landComponents, cutsOff, rimFull };

@@ -15,7 +15,7 @@ import {
   wetLoss,
   landFactor,
 } from './crops.ts';
-import { bfs, hexSteps, cutsOff, rimFull } from './hex.ts';
+import { bfs, spread, hexSteps, cutsOff, rimFull } from './hex.ts';
 import { siteCarry, carryRank } from './carry.ts';
 import { drawnName, nameVillages, nameFarms, loneFarmName } from './names.ts';
 import * as M_sim_walking from './walking.ts';
@@ -129,17 +129,17 @@ function siteScore(w: World, c: number, cleared = false) {
   const woodSite = w.biome[c] === B.FOREST || w.biome[c] === B.PINE;
   if (cleared ? !clearable(w, c) || (w.biome[c] !== B.MEADOW && !woodSite) : !farmable(w, c) || w.biome[c] !== B.MEADOW)
     return -1;
-  const { dist } = bfs(w, c, 3, walkable(w));
-  let farm = 0;
-  for (const [j] of dist)
-    if (cleared ? clearable(w, j) : farmable(w, j)) farm += cleared ? clearedFertility(w, j) : fertility(w, j);
-  const { dist: d6 } = bfs(w, c, 6, walkable(w));
-  let wood = 0,
+  const { tiles, depth } = spread(w, c, 6, walkable(w)); // the nearest first
+  let farm = 0,
+    wood = 0,
     shore = 0,
     river = Infinity;
   // steps to the nearest river: one more than to the nearest bank on this side (a river tile is not walked on but at a ford)
-  for (const [j, d] of d6) {
-    const b = w.biome[j];
+  for (const j of tiles) {
+    const b = w.biome[j],
+      d = depth[j];
+    if (d <= 3 && (cleared ? clearable(w, j) : farmable(w, j)))
+      farm += cleared ? clearedFertility(w, j) : fertility(w, j);
     if (b === B.FOREST || b === B.PINE) wood++;
     if (byRiver(w, j) && d + 1 < river) river = d + 1;
   }

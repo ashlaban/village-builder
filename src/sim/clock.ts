@@ -13,7 +13,7 @@ import { issue, register } from './commands.ts';
 import { refreshRoutes, costChanged } from './routes.ts';
 import { fadeWear } from './paths.ts';
 import { log, startFold, foldHistory, commanded, unplanned } from './records.ts';
-import { reckon as reckonWinter, fallDue as climateDue, layGround, dateDue } from './climate.ts';
+import { reckonSteps as reckonWinter, fallDue as climateDue, layGround, dateDue } from './climate.ts';
 import { refreshHoursStep, ROW_STEPS, WINTER_AT, winterDay, winterStep } from './villagehours.ts';
 import { seasonBegins, frostDay, frostSeen, winterAhead } from './weather.ts';
 import { SOCIAL } from './ties.ts';
@@ -45,7 +45,7 @@ import { herdPlansSpring, herdPlansTurn } from './herdplan.ts';
 import { GRASSCLAIM, farmsClaim } from './grassclaims.ts';
 import { passageDay } from './passage.ts';
 import { byreDay, milkDone, autumnCounts, strays, shearing } from './byre.ts';
-import { PLACED, placeAnimals } from './placed.ts';
+import { PLACED, placeSteps } from './placed.ts';
 import { recount, deerGraze, browseCrops } from './deer.ts';
 import { wearDay as leatherWear } from './leather.ts';
 import { lapsedFarmClaims } from './farmclaims.ts';
@@ -81,7 +81,7 @@ import { MORNING, SETOUT } from './plandays.ts';
 import { ownRung } from './upgrade.ts';
 import { journeysDue } from './journeyplan.ts';
 import { takeIn } from './service.ts';
-import { dailyLife, dailyDeaths } from './lifecycle.ts';
+import { dailyLife, deathSteps } from './lifecycle.ts';
 import { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } from './meetings.ts';
 import { askingSteps, lapseStale } from './asking.ts';
 import { betrothalDay } from './betrothal.ts';
@@ -545,14 +545,14 @@ const CALENDAR: Entry[] = [
     at: { doy: PLACED.day },
     owner: 'sim/placed',
     note: 'heads offer the cattle their hay will not winter to a keeper (Kim, 26 Dec 2026)',
-    run: (st: State) => placeAnimals(st),
+    run: (st: State) => placeSteps(st, false),
   },
   {
     every: 'year',
     at: { doy: PLACED.ewesDay },
     owner: 'sim/placed',
     note: 'and the ewes nobody has bought at the door (Kim, 27 Dec 2026)',
-    run: (st: State) => placeAnimals(st, true),
+    run: (st: State) => placeSteps(st, true),
   },
   {
     every: 'year',
@@ -624,7 +624,7 @@ const CALENDAR: Entry[] = [
     when: (st: State) => !!st.cenv && !!st.naturalDeaths,
     owner: 'sim/lifecycle',
     note: 'the death rolls',
-    run: (st: State) => dailyDeaths(st),
+    run: (st: State) => deathSteps(st),
   },
   { every: 'day', when: cenv, owner: 'sim/births', note: 'births', run: (st: State) => dailyBirths(st) },
   {
