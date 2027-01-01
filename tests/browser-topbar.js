@@ -19,7 +19,10 @@ const html = browserHTML(
     HOOK,
     'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; }, ' +
       'get st() { return st; }, calRows: () => u2CalRows({ grain: {} }), age: (ms) => lifeAge(ms), get SHOW() { return ALERT_SHOW; }, get Sim() { return Sim; }, col: (list, room) => alertColumn(list, room), ' +
-      ' pause: () => setSpeed(0), stale: () => alertsStale(), farm: () => playedHouse().f, frostRisk: (due, ends) => frostRisk(due, ends), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
+      ' chips(list) { const real = seasonView; seasonView = (hh, f) => ({ ...real(hh, f), line: JSON.stringify(list), ' +
+      'chips: list.map(([icons, n, unit]) => ({ icon: icons.map((k) => (k === "gap" ? `<span class="gap">${goodIcon("field")}</span>` : ICON[k] || goodIcon(k))).join(""), n, unit })) }); ' +
+      'redraw("all"); renderYear(); seasonView = real; },' +
+      ' season() { redraw("all"); renderYear(); }, pause: () => setSpeed(0), stale: () => alertsStale(), farm: () => playedHouse().f, frostRisk: (due, ends) => frostRisk(due, ends), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
       HOOK,
   ),
 );
@@ -122,6 +125,47 @@ const BAR = () =>
       { inside: true, band: false, sameRow: true },
       `the season in the calendar button: ${JSON.stringify(calmRow)}`,
     );
+    // whatever the season says, all of it stands inside its part of the button, on narrow phones too (Kim, 1 Jan 2027: the field not yet
+    // broken was cut off at the button's edge)
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 664 });
+      for (const chips of [
+        [
+          [['field'], '2', 'days'],
+          [['gap'], ''],
+        ],
+        [
+          [['field'], '12', 'days'],
+          [['field'], '10/12'],
+        ],
+        [
+          [['hay', 'hay'], ''],
+          [[], '11', 'days'],
+        ],
+        [[['grain'], '+240']],
+      ]) {
+        const out = await page.evaluate((chips) => {
+          window.__topTest.chips(chips);
+          const s = document.getElementById('u2Season').getBoundingClientRect(),
+            parts = [...document.querySelectorAll('#u2Season .u2-yline :is(svg, b, .gap)')].map((e) =>
+              e.getBoundingClientRect(),
+            );
+          return {
+            n: parts.length,
+            out: parts.filter((r) => r.left < s.left || r.right > s.right || r.top < s.top || r.bottom > s.bottom)
+              .length,
+            clipped: getComputedStyle(document.querySelector('#u2Season .u2-yline')).overflow !== 'visible',
+            menu: document.getElementById('u2Menu').getBoundingClientRect().right <= innerWidth,
+          };
+        }, chips);
+        assert(
+          out.n > 1 && !out.out && !out.clipped && out.menu,
+          `${JSON.stringify(chips)} fits at ${width} px: ${JSON.stringify(out)}`,
+        );
+      }
+    }
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.evaluate(() => window.__topTest.season());
     // a tap on the season part unfolds its words under it, as the line's tap did; a second shuts it
     await page.evaluate(() => document.querySelector('#u2Season .u2-yline').click());
     await page.waitForFunction(() => document.querySelector('#u2Season .u2-ypanel .u2-ywords'));
