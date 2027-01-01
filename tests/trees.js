@@ -112,25 +112,39 @@ const d4 = drawn(m),
   d2 = drawn(0.4 * m),
   d1 = drawn(0.1 * m);
 check(d4 > d2 && d2 > d1, `tree sprites do not thin out: ${d4}, ${d2}, ${d1}`);
-// A tree beside a field, its crown over it, is drawn above the field too (Kim, 30 Dec 2026); with no field by it, or standing on one, it is not.
-const above = (t) => {
+// Trees asked for apart (page/treesheet) are the ones painted otherwise, none painted as well; on a field they stay in the painting, which the
+// field covers.
+const apart = (field, wanted = true) => {
   w1.trees[tile] = m;
   const was = w1.dev;
   w1.dev = new Uint8Array(w1.N);
-  if (t >= 0) w1.dev[t] = 1;
+  if (field) w1.dev[tile] = 1;
   let n = 0;
-  const still = new Proxy({}, { get: () => () => {}, set: () => true }),
-    over = new Proxy({}, { get: (o, k) => (k === 'drawImage' ? () => n++ : () => {}), set: () => true });
-  const S = { broad: Array(10).fill(1), pine: Array(8).fill(1), shrub: Array(4).fill(1) };
-  for (const _ of VB['draw/bake'].decorateSteps(w1, still, 0, cx, cy, S, null, 1, undefined, () => over));
+  const ctx = new Proxy({}, { get: (o, k) => (k === 'drawImage' ? () => n++ : () => {}), set: () => true }),
+    S = { broad: Array(10).fill(1), pine: Array(8).fill(1), shrub: Array(4).fill(1) },
+    trees = [];
+  for (const _ of VB['draw/bake'].decorateSteps(w1, ctx, 0, cx, cy, S, null, 1, undefined, wanted ? trees : undefined));
   w1.dev = was;
-  return n;
+  return { painted: n, trees };
 };
-const upper = [1, 2].map((d) => w1.nb[tile * 6 + d]); // the two tiles above it, which its crowns may reach
-check(above(-1) === 0, 'trees drawn over fields where there are none');
+const wild = apart(false),
+  sown = apart(true),
+  whole = apart(false, false),
+  onTile = (o) => VB['world/grid'].hexAt(w1, o.x, o.y) === tile;
 check(
-  upper.some((t) => t >= 0 && above(t) > 0),
-  'no tree is drawn over the field its crown reaches',
+  wild.trees.length > 0 && wild.painted < whole.painted / 4,
+  `${wild.painted} of ${whole.painted} trees still painted`,
 );
+check(
+  wild.trees.every((o, k) => !k || o.y >= wild.trees[k - 1].y),
+  'the trees are not in order, the farthest first',
+);
+check(
+  wild.trees.every(
+    (o) => Math.floor(o.x / lv.size) === cx && Math.floor(o.y / lv.size) === cy, // else two areas would both draw it
+  ),
+  "another area's tree is given",
+);
+check(wild.trees.some(onTile) && !sown.trees.some(onTile), 'a tree on a field is drawn over it');
 if (failed) process.exit(1);
 console.log('trees ok');

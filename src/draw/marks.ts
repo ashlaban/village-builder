@@ -734,38 +734,51 @@ const kept = (q: number, share: number, phase: number) =>
 // middle level has thousands, so the caller can spread them across frames.
 const STEP = 128;
 const BROAD_SET = [null, 'broadSpring', 'broadAutumn', 'bare', 'bare'];
+// Which sprite of S a tree or shrub is drawn with, S[key][v], and where, in map units: its upper left corner, width and height.
+type Tree = Extract<Mark, { t: 'broad' | 'pine' | 'shrub' }>;
+const isTree = (it: Mark): it is Tree => it.t === 'broad' || it.t === 'pine' || it.t === 'shrub';
+function treeArt(it: Tree, S: Record<string, unknown>) {
+  if (it.t === 'broad') {
+    // in its season's leaves (draw/season TINT: spring's fresh, autumn's turned, bare in winter), the summer's where none is drawn
+    const k = it.sc * 0.74,
+      set = BROAD_SET[it.k];
+    return {
+      key: it.k && set && S[set] ? set : 'broad',
+      v: it.v,
+      x: it.x - 14 * k,
+      y: it.y - 26 * k,
+      wide: 28 * k,
+      high: 30 * k,
+    };
+  }
+  if (it.t === 'pine') {
+    const k = it.sc * 0.72,
+      key = it.k === TINT.snow && S.pineSnow ? 'pineSnow' : 'pine';
+    return { key, v: it.v % 8, x: it.x - 10 * k, y: it.y - 32 * k, wide: 20 * k, high: 34 * k };
+  }
+  return { key: it.snow && S.shrubSnow ? 'shrubSnow' : 'shrub', v: it.v, x: it.x - 6, y: it.y - 7, wide: 12, high: 10 };
+}
+// A tree's shadow, at its foot, in units of its size sc: an ellipse its middle dx, dy off the foot; a shrub has none.
+const SHADOW = Object.freeze({ dx: 3, dy: 1, rx: 6, ry: 2.8, turn: -0.3, colour: 'rgba(28,36,24,0.26)' });
 function* draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng: typeof mulberry32) {
   const lw = full ? 1 : 1.9; // on the middle level a line needs its width in texels
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  ctx.fillStyle = 'rgba(28,36,24,0.26)';
+  ctx.fillStyle = SHADOW.colour;
   for (const it of items) {
     if (it.t === 'broad' || it.t === 'pine') {
       ctx.beginPath();
-      ctx.ellipse(it.x + 3, it.y + 1, 6 * it.sc, 2.8 * it.sc, -0.3, 0, 7);
+      ctx.ellipse(it.x + SHADOW.dx, it.y + SHADOW.dy, SHADOW.rx * it.sc, SHADOW.ry * it.sc, SHADOW.turn, 0, 7);
       ctx.fill();
     }
   }
   let n = 0;
   for (const it of items) {
     if (++n % STEP === 0) yield;
-    if (it.t === 'broad') {
-      const k = it.sc * 0.74;
-      // in its season's leaves (draw/season TINT: spring's fresh, autumn's turned, bare in winter), the summer's where none is drawn
-      const key = BROAD_SET[it.k];
-      const set = (it.k && key && S[key]) || S.broad;
-      ctx.drawImage(set[it.v], it.x - 14 * k, it.y - 26 * k, 28 * k, 30 * k);
-    } else if (it.t === 'pine') {
-      const k = it.sc * 0.72;
-      ctx.drawImage(
-        ((it.k === TINT.snow && S.pineSnow) || S.pine)[it.v % 8],
-        it.x - 10 * k,
-        it.y - 32 * k,
-        20 * k,
-        34 * k,
-      );
-    } else if (it.t === 'shrub') ctx.drawImage(((it.snow && S.shrubSnow) || S.shrub)[it.v], it.x - 6, it.y - 7, 12, 10);
-    else if (it.t === 'stone') stone(ctx, it);
+    if (isTree(it)) {
+      const { key, v, x, y, wide, high } = treeArt(it, S);
+      ctx.drawImage(S[key][v], x, y, wide, high);
+    } else if (it.t === 'stone') stone(ctx, it);
     else if (it.t === 'flowers') flowers(ctx, it, R, rng(it.s));
     else if (it.t === 'marsh') marsh(ctx, it, R, rng(it.s), full, lw);
     else if (it.t === 'hump') hump(ctx, it, lw);
@@ -778,5 +791,5 @@ function* draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rn
     else if (it.t === 'blooms') blooms(ctx, it, lw, rng(17));
   }
 }
-export { draw, kept };
-export type { Ctx, Mark, Sprites };
+export { draw, kept, isTree, treeArt, SHADOW };
+export type { Ctx, Mark, Sprites, Tree };

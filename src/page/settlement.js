@@ -27,6 +27,7 @@ function clearSettlement() {
   labelsReady = false;
   // the selection ring is shared across settlements and re-added later, so it must survive the clean-up
   for (const s of [
+    ...putAway(), // first: it is known by being in no layer
     ...L.fields.removeChildren(),
     ...L.fences.removeChildren(),
     ...L.objects.removeChildren(),
@@ -374,7 +375,9 @@ function drawnBy(draw) {
 }
 // Of what the farms and villages have drawn, only what lies near the view is given to PixiJS (its `renderable`; `visible` says whether a
 // thing shows at all, and stays the frame's): with every field and fence of the map in hand it gathered them all again each time a pawn
-// stepped. Looked over anew when the view leaves the ground last looked over, or is far smaller than it; what is redrawn, by itself.
+// stepped. Those of the objects layer are taken out of it altogether: it is put in order from back to front each time anybody moves, and
+// of its 9,000 things in a populous game few lie near the view. Looked over anew when the view leaves the ground last looked over, or is
+// far smaller than it; what is redrawn, by itself.
 const NEAR = { past: 0.35, room: 60 }; // how far past the view, of its size; how far past a thing's drawing its smoke and its next look may reach
 const boxes = new WeakMap(); // a display object -> [x0, y0, x1, y1] on the map, or null for one with nothing drawn yet, always given
 let nearFor = null; // the ground last looked over
@@ -401,16 +404,40 @@ function cullFarms() {
     high = v[3] - v[1];
   if (n && v[0] >= n[0] && v[1] >= n[1] && v[2] <= n[2] && v[3] <= n[3] && n[2] - n[0] < 3 * wide) return;
   nearFor = [v[0] - NEAR.past * wide, v[1] - NEAR.past * high, v[2] + NEAR.past * wide, v[3] + NEAR.past * high];
-  for (const drawn of [farmDrawn, villageDrawn]) for (const list of drawn) for (const o of list || []) cullOne(o);
+  const all = [farmDrawn, villageDrawn].flatMap((drawn) => drawn.flatMap((list) => list || []));
+  // all but a few to be taken out, as when the map opens: the layer is emptied and filled again, for each taken out by itself is looked
+  // for in the whole layer
+  if (all.filter((o) => o.parent === L.objects).length > 2000) {
+    const had = L.objects.removeChildren(),
+      ours = new Set(all);
+    for (const o of all) cullOne(o);
+    for (const o of had) if (!ours.has(o)) L.objects.addChild(o); // the people, their carts and loads
+  } else for (const o of all) cullOne(o);
 }
 function cullOne(o) {
   if (o.destroyed) return;
   const b = boxOf(o);
   o.renderable = !b || (b[2] > nearFor[0] && b[0] < nearFor[2] && b[3] > nearFor[1] && b[1] < nearFor[3]);
+  if (!o.renderable && o.parent === L.objects) L.objects.removeChild(o);
+  else if (o.renderable && !o.parent) L.objects.addChild(o);
+}
+// What the farms and villages have drawn that lies far from the view, in no layer now.
+const putAway = () => [farmDrawn, villageDrawn].flat(2).filter((o) => o && !o.destroyed && !o.parent);
+// The objects layer from back to front; things at one depth in the order they were made, wherever they have been put away since.
+const byDepth = (a, b) => a._zIndex - b._zIndex || a.uid - b.uid;
+function sortByDepth() {
+  if (!this.sortDirty) return;
+  this.sortDirty = false;
+  this.children.sort(byDepth);
 }
 function buildFarms(wd) {
   nearFor = null;
-  for (const s2 of [...L.fields.removeChildren(), ...L.fences.removeChildren(), ...L.objects.removeChildren()])
+  for (const s2 of [
+    ...putAway(),
+    ...L.fields.removeChildren(),
+    ...L.fences.removeChildren(),
+    ...L.objects.removeChildren(),
+  ])
     if (s2 !== ring && s2 !== greenG) s2.destroy({ children: true, context: true });
   fieldSprites = [];
   rigs = [];
@@ -428,6 +455,7 @@ function buildFarms(wd) {
   villageDrawn = [];
   pitsDrawn = new Map();
   L.objects.sortableChildren = true;
+  L.objects.sortChildren = sortByDepth;
   rebuild.clear();
   looseDrawn = [drawnBy(() => drawLoose(wd))];
   for (const f of st.farmsteads) farmDrawn[f.id] = drawnBy(() => drawFarm(wd, f));

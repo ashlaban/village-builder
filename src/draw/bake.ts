@@ -239,7 +239,7 @@ class Reading {
   readonly left = new Int32Array(TEX);
   readonly right = new Int32Array(TEX);
   readonly part = new Float64Array(TEX);
-  readonly place: (v: number, down: boolean) => [number, number, number];
+  readonly place: (v: number, down: boolean, to: Reading, k: number) => void;
   up = 0;
   low = 0;
   partY = 0;
@@ -247,10 +247,21 @@ class Reading {
   constructor(grid: Float32Array, xs: Float64Array, place: Reading['place']) {
     this.grid = grid;
     this.place = place;
-    for (let k = 0; k < TEX; k++) [this.left[k], this.right[k], this.part[k]] = place(xs[k], false);
+    for (let k = 0; k < TEX; k++) place(xs[k], false, this, k);
   }
   row(y: number) {
-    [this.up, this.low, this.partY] = this.place(y, true);
+    this.place(y, true, this, 0);
+  }
+  put(down: boolean, k: number, before: number, after: number, part: number) {
+    if (down) {
+      this.up = before;
+      this.low = after;
+      this.partY = part;
+    } else {
+      this.left[k] = before;
+      this.right[k] = after;
+      this.part[k] = part;
+    }
   }
   at(k: number) {
     const { grid, up, low, partY: ty } = this,
@@ -266,20 +277,20 @@ class Reading {
 }
 // The brush texture at x * sx + ox, y * sy + oy, as noiseAt.
 const brushed = (tile: Float32Array, xs: Float64Array, [sx, sy]: number[], [ox, oy]: number[]) =>
-  new Reading(tile, xs, (v, down) => {
+  new Reading(tile, xs, (v, down, to, i) => {
     const q = down ? v * sy + oy : v * sx + ox,
       f = Math.floor(q),
       step = down ? 256 : 1;
-    return [(f & 255) * step, ((f + 1) & 255) * step, q - f];
+    to.put(down, i, (f & 255) * step, ((f + 1) & 255) * step, q - f);
   });
 // A coarse-cell array, as csample.
 const coarse = (w: World, arr: Float32Array, xs: Float64Array) =>
-  new Reading(arr, xs, (v, down) => {
+  new Reading(arr, xs, (v, down, to, i) => {
     const most = (down ? w.CH : w.CW) - 1.001,
       g = Math.min(Math.max(v / w.STEP, 0), most),
       k = g | 0,
       step = down ? w.CW : 1;
-    return [k * step, (k + 1) * step, g - k];
+    to.put(down, i, k * step, (k + 1) * step, g - k);
   });
 
 // What the painting of a tile's texels needs of it. shown: whether anything is painted (open water off the shore is not); meets: whether
@@ -818,38 +829,43 @@ function marksOn(w: World, i: number, b: number, look: Looks, full: boolean, ite
     }
   }
 }
-// The trees and bushes among items that stand off the fields and meadows (w.dev 1) and reach over one, and the tiles they reach over. The
-// page draws the fields above the chunks, which would cut a crown off along the field's side (Kim, 30 Dec 2026).
-const REACH: Partial<Record<Mark['t'], number[]>> = { broad: [10, 19], pine: [7, 23], shrub: [6, 7] }; // to either side and up, at sc 1
-function overFields(w: World, items: Mark[]) {
-  const tall: Mark[] = [],
-    fields = new Set<number>();
-  if (!w.dev) return { tall, fields };
+// The trees among `items` (sorted by y) that the page draws above the ground, sharp at any zoom (page/treesheet), and the rest, which is painted
+// into it. Painted still: a tree that stands on a field or in a yard, whose picture covers it, and one behind a figure taller than it is
+// deep (a landmark, a peak), which would else be drawn over that figure. FIGURE_TALL: how far a figure of size sc reaches to either side and up.
+const FIGURE_TALL: Partial<Record<Mark['t'], number[]>> = {
+  oak: [31, 50],
+  boulder: [25, 30],
+  seals: [28, 30],
+  spring: [25, 20],
+  blooms: [25, 30],
+};
+const CROWN = 13; // a tree's own, to either side, at its largest
+function standing(w: World, items: Mark[]) {
+  const trees: M_draw_marks.Tree[] = [],
+    ground: Mark[] = [],
+    tall: number[][] = []; // [x, y, side, up]
   for (const it of items) {
-    const reach = REACH[it.t];
-    if (!reach) continue;
-    const foot = hexAt(w, it.x, it.y);
-    if (foot < 0 || w.dev[foot] === 1) continue;
-    const sc = it.t === 'broad' || it.t === 'pine' ? it.sc : 1,
-      side = reach[0] * sc,
-      up = reach[1] * sc,
-      had = tall.length;
-    for (const x of [it.x - side, it.x, it.x + side])
-      for (const y of [it.y, it.y - up / 2, it.y - up]) {
-        const j = hexAt(w, x, y);
-        if (j < 0 || w.dev[j] !== 1) continue;
-        fields.add(j);
-        if (tall.length === had) tall.push(it);
-      }
+    const f = FIGURE_TALL[it.t];
+    if (it.t === 'crag') tall.push([it.x, it.y, it.wd, it.h]);
+    else if (f && 'sc' in it) tall.push([it.x, it.y, f[0] * it.sc, f[1] * it.sc]);
   }
-  return { tall, fields };
+  for (const it of items) {
+    if (!M_draw_marks.isTree(it)) {
+      ground.push(it);
+      continue;
+    }
+    const foot = w.dev ? hexAt(w, it.x, it.y) : -1,
+      covered = foot >= 0 && (w.dev[foot] === 1 || w.dev[foot] === 3),
+      behind = tall.some(([x, y, side, up]) => it.y < y && it.y > y - up && Math.abs(it.x - x) < side + CROWN);
+    (covered || behind ? ground : trees).push(it);
+  }
+  return { trees, ground };
 }
 // Decorations for one chunk. Items come from every tile near the chunk, so objects that straddle
 // a chunk edge are drawn identically on both sides.
 // look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
 // share: the share of the decorations drawn, 1 for all of them (fewer). roads: the network they are kept off, the world's now if not given.
-// over: asked, where trees reach over a field or meadow, for the canvas the page draws above those (draw/paths drawOver), to draw them there too.
-// box: widened by the fields drawn over so (draw/paths widen).
+// trees: if given, gets the trees whose foot is in the chunk, sorted by y, which are then not painted (standing).
 // Generator: yields between its steps, as bakeChunk does.
 function* decorateSteps(
   w: World,
@@ -861,8 +877,7 @@ function* decorateSteps(
   look: Looks = null,
   share = 1,
   roads?: Network,
-  over?: () => Ctx,
-  box?: M_draw_paths.Box,
+  trees?: M_draw_marks.Tree[],
 ) {
   if (l >= 2) return;
   const { R, HW, AP, COLS, ROWS, hx, hy, biome } = w;
@@ -888,22 +903,16 @@ function* decorateSteps(
       marksOn(w, i, b, look, full, items);
       fewer(items, from, i, share);
     }
-  const placed = placeItems(w, dryItems(w, items), [r0, r1, c0, c1], look, roads);
+  let placed = placeItems(w, dryItems(w, items), [r0, r1, c0, c1], look, roads);
+  if (trees) {
+    const up = standing(w, placed);
+    placed = up.ground;
+    for (const o of up.trees) if (o.x >= x0 && o.x < x1 && o.y >= y0 && o.y < y1) trees.push(o);
+  }
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
   yield;
   yield* M_draw_marks.draw(ctx, placed, S, R, full, mulberry32);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (!over) return;
-  const { tall, fields } = overFields(w, placed);
-  if (!tall.length) return;
-  const above = over();
-  if (box) M_draw_paths.widen(box, w, fields, [-Infinity, -Infinity, Infinity, Infinity]);
-  above.save();
-  above.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
-  M_draw_paths.panes(above, w, fields);
-  above.clip();
-  yield* M_draw_marks.draw(above, tall, S, R, full, mulberry32);
-  above.restore();
 }
 // All of it at once.
 function decorateChunk(...args: Parameters<typeof decorateSteps>) {

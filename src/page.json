@@ -41,6 +41,7 @@
   "page/stillart.js",
   "page/stookart.js",
   "page/beastart.js",
+  "page/treesheet.js",
   "page/talk.js",
   "page/fieldart.js",
   "page/fieldpart.js",
