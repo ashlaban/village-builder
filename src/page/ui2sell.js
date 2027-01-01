@@ -1,8 +1,8 @@
-// @sys page/ui2sell: selling what was ordered: the farm's Trade tab, the round's bar in the plan, its status icon and its card home
+// @sys page/ui2sell: selling what was ordered: the farm's Trade tab, the round, its status icon and its card home
 // ======== the orders made of the played household, and the round that carries them (VB-2224; Kim, 22 Dec 2026) ========
 // The Trade tab of the farmstead's panel (page/ui2anchor houseTabs) shows what neighbours ordered, how much of it is ready, and the
 // act that makes the rest; "Sell what is ready" turns it to the round (sim/selling): who gets what, how each pays, who goes, and what
-// the round costs and brings. Planned, the round is a bar in the plan strip on the lane of the one who goes. The status icon beside the
+// the round costs and brings. Planned, the round is a task of the one who goes. The status icon beside the
 // portrait is the whole job's: its ring is what is ready of what is ordered, or the way gone on the round; its mark the step; a tap
 // opens the tab. Home again, a life-event card tells what came in (page/ui2life, the kind `sale`).
 // ui.sell, page state only: {view: 'orders' | 'sell', good (the row unfolded), buyer (the one whose payment is chosen), first (the
@@ -282,29 +282,6 @@ function sellTab(hh, f) {
       '</div>',
   };
 }
-// ---- the plan strip: the bar of a round under way, on the lane of the one who goes (page/ui2ahead laneHTML); one planned is a task ----
-function sellBar(S) {
-  const { hh } = playedHouse(),
-    P = hh ? sellPlanned(hh) : null;
-  if (!P || !P.out || P.from >= S.end || !Number.isFinite(P.hours)) return null;
-  const a = S.x(Math.max(st.t, P.from)),
-    b = Math.max(a + 0.5, S.x(P.to)),
-    key = 'sale';
-  LANE_POPS[key] = {
-    icon: actIcon('walk'),
-    name: 'Out selling',
-    t0: Math.max(st.t, P.from),
-    t1: P.to,
-    hours: P.hours,
-  };
-  return {
-    who: P.who,
-    html:
-      `<button type="button" class="u2-lbar other sale${ui.lpop === key ? ' sel' : ''}" data-lp="${key}" ` +
-      `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" aria-expanded="${ui.lpop === key}" ` +
-      `aria-label="${esc(`${st.pawns[P.who].given}: out selling`)}" title="Out selling">${actIcon('walk')}</button>`,
-  };
-}
 // ---- the status icon of the job, beside the portrait ----
 // Its step: {icon, ready (the share of the ring in light green), gone (in dark green), mark, say, go (the mark in green: there is
 // something to do)}, or null with nothing ordered and nobody out
@@ -352,7 +329,6 @@ function sellStep(hh, f) {
 }
 function renderSell(hh, f) {
   sellFit(f);
-  if (ui.planAside && !(ui.at === f.house && ui.cinfo === 'sell')) planAside(false);
   if (!needsRead('sell')) return;
   const X = hh.holder === played() ? sellStep(hh, f) : null,
     pct = (v) => `${Math.round(100 * v)}%`,
@@ -367,7 +343,7 @@ function renderSell(hh, f) {
   u2.job.title = cap(X.say);
 }
 // The Trade tab or the market's panel opened, or changed by a tap: once it is laid, one taller than the land between the status icon and
-// the plan strip gets more room: the strip stands aside for the Trade tab, the market's lists show fewer rows. The map stays where the
+// the bottom corners gets less tall: its lists show fewer rows. The map stays where the
 // player put it (Kim, 30 Dec 2026: no panel moves it; the player drags a panel into sight).
 const SELL_FIT_MS = 120,
   SELL_FIT_LAST = 4000; // a panel that never came is waited for no longer
@@ -385,11 +361,9 @@ function sellFit(f) {
   const body = /** @type {HTMLElement} */ (seg.closest('.u2-abody')),
     frame = /** @type {HTMLElement} */ (body.offsetParent),
     z = frame.getBoundingClientRect().width / frame.offsetWidth,
-    foot = (u2.ahead.hidden ? innerHeight - 70 : u2.ahead.getBoundingClientRect().top) - (home ? 12 : 40), // a mark under it
+    foot = innerHeight - 70 - (home ? 12 : 40), // a mark under it
     over = z * body.offsetHeight - (foot - U2_TOP_FOOT);
-  // the plan's strip makes room for a trip too tall to stand over it, and comes back when the panel is closed
-  if (home && !u2.ahead.hidden && over > 0) planAside(true);
-  else marketShorter(over / z); // laid again with fewer rows, then measured again
+  marketShorter(over / z); // laid again with fewer rows, then measured again
 }
 // ---- home again: the card of what came in, a row of page/ui2life ----
 function sellHomeRow(ev) {
@@ -454,7 +428,6 @@ Object.assign(UI_CLICKS, {
     ui.sell.said = r !== true;
     if (r === true) Object.assign(ui.sell, { view: 'orders', buyer: null, first: null, pay: {} });
     sayResult(r, 'The trip is planned.');
-    ui.aheadHTML = '';
   },
   selloff: () => {
     const { id } = playedHouse();
@@ -462,7 +435,6 @@ Object.assign(UI_CLICKS, {
       Sim.command(st, { actor: id, verb: 'sell', target: id, args: { stops: [] }, source: 'player' }),
       'Called off.',
     );
-    ui.aheadHTML = '';
   },
   // the status icon: the Trade tab at its step, on the farm, or away again; a farm in sight stays where it is (Kim, 30 Dec 2026)
   selljob: (d) => {

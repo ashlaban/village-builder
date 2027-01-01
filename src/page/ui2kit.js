@@ -75,13 +75,6 @@ function fmtWork(h, as = 'long') {
       : `${n} ${d === 1 ? 'day' : 'days'}`;
 }
 
-// A task's progress as a green ring round its icon (Kim, 14 Dec: on the plan's pins on the map, and the same in the plan strip's panel):
-// frac the share done, 0..1; '' with nothing done yet.
-/** @param {number} frac @returns {string} HTML */
-const progRing = (frac) =>
-  frac > 0.005
-    ? `<i class="u2-prog" style="--p:${(Math.min(1, frac) * 100).toFixed(1)}%" aria-label="${Math.round(Math.min(1, frac) * 100)}% done"></i>`
-    : '';
 /**
  * The round icon with a small badge: the interface's one display element for a status on the land (a pin) and wherever a round icon
  * carries a count (Kim). The inner HTML of an element of class `u2-round` (its tone a class beside it, toneCls: v1 gold, v2 red,
@@ -184,7 +177,7 @@ function redraw(...parts) {
     U2_READ.delete(p);
   }
 }
-// ---- when a part reads the game again: one rule for the top bar, the plan strip, the Decisions and the pins (Kim, 12 Dec) ----
+// ---- when a part reads the game again: one rule for the top bar, the plan, the Decisions and the pins (Kim, 12 Dec) ----
 // Making a part's key reads the game (the plan, the agenda, the Decisions, the outlook): done every frame it cost about 200 ms of each
 // real second, with nothing on screen changed (thread "Review how game systems are registered and called", 12 Dec 2026). The game
 // changes only as its time runs or the player acts, so needsRead(part) is true only when the quarter game hour turns, the played pawn
@@ -200,7 +193,7 @@ if (typeof document !== 'undefined') {
 // At most every U2_READ_MS of the player's own time: at 10x and 30x a quarter game hour passes 20 to 60 times a second, more often than
 // anyone reads, and the panels cost more than the simulation (the flame graph of 25 Dec 2026). What the player does shows at once.
 const U2_READ_MS = 500,
-  U2_READ_SLOW = { plan: 1000 }; // the dearest to make: its now-marker moves on at every frame meanwhile (page/ui2ahead laneNow)
+  U2_READ_SLOW = { plan: 1000 }; // the dearest to make
 /** @type {Map<string, {st: object, act: string, of: string, quarter: number, at: number}>} */
 const U2_READ = new Map();
 // The hour turns for every part at once, and read in one drawing they held a phone for up to 300 ms. Once a drawing has worked for
@@ -317,7 +310,7 @@ function patchNodes(old, now) {
   for (const o of was.slice(is.length)) old.removeChild(o);
 }
 // ---- the fact: icons first, the words a tap away (Kim: "informational text should be used sparingly, and only after at least one click"),
-// the plan card's pattern (page/ui2plan planCard) for every surface ----
+// the sleep card's pattern (page/ui2plan sleepCard) for every surface ----
 // A fact: {k, icon (HTML), n (a number or '' beside it), cls, label (its name to a screen reader), why (its sentence), chip (false: a
 // sentence behind "i" with no chip of its own)}. slot: the key of ui that holds which fact's words are open, its k, or 'all' under "i"
 // (a slot's facts share one list of keys). open: a tab that stands open while the slot has no other open (page/ui2place placeTabs).

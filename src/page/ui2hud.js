@@ -58,8 +58,6 @@ const ui = {
   bq: 'back',
   /** @type {number[] | null} who is to do it (null: the played pawn) */
   bwho: null,
-  /** @type {string | null} the role the plan strip's lanes are for */
-  brole: null,
   /** @type {number | null} the child a farmstead is for, or null for anyone (page/ui2torp) */
   torpFor: null,
   /** @type {string | null} the overlay on before its sites were chosen */
@@ -107,18 +105,9 @@ const ui = {
    *   who: number | null, said: boolean, fit: number}} */
   sell: { view: 'orders', good: null, buyer: null, first: null, pay: {}, who: null, said: false, fit: 0 },
   board: 'work', // the notice board's tab open: 'work', 'buy' or 'sell' (page/ui2notice)
-  // ---- the plan bar (page/ui2plan, ui2day) ----
-  /** @type {string | null} the open card of the plan bar */
+  // ---- the plan (page/ui2plan) ----
+  /** @type {string | null} 'sleep' with the sleep card open */
   pc: null,
-  /** @type {{from: number, to: number, worse: object[], lay?: object[]} | null} a move of a task that made others late, shown before it is
-   *  kept (lay: a crop's fields moved together, page/ui2crop) */
-  pmove: null,
-  /** @type {string | null} the field picked in the card of a crop's bar in the strip, by its pin's id (page/ui2crop) */
-  lfield: null,
-  /** @type {{h: number | null, snip: number | null, at: number | null} | null} the card of a crop's bar in Edit (page/ui2edit) */
-  ledit: null,
-  /** @type {{id: string, field: boolean} | null} the task whose bar the strip's card goes on to at the next draw (page/ui2crop laneFound) */
-  lseek: null,
   /** @type {{from: number, until: number} | null} the sleeping hours last set, to switch them back on */
   sleepWas: null,
   /** the Projects panel (page/ui2proj): open or not, the row unfolded, the project shown on the map with the panel folded, the rows' order
@@ -191,7 +180,6 @@ const ui = {
   woodNear: null,
   /** @type {Map<number, number> | null} tile -> the most its stooks held this year (harvestNews) */
   sheaves: null,
-  /** @type {string | null} */ aheadHTML: null, // the lane ahead as last written
 };
 const playedHouse = () => {
   const id = played(),
@@ -313,7 +301,7 @@ function yearGo(chain, hh, f) {
   return near < 0 ? null : { chain, tile: near };
 }
 const YEAR_GO = { plant: 'Plant', hay: 'Make hay', harvest: 'Harvest', carryhome: 'Carry home' };
-// The alert column's height: from under the portrait to above the plan strip (or the bottom corners), in steps of 10 px
+// The alert column's height: from under the portrait to above the bottom corners, in steps of 10 px
 function alertRoom() {
   const top = u2.facewrap.getBoundingClientRect().top + 62,
     d = u2.dock.getBoundingClientRect(),
@@ -358,7 +346,7 @@ function renderYear() {
           '</div>'
         : ''),
   );
-  // the alerts: the column at the left edge, under the portrait, down to the plan strip (Kim, 6 Dec; VB-2176)
+  // the alerts: the column at the left edge, under the portrait, down to the bottom corners (Kim, 6 Dec; VB-2176)
   patchHTML(u2.acol, alertColumn(A, room));
   u2.acol.hidden = !A.length;
 }
@@ -370,7 +358,7 @@ function centreOn(i, always = true) {
   if (!(i >= 0)) return;
   const r = stage.getBoundingClientRect(),
     top = r.top + 90, // under the top bar and the panel's header
-    bot = r.bottom - 130, // above the plan strip and the corners
+    bot = r.bottom - 130, // above the corners
     x = r.left + r.width / 2 + (w.hx[i] - cam.x) * cam.z,
     y = r.top + r.height / 2 + (w.hy[i] - cam.y) * cam.z;
   if (!always && x > r.left + 40 && x < r.right - 40 && y > top && y < bot) return;
@@ -432,7 +420,7 @@ function drawHud() {
   landMarks(id, hh, f);
   perfPiece('marks on the land');
   renderPlan();
-  perfPiece('plan strip');
+  perfPiece('plan');
   renderModes();
 }
 // The pawn and the household are panels, not sheets (Kim): their tab opens the portrait's panel or the stores' under the
@@ -470,10 +458,7 @@ const OPEN_THINGS = [
   [() => onScreen('u2Chron'), () => ($('u2Chron').hidden = true)],
   [() => u2Folds().some(([, fold]) => !fold.hidden), () => u2Fold(null)],
   [() => ui.at >= 0 || !!ui.panel || !!ui.badge, () => closePlace()],
-  [
-    () => !!ui.lpop || !!ui.pc,
-    () => ((ui.lpop = ui.lstep = ui.lfield = ui.ledit = ui.pc = null), (ui.aheadHTML = ''), redraw('plan', 'marks')),
-  ],
+  [() => !!ui.pc, () => ((ui.pc = null), redraw('plan'))],
   [() => !!ui.tpick, () => trayPick(null)],
   [() => ui.bmode && ui.thex >= 0, () => trayHex(-1)],
   [() => !!ui.crops && ui.crops.open, () => UI_CLICKS.cropbrushes()],
@@ -496,9 +481,7 @@ function closeTop() {
 // What a tap on a button marked data-hud does, by its data-hud: each takes the button's data-* (d), the button (b) and the played pawn
 // (id). The plan's acts answer through sayResult: the refusal, or the words of what was done.
 function playerPlan(verb, args) {
-  const r = Sim.plan(st, st.player.pawn, verb, args);
-  if (r === true) laneForget();
-  return r;
+  return Sim.plan(st, st.player.pawn, verb, args);
 }
 const UI_CLICKS = {
   rcalc: () => (ui.rcalc = !ui.rcalc), // an unfolded act's reckoning (page/ui2place haulCalc)
@@ -766,26 +749,6 @@ const UI_CLICKS = {
     ui.oweEach = ui.oweEach === +d.k ? null : +d.k;
     ui.oweAsk = null;
   },
-  premove: (d) => {
-    sayResult(playerPlan('remove', { i: +d.i }), 'Taken out of the plan.');
-    ui.pc = ui.lpop = null;
-  },
-  pmove: (d) => {
-    // the knock-on first (page/ui2ahead): a move that makes another task tight or late waits for the player's word
-    const worse = d.sure ? [] : laneKnock('move', { from: +d.from, to: +d.to }),
-      lay = d.sure && ui.pmove ? ui.pmove.lay : null; // a crop's fields moved together (page/ui2crop laneCropDrop)
-    ui.pmove = worse.length ? { from: +d.from, to: +d.to, worse } : null;
-    ui.msg = ui.pinfo = null;
-    if (!worse.length) {
-      const r = lay ? playerPlan('lay', { tasks: lay }) : playerPlan('move', { from: +d.from, to: +d.to });
-      sayResult(r, 'The order is changed.');
-      if (r === true) ui.pc = `t:${d.to}`;
-    }
-  },
-  pmovecancel: () => {
-    ui.pmove = ui.pinfo = null;
-    sayResult(true, 'The order is kept.');
-  },
   psleep: (d) =>
     sayResult(
       playerPlan('sleep', d.off ? null : { from: ((+d.from % 24) + 24) % 24, until: ((+d.until % 24) + 24) % 24 }),
@@ -802,10 +765,6 @@ const UI_CLICKS = {
   follow: (d, b, id) => {
     followPlayed = !followPlayed;
     if (followPlayed) flyToFarmOf(id);
-  },
-  unqueue: (d) => {
-    sayResult(Sim.unqueue(st, st.player.pawn, +d.i), 'Taken off.');
-    ui.pc = null;
   },
   job: (d, b, id) =>
     sayResult(
@@ -865,11 +824,9 @@ u2.u2.addEventListener('click', (e) => {
     pc = e.target.closest('[data-pc]');
   if (pc && st && played() >= 0) {
     ui.pc = ui.pc === pc.dataset.pc ? null : pc.dataset.pc;
-    // the strip's small panel gives way to the card: never two over the map (playtest round 5; Kim, 28 Dec 2026)
-    ui.lpop = ui.lstep = ui.lfield = ui.ledit = null;
-    ui.msg = ui.pmove = ui.pinfo = null;
+    ui.msg = ui.pinfo = null;
     redraw('plan');
-    return renderHud(); // the map stays where it is: a task's card has "Show" for its place
+    return renderHud(); // the map stays where it is
   }
   // an act with a recipe on a tile's ring: the first tap unfolds it, the second does it; any other tap folds it
   const u = e.target.closest('[data-unfold]');

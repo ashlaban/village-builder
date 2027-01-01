@@ -1,7 +1,7 @@
 // @sys page/ui2isles: the Villages lens: the archipelago at a glance, one question about its villages at a time (VB-2238, VB-2239)
 // ======== the archipelago at a glance (Kim, 23 Dec 2026) ========
 // "An abstraction of the villages and how they connect, focusing not on trade but on social groupings and connections and livelihood and
-// flow of goods." Every village is a disc, larger with its people; the view chosen in the row over the plan strip says what the disc, the
+// flow of goods." Every village is a disc, larger with its people; the view chosen in the row over the bottom corners says what the disc, the
 // lines and the coloured shapes tell (Kim, 23 Dec: "don't be afraid of splitting information into more modes"), each view one question:
 // who is kin, who gathers with whom, what they live on, how long the food lasts, what goods pass, who owes whom, and what holds a culture
 // together (sim/villagemap). The gold pointer over the played pawn on the map (page/play yoursMark) stands over what is the player's:
@@ -552,7 +552,7 @@ function anchorIsle(id) {
       ISLE_VIEWS[isleView].facts(v),
   };
 }
-// ---- the row of views, over the plan strip ----
+// ---- the row of views, over the bottom corners ----
 function renderIsles() {
   u2.isleviews.hidden = !isleOn;
   if (!isleOn || !needsDraw('isleviews', isleView)) return;
