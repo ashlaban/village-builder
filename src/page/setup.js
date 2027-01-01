@@ -192,10 +192,13 @@ function waveCanvas() {
   }
   return c;
 }
+// A cloud, 400 by 240, painted at CLOUD_K texels a unit: it is all soft edges, so fewer texels look the same.
+const CLOUD_K = 0.5;
 function cloudCanvas(seed) {
-  const c = makeCanvas(400, 240),
+  const c = makeCanvas(400 * CLOUD_K, 240 * CLOUD_K),
     g = c.getContext('2d'),
     r = Noise.mulberry32(seed);
+  g.scale(CLOUD_K, CLOUD_K);
   for (let k = 0; k < 28; k++) {
     const a = r() * Math.PI * 2,
       d = Math.sqrt(r());
@@ -214,7 +217,7 @@ function cloudCanvas(seed) {
   return c;
 }
 const waveTex = texFrom(waveCanvas(), { addressMode: 'repeat' });
-const cloudTex = [1, 2, 3, 4].map((s) => texFrom(cloudCanvas(s * 97)));
+const cloudTex = [1, 2, 3, 4].map((s) => texFrom(cloudCanvas(s * 97), { resolution: CLOUD_K }));
 
 // ---- state ----
 let w = null,

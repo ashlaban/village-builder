@@ -270,7 +270,8 @@ const walkable =
 // own data: never in `st`, never saved, the same after a load. Should a tile's standing change after all, invalidateReach sees it
 // and the lists are searched again. One list a house and reach asked for, of at most 3 * steps * (steps + 1) + 1 tiles.
 const REACH = new WeakMap(); // lint-allow: closure derived from the world alone, as sim/fish's lakeSize; holds nothing of a run
-function reachTiles(w: World, from: number, steps: number) {
+const RINGS = new WeakMap<Int32Array, Int32Array>(); // lint-allow: derived from a list of REACH, and gone with it
+function reachTiles(w: World, from: number, steps: number): Int32Array {
   let r = REACH.get(w);
   if (!r) REACH.set(w, (r = { lists: new Map(), stood: null }));
   const key = from * 256 + steps;
@@ -280,11 +281,22 @@ function reachTiles(w: World, from: number, steps: number) {
       r.stood = new Uint8Array(w.N);
       for (let i = 0; i < w.N; i++) r.stood[i] = passable(w, i) ? 1 : 0;
     }
-    list = Int32Array.from(bfs(w, from, steps, walkable(w)).dist.keys());
+    const { dist } = bfs(w, from, steps, walkable(w)),
+      ends = new Int32Array(steps + 1);
+    list = Int32Array.from(dist.keys());
+    for (const d of dist.values()) ends[d]++;
+    for (let d = 1; d <= steps; d++) ends[d] += ends[d - 1];
     r.lists.set(key, list);
+    RINGS.set(list!, ends);
   }
   return list;
 }
+// Those tiles, and in `ends` how many of them lie within 0, 1, ... `steps` steps: they come in the order of their steps, so the steps to
+// each are read off as the list is gone through (sim/dig nearestDig), with no search and nothing made.
+const reachRings = (w: World, from: number, steps: number) => {
+  const tiles = reachTiles(w, from, steps);
+  return { tiles, ends: RINGS.get(tiles)! };
+};
 // What the slope of the step between a and b multiplies its cost by: Tobler's hiking function made symmetric around the flat (VB-438),
 // exp(SLOPE.tobler |S|) for the slope S = SLOPE.grade times the elevation between them, up or down alike (so the way back costs what
 // the way there does), at most SLOPE.max; 1 on the level. Water lies at sea level; a worn path does not flatten a slope.
@@ -494,6 +506,7 @@ export {
   cutTests,
   walkable,
   reachTiles,
+  reachRings,
   partOf,
   slopeFactor,
   stepCost,

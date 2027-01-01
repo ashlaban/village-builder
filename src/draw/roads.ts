@@ -300,21 +300,22 @@ function intoYards(N: Net, doors: Map<number, number>) {
 }
 // The lines eased into curves, every point clear of the yards it passes.
 function* ease(N: Net): Steps<void> {
-  for (const n of N.nodes.values()) if (!n.held) [n.x, n.y] = clear(N.w, n, n.x, n.y);
+  for (const n of N.nodes.values()) if (!n.held) clear(N.w, n, n.x, n.y);
+  const free = [...N.nodes.values()].filter((n) => !n.held && n.to.length >= 2),
+    to = new Float64Array(2 * free.length); // where each is drawn to in the round, x and y
   for (let r = 0; r < ROADS.ease; r++) {
-    const moved: [Node, number, number][] = [];
-    for (const n of N.nodes.values()) {
-      if (n.held || n.to.length < 2) continue;
+    free.forEach((n, k) => {
       let x = 0,
         y = 0;
       for (const t of n.to) {
         x += nodeAt(N, t).x / n.to.length;
         y += nodeAt(N, t).y / n.to.length;
       }
-      moved.push([n, (n.x + x) / 2, (n.y + y) / 2]);
-    }
+      to[2 * k] = (n.x + x) / 2;
+      to[2 * k + 1] = (n.y + y) / 2;
+    });
     yield;
-    for (const [n, x, y] of moved) [n.x, n.y] = clear(N.w, n, x, y);
+    free.forEach((n, k) => clear(N.w, n, to[2 * k], to[2 * k + 1]));
     yield;
   }
 }
@@ -369,8 +370,8 @@ function toEdge(n: Node, l: number[][]) {
   n.x += dx * (wide / 2 / near - 1);
   n.y += dy * (wide / 2 / near - 1);
 }
-// (x, y), where node n is eased to, kept ROADS.off clear of the yards beside its tile, and off water.
-function clear(w: World, n: Node, x: number, y: number): [number, number] {
+// Sets node n at (x, y), where it is eased to, kept ROADS.off clear of the yards beside its tile, and off water.
+function clear(w: World, n: Node, x: number, y: number) {
   const t = Math.floor(n.c / 49);
   for (let k = 0; k < 6; k++) {
     const h = w.nb[t * 6 + k];
@@ -383,7 +384,8 @@ function clear(w: World, n: Node, x: number, y: number): [number, number] {
     x = w.hx[h] + (dx * least) / m;
     y = w.hy[h] + (dy * least) / m;
   }
-  return [x, y];
+  n.x = x;
+  n.y = y;
 }
 const round = (v: number) => Math.round(v * 4) / 4;
 // Where the line from a to b crosses the one from p to q, or null.

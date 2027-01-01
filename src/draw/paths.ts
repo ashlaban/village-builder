@@ -120,14 +120,16 @@ function band(
   ctx.beginPath();
   for (const { points, half } of lines) {
     const h = half + layer.add,
-      side =
-        (s: number) =>
-        ([x, y, dx, dy]: number[]) => {
-          const e = h * s * (1 + 2 * layer.wander * noise(x - dy * h * s, y + dx * h * s, layer.length, layer.salt));
-          return [x - dy * e, y + dx * e];
-        };
-    const outline = [...points.map(side(1)), ...points.map(side(-1)).reverse()];
-    outline.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      n = points.length;
+    // out along one side and back along the other, told to ctx as they are worked out: kept in lists first, they were a sixth of all the
+    // memory the page made and threw away in a populous game (31 Dec 2026)
+    for (let k = 0; k < 2 * n; k++) {
+      const [x, y, dx, dy] = points[k < n ? k : 2 * n - 1 - k],
+        s = h * (k < n ? 1 : -1),
+        e = s * (1 + 2 * layer.wander * noise(x - dy * s, y + dx * s, layer.length, layer.salt));
+      if (k) ctx.lineTo(x - dy * e, y + dx * e);
+      else ctx.moveTo(x - dy * e, y + dx * e);
+    }
     // no closePath: the fill closes each outline itself, and in Chromium each call measures the whole path so far, which froze the
     // page for seconds where many roads were in view
     const r = h * (1 - 0.6 * layer.wander);
@@ -339,6 +341,37 @@ function panes(ctx: Ctx, w: World, tiles: Iterable<number>) {
       if (k === 5) ctx.closePath();
     }
 }
+// What a picture over the fields covers, in map units: [x0, y0, x1, y1], from NO_BOX on widened by each thing painted, so that the page
+// keeps no more of the picture than has something on it.
+type Box = [number, number, number, number];
+const NO_BOX: Readonly<Box> = [Infinity, Infinity, -Infinity, -Infinity];
+// Widened by what of `part`, a box, lies within the panes of `tiles`, each taken as the box about it.
+function widen(box: Box, w: World, tiles: Iterable<number>, part: Box) {
+  const high = w.R * FIELD_PANE,
+    side = w.AP * FIELD_PANE;
+  for (const i of tiles) {
+    const x0 = Math.max(part[0], w.hx[i] - side),
+      y0 = Math.max(part[1], w.hy[i] - high),
+      x1 = Math.min(part[2], w.hx[i] + side),
+      y1 = Math.min(part[3], w.hy[i] + high);
+    if (x0 >= x1 || y0 >= y1) continue;
+    box[0] = Math.min(box[0], x0);
+    box[1] = Math.min(box[1], y0);
+    box[2] = Math.max(box[2], x1);
+    box[3] = Math.max(box[3], y1);
+  }
+}
+// The box about a curve at its widest: its shade, its edge wandering out, and the tufts beside it.
+function curveBox([ax, ay, bx, by, cx, cy, width]: Curve): Box {
+  const out = width * LOOK.far + 8;
+  return [
+    Math.min(ax, bx, cx) - out,
+    Math.min(ay, by, cy) - out,
+    Math.max(ax, bx, cx) + out,
+    Math.max(ay, by, cy) + out,
+  ];
+}
+// box: widened by what is painted (widen).
 function drawOver(
   w: World,
   lv: Level,
@@ -348,6 +381,7 @@ function drawOver(
   make: () => HTMLCanvasElement,
   look: TileLooks = null,
   roads?: Network,
+  box?: Box,
 ): HTMLCanvasElement | null {
   if (!w.worn || l > LOOK.coarsest) return null;
   const { curves, snowy, sown } = chunkCurves(w, lv, cx, cy, look, roads);
@@ -356,6 +390,7 @@ function drawOver(
     ctx = canvas.getContext('2d'),
     sc = lv.scale;
   if (!ctx) throw new Error('drawOver: the canvas has no 2d context');
+  if (box) for (const c of [...curves, ...snowy]) widen(box, w, sown, curveBox(c));
   ctx.setTransform(sc, 0, 0, sc, -cx * lv.size * sc, -cy * lv.size * sc);
   paint(ctx, curves, sc, LOOK.bare);
   paint(ctx, snowy, sc, M_draw_season.TRODDEN);
@@ -405,4 +440,5 @@ function thin<T extends { t: string; x: number; y: number }>(
   items.length = n;
   return items;
 }
-export { LOOK, FIELD_PANE, drawChunk, drawOver, panes, thin };
+export { LOOK, FIELD_PANE, NO_BOX, drawChunk, drawOver, panes, thin, widen };
+export type { Box };

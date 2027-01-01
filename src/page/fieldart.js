@@ -349,8 +349,44 @@ function stoneArt(key, i = 0) {
   }
   return art.stone[k];
 }
+// A list whose every item is drawn when it is first asked for: a map has few of the halls, mills and churches, and the pictures of them all
+// took some 20 MB.
+function atFirstUse(draws) {
+  const list = [];
+  draws.forEach((draw, k) =>
+    Object.defineProperty(list, k, {
+      configurable: true,
+      enumerable: true,
+      get() {
+        const value = draw();
+        Object.defineProperty(list, k, { value, enumerable: true });
+        return value;
+      },
+    }),
+  );
+  return list;
+}
+// Building texture `t` with snow on its roof, or undefined for one that takes none; drawn at its first use where it is so held (makeArt).
+function snowLook(t) {
+  const s = art.snowOf && art.snowOf.get(t);
+  if (typeof s !== 'function') return s;
+  const drawn = s();
+  art.snowOf.set(t, drawn);
+  return drawn;
+}
 function makeArt(R) {
   const T = (c) => texFrom(c, { autoGenerateMipmaps: true, resolution: c.artK || 1 });
+  // a building drawn at its first use, and its look under snow (page/farmart roofSnow) at that one's
+  const B = (draw) => {
+    const t = T(draw());
+    art.snowOf.set(t, () => {
+      roofSnow = true;
+      const c = draw();
+      roofSnow = false;
+      return T(c);
+    });
+    return t;
+  };
   fieldTex = {};
   workedShapes = {}; // of the old world's tile size (page/fieldpart)
   for (const k of Object.keys(FIELD_P)) fieldTex[k] = T(fieldCanvas(k, R));
@@ -358,9 +394,9 @@ function makeArt(R) {
   art = {
     stone: {}, // the looks in walls of stone drawn so far (stoneArt)
     stuga: [0, 1, 2].map((v) => T(stugaCanvas(v))),
-    hall: [0, 1, 2, 3].map((decor) => T(hallCanvas(decor))), // page/hallart, by its rounds of decoration
-    hallTiled: [0, 1, 2, 3].map((decor) => T(hallCanvas(decor, true))),
-    hallLit: T(hallLitCanvas()),
+    hall: atFirstUse([0, 1, 2, 3].map((decor) => () => B(() => hallCanvas(decor)))), // page/hallart, by its rounds of decoration
+    hallTiled: atFirstUse([0, 1, 2, 3].map((decor) => () => B(() => hallCanvas(decor, true)))),
+    hallLit: atFirstUse([() => T(hallLitCanvas())]),
     stugaTiled: [0, 1, 2].map((v) => T(stugaCanvas(v, true))),
     harbre: T(harbreCanvas()),
     lada: T(ladaCanvas()),
@@ -386,7 +422,7 @@ function makeArt(R) {
     glow: T(glowCanvas()),
     haystack: [0, 1, 2, 3].map((l) => T(haystackCanvas(l))),
     manure: [0, 1, 2].map((l) => T(manureCanvas(l))),
-    craft: craftTextures(T), // by the facility's kind: [its fire out, its fire lit] (page/craftart)
+    craft: craftTextures(B), // by the facility's kind: [its fire out, its fire lit] (page/craftart)
     pile: Object.fromEntries(Object.keys(PILES).map((look) => [look, T(pileCanvas(look))])), // page/stillart
     boat: T(boatCanvas()),
     rowed: T(rowedCanvas()), // a boat at sea (page/stillart)
@@ -399,12 +435,8 @@ function makeArt(R) {
   };
   // the buildings under snow (VB-083): each roof's texture beside the same building's with snow on its roof (page/farmart roofSnow)
   roofSnow = true;
-  const craftSnow = craftTextures(T);
   art.snowOf = new Map([
-    ...Object.keys(art.craft).flatMap((k) => art.craft[k].map((t, lit) => [t, craftSnow[k][lit]])),
     ...art.stuga.map((t, v) => [t, T(stugaCanvas(v))]),
-    ...art.hall.map((t, decor) => [t, T(hallCanvas(decor))]),
-    ...art.hallTiled.map((t, decor) => [t, T(hallCanvas(decor, true))]),
     ...art.stugaTiled.map((t, v) => [t, T(stugaCanvas(v, true))]),
     [art.harbre, T(harbreCanvas())],
     [art.lada, T(ladaCanvas())],
