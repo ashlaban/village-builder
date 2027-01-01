@@ -215,16 +215,16 @@ const DIMS = [
       ['none', 'Do not inherit'],
     ],
   },
-  // VB-816 (design.md, Built ways, passage and upkeep: Passage on foot, Decided 3 Nov): whether a walker may cross another's meadow while
-  // its hay stands, or only along a path or a lane over it; read where the tile lies, by the village whose land it is (sim/passage).
-  // Fields in crop are never crossed, whatever the custom.
+  // VB-816 (design.md, Built ways, passage and upkeep: Passage on foot, Decided 3 Nov): whether a herd is driven over a meadow while its
+  // hay stands, or only along a path or a lane over it; read where the tile lies, by the village whose land it is (sim/passage). Walkers
+  // cross any field or meadow (Kim, 29 Nov 2026), and no herd a field in crop, whatever the custom.
   {
     key: 'passage',
     label: 'Passage over standing hay',
     m: 0.5,
     opts: [
       ['free', 'Anyone may cross a meadow'],
-      ['ways', 'A meadow in grass is crossed only along its ways'],
+      ['ways', 'Herds cross a meadow in grass only along its ways'],
     ],
   },
   // VB-312 (design.md, Loans, obligations and cases: Interest and due; Slice 5's practices): what a grain loan is repaid with at the
