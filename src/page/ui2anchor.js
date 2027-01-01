@@ -97,7 +97,7 @@ function anchorMark(hh, f) {
               : P.kind === 'market'
                 ? anchorMarket(P.id)
                 : P.kind === 'want'
-                  ? anchorWant(P.over)
+                  ? anchorWant(P.over, P.id)
                   : P.kind === 'isle'
                     ? anchorIsle(P.id)
                     : P.kind === 'note'

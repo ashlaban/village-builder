@@ -8643,6 +8643,27 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   outline: 2px dashed #1f2a26;
   outline-offset: 1px;
 }
+/* a village's row in the panel of a mark several share */
+.u2 .u2-wantin button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.u2-wantin button > span:first-child {
+  flex: 1;
+}
+.u2-wantin .u2-want {
+  display: flex;
+  gap: 4px;
+}
 .u2-anch.want .u2-abody {
   width: 324px;
   max-width: calc(100vw - 24px);

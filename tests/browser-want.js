@@ -144,6 +144,51 @@ assert(html.includes('window.__want'), 'page hook exists');
     await shot('spades');
     await run('closePlace()');
     assert.match(await run(`$('wantedKey').textContent`), /no maker for it yet/, "a good's key again");
+    // far out, marks that would lie over each other are one (Kim, 1 Jan 2027): every village's pieces still counted, a tap lists the
+    // villages, a tap on one its buyers; zoomed in the mark parts and the panel stays with its village
+    await page.locator('[data-want="cookpot"]').tap();
+    const two = JSON.parse(
+      await run(`(() => {
+        const c = st.villages[${made.v}].center,
+          u = st.villages.find((v) => v.id !== ${made.v} && v.farmsteads.some((i) => st.farmsteads[i].household !== null)),
+          h = u.farmsteads.map((i) => st.farmsteads[i].household).find((x) => x !== null);
+        u.center = Grid.hexAt(w, w.hx[c] + 200, w.hy[c]); // a test's write: its green beside the other's
+        st.households[h].cookpot = null;
+        st.asks.open.cookpot.push({ household: h, n: 1, made: st.t, basis: 'swap', maker: null, sought: 0 });
+        want = null;
+        cam.z = zt = Math.max(zMin(), 0.08); // their greens some 16 px apart
+        refreshWant();
+        redraw('all');
+        return JSON.stringify({ u: u.id });
+      })()`),
+    );
+    const joined = `wantPlaces().find((m) => m.villages.includes(${two.u}) && m.villages.includes(${made.v}))`;
+    await page.waitForFunction((s) => window.__want(s), `!!${joined} && u2Anchor.has(${joined}.id)`);
+    assert(
+      await run('wantPlaces().reduce((s, m) => s + wantPieces(m.list), 0) === wantPieces(want.list)'),
+      'a joined mark loses none of the pieces',
+    );
+    const lying = `(() => {
+      const B = [...u2Anchor].filter(([k]) => k.startsWith('wantv')).map(([, a]) => a.el.getBoundingClientRect());
+      return B.some((p, i) => B.slice(i + 1).some((q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom));
+    })()`;
+    assert(!(await run(lying)), 'no mark over another');
+    await shot('joined');
+    await tapMark(await run(`${joined}.id`));
+    await panel.waitFor();
+    assert.match(await panel.innerText(), /pots, \d+ villages/, 'the villages of the mark');
+    await shot('villages');
+    await page.waitForTimeout(500); // the tap that opened the panel presses nothing in it
+    await panel.locator(`[data-hud="wantin"][data-v="${made.v}"]`).tap();
+    await page.waitForFunction(
+      (n) => document.querySelector('.u2-anch.want h2')?.textContent.endsWith(n),
+      `, ${made.name}`,
+    );
+    assert((await faces(made.a)) >= 1, "the village's buyers");
+    await run(`cam.z = zt = 0.55; 0`);
+    await page.waitForFunction((k) => window.__want(`ui.panel?.over === '${k}' && u2Anchor.has('${k}')`), mark);
+    assert.match(await panel.innerText(), new RegExp(made.name), 'the panel stays with its village as the mark parts');
+    await run('closePlace()');
     // zoomed in: a mark a house
     await page.locator('[data-want="cookpot"]').tap();
     await run('cam.z = zt = 0.9; 0');
