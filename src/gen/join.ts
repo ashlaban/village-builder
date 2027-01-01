@@ -176,4 +176,4 @@ function join(p: IslesPlan, made: Ground[], R: number, rand: () => number): Omit
   };
 }
 
-export { join, SEA, DRY };
+export { join, frameOf, SEA, DRY };

@@ -611,6 +611,50 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
   color: #e3eeea;
   transition: opacity 0.7s;
 }
+/* the sea chart behind the words (page/chart): paper, before anything is drawn on it */
+.loader-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: radial-gradient(circle at center, #f3e8cb 20%, #d9c294 75%);
+}
+.loader-art canvas,
+.loader-art .ship {
+  position: absolute;
+}
+.loader-art .isle {
+  animation: inked 1.2s ease-out;
+}
+/* the ship's keel stands at the element's corner, so that page/chart places it by one point */
+.loader-art .ship {
+  left: 0;
+  top: 0;
+  transition: transform 1.2s ease-out;
+}
+.loader-art .ship svg {
+  display: block;
+  margin: -81px 0 0 -44px;
+  transform-origin: 50% 85%;
+  animation: bob 3.6s ease-in-out infinite alternate;
+}
+.loader > div:not(.loader-art) {
+  position: relative;
+  z-index: 1;
+}
+@keyframes inked {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes bob {
+  from {
+    transform: rotate(-3deg) translateY(1px);
+  }
+  to {
+    transform: rotate(3deg) translateY(-2px);
+  }
+}
 .loader.done {
   opacity: 0;
   pointer-events: none;
@@ -646,7 +690,14 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
 }
 @media (prefers-reduced-motion: reduce) {
   .loader {
+    transition-duration: 1ms; /* not none: the chart is let go of when it ends (page/chart) */
+  }
+  .loader-art .ship {
     transition: none;
+  }
+  .loader-art .isle,
+  .loader-art .ship svg {
+    animation: none;
   }
 }
 

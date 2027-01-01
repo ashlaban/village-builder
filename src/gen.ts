@@ -42,6 +42,9 @@ type CoverThresholds = typeof BASE_COVER;
 type Noise = ReturnType<typeof makeSimplex>;
 // the options generate takes, each optional (the page's loader and editor, the tools and the tests pass some of them)
 interface GenOptions {
+  // told the land as it is raised, an island at a time on a planned map, with where its window's corner lies and the whole
+  // map's width and height, in map units; it only looks (page/chart, the loading screen's sea chart)
+  raised?: (land: Ground, x: number, y: number, W: number, H: number) => void;
   cover?: Partial<CoverThresholds>;
   R?: number;
   cols?: number;
@@ -901,7 +904,11 @@ function* scaled<T>(it: Generator<number, T>, from: number, of: number): Generat
 function* generate(seed: number, opt: GenOptions = {}) {
   // ground's part of the work, the rest settle's
   const land = 0.8;
-  if (!opt.isles) return yield* scaled(settle(yield* scaled(ground(seed, opt), 0, land), seed, opt), land, 1 - land);
+  if (!opt.isles) {
+    const whole = yield* scaled(ground(seed, opt), 0, land);
+    opt.raised?.(whole, 0, 0, whole.W, whole.H);
+    return yield* scaled(settle(whole, seed, opt), land, 1 - land);
+  }
   const { landFrac, cols, rows, R = 28 } = opt,
     p = M_gen_isles.plan(seed, {
       land: (landFrac || 0.36) * (cols || 280) * (rows || 200),
@@ -913,11 +920,15 @@ function* generate(seed: number, opt: GenOptions = {}) {
     }),
     all = p.isles.reduce((a, i) => a + i.cols * i.rows, 0),
     made: Ground[] = [];
+  const { W, H } = M_gen_join.frameOf(p, R, 1);
   let done = 0;
   for (const i of p.isles) {
     const it = ground(i.seed, M_gen_isles.isleOptions(p, i, opt)),
       part = i.cols * i.rows;
     made.push(yield* scaled(it, (land * done) / all, (land * part) / all));
+    const { STEP } = made[made.length - 1],
+      x = Math.floor((i.window.col * SQ3 * R) / STEP) * STEP; // a window's corner lies on the map's coarse grid (gen/join coarse)
+    opt.raised?.(made[made.length - 1], x, i.window.row * 1.5 * R, W, H);
     done += part;
   }
   const rand = mulberry32(seed),

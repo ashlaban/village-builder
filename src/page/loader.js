@@ -3,7 +3,9 @@
 const loader = $('loader');
 const setLoad = (text, p) => {
   if (text) $('loadText').textContent = text;
-  if (p != null) $('loadBar').style.width = (p * 100).toFixed(1) + '%';
+  if (p == null) return;
+  $('loadBar').style.width = (p * 100).toFixed(1) + '%';
+  chartSail(p);
 };
 async function drive(gen, onP) {
   let r,
@@ -193,12 +195,17 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
   building = true;
   loader.classList.remove('done');
   setLoad('Generating the archipelago', 0);
+  chartOpen(); // the sea chart behind the words, each island inked in as it is made
   while (demoJob) await demoJob; // a showcase island is still being raised: it is swapped in first, and out again below
   await frame();
   await frame();
-  const wd = await drive(G.generate(seed, opt), (p) => setLoad(null, p * 0.5));
+  const byHand = custom && custom.apply; // land changed by hand is inked in whole, once the changes are laid on it
+  const wd = await drive(G.generate(seed, byHand ? opt : { ...opt, raised: chartLand }), (p) => setLoad(null, p * 0.5));
   VB['coast/shape'].begin(wd, opt); // the finer coast's trial (src/coast)
-  if (custom && custom.apply) custom.apply(wd);
+  if (byHand) {
+    custom.apply(wd);
+    chartLand(wd);
+  }
   // the land's options, kept with the world for its saves
   if (save) wd.made = save.made;
   else if (custom) {
