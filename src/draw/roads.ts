@@ -50,49 +50,69 @@ type Levels = Map<number, Int8Array>;
 const raw = (n: number) => Math.log2(1 + n) - 0.64;
 const times = (level: number) => 2 ** (level + 0.64) - 1; // the crossings a level stands for
 const least = (w: World, t: number) => (w.dev[t] === 2 ? ROADS.green : ROADS.shown);
-// The levels now, held near those they were (`was`), how many small hexes are shown, and how many of them have changed.
-function* levelsOf(w: World, was: Levels | null): Steps<{ levels: Levels; changed: number; shown: number }> {
-  const levels: Levels = new Map();
+// The level of a small hex crossed n times, held near the one it was (`old`, -1 for none).
+function levelNow(n: number, old: number) {
+  const now = n > 0 ? raw(n) : -1,
+    held = old >= 0 && now > old - ROADS.hold && now < old + 1 + ROADS.hold;
+  return held ? old : Math.max(-1, Math.floor(now));
+}
+// Whether enough of the small hexes shown have changed level since `was` for the roads to be drawn anew. Asked every game hour and mostly
+// answered no, so it only counts: the levels are read into lists of their own once they are wanted (levelsOf).
+function* wornAnew(w: World, was: Levels): Steps<boolean> {
   let moved = 0,
     shown = 0,
     k = 0;
   for (const [t, { n }] of w.foot) {
     if (++k % 64 === 0) yield;
     if (w.dev[t] === 3 || w.water[t]) continue;
-    const L = new Int8Array(49).fill(-1),
-      had = was?.get(t),
+    const had = was.get(t),
       from = least(w, t);
     for (let s = 0; s < 49; s++) {
       const old = had ? had[s] : -1,
-        now = n[s] > 0 ? raw(n[s]) : -1,
-        held = old >= 0 && now > old - ROADS.hold && now < old + 1 + ROADS.hold;
-      L[s] = held ? old : Math.max(-1, Math.floor(now));
-      if (old < from && L[s] < from) continue;
+        now = levelNow(n[s], old);
+      if (old < from && now < from) continue;
       shown++;
-      if (old !== L[s]) moved++;
+      if (old !== now) moved++;
     }
-    levels.set(t, L);
   }
   // the ways of a tile whose wear has faded wholly (sim/foot) are gone: each a change
-  for (const [t, had] of was ?? []) {
+  for (const [t, had] of was) {
     if (w.foot.has(t) || w.dev[t] === 3) continue;
-    const gone = had.filter((level) => level >= least(w, t)).length;
-    shown += gone;
-    moved += gone;
+    const from = least(w, t);
+    for (let s = 0; s < 49; s++)
+      if (had[s] >= from) {
+        shown++;
+        moved++;
+      }
   }
-  return { levels, changed: moved, shown };
+  return moved > ROADS.anew * shown;
+}
+// The levels now, held near those they were (`was`).
+function* levelsOf(w: World, was: Levels | null): Steps<Levels> {
+  const levels: Levels = new Map();
+  let k = 0;
+  for (const [t, { n }] of w.foot) {
+    if (++k % 64 === 0) yield;
+    if (w.dev[t] === 3 || w.water[t]) continue;
+    const L = new Int8Array(49),
+      had = was?.get(t);
+    for (let s = 0; s < 49; s++) L[s] = levelNow(n[s], had ? had[s] : -1);
+    levels.set(t, L);
+  }
+  return levels;
 }
 
 // ---- the small hexes shown, and which are joined ----
-// A point of the network: its small hex c (under 0: a point in a gate or a yard), place, level, the points it is joined to; held: not eased.
-type Node = { c: number; x: number; y: number; q: number; to: number[]; held: boolean; width: number };
-type Net = { w: World; levels: Levels; nodes: Map<number, Node>; root: Map<number, number> };
+// A point of the network: its small hex c (under 0: a point in a gate or a yard), place, level, the points it is joined to; held: not eased;
+// seen: the last search that came by it (near).
+type Node = { c: number; x: number; y: number; q: number; to: number[]; held: boolean; width: number; seen: number };
+type Net = { w: World; levels: Levels; nodes: Map<number, Node>; root: Map<number, number>; searches: number };
 const levelAt = (N: Net, c: number) => (c < 0 ? -1 : (N.levels.get(Math.floor(c / 49))?.[c % 49] ?? -1));
 function nodeAt(N: Net, c: number): Node {
   let n = N.nodes.get(c);
   if (!n) {
     const [x, y] = placeOf(N.w, c);
-    N.nodes.set(c, (n = { c, x, y, q: Math.max(0, levelAt(N, c)), to: [], held: false, width: 0 }));
+    N.nodes.set(c, (n = { c, x, y, q: Math.max(0, levelAt(N, c)), to: [], held: false, width: 0, seen: 0 }));
   }
   return n;
 }
@@ -113,28 +133,30 @@ function join(N: Net, a: number, b: number) {
     rb = pieceOf(N, b);
   if (ra !== rb) N.root.set(ra, rb);
 }
-// Whether b is within `far` steps of a along the network.
-function near(N: Net, a: number, b: number, far: number) {
-  const seen = new Set([a]);
-  let edge = [a];
-  for (let k = 0; k < far && edge.length; k++) {
-    const next: number[] = [];
-    for (const x of edge)
-      for (const y of nodeAt(N, x).to) {
+// Whether b is within `far` steps of a along the network. Asked thousands of times a network: the points reached are marked with the
+// search's number and put in one list, `reached`, gone through step by step.
+function near(N: Net, a: number, b: number, far: number, reached: Node[]) {
+  const search = ++N.searches,
+    from = nodeAt(N, a);
+  from.seen = search;
+  reached.length = 0;
+  reached.push(from);
+  for (let k = 0, at = 0; k < far && at < reached.length; k++)
+    for (const end = reached.length; at < end; at++)
+      for (const y of reached[at].to) {
         if (y === b) return true;
-        if (seen.has(y)) continue;
-        seen.add(y);
-        next.push(y);
+        const n = nodeAt(N, y);
+        if (n.seen === search) continue;
+        n.seen = search;
+        reached.push(n);
       }
-    edge = next;
-  }
   return false;
 }
 // A fixed small number by pair, to settle ties.
 const tie = (a: number, b: number) => ((Math.imul(a ^ 0x9e3779b9, 2654435761) ^ Math.imul(b, 40503)) >>> 0) / 2 ** 34;
 // The small hexes worn enough to show, joined: the most worn links first, as a tree; then the links that close a ring round something.
 function* joined(w: World, levels: Levels): Steps<Net> {
-  const N: Net = { w, levels, nodes: new Map(), root: new Map() },
+  const N: Net = { w, levels, nodes: new Map(), root: new Map(), searches: 0 },
     links: { a: number; b: number; s: number }[] = [];
   for (const [t, L] of [...levels].sort((a, b) => a[0] - b[0]))
     for (let s = 0; s < 49; s++) if (L[s] >= least(w, t)) nodeAt(N, t * 49 + s);
@@ -156,9 +178,10 @@ function* joined(w: World, levels: Levels): Steps<Net> {
     if (pieceOf(N, l.a) === pieceOf(N, l.b)) closing.push(l);
     else join(N, l.a, l.b);
   }
+  const reached: Node[] = [];
   for (const { a, b } of closing) {
     if (++k % 64 === 0) yield;
-    if (!near(N, a, b, ROADS.ring)) join(N, a, b);
+    if (!near(N, a, b, ROADS.ring, reached)) join(N, a, b);
   }
   return N;
 }
@@ -218,7 +241,11 @@ function joinDoor(N: Net, c: number, own: number) {
 
 // ---- short side ways and small pieces dropped ----
 function drop(N: Net, c: number) {
-  for (const y of nodeAt(N, c).to) nodeAt(N, y).to = nodeAt(N, y).to.filter((x) => x !== c);
+  for (const y of nodeAt(N, c).to) {
+    const to = nodeAt(N, y).to,
+      i = to.indexOf(c);
+    if (i >= 0) to.splice(i, 1);
+  }
   N.nodes.delete(c);
 }
 // The side way that ends at c, if it is a stub: under ROADS.stub from a joint, with no door on it.
@@ -241,7 +268,8 @@ function stubFrom(N: Net, c: number, doorAt: Set<number>): number[] {
 function* prune(N: Net, doorAt: Set<number>): Steps<void> {
   // the shortest first and of those the least worn, so that a way is not taken for a side way of its own twigs
   for (let most = 1; most < ROADS.stub; most++) {
-    const ends = [...N.nodes.values()].filter((n) => n.to.length === 1 && !doorAt.has(n.c));
+    const ends: Node[] = [];
+    for (const n of N.nodes.values()) if (n.to.length === 1 && !doorAt.has(n.c)) ends.push(n);
     for (const { c } of ends.sort((a, b) => a.q - b.q || a.c - b.c)) {
       if (N.nodes.get(c)?.to.length !== 1) continue;
       const way = stubFrom(N, c, doorAt);
@@ -285,7 +313,16 @@ function intoYards(N: Net, doors: Map<number, number>) {
   const { w, nodes } = N;
   let made = -1;
   const put = (x: number, y: number, to: Node): Node => {
-    const p = { c: made--, x, y, q: to.q, to: [to.c], held: true, width: Math.max(to.width, ROADS.width.gate) };
+    const p = {
+      c: made--,
+      x,
+      y,
+      q: to.q,
+      to: [to.c],
+      held: true,
+      width: Math.max(to.width, ROADS.width.gate),
+      seen: 0,
+    };
     to.to.push(p.c);
     nodes.set(p.c, p);
     return p;
@@ -339,7 +376,7 @@ function alongBank(N: Net) {
   const { w } = N,
     net: Network = { byTile: new Map(), fords: new Map() };
   for (const n of N.nodes.values())
-    if (n.c >= 0)
+    if (n.c >= 0 && w.river[Math.floor(n.c / 49)])
       ford(
         w,
         net,
@@ -486,7 +523,8 @@ const NETWORKS = new WeakMap<World, Kept>(); // lint-allow: derived from the wor
 // (page/chunks roadsRound), while each chunk painted asks for it too.
 const HELD = new WeakSet<World>(); // lint-allow: which picture the page holds, nothing of the run
 const hold = (w: World, on: boolean) => void (on ? HELD.add(w) : HELD.delete(w));
-// The network drawn now: worked out anew when a house, a gate or a field has changed, or enough of the wear (ROADS.anew).
+// The network drawn now: worked out anew when a house, a green or a gate has changed, or enough of the wear (ROADS.anew). A field or a
+// meadow moves no way (a way over one is painted over it, draw/paths), so one cleared or let go asks for none.
 // While the page holds it (hold) it is the one worked out last, so that asking costs nothing, until asked `anew`.
 function* networkSteps(w: World, anew = false): Steps<Network> {
   if (!w.foot) return { byTile: new Map(), fords: new Map() }; // land no one has lived on: the editor's, before its run
@@ -494,13 +532,12 @@ function* networkSteps(w: World, anew = false): Steps<Network> {
   if (last && last.foot === w.foot) return last.net;
   let key = w.N;
   for (let i = 0; i < w.N; i++)
-    if (w.dev[i]) key = Math.imul(key ^ (i * 64 + w.dev[i] * 8 + (w.dev[i] === 3 ? w.gate[i] + 1 : 0)), 2654435761);
+    if (w.dev[i] > 1) key = Math.imul(key ^ (i * 64 + w.dev[i] * 8 + (w.dev[i] === 3 ? w.gate[i] + 1 : 0)), 2654435761);
   const was = NETWORKS.get(w),
     had = was && was.foot === w.foot ? was : null,
-    now = yield* levelsOf(w, had ? had.levels : null),
-    worn = !had || now.changed > ROADS.anew * now.shown;
+    worn = !had || (yield* wornAnew(w, had.levels));
   if (had && !worn && had.key === key) return had.net;
-  const levels = had && !worn ? had.levels : now.levels;
+  const levels = had && !worn ? had.levels : yield* levelsOf(w, had ? had.levels : null);
   for (const t of levels.keys()) if (w.dev[t] === 3) levels.delete(t); // a house raised since they were read
   const net = yield* build(w, levels);
   NETWORKS.set(w, { net, key, levels, foot: w.foot });
