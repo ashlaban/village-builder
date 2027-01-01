@@ -1289,7 +1289,7 @@ body:not(.brushing) .ed-fold {
 /* the game's guide (VB-1124, page/guide): a row a kind of work or a thing, opened for its needs, gifts and details */
 .saves-screen > .panel.guide {
   width: min(620px, 100%);
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - max(16px, env(safe-area-inset-top, 0px)) - max(16px, env(safe-area-inset-bottom, 0px)));
   grid-template-rows: auto auto minmax(0, 1fr);
 }
 .guide-tabs {
