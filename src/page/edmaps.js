@@ -255,31 +255,6 @@ function tileWind(wd, i) {
     sp = Math.hypot(wd.flow[2 * i], wd.flow[2 * i + 1]);
   return wd.water[i] || !wd.shelter ? U * sp : U * (1 - wd.shelter[i]) * Math.max(1, sp);
 }
-// ---- the coarse grid as a picture ----
-// The relief is raised on a grid of cells STEP map units apart, about three across a tile (gen/climate): a canvas of `up` pixels a cell,
-// laid over the map as a sprite, `px(gx, gy)` the colour [r, g, b, a] at a point of the grid (cell units) or null for none.
-function gridSprite(wd, up, px, smooth) {
-  const cw = wd.CW * up,
-    ch = wd.CH * up,
-    c = makeCanvas(cw, ch),
-    g = c.getContext('2d'),
-    img = g.createImageData(cw, ch);
-  for (let y = 0; y < ch; y++)
-    for (let x = 0; x < cw; x++) {
-      const v = px((x + 0.5) / up - 0.5, (y + 0.5) / up - 0.5);
-      if (!v) continue;
-      const o = (y * cw + x) * 4;
-      img.data[o] = v[0];
-      img.data[o + 1] = v[1];
-      img.data[o + 2] = v[2];
-      img.data[o + 3] = v[3];
-    }
-  g.putImageData(img, 0, 0);
-  const s = new PIXI.Sprite(texFrom(c, { scaleMode: smooth ? 'linear' : 'nearest' }));
-  s.scale.set(wd.STEP / up);
-  s.position.set(-wd.STEP / 2, -wd.STEP / 2);
-  return s;
-}
 // the grid's value at a point, between its four cells
 function gridAt(wd, arr, gx, gy) {
   gx = Math.max(0, Math.min(wd.CW - 1.001, gx));
@@ -317,29 +292,18 @@ function basinRanks(size, min) {
 /** @param {number[]} c */
 const toHex = (c) => (c[0] << 16) | (c[1] << 8) | c[2];
 
-// The world's one drainage (Kim, 19 Dec 2026: one model): gen/climate drain on the coarse grid, as the tiles read it (gen/rivers
-// tileDrain), the drainage the rivers follow and the valleys' wetness reads. Each land and lake tile drains to one neighbour; its basin
-// is the sea tile the water reaches, and the label is the tile's catchment, in tiles of land at the world's mean rain.
+// The world's one drainage (Kim, 19 Dec 2026: one model), the one the rivers follow and the valleys' wetness reads, as the generator
+// kept it (gen/rivers basins). Each land and lake tile drains to one neighbour; its basin is the sea tile the water reaches, and the label
+// is the tile's catchment, in tiles of land at the world's mean rain.
 let tbG = null,
   tbOn = false,
   tbFor = null,
   tbSig = 0,
-  tbBasin = null,
-  tbAcc = null,
   tbLabels = null;
-function measureTileBasins(wd) {
-  const C = VB['gen/climate'],
-    raw = C.rawWet(wd),
-    cells = { ...C.drain(wd.elev, wd.CW, wd.CH, raw), mean: C.landMean(raw, wd.elev) },
-    { down, order, acc } = VB['gen/rivers'].tileDrain(wd, cells, wd.CW, wd.STEP),
-    basin = new Int32Array(wd.N).fill(-1),
-    size = new Int32Array(wd.N);
-  for (const j of order) {
-    const d = down[j];
-    basin[j] = wd.ocean[d] ? d : basin[d];
-    if (basin[j] >= 0) size[basin[j]]++;
-  }
-  return { basin, acc: Int32Array.from(acc, Math.round), size };
+function basinSizes(wd) {
+  const size = new Int32Array(wd.N);
+  for (const b of wd.outlet) if (b >= 0) size[b]++;
+  return size;
 }
 function drawTileBasins() {
   if (!w) return;
@@ -352,16 +316,14 @@ function drawTileBasins() {
     L.edbasins.addChild(tbG.mesh);
     tbLabels = tileLabels(L.edbasins);
   }
-  const { basin, acc, size } = measureTileBasins(w),
+  const size = basinSizes(w),
     { rank, n } = basinRanks(size, BASIN.min);
-  tbBasin = basin;
-  tbAcc = acc;
   const shown = Math.min(n, SHADE_COLOURS); // the largest, on a map of more
   tbG.paint(
     Array.from({ length: shown }, (_, r) => toHex(basinColour(r))),
     BASIN.alpha,
   );
-  tbG.lay(Array.from(basin, (b) => (b >= 0 ? rank[b] : -1)));
+  tbG.lay(Array.from(w.outlet, (b) => (b >= 0 ? rank[b] : -1)));
   const big = [...size].filter((s) => s >= BASIN.min).sort((a, b) => b - a);
   $('edbasinsKey').innerHTML =
     '<h2 class="menu-label">Drainage basins</h2><ul>' +
@@ -382,10 +344,10 @@ let tbAt = -1;
 function refreshTileBasins() {
   if (!tbOn) return;
   if (time - tbAt >= 0.5) ((tbAt = time), drawTileBasins());
-  if (tbLabels && tbAcc)
+  if (tbLabels)
     tbLabels.lay(
       {
-        value: (i) => (tbBasin[i] >= 0 && !w.ocean[i] ? tbAcc[i] : null),
+        value: (i) => (w.outlet[i] >= 0 && !w.ocean[i] ? w.gathers[i] : null),
         label: String,
         join: (vs) => vs.reduce((a, b) => Math.max(a, b)), // the water where most of it has gathered
       },
@@ -405,7 +367,6 @@ registerOverlay({
   group: 'nature',
   set: setTileBasins,
   refresh: refreshTileBasins,
-  keeps: true, // the whole map's drainage is measured for it
   reset: resetTileBasins,
   layer: L.edbasins,
   keyEl: $('edbasinsKey'),
@@ -436,7 +397,7 @@ const HEIGHT_RAMP = [
 ];
 // up: pixels a coarse cell; line: half a contour's width in them; steps: the contour spacings in metres, the finest that
 // gives at most `lines` contours up to the world's top
-const HEIGHT = { up: 4, alpha: 205, line: 0.7, steps: [5, 10, 20, 25, 50, 100, 200], lines: 15 };
+const HEIGHT = { up: 4, alpha: 205, line: 0.7, steps: [5, 10, 20, 25, 50, 100, 200], lines: 15, square: 256 };
 // The highest land of the world in metres (the coarse grid's top) and the contour spacing for it.
 function heightScale(wd) {
   let top = 0;
@@ -445,17 +406,99 @@ function heightScale(wd) {
   const step = HEIGHT.steps.find((s) => top / s <= HEIGHT.lines) || HEIGHT.steps[HEIGHT.steps.length - 1];
   return { top, step };
 }
-function heightColour(v) {
-  for (let k = 1; k < HEIGHT_RAMP.length; k++)
-    if (v <= HEIGHT_RAMP[k].at) {
-      const A = HEIGHT_RAMP[k - 1],
-        B = HEIGHT_RAMP[k],
-        t = (v - A.at) / (B.at - A.at);
-      return [0, 1, 2].map((c) => Math.round(A.c[c] + (B.c[c] - A.c[c]) * t));
-    }
-  return HEIGHT_RAMP[HEIGHT_RAMP.length - 1].c;
+// The ramp's colour at v (0 to 1), into `c`.
+function heightColour(v, c = [0, 0, 0]) {
+  let k = 1;
+  while (k < HEIGHT_RAMP.length - 1 && v > HEIGHT_RAMP[k].at) k++;
+  const A = HEIGHT_RAMP[k - 1],
+    B = HEIGHT_RAMP[k],
+    t = Math.min(1, (v - A.at) / (B.at - A.at));
+  for (let j = 0; j < 3; j++) c[j] = Math.round(A.c[j] + (B.c[j] - A.c[j]) * t);
+  return c;
 }
-let htS = null,
+// The relief's picture, `up` pixels a coarse cell, in squares of HEIGHT.square pixels: only those with land in them, the nearest to the
+// middle of the screen first, a row of pixels at a time (page/overlays slowly). One picture of the whole map, its sea too, held 43 MB twice
+// over and the page for 1.6 s at the first tap (Kim's phone, 1 Jan 2027). wd: the world; C: contours a unit of w.elev.
+function* heightSquares(wd, C) {
+  const { up, square: n } = HEIGHT,
+    px = wd.STEP / up,
+    land = landCells(wd);
+  yield;
+  for (const [a, b] of squaresWithLand(wd, land, n / up)) {
+    const c = makeCanvas(n, n),
+      g = c.getContext('2d'),
+      img = g.createImageData(n, n);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) heightPixel(wd, C, land, a * n + x, b * n + y, img.data, (y * n + x) * 4);
+      if (y % 8 === 7) yield;
+    }
+    g.putImageData(img, 0, 0);
+    const s = new PIXI.Sprite(texFrom(c, { scaleMode: 'linear' }));
+    s.scale.set(px);
+    s.position.set(a * n * px - wd.STEP / 2, b * n * px - wd.STEP / 2);
+    htS.addChild(s);
+    yield;
+  }
+}
+// The coarse cells a land tile lies over: 1 each.
+function landCells(wd) {
+  const out = new Uint8Array(wd.CW * wd.CH),
+    { STEP, CW, CH } = wd;
+  for (let i = 0; i < wd.N; i++) {
+    if (wd.water[i]) continue;
+    const x0 = Math.max(0, Math.floor((wd.hx[i] - wd.HW / 2) / STEP)),
+      x1 = Math.min(CW - 1, Math.ceil((wd.hx[i] + wd.HW / 2) / STEP)),
+      y1 = Math.min(CH - 1, Math.ceil((wd.hy[i] + wd.R) / STEP));
+    for (let y = Math.max(0, Math.floor((wd.hy[i] - wd.R) / STEP)); y <= y1; y++)
+      for (let x = x0; x <= x1; x++) out[y * CW + x] = 1;
+  }
+  return out;
+}
+// The squares of `m` cells a side with land in them or beside them, [a, b] by column and row, the nearest to the middle of the screen first.
+function squaresWithLand(wd, land, m) {
+  const out = [],
+    { CW, CH, STEP } = wd,
+    far = ([a, b]) => Math.hypot((a + 0.5) * m * STEP - cam.x, (b + 0.5) * m * STEP - cam.y);
+  const holds = (a, b) => {
+    for (let y = Math.max(0, b * m - 1); y <= Math.min(CH - 1, (b + 1) * m); y++)
+      for (let x = Math.max(0, a * m - 1); x <= Math.min(CW - 1, (a + 1) * m); x++)
+        if (land[y * CW + x] || wd.elev[y * CW + x] > 0) return true;
+    return false;
+  };
+  for (let b = 0; b * m < CH; b++) for (let a = 0; a * m < CW; a++) if (holds(a, b)) out.push([a, b]);
+  return out.sort((p, q) => far(p) - far(q));
+}
+// Pixel x, y of the relief's picture, into D at o: nothing on the water.
+const heightRgb = [0, 0, 0],
+  HEIGHT_INK = [40, 40, 36];
+function heightPixel(wd, C, land, x, y, D, o) {
+  const d = 1 / HEIGHT.up,
+    gx = (x + 0.5) * d - 0.5,
+    gy = (y + 0.5) * d - 0.5;
+  if (gx > wd.CW - 0.5 || gy > wd.CH - 0.5) return; // past the map's edge
+  const v = gridAt(wd, wd.elev, gx, gy);
+  let on = 0;
+  if (v <= 0) {
+    // a shore tile's land that the coarse grid has under water: the lowest colour, so that no land is left without
+    if (!land[Math.max(0, Math.round(gy)) * wd.CW + Math.max(0, Math.round(gx))]) return;
+    const i = Grid.hexAt(wd, gx * wd.STEP, gy * wd.STEP);
+    if (i < 0 || wd.water[i]) return;
+    heightColour(0, heightRgb);
+  } else {
+    // the contour: its share of the pixel, from how far the nearest round height lies (in pixels, by the slope here), so its edge is smooth
+    const f = v * C,
+      near = Math.round(f);
+    if (near > 0) {
+      const slope = Math.hypot(gridAt(wd, wd.elev, gx + d, gy) * C - f, gridAt(wd, wd.elev, gx, gy + d) * C - f);
+      if (slope > 0) on = clamp(HEIGHT.line + 0.5 - Math.abs(f - near) / slope, 0, 1);
+    }
+    heightColour(Math.min(1, v), heightRgb);
+  }
+  for (let k = 0; k < 3; k++) D[o + k] = Math.round(heightRgb[k] + (HEIGHT_INK[k] - heightRgb[k]) * on);
+  D[o + 3] = HEIGHT.alpha + 15 * on;
+}
+const htJob = slowly();
+let htS = null, // the squares painted
   htDepth = null,
   htOn = false,
   htFor = null,
@@ -463,35 +506,13 @@ let htS = null,
 function drawHeight() {
   if (!w || htFor === w) return;
   htFor = w;
-  if (htS) dropPicture(htS);
+  heightWipe();
   if (!htLabels) htLabels = tileLabels(L.edheight);
-  const up = HEIGHT.up,
-    M = worldMetres(w),
-    { top, step } = heightScale(w),
-    C = M / step, // contours a unit of w.elev
-    d = 1 / up,
-    line = [40, 40, 36];
-  htS = gridSprite(
-    w,
-    up,
-    (gx, gy) => {
-      const v = gridAt(w, w.elev, gx, gy);
-      if (v <= 0) {
-        // a shore tile's land that the coarse grid has under water: the lowest colour, so that no land is left without
-        const i = Grid.hexAt(w, gx * w.STEP, gy * w.STEP);
-        return i >= 0 && !w.water[i] ? [...heightColour(0), HEIGHT.alpha] : null;
-      }
-      // the contour: its share of the pixel, from how far the nearest round height lies (in pixels, by the slope here), so its edge is smooth
-      const f = v * C,
-        near = Math.round(f),
-        slope = Math.hypot(gridAt(w, w.elev, gx + d, gy) * C - f, gridAt(w, w.elev, gx, gy + d) * C - f),
-        on = near > 0 && slope > 0 ? clamp(HEIGHT.line + 0.5 - Math.abs(f - near) / slope, 0, 1) : 0,
-        c = heightColour(Math.min(1, v));
-      return [...c.map((x, k) => Math.round(x + (line[k] - x) * on)), HEIGHT.alpha + 15 * on];
-    },
-    true,
-  );
+  const M = worldMetres(w),
+    { top, step } = heightScale(w);
+  htS = new PIXI.Container();
   L.edheight.addChildAt(htS, 0);
+  htJob.start(heightSquares(w, M / step)); // contours a unit of w.elev
   if (!htDepth) {
     htDepth = hexShade(
       [0, ...DEPTH.edges].map((_, b) => depthColour(b)),
@@ -520,6 +541,13 @@ function drawHeight() {
     `</ul><p>The relief as raised, about three cells across a tile; a line every ${step} m. Label: the tile’s height in metres, ` +
     'or on the water its depth below the sea.</p>';
 }
+function heightWipe() {
+  htJob.stop();
+  if (!htS) return;
+  for (const q of htS.children.slice()) dropPicture(q);
+  htS.destroy();
+  htS = null;
+}
 function setHeight(on) {
   htOn = on;
   L.edheight.visible = on;
@@ -527,6 +555,7 @@ function setHeight(on) {
   else if (htLabels) htLabels.clear();
 }
 function refreshHeight() {
+  if (htOn) htJob.run();
   if (htOn && htLabels)
     htLabels.lay(
       {
@@ -544,8 +573,7 @@ function refreshHeight() {
 }
 function resetHeight() {
   htFor = null;
-  if (htS) dropPicture(htS);
-  htS = null;
+  heightWipe();
   if (htDepth) htDepth.clear();
   if (htLabels) htLabels.clear();
   if (htOn) drawHeight();

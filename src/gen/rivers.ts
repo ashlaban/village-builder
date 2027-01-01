@@ -263,7 +263,19 @@ function trace(t: Terrain, rand: () => number, flow: TileFlow) {
 // rivers are traced on them (trace), the fords drawn from the seed's own stream. t: the tiles and how they sit on the map, with the
 // coarse drainage (drain) and its grid (CW, STEP).
 function lay(t: Terrain & TileGrid & { drain: CoarseDrain; CW: number; STEP: number }, seed: number) {
-  return trace(t, mulberry32(seed ^ 0x2177e5), tileDrain(t, t.drain, t.CW, t.STEP));
+  const flow = tileDrain(t, t.drain, t.CW, t.STEP);
+  return { ...trace(t, mulberry32(seed ^ 0x2177e5), flow), ...basins(t, flow) };
+}
+// What the drainage tells of each tile, kept for the map of the basins (page/edmaps), which took over a second to work it out again: outlet,
+// the sea tile its water leaves by, its basin's number (-1 for the sea); gathers, its catchment in whole tiles of land at the mean rain.
+function basins({ N, ocean }: TileGrid, { down, order, acc }: TileFlow) {
+  const outlet = new Int32Array(N).fill(-1);
+  for (const j of order) outlet[j] = ocean[down[j]] ? down[j] : outlet[down[j]];
+  // @state w.outlet: Int32Array per tile; the sea tile a land or lake tile's water leaves by, -1 on the sea
+  // @notstock w.outlet: the generated world
+  // @state w.gathers: Int32Array per tile; its catchment in tiles of land at the mean rain, rounded
+  // @notstock w.gathers: the generated world
+  return { outlet, gathers: Int32Array.from(acc, Math.round) };
 }
 // The courses of the channels' heads (trace), largest first, then the brooks traced up from them. Returns {river, riverTo, starts}.
 function courses(t: Terrain, flow: TileFlow, heads: number[], up: number[][], wet: Int32Array) {
