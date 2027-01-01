@@ -230,16 +230,49 @@ body:not(.ui2) .u2 {
 .u2-season.empty > * {
   visibility: hidden;
 }
+/* its chips side by side where there is room, else the second under the first, as the calendar's own two rows: never cut off (Kim, 1 Jan
+   2027; tests/browser-topbar.js holds every season's chips to the button) */
 .u2 .u2-season .u2-yline {
   min-width: 0;
-  overflow: hidden;
-  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 2px 6px;
   padding: 0 6px;
   min-height: 40px;
 }
 .u2 .u2-season .u2-ychip svg {
   width: 20px;
   height: 20px;
+}
+.u2 .u2-season .u2-ychip .gap {
+  width: 22px;
+  height: 22px;
+}
+.u2 .u2-season .u2-ychip .gap svg {
+  width: 16px;
+  height: 16px;
+}
+.u2 .u2-cal .u2-pips {
+  gap: 2px; /* (the pips of a site's rating, below, are set wider) */
+}
+/* on a narrower phone the bar's buttons stand closer, and on the narrowest the year's pips go: the room is the season's */
+@media (max-width: 389px) {
+  .u2 > .u2-top {
+    gap: 4px;
+  }
+  .u2 .u2-season .u2-yline {
+    padding: 0 3px;
+  }
+}
+@media (max-width: 359px) {
+  .u2 .u2-calx > .u2-cal {
+    min-width: 0;
+    padding: 4px 8px;
+  }
+  .u2 .u2-cal .u2-pips {
+    display: none;
+  }
 }
 .u2 .u2-season .u2-ychip b {
   font-size: 16px;

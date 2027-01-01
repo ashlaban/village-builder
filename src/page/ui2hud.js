@@ -238,7 +238,7 @@ function seasonView(hh, f) {
   } else if (c.doy < hay[0]) {
     line = `Haymaking opens in ${fmtDays(hay[0] - c.doy)}`;
     press = 0;
-    chips = [left(actIcon('wait') + actIcon('hay'), hay[0] - c.doy, line)];
+    chips = [{ icon: actIcon('wait') + actIcon('hay'), n: '', label: line }, left('', hay[0] - c.doy, line)]; // two, to stand in two rows
   } else if (c.doy <= hay[1]) {
     const n = hay[1] - c.doy + 1;
     line = `Haymaking: ${fmtDays(n)} left to mow`;
