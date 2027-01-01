@@ -67,7 +67,7 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   Cliffs.drawChunk(wd, ctx, LV[l], cx, cy, l, decorShare());
   yield 1;
   const box = [...Paths.NO_BOX],
-    make = () => makeCanvas(TEX, TEX);
+    make = () => (out.whole = makeCanvas(TEX, TEX)); // known to dropJob until it is cut
   let way = out && l < 2 ? Paths.drawOver(wd, LV[l], cx, cy, l, make, look, roads, box) : null;
   yield 1;
   const over = out && (() => (way ??= make()).getContext('2d')),
@@ -266,8 +266,7 @@ function dropChunk(k) {
 // The job under way given up, or none. A canvas is emptied by hand wherever one is let go: each is 1 MB, areas are painted again all the
 // time, and Safari may not collect them for long (101 MB of pictures on Kim's iPhone, 1 Jan 2027, where some 40 were in use).
 function dropJob() {
-  if (job) job.canvas.width = 0;
-  if (job && job.out.way) job.out.way.width = 0;
+  if (job) for (const c of [job.canvas, job.out.whole, job.out.way && job.out.way.canvas]) if (c) c.width = 0;
   job = null;
 }
 // A phone's page left for another app: every chunk's land kept to paint on from, and the chunks out of sight, are let go, so that the
@@ -417,7 +416,7 @@ function schedule(budget, smooth = false) {
       if (!nx) break;
       const canvas = makeCanvas(TEX, TEX);
       const old = chunks.get(nx.k),
-        out = { way: null, land: old ? old.land : null }; // the overview has no ways over its fields, as page/loader paints it
+        out = { way: null, whole: null, land: old ? old.land : null }; // the overview has no ways over its fields, as page/loader paints it
       if (old) old.land = null;
       job = { ...nx, canvas, out, wd: w, rows: 0, gen: chunkJob(w, nx.l, nx.cx, nx.cy, canvas, out) };
     }

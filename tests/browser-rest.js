@@ -16,7 +16,8 @@ const html = builtPage().replace(
     ' window.__rs = { open: () => !!st && !demo && !building, left: () => pending + (job ? 1 : 0), ' +
     'go: (dx) => { stopIntro(); cam.x += dx; cam.z = zt = 1.5; vel.x = vel.y = 0; }, ' +
     'all: () => [...chunks].map(([k, c]) => ({ k, l: c.l, shown: c.spr.visible, land: !!c.land, width: c.canvas.width })), ' +
-    'again: () => redecorate(), ' +
+    'giveUp: () => { redecorate(); for (let n = 0; n < 30; n++) { if (!job) schedule(0.01); if (!job) return false; const k = job.k; ' +
+    'while (!job.out.whole && !job.gen.next().done); const on = !!(job.out.whole && job.out.whole.width); dropJob(); if (on) return true; chunks.get(k).stale = false; } }, ' +
     'own: () => new Set([...chunks.values()].flatMap((c) => [c.spr, c.way]).filter(Boolean).map((s) => s.texture.source.resource)), ' +
     'unload: (k) => chunks.get(k).spr.texture.source.unload(), far: () => { for (const c of chunks.values()) if (!c.spr.visible) c.seen = -1e9; }, ' +
     'card: (on) => { const x = (window.__rs.ext ??= app.renderer.gl.getExtension("WEBGL_lose_context")); on ? x.restoreContext() : x.loseContext(); } };',
@@ -48,7 +49,7 @@ assert(html.includes('window.__rs'), 'page hook exists');
         ? r.fulfill({ contentType: 'application/javascript', body: pixi })
         : r.fulfill({ contentType: 'text/css', body: '' }),
     );
-    await page.goto('https://village.test/#t7');
+    await page.goto('https://village.test/#pt7');
     await page.waitForFunction(() => window.__rs && window.__rs.open());
     const painted = async () => {
       await page.waitForTimeout(200);
@@ -98,13 +99,17 @@ assert(html.includes('window.__rs'), 'page hook exists');
       'painted again on return',
     );
     // an area painted again leaves no canvas behind that is not emptied, whether the browser collects it or not
-    await page.evaluate(() => window.__rs.again());
+    await page.evaluate(() => window.__rs.go(-900)); // the village, with roads over its fields
+    await painted();
+    // one painting given up half way too, its ways already begun
+    assert(await page.evaluate(() => window.__rs.giveUp()), 'a painting is given up with its ways begun');
     await painted();
     const left = await page.evaluate(() => {
       const own = window.__rs.own();
       return window.__made.filter((c) => c.width === 512 && c.height === 512 && !own.has(c)).length;
     });
     assert.strictEqual(left, 0, 'no picture of an area is left behind');
+    await page.evaluate(() => window.__rs.go(900));
     // a picture out of sight that the card lets go of: its area is dropped, not shown empty
     await page.evaluate(() => window.__rs.go(900));
     await painted();
