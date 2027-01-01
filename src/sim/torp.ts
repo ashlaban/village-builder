@@ -46,6 +46,24 @@ function bestField(w: World, h: number, free: (t: number) => boolean) {
   }
   return f;
 }
+// The walks from tile `home` along a trail, for many a search of whether there is a site: each tile within TORP.hours and its cost, those of the
+// nearest ring (RINGS, shares of the hours) first, a ring searched only when the ones within it are read to their end, and kept for the next.
+// The whole reach was searched for each village in turn, mostly for a site a few tiles away (Kim's report of 1 Jan 2027: 216 to 280 ms on
+// a phone at each tap, for a household with children to settle).
+type Walks = () => Iterable<[number, number]>;
+const RINGS = [0.25, 0.5, 1];
+function walksFrom(w: World, home: number): Walks {
+  const rings: [number, number][][] = [];
+  return function* () {
+    for (let k = 0; k < RINGS.length; k++) {
+      if (!rings[k]) {
+        const out = k ? RINGS[k - 1] * TORP.hours * SPEED : -1;
+        rings[k] = [...trailReach(w, home, RINGS[k] * TORP.hours * SPEED)].filter(([, c]) => c > out);
+      }
+      yield* rings[k];
+    }
+  };
+}
 // The best torp site for household hh's farm in village v: a house tile of v's outland (or wilderness) within TORP.hours of the home
 // farm's house along a trail, open or wooded land that can be cleared, nobody's in use, not closing a way; its best field tile within
 // FIELD_REACH of it, room for FIELDS.room more besides; scored by that field's fertility as it will be once cleared, less TORP.perHour an
@@ -53,8 +71,9 @@ function bestField(w: World, h: number, free: (t: number) => boolean) {
 // a walk of FIELD_REACH steps from each candidate house.
 // wild (a torp on new land, founding a village: Kim, 13 Dec 2026): wilderness only, its house SETTLE.centreApart steps from every
 // village's centre and a wood in reach (WOOD.least wooded tiles), as a settler's new village (sim/settle).
-// any (a caller that asks only whether there is a site): the first site found, not the best; null just where the best is null.
-function torpSite(st: State, v: Village, home: number, wild = false, any = false) {
+// walks (a caller that asks only whether there is a site): the walks from the home farm, ring by ring (walksFrom), and the first site found,
+// not the best; null just where the best is null.
+function torpSite(st: State, v: Village, home: number, wild = false, walks: Walks | null = null) {
   const w = st.w,
     built = builtTiles(st),
     { shut, end: house } = cutTests(w),
@@ -66,7 +85,7 @@ function torpSite(st: State, v: Village, home: number, wild = false, any = false
         woodNear(w, st.used, h, WOOD.least).length >= WOOD.least);
   let best: { house: number; land: number; hours: number } | null = null,
     bs = -Infinity;
-  for (const [h, c] of trailReach(w, home, TORP.hours * SPEED)) {
+  for (const [h, c] of walks ? walks() : trailReach(w, home, TORP.hours * SPEED)) {
     if (h === home || !free(h) || !apart(h) || cutsOff(w, h, shut, house)) continue;
     const hours = c / SPEED,
       f = bestField(w, h, free);
@@ -76,7 +95,7 @@ function torpSite(st: State, v: Village, home: number, wild = false, any = false
     if (roomAt(st, h, (t) => t === f || t === h || built.has(t), vid, true) < FIELDS.room) continue;
     bs = s;
     best = { house: h, land: f, hours };
-    if (any) break;
+    if (walks) break;
   }
   return best;
 }
@@ -93,25 +112,27 @@ function leaveWhy(st: State, v: Village, hh: Household) {
 // hearth (Kim, 11 Dec 2026), the village's leave, and a site.
 function torpWhy(st: State, hh: Household) {
   if (hh.farmstead === null) return 'the household has no farm';
-  const v = st.villages[st.farmsteads[hh.farmstead].village];
-  return torpPlace(st, hh) === null ? homeWhy(st, hh, v) : null;
+  const f = st.farmsteads[hh.farmstead],
+    walks = walksFrom(st.w, f.house);
+  return torpPlace(st, hh, walks) === null ? homeWhy(st, hh, st.villages[f.village], walks) : null;
 }
 // Why the home village v gives household hh no torp, or null.
-const homeWhy = (st: State, hh: Household, v: Village) =>
+const homeWhy = (st: State, hh: Household, v: Village, walks: Walks) =>
   newHearthWhy(st, v) ||
   leaveWhy(st, v, hh) ||
-  (torpSite(st, v, st.farmsteads[hh.farmstead!].house, false, true)
+  (torpSite(st, v, st.farmsteads[hh.farmstead!].house, false, walks)
     ? null
     : `no land for a torp within ${TORP.hours} hours`);
 // Where a torp for household hh's child is cleared, or null: {village, found}. Its own village while that has wood for another household,
 // its alderman's leave and a site; else (Kim, 13 Dec 2026: "a head could construct a farm for their children some way off ... in a new
 // village as well") the nearest other lived-in village, by its green from the home farm's house, that has all three, its own alderman
 // giving leave; else new land within the walk (found: its own village is founded at the move-in), by the home alderman's leave.
-function torpPlace(st: State, hh: Household): { village: Village; found: boolean } | null {
+function torpPlace(st: State, hh: Household, kept?: Walks): { village: Village; found: boolean } | null {
   if (hh.farmstead === null) return null;
   const f = st.farmsteads[hh.farmstead],
-    home = st.villages[f.village];
-  if (homeWhy(st, hh, home) === null) return { village: home, found: false };
+    home = st.villages[f.village],
+    walks = kept || walksFrom(st.w, f.house);
+  if (homeWhy(st, hh, home, walks) === null) return { village: home, found: false };
   const near = st.villages
     .filter((u) => u !== home && u.farmsteads.some((id) => st.farmsteads[id].household !== null))
     .map((u) => [u, hexSteps(st.w, f.house, u.center)] as const)
@@ -120,9 +141,9 @@ function torpPlace(st: State, hh: Household): { village: Village; found: boolean
     .filter(([u, d]) => d <= TORP.hours * SPEED && byLand(st, home.id, u.id))
     .sort((a, b) => a[1] - b[1] || a[0].id - b[0].id);
   for (const [u] of near)
-    if (!newHearthWhy(st, u) && !leaveWhy(st, u, hh) && torpSite(st, u, f.house, false, true))
+    if (!newHearthWhy(st, u) && !leaveWhy(st, u, hh) && torpSite(st, u, f.house, false, walks))
       return { village: u, found: false };
-  if (!leaveWhy(st, home, hh) && torpSite(st, home, f.house, true, true)) return { village: home, found: true };
+  if (!leaveWhy(st, home, hh) && torpSite(st, home, f.house, true, walks)) return { village: home, found: true };
   return null;
 }
 // ---- a place the head names (Kim, 27 Dec 2026: a new farm site chosen on the map) ----

@@ -109,7 +109,7 @@ assert.strictEqual(calls, 1, 'the next frame goes on with the same step');
 assert(left === 0 && ctx.st.t > half, 'and ends it');
 ctx.advanceSimulation(0.016);
 assert(left > 0);
-listeners['window:keydown']();
+listeners['window:keydown']({ type: 'keydown' });
 assert.strictEqual(left, 0, 'what the player does ends the step under way first');
 ctx.advanceSimulation(0.016);
 ctx.building = true;

@@ -225,6 +225,7 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
             custom ? custom.places : null,
             custom && custom.week !== undefined ? { week: custom.week } : null, // the editor's Start date
           );
+    if (sim && !wd.ground) VB['sim/climate'].layGround(sim); // as its first step would: until then each search of the ways compiled the ground for itself
     if (save) dropPaint(wd); // the save's biomes are laid on the world whole: a paint it had is built anew
   } catch (e) {
     console.warn(save ? 'The save could not be loaded' : 'No settlement on this map for this scenario', e);

@@ -6,6 +6,7 @@
 // is told in the performance report (page/perf), which says whether the page heard of them at all.
 const TAP_WAIT = 350, // ms the browser has to tell the click itself; a phone's takes a few frames
   TAP_LONG = 500, // ms: a longer press is no tap
+  TAP_STRAY = 16, // px a finger may slide on a plain button and still press it (10 px on the portrait: no click; Kim's report of 1 Jan 2027)
   TAP_AFTER = 1000, // ms: the browser's own click coming after ours is the same tap
   TAP_LOG = 25;
 /**
@@ -69,18 +70,30 @@ for (const end of ['pointerup', 'pointercancel'])
       if (!T || T.end || !(/** @type {PointerEvent} */ (e).isPrimary)) return;
       T.end = end === 'pointerup' ? 'lifted' : 'taken by the browser';
       T.up = performance.now();
-      if (end === 'pointerup' && T.button && T.far < TAP_PX && T.up - T.at < TAP_LONG && tapInside(T.button, e))
+      if (
+        end === 'pointerup' &&
+        T.button &&
+        T.far < (plainButton(T.button) ? TAP_STRAY : TAP_PX) &&
+        T.up - T.at < TAP_LONG &&
+        tapInside(T.button, e)
+      )
         tapTimer = window.setTimeout(tapMake, TAP_WAIT, T);
     },
     true,
   );
+// The browser told its click: now, or to page/speed, which answers it when a long step is done
+function tapHeard() {
+  if (!tapNow || !tapNow.end) return;
+  tapNow.click = `after ${Math.round(performance.now() - tapNow.up)} ms`;
+  tapNow = null;
+}
 // The browser told no click of it: the button is pressed by us
 function tapMake(T) {
   if (T !== tapNow || T.click || !T.button.isConnected) return;
   tapNow = null;
   tapMade = T;
   T.click = 'made by the page';
-  T.button.click();
+  pressButton(T.button);
 }
 window.addEventListener(
   'click',
@@ -95,9 +108,7 @@ window.addEventListener(
       e.preventDefault();
       return;
     }
-    if (!tapNow || !tapNow.end) return;
-    tapNow.click = `after ${Math.round(now - tapNow.up)} ms`;
-    tapNow = null;
+    tapHeard();
   },
   true,
 );

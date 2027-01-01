@@ -8,6 +8,7 @@ const PAINT_PLAY = 6,
   PAINT_NEW = 10;
 const onFrame = (tk) => {
   if (!w || warming) return;
+  if (late.length && !Sim.stepUnderWay(st)) tellLate(); // a tap that waited for a long step (page/speed)
   perfFrame();
   const dt = Math.min(0.05, tk.deltaMS / 1000);
   time += dt;

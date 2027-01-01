@@ -47,14 +47,14 @@ let changed: Set<string> | null = null,
   rewoke: number[] | null = null;
 // The review or the look is over: what it posted is slotted in, what it made more urgent slotted again, and the days of the holders it
 // noted are allotted anew (sim/day).
-const allotNoted = (st: State, c: Cal) => {
+function* allotNoted(st: State, c: Cal): Rests {
   const noted = changed,
     came = arrived,
     again = rewoke || [];
   changed = arrived = rewoke = null;
   if (!noted || !came) throw new Error('allotNoted: no review or look is under way (sim/jobs)');
-  slotArrived(st, came, noted, c, again);
-};
+  yield* slotArrived(st, came, noted, c, again);
+}
 const changedFor = (owner: OwnerRef | null) => {
   if (changed && owner) changed.add(ownerKey(owner));
 };
@@ -467,7 +467,7 @@ function* refreshSteps(st: State, c: Cal, everyone: boolean, onlyHh: number | nu
     yield;
   }
   own = null;
-  if (onlyHh !== null || step) return endReview(st, c, noted, step !== null, step);
+  if (onlyHh !== null || step) return yield* endReview(st, c, noted, step !== null, step);
   // a village's review asks only the kinds of the routines its meeting chose this year (VB-257); the others post nothing
   for (const v of st.villages) {
     const plan = review('village', v.id);
@@ -489,13 +489,13 @@ function* refreshSteps(st: State, c: Cal, everyone: boolean, onlyHh: number | nu
   ask(ASK.island, null, null);
   sweepIsland(st);
   if (step === 0) arrived = []; // every day is allotted after it, on its household's step
-  endReview(st, c, noted, step === null && whole, null);
+  yield* endReview(st, c, noted, step === null && whole, null);
 }
 // A review's end: each morning every household's day is allotted, over the whole working day (Kim, 3 Dec: no longer again at 14:00,
 // VB-1546; `whole`; given `step`, those whose step it is); in the day, what was posted is slotted in (VB-1758).
-function endReview(st: State, c: Cal, noted: Set<string>, whole: boolean, step: number | null) {
+function* endReview(st: State, c: Cal, noted: Set<string>, whole: boolean, step: number | null): Rests {
   if (whole) noteAll(st, noted, step);
-  allotNoted(st, c);
+  yield* allotNoted(st, c);
   hourly = null;
   if (whole && step === null && c.hour === MORNING.hour) morningAsks(st, c);
 }
