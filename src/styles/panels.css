@@ -654,9 +654,9 @@ body:has(#optionsScreen:not([hidden])) #landing > .panel {
   font-size: 17px;
   color: inherit;
 }
-/* over the sea chart's pale paper, in the ink of the card's own heading */
+/* over the sea chart's pale paper, in ink as its card */
 .loader-art ~ .build-line {
-  color: var(--head-ink);
+  color: var(--ink2);
 }
 .err {
   max-width: 34ch;
