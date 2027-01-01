@@ -88,7 +88,7 @@ async function paintOverview(wd, onP) {
 }
 // Swaps a painted world and its run onto the stage, in place of the one there.
 async function swapWorld(wd, sim, { wc, over }) {
-  job = null;
+  dropJob();
   still = false;
   for (const k of [...chunks.keys()]) dropChunk(k);
   for (const ch of L.water.removeChildren()) ch.destroy({ texture: true, textureSource: true });
