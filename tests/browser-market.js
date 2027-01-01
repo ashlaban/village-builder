@@ -76,7 +76,6 @@ assert(html.includes('window.__mkt'), 'page hook exists');
       return g.host;
     })()`);
     await dismissLife(page);
-    await page.locator('#u2PlanBtn').tap(); // a new game starts with the plan put away
     const id = `mkt${host}`;
     await page.waitForFunction((k) => window.__mkt(`u2Anchor.has('${k}')`), id);
     await shot('mark');
@@ -100,10 +99,10 @@ assert(html.includes('window.__mkt'), 'page hook exists');
       );
       await drag();
       const b = await panel.boundingBox(),
-        foot = await run('u2.ahead.getBoundingClientRect().top');
+        foot = await run('innerHeight - 70');
       assert(
         b.y >= 76 && b.y + b.height <= foot,
-        `${what}: between the top bar and the plan: ${JSON.stringify(b)}, ${foot}`,
+        `${what}: between the top bar and the corners: ${JSON.stringify(b)}, ${foot}`,
       );
     };
     await page.waitForTimeout(400); // the taps that soon after are not the panel's

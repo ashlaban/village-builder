@@ -1,5 +1,5 @@
 // @sys page/ui2proj: the Projects plan mode: the household's long, labour-heavy work over a year, a row a project on a timeline that scrolls
-// Kim, 18 Dec 2026 (thread "Review and improve the plan panel"): the plan strip is for a day and a week of tasks; the long work that wants
+// Kim, 18 Dec 2026 (thread "Review and improve the plan panel"): the long work that wants
 // several hands across the seasons has a mode of its own, by its own button beside the plan's, project-centric, the projects' overlaps
 // visible. One project per crop with its fields folded in, the haymaking, the wood, the building, and the plan's other work of a day's
 // hand-hours or more (sim/projectview, Sim.projectsView).
@@ -32,8 +32,25 @@ const projName = (P) =>
     : P.kind === 'shop'
       ? WORKSHOPS[P.name].label // a workshop begun (page/ui2smith)
       : PROJ_NAME[P.kind] || PROJ_NAME[P.icon] || kindName(P.icon);
-const PROJ_STEP = { sow: 'ploughing and sowing', harvest: 'harvest', clear: 'clearing' };
-const projStepName = (label) => PROJ_STEP[label] || (LANE_SHORT[label] || kindName(label)).toLowerCase();
+const PROJ_STEP = {
+  sow: 'ploughing and sowing',
+  plant: 'ploughing and sowing',
+  harvest: 'harvest',
+  clear: 'clearing',
+  hay: 'hay',
+  farmstead: 'farmstead',
+  wood: 'felling',
+  firewood: 'firewood',
+  upgrade: 'build',
+  outbuilding: 'outbuilding',
+  stonebase: 'foundation',
+  tileroof: 'tile roof',
+  stonewalls: 'stone walls',
+  melting: 'melt down',
+  give: 'gift',
+  publicwork: 'gift',
+};
+const projStepName = (label) => PROJ_STEP[label] || kindName(label).toLowerCase();
 // A step in a sentence: "the barley harvest", "haymaking", "felling"
 const projOf = (P, label) =>
   P.kind === 'crop'
@@ -183,7 +200,7 @@ function projBars(v, P) {
       return { s, x, wide, line };
     });
 }
-// Where each but the last of a step's fields ends, a notch at that share of its bar, as on the plan strip's (page/ui2crop)
+// Where each but the last of a step's fields ends, a notch at that share of its bar
 function projEnds(s) {
   const all = s.tasks.reduce((n, x) => n + x.hours, 0);
   let t = 0;
@@ -522,13 +539,7 @@ function projOpen(on) {
     adding: false,
     pick: null,
   });
-  ui.aheadHTML = null;
   redraw('plan', 'proj');
-}
-// The plan strip in sight, whatever stood in its place
-function planOver() {
-  ui.planOff = ui.planAside = false;
-  projOpen(false);
 }
 UI_CLICKS.projects = () => projOpen(!ui.proj.on);
 UI_CLICKS.projsel = (d) => {

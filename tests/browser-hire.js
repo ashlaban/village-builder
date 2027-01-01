@@ -1,6 +1,6 @@
 // @suite extended
 // A neighbour asks to hire a member of the played household (sim/hireahead), in real Chromium on a phone's screen: the ask says who, which
-// day, how long and for what; a yes stands on that member's lane of the plan. `node tests/browser-hire.js OUTDIR` leaves screenshots there.
+// day, how long and for what; a yes stands on that member's row in Who goes where. `node tests/browser-hire.js OUTDIR` leaves screenshots there.
 const { builtPage, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
   assert = require('node:assert'),
@@ -35,7 +35,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       body: browserHTML(
         html.replace(
           HOOK,
-          `${HOOK} window.__plan = { get st() { return st; }, Sim: () => Sim, steps: () => VB['sim/steps'].taskPlan(st, st.player.pawn).steps, draw: () => { ui.aheadHTML = null; redraw('sheet', 'marks', 'plan'); } };`,
+          `${HOOK} window.__plan = { get st() { return st; }, Sim: () => Sim, steps: () => VB['sim/steps'].taskPlan(st, st.player.pawn).steps, draw: () => { u2Epoch++; redraw('sheet', 'marks', 'plan'); } };`,
         ),
       ),
     }),
@@ -72,9 +72,6 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     }
     return { me: id, other };
   });
-  await page.locator('#u2PlanBtn').first().tap();
-  await page.evaluate(() => window.__plan.draw());
-  await page.waitForTimeout(500);
   // a neighbour asks for the other member, a day ahead
   const asked = await page.evaluate(({ me, other }) => {
     const { st } = window.__plan,
@@ -94,7 +91,6 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     return { r, name: st.pawns[other].given, from: st.pawns[hirer.holder].given };
   }, who);
   assert.strictEqual(asked.r, true);
-  await page.evaluate(() => document.querySelector('#u2PlanBtn').click());
   await page.waitForSelector('#u2Acol .u2-oface', { timeout: 20000 });
   await page.locator('#u2Acol .u2-yalert:has(.u2-oface)').first().click();
   await page.waitForSelector('.u2-opanel');
@@ -103,13 +99,11 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await shot('1-ask.png');
   await page.click('.u2-oacts [data-yes="1"]');
   await page.evaluate(() => document.querySelector('#u2PlanBtn').click());
-  const bar = page.locator(`.u2-lane[data-m="${who.other}"] [aria-label="${asked.name}: Work for another farm"]`);
-  await bar.waitFor();
+  await page.waitForSelector('#u2Who .u2-wholane');
   await page.waitForTimeout(600);
   await shot('2-plan.png');
-  await bar.click();
-  await page.getByText('own work waits').waitFor();
-  await shot('3-bar.png');
+  const lane = await page.locator(`#u2Who .u2-wholane[data-lane="${who.other}"]`).innerHTML();
+  assert(/at work for another farm/.test(lane), `the day at the other farm on the member's row: ${lane}`);
   assert.deepStrictEqual(errors, []);
   await browser.close();
   console.log('browser-hire: ok');

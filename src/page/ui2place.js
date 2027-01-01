@@ -76,8 +76,7 @@ function carryTo([x, y]) {
 // What an unfolded act takes and gives, in a thin panel above it whose pointer points at it: the walk to its site, what it takes,
 // what it gives and the carrying of it to its target, the parts it has in that order, each step's hours above the arrow into the
 // next, and the sum of them at the end; its number beside it, if it has one (pullHTML).
-// The pieces of a flow of steps, shared by the ring's unfold and the plan strip's list of a task's steps (page/ui2lpop; Kim, 3 Dec: "the
-// same visual component"): a part (an icon, its count in a badge), the arrow into the next with the hours of the leg above it, the sum.
+// The pieces of a flow of steps: a part (an icon, its count in a badge), the arrow into the next with the hours of the leg above it, the sum.
 const flowPart = (p) =>
   `<span class="u2-rpart">${p.icon}${p.n === undefined || p.n === '' ? '' : `<b>${esc(String(p.n))}</b>`}</span>`;
 const flowArrow = (h) => `<span class="u2-rarrow">${h ? `<b>${fmtWork(h, 'short')}</b>` : ''}${actIcon('next')}</span>`;

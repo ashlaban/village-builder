@@ -246,7 +246,7 @@ function anchorWant(mark) {
       `${seg(actIcon('build'), wantMends() ? 'Mended here' : 'Made here', rows.join(''))}</div>`,
   };
 }
-// ---- the row of goods, over the plan strip ----
+// ---- the row of goods, over the bottom corners ----
 function renderWant() {
   u2.wantgoods.hidden = !wantOn || !want;
   if (u2.wantgoods.hidden || !needsDraw('wantgoods', `${want.good}|${want.goods}`)) return;
