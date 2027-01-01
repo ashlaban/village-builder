@@ -12,7 +12,7 @@ import { route, routeCost, hasRoute } from './routes.ts';
 import { log, atHousehold, atFarm } from './records.ts';
 import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam, byreRoom } from './herds.ts';
 import { canSpare } from './fodder.ts';
-import { offPasture } from './grazing.ts';
+import { leaveLand, offPasture } from './grazing.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import { passed } from './traffic.ts';
@@ -120,6 +120,7 @@ function passHerds(st: State, from: Household, to: number | null) {
   const hay = Stores.takeHay(st, from, 'droving');
   if (dest && hay > 0) leaveHay(st, from, dest, hay);
   from.herds = [];
+  leaveLand(from);
   if (goes) dest.harness = harness; // the team's harness goes with the team (VB-2023)
 }
 
@@ -271,6 +272,7 @@ const what = (hd: Herd) =>
 function leaveAt(st: State, hh: Household, tile: number) {
   for (const id of hh.herds) standAway(st, st.herds[id], hh, hh.farmstead, tile);
   hh.herds = [];
+  leaveLand(hh);
 }
 // The herd is home: its animals join the household's herd (sim/kinds' `drove`, delivered at the barn); a herd driven from the landing
 // (herd.tile) is the household's herd again, as it was, unless it has one of the species already. One inherited at another farm's landing

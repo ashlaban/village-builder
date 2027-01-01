@@ -11,6 +11,7 @@
     "prepare": "node tools/merge.js --install"
   },
   "devDependencies": {
+    "@fontsource/alegreya-sans": "6.0.2",
     "@napi-rs/canvas": "1.0.13",
     "acorn": "8.15.0",
     "esbuild": "0.28.2",

@@ -14,7 +14,7 @@ import { soak } from './hunger.ts';
 import { notLivingWhy, commanded, fullName } from './records.ts';
 import * as Skills from './skills.ts';
 import { workedTogether } from './relations.ts';
-import { driveHome, homeBound } from './grazing.ts';
+import { driveHome, homeBound, herdsOwed, leaveHerds } from './grazing.ts';
 import * as Hand from './hand.ts';
 import * as Lying from './lying.ts';
 import * as M_sim_ironwork from './ironwork.ts';
@@ -159,6 +159,7 @@ function stillAtDeath(st: State, a: Agent) {
   unleg(st, a);
   const p = st.pawns[a.id];
   if (p.household !== null) driveHome(st, st.households[p.household], a.id); // its herds are left by the farm
+  leaveHerds(st, a.id);
 }
 // The pawn walks to (x, y) in `tile`, outdoors, by the cheapest route (sim/legs setOut); `near`, an idle stroll to a neighbouring tile;
 // `errand`: the verb's walk to a place.
@@ -392,6 +393,12 @@ function arrived(st: State, a: Agent) {
     const h = cal(st.t).hour;
     if ((h >= WORK[1] || h < WORK[0]) && !a.job && !a.path && !a.inside && unbound(a) && a.away === undefined)
       goHome(st, a);
+  } else if (a.homeward && a.away === undefined && herdsOwed(st, a.id)) {
+    // at the farm it tended the animals for: they are there, and the milk; past its hours it goes on home
+    driveHome(st, herdsOwed(st, a.id)!, a.id, true);
+    unbind(a);
+    const h = cal(st.t).hour;
+    if (h >= WORK[1] || h < WORK[0] || dayGiven(st, a)) goHome(st, a);
   } else if (a.homeward) {
     a.inside = true;
     unbind(a);
@@ -412,8 +419,19 @@ function overToBed(st: State, a: Agent, to: number): Over | 'waits' | null {
     h = st.t % DAY;
   return over && h >= WORK[0] && h + overHours(st, over) <= WORK[1] ? over : 'waits';
 }
-// Home.
+// Home; by the farm whose herds or milk it has with it, when those are another's (sim/grazing).
 function goHome(st: State, a: Agent) {
+  const other = a.away === undefined ? herdsOwed(st, a.id) : null;
+  if (other) {
+    const house = st.farmsteads[other.farmstead].house,
+      [hx, hy] = doorSpot(st, a, house);
+    walkTo(st, a, house, hx, hy);
+    if (a.path) {
+      a.homeward = true;
+      return;
+    }
+    leaveHerds(st, a.id); // no way there
+  }
   const to = bed(st, a),
     [x, y] = doorSpot(st, a, to),
     over = overToBed(st, a, to);

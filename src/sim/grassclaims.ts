@@ -69,17 +69,49 @@ function standing(st: State, hh: Household, c: GrassClaim) {
     its = new Set(landOf(on));
   return c.tiles.filter((t) => mine.has(t) && its.has(t));
 }
-// The households that claim hexes of others, with their claims that stand, the oldest first
+const oldest = (a: { by: Household; claim: GrassClaim }, b: { by: Household; claim: GrassClaim }) =>
+  a.claim.since - b.claim.since || a.by.id - b.by.id;
+// The households that claim hexes of others, with their claims that stand, the oldest first. Where the farm a hex was claimed of has left it,
+// it is that farm's which grazes it and claims it of nobody, else the oldest claimant's; the claims of the others go on against that farm, as
+// they do against one a meeting gave it to (settlePastures).
 function claimsNow(st: State) {
-  const out: { by: Household; claim: GrassClaim }[] = [];
+  const out: { by: Household; claim: GrassClaim }[] = [],
+    left = new Map<number, { by: Household; since: number }[]>(); // the hexes grazed yet, but no more by the farm they are claimed of
   for (const id of st.liveHouseholds ?? []) {
     const by = st.households[id];
-    for (const c of by.grassClaims ?? []) {
-      const tiles = standing(st, by, c);
-      if (tiles.length) out.push({ by, claim: { ...c, tiles } });
+    if (!by.grassClaims || !grazes(by)) continue;
+    const mine = new Set(landOf(by)),
+      got = new Map<number, GrassClaim>();
+    for (const c of by.grassClaims) {
+      const tiles = standing(st, by, c),
+        on = new Set(tiles);
+      if (tiles.length) got.set(c.on, { ...c, tiles });
+      for (const t of c.tiles)
+        if (mine.has(t) && !on.has(t)) left.set(t, [...(left.get(t) ?? []), { by, since: c.since }]);
+    }
+    for (const claim of got.values()) out.push({ by, claim });
+  }
+  if (!left.size) return out.sort(oldest);
+  const has = new Map<number, Household>(); // the farms that graze those hexes and claim them of nobody
+  for (const id of st.liveHouseholds ?? []) {
+    const o = st.households[id];
+    if (!grazes(o)) continue;
+    for (const t of landOf(o))
+      if (left.has(t) && !has.has(t) && !o.grassClaims?.some((c) => c.tiles.includes(t))) has.set(t, o);
+  }
+  for (const [t, claimants] of left) {
+    const eldest = claimants.reduce((a, b) =>
+        b.since < a.since || (b.since === a.since && b.by.id < a.by.id) ? b : a,
+      ),
+      holder = has.get(t) ?? eldest.by;
+    for (const { by: hh, since } of claimants) {
+      if (hh === holder || out.some((c) => c.by === hh && c.claim.tiles.includes(t))) continue;
+      const had = out.find((c) => c.by === hh && c.claim.on === holder.id);
+      if (had) had.claim = { ...had.claim, since: Math.min(had.claim.since, since), tiles: [...had.claim.tiles, t] };
+      else out.push({ by: hh, claim: { on: holder.id, since, tiles: [t] } });
     }
   }
-  return out.sort((a, b) => a.claim.since - b.claim.since || a.by.id - b.by.id);
+  return out.sort(oldest);
 }
 // The household that has each hex farms (other than hh, if given) graze: of those that graze it, one that claims it of nobody
 function holders(st: State, hh: Household | null = null) {
@@ -112,10 +144,16 @@ function barredTiles(st: State, hh: Household, tiles: number[], years = 0) {
 function claimPastures(st: State, hh: Household) {
   if (!grazes(hh)) return;
   const day = cal(st.t).day,
-    was = (hh.grassClaims ?? []).map((c) => ({ ...c, tiles: standing(st, hh, c) })),
+    now = claimsNow(st),
+    held = now.filter((c) => c.by === hh).map((c) => c.claim),
+    // its claims that stand, and those let go
+    was = [
+      ...held,
+      ...(hh.grassClaims ?? []).filter((c) => !held.some((h) => h.on === c.on)).map((c) => ({ ...c, tiles: [] })),
+    ],
     mine = new Set(was.flatMap((c) => c.tiles)),
     // what others claim of it, it has itself
-    its = new Set(claimsNow(st).flatMap(({ claim }) => (claim.on === hh.id ? claim.tiles : []))),
+    its = new Set(now.flatMap(({ claim }) => (claim.on === hh.id ? claim.tiles : []))),
     had = holders(st, hh),
     fresh = new Map<number, number[]>();
   for (const t of landOf(hh)) {

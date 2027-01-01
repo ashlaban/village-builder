@@ -38,6 +38,13 @@ assert(html.includes('window.__keep'), 'page hook exists');
     await page.locator('button', { hasText: 'Play as' }).first().click();
     await page.waitForFunction(() => !document.getElementById('u2').hidden);
     await dismissLife(page);
+    // a field planned beside the house, and the plan open, which shows its pins: a new game's plan is empty and put away (Kim, 28 Dec 2026)
+    assert(
+      await run(`[...VB['sim/hex'].bfs(w, playedHouse().f.house, 8, () => true).dist].some(
+        ([t, d]) => d > 0 && VB['sim/crops'].farmable(w, t) && Sim.plan(st, st.player.pawn, 'add', { plant: t }) === true)`),
+      'a field to plan near the house',
+    );
+    await page.click('#u2PlanBtn');
     // zoomed out to where the pins stand by group, one of them tapped: its panel over the land, as in Kim's picture
     await run(`setSpeed(0); stopIntro(); cam.z = zt = 0.45; vel.x = vel.y = 0;
       centreOn(playedHouse().f.house); redraw('all')`);

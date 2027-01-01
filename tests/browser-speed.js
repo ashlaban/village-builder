@@ -11,7 +11,7 @@ const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min
 const rawHTML = builtPage().replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1;',
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__speedTest = { get st() { return st; }, get speed() { return speed; }, ' +
-    'get rigs() { return rigs; }, between() { return { drawX, drawY }; }, village(z = 0.8) { app.ticker.maxFPS = 12; stopIntro(); const tile = st.villages[0].center; ' +
+    'get rigs() { return rigs; }, stepping: () => stepping(), between() { return { drawX, drawY }; }, village(z = 0.8) { app.ticker.maxFPS = 12; stopIntro(); const tile = st.villages[0].center; ' +
     'cam.x = w.hx[tile]; cam.y = w.hy[tile]; cam.z = zt = z; vel.x = vel.y = 0; } };',
 );
 const html = browserHTML(rawHTML);
@@ -68,6 +68,8 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
             let frames = 0,
               positions = 0;
             function frame() {
+              // a step left half done is not to be read, and draws no frame: the picture stays (page/speed, page/animate)
+              if (window.__speedTest.stepping()) return requestAnimationFrame(frame);
               try {
                 const { st, rigs } = window.__speedTest;
                 // the new interface's calendar (page/ui2cal) names the season, the game week and the year the simulation has reached; the

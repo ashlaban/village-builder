@@ -7,7 +7,7 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const PAINT_PLAY = 6,
   PAINT_NEW = 10;
 const onFrame = (tk) => {
-  if (!w) return;
+  if (!w || warming) return;
   perfFrame();
   const dt = Math.min(0.05, tk.deltaMS / 1000);
   time += dt;
