@@ -5490,7 +5490,7 @@ p.u2-pinfo {
   background: var(--ink2);
   color: var(--paper);
 }
-body.ui2 .u2 #drawer[data-tab='debug']:not([hidden]) {
+body.ui2 .u2 #drawer:not([hidden]) {
   display: flex !important;
   flex-direction: column;
   position: static;

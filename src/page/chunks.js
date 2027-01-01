@@ -67,7 +67,7 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   Cliffs.drawChunk(wd, ctx, LV[l], cx, cy, l, decorShare());
   yield 1;
   const box = [...Paths.NO_BOX],
-    make = () => makeCanvas(TEX, TEX);
+    make = () => (out.whole = makeCanvas(TEX, TEX)); // known to dropJob until it is cut
   let way = out && l < 2 ? Paths.drawOver(wd, LV[l], cx, cy, l, make, look, roads, box) : null;
   yield 1;
   const over = out && (() => (way ??= make()).getContext('2d')),
@@ -255,24 +255,29 @@ function redecorate() {
 function dropChunk(k) {
   const ch = chunks.get(k);
   if (!ch) return;
-  ch.spr.destroy({ texture: true, textureSource: true });
-  if (ch.way) ch.way.destroy({ texture: true, textureSource: true });
+  for (const sp of [ch.spr, ch.way]) {
+    if (!sp) continue;
+    const canvas = sp.texture.source.resource;
+    sp.destroy({ texture: true, textureSource: true });
+    if (canvas && ch.l < 2) canvas.width = 0; // the overview's is kept with its world (overOf)
+  }
   chunks.delete(k);
+}
+// The job under way given up, or none. A canvas is emptied by hand wherever one is let go: each is 1 MB, areas are painted again all the
+// time, and Safari may not collect them for long (101 MB of pictures on Kim's iPhone, 1 Jan 2027, where some 40 were in use).
+function dropJob() {
+  if (job) for (const c of [job.canvas, job.out.whole, job.out.way && job.out.way.canvas]) if (c) c.width = 0;
+  job = null;
 }
 // A phone's page left for another app: every chunk's land kept to paint on from, and the chunks out of sight, are let go, so that the
 // phone is less likely to throw the page away and load it anew on return (Kim, 30 Dec 2026). What is in sight stays, so nothing is
-// seen to change on return; the rest is painted again when it is looked at. A canvas is emptied by hand: a hidden page may be stopped
-// before its garbage is collected.
+// seen to change on return; the rest is painted again when it is looked at.
 function restPictures() {
-  if (job) job.canvas.width = 0;
-  job = null;
+  dropJob();
   for (const [k, ch] of chunks) {
     ch.land = null;
     if (ch.l === 2 || ch.spr.visible) continue;
-    const way = ch.way && ch.way.texture.source.resource;
     dropChunk(k);
-    ch.canvas.width = 0;
-    if (way) way.width = 0;
   }
 }
 document.addEventListener('visibilitychange', () => {
@@ -402,7 +407,7 @@ function schedule(budget, smooth = false) {
   const want = wantedList();
   // the areas left that show no detail yet: a stale chunk is repainted, but shown meanwhile
   pending = want.filter((q) => !chunks.has(q.k)).length + (job && !chunks.has(job.k) ? 1 : 0);
-  if (job && !want.some((q) => q.k === job.k) && job.rows < 0.5) job = null; // panned away: drop half-done work
+  if (job && !want.some((q) => q.k === job.k) && job.rows < 0.5) dropJob(); // panned away: drop half-done work
   const t0 = performance.now();
   while (performance.now() - t0 < budget) {
     if (!job) {
@@ -411,7 +416,7 @@ function schedule(budget, smooth = false) {
       if (!nx) break;
       const canvas = makeCanvas(TEX, TEX);
       const old = chunks.get(nx.k),
-        out = { way: null, land: old ? old.land : null }; // the overview has no ways over its fields, as page/loader paints it
+        out = { way: null, whole: null, land: old ? old.land : null }; // the overview has no ways over its fields, as page/loader paints it
       if (old) old.land = null;
       job = { ...nx, canvas, out, wd: w, rows: 0, gen: chunkJob(w, nx.l, nx.cx, nx.cy, canvas, out) };
     }
@@ -423,11 +428,12 @@ function schedule(budget, smooth = false) {
         if (job.again) chunks.get(job.k).stale = true;
         const o = job.l === 2 && overOf(job.cx, job.cy);
         if (o) {
+          o.canvas.width = 0;
           o.canvas = job.canvas;
           o.stale = !!job.again;
         }
-      }
-      job = null;
+        job = null;
+      } else dropJob();
       if (smooth) break; // the picture goes to the graphics card in this frame: one a frame
     } else job.rows = r.value;
   }
