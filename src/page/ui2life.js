@@ -81,8 +81,9 @@ try {
  *   n?: number, mkey?: string | null, first?: string, village?: number}} LifeRow */
 /** @typedef {{day: number, rows: LifeRow[], stack?: boolean, under?: LifeCard, view?: number}} LifeCard */
 /** @type {{st: object | null, from: number, seen: WeakSet<object>, cards: LifeCard[], open: LifeCard | null, resume: number,
- *   recent: LifeRow[], keys: Set<string>, gseen: number[], givers: Set<string>}} */
+ *   recent: LifeRow[], keys: Set<string>, gseen: number[], givers: Set<string>, shows: string}} */
 const life = {
+  shows: '', // what the card says, as it was last written
   st: null,
   from: 0,
   seen: new WeakSet(),
@@ -643,8 +644,13 @@ function lifeDraw() {
     document.body.appendChild(el);
   }
   // the stacked pair: the death's card under the succession's, offset, both read at once (Kim: stacked on top of each other)
-  el.innerHTML =
+  const html =
     (life.open.under ? lifeCardHTML(life.open, ' under') : '') + lifeCardHTML(life.open.under || life.open, '');
+  // Written only when the card says something else: a card opened from its badge stands while the game runs, and anything told anywhere on
+  // the islands asks for it to be drawn. Written each time, its buttons were new ones before a finger was lifted, and did nothing (Kim's
+  // report of 1 Jan: three taps on one button in two seconds).
+  if (el.hidden || html !== life.shows) el.innerHTML = html;
+  life.shows = html;
   el.hidden = false;
 }
 // OK: the card goes; the next waits its turn; with none left the game goes on at the speed it had.
