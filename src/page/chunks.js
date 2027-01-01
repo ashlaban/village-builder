@@ -46,8 +46,8 @@ function recolour(wd, tiles) {
   if (P) for (const t of tiles) VB['draw/paint'].colour(P, wd, t);
 }
 const dropPaint = (wd) => paints.delete(wd);
-// out, if given, gets out.way: the chunk's ways over its fields and meadows and the trees reaching over them, a canvas of their own
-// (draw/paths drawOver, draw/bake overFields), cut to what is on it (cutWay), or null; and
+// out, if given, gets out.way: the chunk's ways over its fields and meadows, a canvas of their own (draw/paths drawOver), cut to what is
+// on it (cutWay), or null; out.trees, its trees, which are then not painted but drawn above the ground (page/treesheet); and
 // out.land, the chunk's land with nothing on it and what it was painted by, which it may bring from the last time: then only the tiles
 // changed since are painted. It is taken out while the job works on it, so a job dropped half way leaves none.
 // A chunk is painted in the season's look its tiles show (seasonLookOf): read when the job starts, the job painted again if a tile turns
@@ -68,11 +68,11 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   yield 1;
   const box = [...Paths.NO_BOX],
     make = () => (out.whole = makeCanvas(TEX, TEX)); // known to dropJob until it is cut
-  let way = out && l < 2 ? Paths.drawOver(wd, LV[l], cx, cy, l, make, look, roads, box) : null;
+  const way = out && l < 2 ? Paths.drawOver(wd, LV[l], cx, cy, l, make, look, roads, box) : null;
   yield 1;
-  const over = out && (() => (way ??= make()).getContext('2d')),
-    sprites = SPR || (SPR = landSprites());
-  for (const _ of Bake.decorateSteps(wd, ctx, l, cx, cy, sprites, look, decorShare(), roads, over, box)) yield 1;
+  const sprites = SPR || (SPR = landSprites()),
+    trees = out ? (out.trees = []) : undefined;
+  for (const _ of Bake.decorateSteps(wd, ctx, l, cx, cy, sprites, look, decorShare(), roads, trees)) yield 1;
   if (way) out.way = cutWay(way, LV[l], cx, cy, box);
 }
 // The ways' canvas of a chunk cut to `box` (draw/paths Box), {canvas, x, y} with its corner's place on the whole in texels, or null where
@@ -200,7 +200,7 @@ function roofLook(o) {
   const t = (snowShown(o.tile) && snowLook(o.base)) || o.base;
   if (o.sp.texture !== t) o.sp.texture = t;
 }
-function addChunk(l, cx, cy, canvas, way, land = null) {
+function addChunk(l, cx, cy, canvas, way, land = null, trees = []) {
   const s = LV[l].size,
     mk = (c, layer, x = 0, y = 0) => {
       const sp = new PIXI.Sprite(texFrom(c, { autoGenerateMipmaps: true, mipmapFilter: 'linear' }));
@@ -217,6 +217,7 @@ function addChunk(l, cx, cy, canvas, way, land = null) {
     cy,
     spr: mk(canvas, lodLayer[l]),
     way: way ? mk(way.canvas, L.ways, way.x, way.y) : null,
+    trees: trees.length ? treeMesh(trees, cy * 1000 + cx) : null, // above the fields and the ways (L.trees)
     canvas,
     land, // its land alone, to be painted on from (chunkJob)
     seen: frameNo,
@@ -270,6 +271,7 @@ function dropChunk(k) {
     sp.destroy({ texture: true, textureSource: true });
     if (canvas && ch.l < 2) canvas.width = 0; // the overview's is kept with its world (overOf)
   }
+  if (ch.trees) ch.trees.destroy();
   chunks.delete(k);
 }
 // The job under way given up, or none. A canvas is emptied by hand wherever one is let go: each is 1 MB, areas are painted again all the
@@ -443,7 +445,7 @@ function schedule(budget, smooth = false) {
       if (!nx) break;
       const canvas = makeCanvas(TEX, TEX);
       const old = chunks.get(nx.k),
-        out = { way: null, whole: null, land: old ? old.land : null }; // the overview has no ways over its fields, as page/loader paints it
+        out = { way: null, whole: null, trees: [], land: old ? old.land : null }; // the overview has no ways over its fields, as page/loader paints it
       if (old) old.land = null;
       job = { ...nx, canvas, out, wd: w, rows: 0, gen: chunkJob(w, nx.l, nx.cx, nx.cy, canvas, out) };
     }
@@ -451,7 +453,7 @@ function schedule(budget, smooth = false) {
     if (r.done) {
       if (job.wd === w) {
         dropChunk(job.k); // the stale chunk it replaces, gone in the frame the new one is shown
-        addChunk(job.l, job.cx, job.cy, job.canvas, job.out.way, job.out.land);
+        addChunk(job.l, job.cx, job.cy, job.canvas, job.out.way, job.out.land, job.out.trees);
         if (job.again) chunks.get(job.k).stale = true;
         const o = job.l === 2 && overOf(job.cx, job.cy);
         if (o) {
@@ -488,6 +490,13 @@ function visit(l, cx, cy, view) {
   if (!all && ch) ch.spr.visible = true;
   return all || !!ch;
 }
+// Whether the middle area round a close one is shown too, as it is until all its close ones are painted: its trees then stand for theirs, as
+// the same trees drawn twice would have shadows twice as dark.
+function underShown(ch) {
+  const of = LV[1].size / LV[0].size,
+    up = ch.l === 0 && chunks.get(ckey(1, Math.floor(ch.cx / of), Math.floor(ch.cy / of)));
+  return !!up && up.spr.visible;
+}
 const LAND_KEPT = coarse ? 120 : 600; // frames an area's land is kept to paint on from after it was last in view
 function display() {
   emptyShown(); // what the last frame drew
@@ -499,7 +508,10 @@ function display() {
   const view = viewRect(0),
     [a, b, c, d] = rangeIn(2, view);
   for (let cy = b; cy <= d; cy++) for (let cx = a; cx <= c; cx++) visit(2, cx, cy, view);
-  for (const ch of chunks.values()) if (ch.way) ch.way.visible = ch.spr.visible;
+  for (const ch of chunks.values()) {
+    if (ch.way) ch.way.visible = ch.spr.visible;
+    if (ch.trees) ch.trees.visible = ch.spr.visible && !underShown(ch);
+  }
   // keep memory bounded: evict the least recently seen chunks of levels 0 and 1. A phone keeps few out of view: each is some 2 MB with
   // its ways, and they were 40 MB of the 311 on Kim's iPhone (2 Jan 2027)
   for (const l of [0, 1]) {
