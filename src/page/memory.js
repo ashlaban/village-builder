@@ -51,21 +51,23 @@ function memRecords(root) {
   return { n, bytes };
 }
 // The figures on the map, each a record of Pixi's with its place and bounds: about 1.3 KB one, and 100 bytes a stroke of a drawn shape (a
-// fence, an overlay's lines), measured on a Populous map in Chromium (31 Dec 2026).
+// gate, an overlay's lines), measured on a Populous map in Chromium (31 Dec 2026); a mesh (a fence) also its corners, here and on the card.
 function memFigures() {
   const seen = new Set(),
     todo = Object.values(L);
   let n = 0,
-    strokes = 0;
+    strokes = 0,
+    corners = 0;
   while (todo.length) {
     const o = todo.pop();
     n++;
     for (const c of o.children) todo.push(c);
+    if (o.geometry && o.geometry.buffers) for (const b of o.geometry.buffers) corners += 2 * b.data.byteLength;
     if (!o.context || seen.has(o.context)) continue;
     seen.add(o.context);
     for (const x of o.context.instructions) if (x.data.path) strokes += x.data.path.instructions.length;
   }
-  return { figures: n, figureBytes: 1300 * n + 100 * strokes };
+  return { figures: n, figureBytes: 1300 * n + 100 * strokes + corners };
 }
 // The records and the figures are many: counted at once, and kept until older than `age` ms, or of another game.
 let memKept = null;

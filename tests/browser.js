@@ -329,9 +329,10 @@ const errors = [],
       const P = window.__play,
         st = P.st;
       P.kept = P.drawn();
+      P.shown = P.kept.rigs.findIndex((r) => r && r.root.visible); // a rig is held only while its pawn is near the view
       st.farmDirty.add(1);
       st.villageDirty.add(0);
-      st.rigDirty.add(2);
+      if (P.shown >= 0) st.rigDirty.add(P.shown);
     });
     await page.waitForFunction(() => {
       const st = window.__play.st;
@@ -355,10 +356,12 @@ const errors = [],
       now.villages.forEach((a, id) => {
         if (id !== 0 && !same(a, was.villages[id])) out.push(`village ${id} was redrawn with village 0`);
       });
-      if (now.rigs[2] === was.rigs[2]) out.push('the rig of pawn 2 was not remade');
+      if (P.shown < 0) out.push('no pawn is in view: the check of its rig checks nothing');
+      else if (now.rigs[P.shown] === was.rigs[P.shown] || !was.rigs[P.shown].root.destroyed)
+        out.push('the rig of the pawn shown was not remade');
       now.rigs.forEach((r, id) => {
-        if (id !== 2 && id < was.rigs.length && r !== was.rigs[id])
-          out.push(`the rig of pawn ${id} was remade with pawn 2's`);
+        if (id !== P.shown && was.rigs[id] && r !== was.rigs[id])
+          out.push(`the rig of pawn ${id} was remade with pawn ${P.shown}'s`);
       });
       P.setSpeed(P.was);
       delete P.was;

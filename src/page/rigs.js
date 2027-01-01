@@ -812,7 +812,6 @@ function makeRig(p, married) {
   aF.hand.addChild(heldF);
   const R = {
     root,
-    out: false, // on the map to be seen (page/animate)
     legB: legB.c,
     legF: legF.c,
     shinB: legB.low,

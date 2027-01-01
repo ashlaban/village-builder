@@ -88,7 +88,7 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
                 for (const a of st.agents) {
                   const rig = rigs[a.id],
                     i = a.id;
-                  if (!rig.root.visible) continue;
+                  if (!rig || !rig.root.visible) continue;
                   positions++;
                   const x = rig.root.position.x,
                     y = rig.root.position.y;
@@ -128,14 +128,20 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
     const drawnAt = async (z, some) => {
       await page.evaluate((z) => window.__speedTest.village(z), z);
       await page
-        .waitForFunction((some) => window.__speedTest.rigs.some((r) => r.root.visible) === some, some, {
+        .waitForFunction((some) => window.__speedTest.rigs.some((r) => r && r.root.visible) === some, some, {
           timeout: 15000,
         })
         .catch(() => null);
-      return page.evaluate(() => window.__speedTest.rigs.filter((r) => r.root.visible).length);
+      return page.evaluate(() => window.__speedTest.rigs.filter((r) => r && r.root.visible).length);
     };
     assert.strictEqual(await drawnAt(0.6, false), 0, 'no pawn is drawn zoomed out');
     assert((await drawnAt(0.8, true)) > 0, 'pawns are drawn zoomed in again');
+    // a pawn's rig is made as it comes into view (page/settlement pawnRig): one never seen has none
+    const [held, people] = await page.evaluate(() => {
+      const { rigs, st } = window.__speedTest;
+      return [rigs.filter((r) => r).length, st.agents.length];
+    });
+    assert(held < people, `${held} rigs are held for ${people} people, though not all have been in view`);
     await page.locator('body').click({ position: { x: 700, y: 650 } });
     await page.keyboard.press('5');
     assert.strictEqual(await page.evaluate(() => window.__speedTest.speed === Infinity), true);

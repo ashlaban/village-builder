@@ -137,11 +137,47 @@ function sheepCanvas(look) {
   return K.c;
 }
 // Roundpole fence along a stretch of hex edges: paired posts with slanted rails; a neglected stretch sags and loses rails. Each is drawn
-// twice, a dark contour under the wood's own colour.
-function drawFence(g, s, broken) {
-  g.clear();
+// twice, a dark contour under the wood's own colour. A map has some 40,000 poles twice over: as strokes of a PIXI.Graphics they took a
+// record of path each, so a stretch is one mesh of them, four corners a pole.
+// each kind of pole: its contour, then the wood
+const FENCE_POLES = {
+  rail: [
+    { width: 1.5, ink: 'rgba(44,32,28,0.9)' },
+    { width: 0.75, ink: '#d8b070' },
+  ],
+  post: [
+    { width: 1.3, ink: 'rgba(44,32,28,0.9)' },
+    { width: 0.6, ink: '#96462f' },
+  ],
+  fallen: [
+    { width: 1.5, ink: 'rgba(44,32,28,0.8)' },
+    { width: 0.75, ink: '#c49a5c' },
+  ],
+};
+const FENCE_INKS = Object.values(FENCE_POLES).flatMap((p) => p.map((x) => x.ink));
+let fenceTex = null; // a texel for each ink
+function fenceInks() {
+  const c = makeCanvas(FENCE_INKS.length, 1),
+    g = c.getContext('2d');
+  FENCE_INKS.forEach((ink, k) => {
+    g.fillStyle = ink;
+    g.fillRect(k, 0, 1, 1);
+  });
+  return texFrom(c, { scaleMode: 'nearest' });
+}
+function fencePoles(s, broken) {
+  const at = [], // the corners' x and y
+    ink = []; // each pole's texel
   for (const pass of [0, 1]) {
     const r = Noise.mulberry32(s.id * 97 + (s.edges[0].tile | 0));
+    const pole = (kind, x1, y1, x2, y2) => {
+      const { width, ink: colour } = FENCE_POLES[kind][pass],
+        k = width / 2 / Math.hypot(x2 - x1, y2 - y1),
+        px = (y1 - y2) * k, // half the pole's width, across it
+        py = (x2 - x1) * k;
+      at.push(x1 + px, y1 + py, x2 + px, y2 + py, x2 - px, y2 - py, x1 - px, y1 - py);
+      ink.push(FENCE_INKS.indexOf(colour));
+    };
     for (const e of s.edges) {
       const dx = e.x2 - e.x1,
         dy = e.y2 - e.y1,
@@ -155,27 +191,47 @@ function drawFence(g, s, broken) {
           x = e.x1 + dx * t0,
           y = e.y1 + dy * t0,
           run = 6.5;
-        g.moveTo(x, y - 0.2).lineTo(x + ux * run, y + uy * run - 4.6);
+        pole('rail', x, y - 0.2, x + ux * run, y + uy * run - 4.6);
       }
-      g.stroke(pass ? { width: 0.75, color: 0xd8b070 } : { width: 1.5, color: 0x2c201c, alpha: 0.9 });
       for (let k = 0; k <= n; k++) {
         const x = e.x1 + dx * (k / n),
           y = e.y1 + dy * (k / n);
-        g.moveTo(x - 0.5, y + 0.6)
-          .lineTo(x - 0.5, y - 5.2)
-          .moveTo(x + 0.6, y + 0.6)
-          .lineTo(x + 0.6, y - 5.2);
+        pole('post', x - 0.5, y + 0.6, x - 0.5, y - 5.2);
+        pole('post', x + 0.6, y + 0.6, x + 0.6, y - 5.2);
       }
-      g.stroke(pass ? { width: 0.6, color: 0x96462f } : { width: 1.3, color: 0x2c201c, alpha: 0.9 });
-      if (broken) {
+      if (broken)
         for (let k = 0; k < 2; k++) {
           const t0 = r(),
             x = e.x1 + dx * t0,
             y = e.y1 + dy * t0 + 1.5;
-          g.moveTo(x, y).lineTo(x + ux * 6, y + uy * 6 + 0.8);
+          pole('fallen', x, y, x + ux * 6, y + uy * 6 + 0.8);
         }
-        g.stroke(pass ? { width: 0.75, color: 0xc49a5c } : { width: 1.5, color: 0x2c201c, alpha: 0.8 });
-      }
     }
   }
+  return { at, ink };
+}
+function fenceGeometry(s, broken) {
+  const { at, ink } = fencePoles(s, broken),
+    uvs = new Float32Array(at.length),
+    indices = new Uint32Array(6 * ink.length);
+  ink.forEach((k, i) => {
+    for (let c = 0; c < 4; c++) {
+      uvs[8 * i + 2 * c] = (k + 0.5) / FENCE_INKS.length;
+      uvs[8 * i + 2 * c + 1] = 0.5;
+    }
+    for (const [c, v] of [0, 1, 2, 0, 2, 3].entries()) indices[6 * i + c] = 4 * i + v;
+  });
+  return new PIXI.MeshGeometry({ positions: new Float32Array(at), uvs, indices });
+}
+function fenceMesh(s, broken) {
+  if (!fenceTex) fenceTex = fenceInks();
+  const g = new PIXI.Mesh({ geometry: fenceGeometry(s, broken), texture: fenceTex });
+  g.once('destroyed', () => g.geometry.destroy(true));
+  return g;
+}
+// Mesh `g` of a stretch drawn anew, as it breaks or is mended.
+function redrawFence(g, s, broken) {
+  const old = g.geometry;
+  g.geometry = fenceGeometry(s, broken);
+  old.destroy(true);
 }
