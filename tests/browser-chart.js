@@ -88,6 +88,19 @@ const HOOK = 'let st = null,\n';
           document.getElementById('loader').getAnimations().length === 0 && document.querySelector('#loaderArt .isle'),
       );
       assert.deepStrictEqual(await grounds(), [paper, paper, paper], "the chart's paper behind the chart");
+      // a home screen app is opened too short, and grows while the chart is up: the frame and the ship follow
+      const foot = () =>
+        page.evaluate(() => [
+          document.querySelector('#chartSheet path:nth-of-type(2)').getBoundingClientRect().bottom,
+          parseFloat(document.getElementById('chartShip').style.transform.split(',')[1]),
+        ]);
+      await page.setViewportSize({ width: 390, height: 617 });
+      const [short, ship] = await foot();
+      await page.setViewportSize({ width: 390, height: 664 });
+      await page.waitForFunction(() => document.getElementById('chartSheet').getAttribute('viewBox') === '0 0 390 664');
+      const [whole, ship2] = await foot();
+      assert(Math.abs(short - 610) < 2 && Math.abs(whole - 657) < 2, `the frame at the foot: ${short}, ${whole}`);
+      assert(ship2 > ship, `the ship's way with it: ${ship}, ${ship2}`);
       const shot = await loadImage(await page.screenshot()),
         g = createCanvas(390, 664).getContext('2d');
       g.drawImage(shot, 0, 0);
