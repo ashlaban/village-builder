@@ -1,5 +1,5 @@
 // @sys sim/croplook [derived]: what a farm's crops laid out by year would bring (Kim, 30 Dec 2026: the crop planning mode): food, dung, soil and field work
-import type { Field, Household, State } from '../types.ts';
+import type { Farmstead, Field, Household, State } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { WEATHER, frostExpected } from './weather.ts';
 import { cal, WORK, SEASON_DAYS, YEAR_DAYS, HERD, stallAhead, shownYearOf } from './rules.ts';
@@ -7,14 +7,15 @@ import { CROPS, SOIL, landFactor, soilFactor, warmthOf, wetLoss, fertility, plan
 import { wetNow, tilthOf, soilNow, heapNow } from './soil.ts';
 import { standing } from './fields.ts';
 import { wasBroken } from './fieldrec.ts';
-import { projectsOf } from './projects.ts';
 import { sowSpan, lostOf } from './windows.ts';
-import { herdsOf } from './herds.ts';
+import { herdsOf, hasTeam } from './herds.ts';
 import { dungOf } from './byre.ts';
 import { handsOf, yearlyRations, fieldProject } from './fieldplans.ts';
 import { cropPlan } from './courses.ts';
 import { frozenAt, normalDates } from './climate.ts';
 import { isOpen, shareSown } from './landyear.ts';
+import { goalSteps } from './kinds.ts';
+import { stepEstimate } from './estimate.ts';
 
 // A head's own reckoning on paper, at the normal weather and the rules as they stand; nothing here is stored or drawn, and no rule reads it.
 // Every amount is in whole rations, so that the fields of a year add up to it and the years to the farm's.
@@ -39,7 +40,8 @@ type Row = {
   food: number; // got less seed
   to: number; // the soil it leaves
 };
-type Work = { what: 'sow' | 'plough' | 'reap' | 'clear'; crop: string; hours: number };
+// A season's work on one field: hours of one hand, as its head reckons them; ox: those of them the household's ox team is at
+type Work = { what: 'sow' | 'plough' | 'reap' | 'clear'; crop: string; hours: number; ox: number };
 // The rations crop k gives on ground of tile i in soil `soil`, at the normal weather (sim/fields yieldParts, its weather and its losses out).
 const yieldOn = (st: State, i: number, k: string, inherent: number, wet: number, soil: number, more: number) =>
   (CROPS[k].yield ?? 0) * landFactor(k, inherent, wet) * warmthOf(st.w, i) * soilFactor(k, soil) * more;
@@ -53,11 +55,49 @@ function soilAfter(k: string, soil: number) {
 const winterCrop = (k: string) => !CROPS[k].fallow && CROPS[k].sow[0] === 2;
 // The soil a field newly broken on tile i has (sim/fieldrec breakGround)
 const newSoil = (st: State, i: number) => (wasBroken(st.w, i) ? SOIL.start : SOIL.fresh);
-// The hours left to make household hh's new field on tile i: of its project's steps still to do, or of all of them where none is begun.
+// The work of steps `steps` at tile i, as household hh's head reckons it for one hand (sim/estimate stepEstimate: its skill, tools and ox team),
+// so that the same work has the same hours here as in the plan, on the tile's ring and in Who goes where. `on`: the field it is done on.
+type Steps = NonNullable<ReturnType<typeof goalSteps>>['steps'];
+function workOn(
+  st: State,
+  hh: Household,
+  i: number,
+  steps: Steps,
+  on: { field: Field; farm: Farmstead } | null = null,
+) {
+  const out = { hours: 0, ox: 0 },
+    team = hasTeam(st, hh);
+  for (const x of steps) {
+    const h = stepEstimate(st, hh.holder, hh.id, i, x, on, [hh.holder]).mid;
+    out.hours += h;
+    if (team && HERD.team.kinds.includes(x.kind)) out.ox += h;
+  }
+  return out;
+}
+const stepOf = (kind: string, hours: number) => ({ kind, hours, n: 1, job: null }) as Steps[number];
+// The work left to make household hh's new field on tile i, to its breaking: the steps of its plant task (sim/fieldwork) before the sowing;
+// where its head has no plan for it to stand in, those of the field's project.
 function makingLeft(st: State, hh: Household, i: number) {
-  const plan = projectsOf(st, 'household', hh.id).find((q) => q.what === 'field' && q.steps[0].place === i),
-    steps = plan ? plan.steps.slice(plan.open) : fieldProject(st, hh, i).steps;
-  return steps.reduce((n, x) => n + (x.hours ?? 0), 0);
+  const steps =
+    goalSteps(st, hh.id, 'plant', i)?.steps ?? fieldProject(st, hh, i).steps.map((x) => stepOf(x.kind, x.hours ?? 0));
+  return workOn(
+    st,
+    hh,
+    i,
+    steps.filter((x) => x.kind !== 'plow' && x.kind !== 'manure'),
+  );
+}
+// The work of crop k on field s: `hours` of a job of `kind` at the norm
+const cropWorkOn = (st: State, hh: Household, s: Reckoned, k: string, kind: string, hours: number) =>
+  workOn(st, hh, s.q.tile, [stepOf(kind, hours)], {
+    field: { ...(s.fd ?? { tile: s.q.tile }), crop: k } as Field,
+    farm: st.farmsteads[hh.farmstead!],
+  });
+// The ploughing and sowing of `share` of field s with crop k, its loads of dung spread first
+function sowingOf(st: State, hh: Household, s: Reckoned, k: string, dung = 0, share = 1) {
+  const a = cropWorkOn(st, hh, s, k, 'plow', plantHours(k) * share),
+    b = dung > 0 ? cropWorkOn(st, hh, s, k, 'manure', dung) : { hours: 0, ox: 0 };
+  return { hours: a.hours + b.hours, ox: a.ox + b.ox };
 }
 // The last days of the year dung is spread, with the spring's ploughing and the autumn's (sim/soil dungTime)
 const DUNG_LAST = [sowSpan('barley')![1], sowSpan('rye')![1]];
@@ -71,7 +111,8 @@ function heapAt(st: State, hh: Household, c: Cal) {
 // The fields `laid` of farm fid (tile, courses; default as they are laid out now) reckoned year by year from this one:
 // {years, first (the first with anything to come), need (rations its people eat a year), hands, heap (loads at hand, by year),
 // fields: [{tile, making, rows: Row[]}],
-// food (by year), work: by year [spring, summer, autumn, the winter before] of {jobs, hours, days (the days it leaves for them)},
+// food (by year), work: by year [spring, summer, autumn, the winter before] of {jobs, hours, need (the days its hands are at them), days (the
+// days it leaves for them)},
 // now (workNow)}; null for a farm with none.
 function cropLook(st: State, fid: number, laid?: Laid[]) {
   const f = st.farmsteads[fid],
@@ -233,7 +274,7 @@ function clearedIn(st: State, { q }: Reckoned, first: number) {
 }
 // How many years from this one the spring after the winter lies that it is, or that comes next
 const winterOf = (c: Cal) => shownYearOf(c.year + 1, 0) - shownYearOf(c.year, c.doy);
-// The clearing begun at once in an autumn not among the seasons shown (clearedIn): {jobs, hours, days (left of the season), dayHours}, or
+// The clearing begun at once in an autumn not among the seasons shown (clearedIn): {jobs, hours, need, days (left of the season)}, or
 // null where the season is among them.
 function workNow(st: State, hh: Household, S: Reckoned[], first: number) {
   const c = cal(st.t);
@@ -241,9 +282,9 @@ function workNow(st: State, hh: Household, S: Reckoned[], first: number) {
   const jobs: Work[] = S.filter((s) => !s.fd && !s.q.clear).map((s) => ({
     what: 'clear',
     crop: s.rows.find((r) => !r.over)?.crop ?? s.q.courses[0],
-    hours: makingLeft(st, hh, s.q.tile),
+    ...makingLeft(st, hh, s.q.tile),
   }));
-  return { jobs, hours: hoursOf(jobs), days: SEASON_DAYS - c.sday, dayHours: WORK[1] - WORK[0] };
+  return { jobs, ...timeOf(st, hh, jobs), days: SEASON_DAYS - c.sday };
 }
 // The days of the winter before the spring of year y on which the ground of tile i can be dug, as a normal winter freezes it (never this
 // one's draw); of the winter it is, those left, from today's ground.
@@ -261,8 +302,14 @@ function winterDays(st: State, i: number, y: number) {
   }
   return n;
 }
-const hoursOf = (jobs: Work[]) => jobs.reduce((n, j) => n + j.hours, 0);
-// The field work of year y: [spring, summer, autumn, and the winter before them], each {jobs, hours, days}. A crop sown in autumn is
+// The hours of a season's jobs, and the days household hh is at them, its hands sharing them; the ox team is at one field at a time
+function timeOf(st: State, hh: Household, jobs: Work[]) {
+  const sum = (k: 'hours' | 'ox') => jobs.reduce((n, j) => n + j[k], 0),
+    hours = sum('hours'),
+    hands = handsOf(st, hh);
+  return { hours, need: hands ? Math.max(hours / hands, sum('ox')) / (WORK[1] - WORK[0]) : 0 };
+}
+// The field work of year y: [spring, summer, autumn, and the winter before them], each {jobs, hours, need, days}. A crop sown in autumn is
 // sown the autumn before its year;
 // after the last year the first comes again.
 // A sowing begun counts as standing (sim/courses taken), but the part of its field not yet ploughed and sown is still work to do.
@@ -279,42 +326,44 @@ function workOf(st: State, hh: Household, S: Reckoned[], y: number, first: numbe
       jobs[winterCrop(s.fd!.crop) ? 2 : 0].push({
         what: 'sow',
         crop: s.fd!.crop,
-        hours: plantHours(s.fd!.crop) * begun,
+        ...sowingOf(st, hh, s, s.fd!.crop, 0, begun),
       });
     const at = s.fd ? null : clearedIn(st, s, first);
     if (at && at.year === y)
       jobs[at.season].push({
         what: 'clear',
         crop: s.q.courses[Math.max(y, s.from) % s.q.courses.length],
-        hours: makingLeft(st, hh, s.q.tile),
+        ...makingLeft(st, hh, s.q.tile),
       });
-    if (!row.over && CROPS[k].fallow) jobs[1].push({ what: 'plough', crop: k, hours: H.plow });
+    if (!row.over && CROPS[k].fallow)
+      jobs[1].push({ what: 'plough', crop: k, ...cropWorkOn(st, hh, s, k, 'plow', H.plow) });
     else if (!row.over) {
-      if (!winterCrop(k) && !stands) jobs[0].push({ what: 'sow', crop: k, hours: H.plow + (H.sow ?? 0) + row.dung });
+      if (!winterCrop(k) && !stands) jobs[0].push({ what: 'sow', crop: k, ...sowingOf(st, hh, s, k, row.dung) });
       if (!s.fd || s.fd.stage !== 'stooks' || !stands)
-        jobs[lostOf(k) ? 1 : 2].push({ what: 'reap', crop: k, hours: H.reap ?? 0 });
+        jobs[lostOf(k) ? 1 : 2].push({ what: 'reap', crop: k, ...cropWorkOn(st, hh, s, k, 'reap', H.reap ?? 0) });
     }
     const sown = !!s.q.taken && y + 1 === s.from; // the autumn's sowing done already
     if (winterCrop(next) && !sown && y + 1 >= s.from)
       jobs[2].push({
         what: 'sow',
         crop: next,
-        hours: CROPS[next].hours.plow + (CROPS[next].hours.sow ?? 0) + (s.rows[y + 1]?.dung ?? 0),
+        ...sowingOf(st, hh, s, next, s.rows[y + 1]?.dung ?? 0),
       });
   }
   return jobs.map((list, i) => ({
     jobs: list,
-    hours: hoursOf(list),
+    ...timeOf(st, hh, list),
     days: i === 3 ? winterDays(st, house, y) : seasonDays(st, i),
-    dayHours: WORK[1] - WORK[0],
   }));
 }
-// What a new field of farm fid on tile i would bring in its first year of crop k: {food (rations, its seed taken off), hours (to make it)}.
+// What a new field of farm fid on tile i would bring in its first year of crop k: {food (rations, its seed taken off), hours (of one
+// hand, to make it, plough it and sow it: the whole of its plant task)}.
 function newGround(st: State, fid: number, i: number, k: string) {
   const f = st.farmsteads[fid],
     hh = st.households[f.household!],
     n = CROPS[k].fallow ? 0 : yieldOn(st, i, k, fertility(st.w, i), wetLoss(st.w, i), newSoil(st, i), 1);
-  return { food: Math.round(n) - (CROPS[k].seed ?? 0), hours: makingLeft(st, hh, i) };
+  const sowing = CROPS[k].fallow ? 0 : workOn(st, hh, i, [stepOf('plow', plantHours(k))]).hours;
+  return { food: Math.round(n) - (CROPS[k].seed ?? 0), hours: makingLeft(st, hh, i).hours + sowing };
 }
 const X_PAGE = ['cropLook', 'newGround', 'winterDays'] as const;
 export { X_PAGE as PAGE, cropLook, newGround, winterDays };

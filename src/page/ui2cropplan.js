@@ -403,7 +403,7 @@ function cropMarks() {
         rest = r.crop === 'fallow';
       let line = soilSay(r.soil, r.to - r.soil);
       if (q.making && !q.begun && y === (q.clear ? q.clear.year : N.first))
-        line = `<em>Clear ${cropWhenIcon(q.clear)}</em>`;
+        line = `<em>${NEW_FIELD.icon()}${cropWhenIcon(q.clear)}</em>`;
       else if (q.making && r.over) line = '';
       if (held && held !== r.crop && !r.over) {
         const p = Sim.cropLook(st, playedHouse().f.id, cropsWith(N.P, q.tile, y, held)).fields[n].rows[y].food;
@@ -418,7 +418,9 @@ function cropMarks() {
   if (held && held !== 'fallow') {
     const when = cropWhenIcon(cropSeason(N).clear);
     for (const g of cropGround(held))
-      marks.push(cropMark(g.tile, 'free', `+${g.food}<em>${when} ${Math.round(g.hours)} h</em>`));
+      marks.push(
+        cropMark(g.tile, 'free', `+${g.food}<em>${NEW_FIELD.icon()}${when} ${fmtWork(g.hours, 'short')}</em>`),
+      );
   }
   C.hit = -1;
   ui.pins = [];
@@ -630,9 +632,8 @@ function cropWork(N, y) {
   return (
     `<p>${head}${heap[y] ? `<span>Dung ${dung[y]} of ${heap[y]} loads</span>` : ''}</p>` +
     rows
-      .map(({ name, s, jobs, hours, days, dayHours }) => {
-        const need = hands ? hours / dayHours / hands : 0,
-          share = hours ? (hands ? need / days : 9) : 0,
+      .map(({ name, s, jobs, hours, need, days }) => {
+        const share = hours ? (hands ? need / days : 9) : 0,
           cls = share > 1 ? 'bad' : share > 0.85 ? 'mid' : '',
           by = cropJobs(jobs),
           none = s === 3 && !days ? 'frozen ground' : '–';

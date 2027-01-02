@@ -57,6 +57,14 @@ const TILE_CHAINS = Object.fromEntries(
     .filter(([, g]) => g.tileAct)
     .map(([k, g]) => [k, { ...g.tileAct, icon: chainIcon(g.tileAct.icon) }]),
 );
+// The name and icon of the making of a field on ground that is none yet, its clearing to its sowing: one and the same on the ring, in the
+// plan, in crop planning, in Who goes where and on the map (Kim, 2 Jan 2027); null for other work, a field's own ploughing and sowing among it.
+const NEW_FIELD = { ...TILE_CHAINS.plant.anew, icon: chainIcon(TILE_CHAINS.plant.anew.icon) };
+function newFieldOf(t) {
+  if (t.kind !== 'plant' || !(t.site >= 0)) return null;
+  const { f } = playedHouse();
+  return f && f.fields.some((x) => x.tile === t.site) ? null : NEW_FIELD;
+}
 // When a game hour comes, in words: at its hour today, tomorrow, or in so many days
 const whenWords = (t) => {
   const d = Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY);
@@ -76,7 +84,7 @@ const taskIcon = (t) =>
       : forgeWare(t) // the thing made (page/ui2forge)
         ? goodIcon(forgeWare(t).good)
         : TILE_CHAINS[t.kind]
-          ? TILE_CHAINS[t.kind].icon()
+          ? (newFieldOf(t) || TILE_CHAINS[t.kind]).icon()
           : actIcon(KIND_ICON[t.kind] || 'hoe');
 const agendaEntry = (A, key) =>
   A
