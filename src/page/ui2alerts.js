@@ -331,6 +331,16 @@ const ALERT_GO = [
       u2Fold('dec');
     },
   },
+  // a trading party: the farm's Trade tab, its row unfolded (page/ui2party): go {party}
+  {
+    hud: 'partyopen',
+    is: (g) => g.party !== undefined,
+    data: (g) => ({ id: g.party }),
+    icon: () => actIcon('purse'),
+    label: () => 'Open',
+    say: () => 'Open the farm’s Trade tab',
+    tap: (d) => partyOpen(d.id),
+  },
   // a child's own panel, its act unfolded (page/ui2kid): go {kid, act}
   {
     hud: 'openKid',
