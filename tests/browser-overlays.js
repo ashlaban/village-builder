@@ -27,6 +27,12 @@ const rawHTML = builtPage().replace(
     'if (!x.visible && x !== o.layer) continue; out[0]++; todo.push(...x.children); ' +
     'if (x.geometry && x.geometry.buffers) for (const b of x.geometry.buffers) out[1] += b.data.byteLength; } return out; }, ' +
     'keeps: (id) => !!OVERLAYS.find((p) => p.id === id).keeps, ' +
+    // the walking time overlay: the tile it measures from, the tiles it shades, the played farm, and a bare tile of land to tap
+    'reach: () => ({ from: reachFrom, shaded: reachBand ? reachBand.filter((b) => b !== 255).length : 0, house: playedHouse().f.house }), ' +
+    'tapLand: () => { stopIntro(); const h = playedHouse().f.house; for (let i = 0; i < w.N; i++) { const d = Math.hypot(w.hx[i] - w.hx[h], w.hy[i] - w.hy[h]) / w.R; ' +
+    "if (d > 8 && d < 20 && !w.dev[i] && VB['sim/walking'].passable(w, i) && reachBand[i] !== 255) { " +
+    'vel.x = vel.y = 0; cam.x = w.hx[i]; cam.y = w.hy[i]; const r = app.canvas.getBoundingClientRect(); ' +
+    'mapTap(r.width / 2, r.height / 2); return i; } } return -1; }, shut: () => closePlace(), ' +
     'views: (k) => u2LensViews(u2Lens(k)).map((v) => v.k), ' +
     // VB-1581: the tile card's lines on water (page/water) for the first tile of a kind
     'water: () => { const of = (f) => { for (let i = 0; i < w.N; i++) if (f(i)) return waterLines(i); return null; }; ' +
@@ -211,6 +217,21 @@ const shot = async (page, name) => {
     for (const [id, bytes] of left.slice(0, -2))
       assert(bytes < 1000 && first[id][0] > 1, `${id} is let go of: ${bytes} bytes, ${first[id]} when shown`);
     assert.deepStrictEqual(await through(), first, 'each is drawn again as it was');
+    // in play the walking time is from the played farm at once, then from the tile tapped, also when its panel is shut (Kim, 2 Jan 2027:
+    // the overlay stayed empty)
+    await page.evaluate(() => window.__ov.choose('reach'));
+    const reach = () => page.evaluate(() => window.__ov.reach()),
+      home = await reach();
+    assert(home.from === home.house && home.shaded > 100, `walking time from the farm: ${JSON.stringify(home)}`);
+    const tapped = await page.evaluate(() => window.__ov.tapLand());
+    assert(tapped >= 0, 'a tile of land to tap');
+    await page.waitForTimeout(1200);
+    assert.strictEqual((await reach()).from, tapped, 'walking time from the tile tapped');
+    await page.evaluate(() => window.__ov.shut());
+    await page.waitForTimeout(1200);
+    const kept = await reach();
+    assert(kept.from === tapped && kept.shaded > 100, `and still, its panel shut: ${JSON.stringify(kept)}`);
+    await page.evaluate(() => window.__ov.choose(null));
     // a second tap puts the lens away: a lens of a group, a view by its lens's button, and the lens of a group of one
     const off = async (id) => {
       if (!(await state()).open) await page.click('#u2LensBtn');
