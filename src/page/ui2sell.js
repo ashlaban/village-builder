@@ -41,7 +41,7 @@ const sellMaking = (hh, good) =>
   good.startsWith('tool/')
     ? sellJob(hh, 'forge', (j) => j.ordered && `tool/${j.tool}` === good)
     : (SELL_WORK[good] || []).map((k) => sellJob(hh, k)).find((k) => k);
-// What can be done about something a maker goes without: the work that gives it, or, for a metal, the Decision that sends for it
+// What can be done about something a maker goes without: the work that gives it, or, for a metal, the party that fetches it, unfolded below
 function sellLackAct(hh, good) {
   const [kind, name] = LACK_WORK[good] || [],
     key = kind && sellJob(hh, kind, (j) => kind !== 'dig' || j.good === good);
@@ -49,7 +49,7 @@ function sellLackAct(hh, good) {
   const d = good.startsWith('metal/')
     ? Sim.decisions(st, played()).find((x) => x.key === 'tradeparty' && x.args.good === good && x.band === 'ready')
     : null;
-  return d ? sellAct(`data-hud="openDec" data-id="${esc(decId(d))}"`, ICON.signpost, 'Send for it') : '';
+  return d ? sellAct(`data-hud="partyrow" data-id="${esc(decId(d))}"`, actIcon('walk'), 'Send for it') : '';
 }
 const sellTask = (key, label) =>
   sellInPlan(key)
@@ -264,20 +264,24 @@ function sellTripHTML(hh, R) {
     `${sellAct('data-hud="sellgo"', goodIcon('plan'), 'Plan the trip', ' go')}</div>`
   );
 }
-// The Trade tab of the played household's farm panel, or null with nothing ordered of it and none of it out selling
+// The Trade tab of the played household's farm panel, or null with nothing ordered of it, none of it out selling
+// and nothing to send for
 function sellTab(hh, f) {
   const orders = Sim.tradeView(st, hh);
-  if (!orders.length && !sellPlanned(hh)) return null;
+  const party = hh.holder === played() ? partySeg(hh) : ''; // what may be sent for (page/ui2party)
+  if (!orders.length && !sellPlanned(hh) && !party) return null;
   const n = orders.reduce((s, g) => s + Math.ceil(g.n - 1e-9), 0),
     R = ui.sell.view === 'sell' && !sellPlanned(hh) ? sellRoundNow(hh) : null;
   return {
     k: 'sell',
     icon: actIcon('purse'),
-    n: String(n),
-    label: `Trade: ${n} ordered from you`,
+    n: n ? String(n) : '',
+    label: n ? `Trade: ${n} ordered from you` : 'Trade',
     list:
       '<div class="u2-atab">' +
-      (R && R.trip && R.trip.stops.length ? sellTripHTML(hh, R) : sellOrdersHTML(hh, orders)) +
+      (R && R.trip && R.trip.stops.length
+        ? sellTripHTML(hh, R)
+        : (orders.length || sellPlanned(hh) ? sellOrdersHTML(hh, orders) : '') + party) +
       (ui.msg && ui.sell.said ? `<p class="u2-msg${ui.msg.bad ? '' : ' ok'}">${esc(ui.msg.text)}</p>` : '') +
       '</div>',
   };

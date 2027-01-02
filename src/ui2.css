@@ -8174,6 +8174,31 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   display: flex;
   gap: 2px;
 }
+.u2 .u2-partyrow > button,
+.u2 .u2-sell li.u2-partygone {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.u2-partyrow > button > span:nth-child(2),
+.u2-partygone > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.u2-partyrow small,
+.u2-partygone small {
+  display: block;
+}
+.u2-partymore {
+  display: block;
+}
 .u2-sellbar {
   height: 7px;
   border-radius: 4px;

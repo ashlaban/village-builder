@@ -101,9 +101,9 @@ const ui = {
    *  the trade in animals placed out, open at another farm (page/ui2keeper) */
   keeper: null,
   /** the Trade tab and its round (page/ui2sell)
-   * @type {{view: string, good: string | null, buyer: number | null, first: number | null, pay: Record<string, string>,
+   * @type {{view: string, good: string | null, party: string, buyer: number | null, first: number | null, pay: Record<string, string>,
    *   who: number | null, said: boolean, fit: number}} */
-  sell: { view: 'orders', good: null, buyer: null, first: null, pay: {}, who: null, said: false, fit: 0 },
+  sell: { view: 'orders', good: null, buyer: null, first: null, pay: {}, who: null, party: null, said: false, fit: 0 },
   board: 'work', // the notice board's tab open: 'work', 'buy' or 'sell' (page/ui2notice)
   // ---- the plan (page/ui2plan) ----
   /** @type {string | null} 'sleep' with the sleep card open */

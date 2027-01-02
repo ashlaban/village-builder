@@ -35,13 +35,14 @@ const decTenant = (d) =>
       ? (st.obligations?.[d.args.rent]?.debtor.id ?? null)
       : null;
 // Where a ready Decision is taken: a move at the new home, a grant at the torp (Kim, 2 Jan 2027), a portion at the child, a tenant's lease or
-// rent at its row in the Debts and obligations tab (Kim, 1 Jan 2027), any other in the list
+// rent at its row in the Debts and obligations tab (Kim, 1 Jan 2027), a trading party in the farm's Trade tab, any other in the list
 function decGo(d) {
   const plan = d.key === 'grant' ? torpPlans(playedHouse().hh).find((p) => p.id === d.args.plan) : null,
     tile = d.key === 'move' ? VB['sim/moving'].houseOf(st, d.args) : plan ? torpHouse(plan) : null,
     tenant = decTenant(d);
   if (d.key === 'endow') return { kid: d.args.to, act: kidKey('endow', d.args.to) }; // a portion: the child's own panel
   if (tenant !== null) return { debts: true, owes: tenant };
+  if (PARTY_DECS[d.key]) return { party: decId(d) }; // a trading party: the farm's Trade tab (Kim, 2 Jan 2027)
   return tile === null ? { dec: decId(d) } : { tile, chain: null, low: true };
 }
 // What is told of ready Decisions ds of one kind: for a tenant what has happened, else what may be decided
