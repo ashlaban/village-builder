@@ -6,6 +6,7 @@
 // queueStep, queues with automatic behaviour off) and why each task waits (WAITS, waitsOf; VB-1651: sim/plannext's before). The player
 // (sim/player) is one controller among others: its pawn's is made here. The one door a controller issues through, Sim.command, which
 // records each command with its game time for a replay (VB-1757: st.commanded)
+import { illNow } from './deaths.ts';
 import type { State, Source, Control, QueuedCommand, PlanMark, Command, PawnTask, Job, RecordStep } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Hand from './hand.ts';
@@ -262,6 +263,15 @@ function feed(st: State, id: number) {
   const q = controlOf(st, id).queue;
   if (q.some((c) => !c.plan)) {
     keepOnly(st, id, (c) => !c.plan);
+    return;
+  }
+  // an illness keeps its pawn from work (design.md section 7, The day's work), as it does the automatic one (sim/day abed): its plan
+  // waits until the course has run, and it goes home to bed; a command queued by hand, above, is the player's own order
+  if (illNow(st, id)) {
+    const a = st.agents[id];
+    keepOnly(st, id, () => false);
+    if (a.job) release(st, a);
+    if (!a.inside && unbound(a)) issue(st, { actor: id, verb: 'goHome', source: 'planner' });
     return;
   }
   // at an occasion, or on its way to one, until it ends: the plan waits (its own ale evening; Kim, 26 Dec 2026)
