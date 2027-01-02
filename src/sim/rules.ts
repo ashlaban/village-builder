@@ -229,11 +229,22 @@ const TESTBED = { plots: 8, reach: 15 };
 // First values (Proposed): an infant falls gravely ill about once in its first year, a child or an old pawn one year in three, a grown
 // one in ten; the hazard at 0, 30 and 80 is 0.39, 0.012 and 0.2 a year, so a course at those ages kills about two in five, one in nine
 // and two in three.
-const ILLNESS: { days: Record<string, number>; fall: number; incidence: Record<string, number>; passing: number } = {
+// `spread`: the share of the deaths by age that sicknesses caught of others bring (sim/disease), taken off the hazard that rolls the rest.
+// `weak`: how much more easily a pawn falls ill, or catches a sickness, at health 0 than at full health (Kim, 2 Jan 2027; the number Proposed).
+const ILLNESS: {
+  days: Record<string, number>;
+  fall: number;
+  incidence: Record<string, number>;
+  passing: number;
+  spread: number;
+  weak: number;
+} = {
   days: { infancy: 2, childhood: 4, illness: 6, oldAge: 10 },
   fall: 60,
   incidence: { infancy: 1, childhood: 0.3, illness: 0.1, oldAge: 0.3 },
   passing: 0.5,
+  spread: 0.2,
+  weak: 2,
 };
 
 // ---- marriage: who is matched in the moving round (ages in years; the score is -|gap error| * gapWeight + village bonus + noise) ----

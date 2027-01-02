@@ -10,14 +10,18 @@ const s = [{ year: 0 }, { year: 1, food: { made: 100, need: 50 } }, { year: 2, f
 assert.strictEqual(B.PROBES.ownFoodShare(s, 0), 110 / 150, 'a ratio of sums over the years after y');
 assert.strictEqual(B.PROBES.ownFoodShare(s, 1), 0.1, 'only the years after y');
 assert(Number.isNaN(B.PROBES.ownFoodShare(s, 2)), 'NaN with no need counted');
-// a real run, sampled as the bands sample: a village of eight farms with herds on open ground (tests/lib/tiny.js) for 2 years; the second
+// a real run, sampled as the bands sample: a village of eight farms with herds on open ground, a wood beside it (tests/lib/tiny.js) for 2 years; the second
 // year has own food and need counted (2 s; the populous tiny island took 40 s for the same check). Its open meadow land feeds a farm
 // better than the island's (some 3.8 of its need, the island's some 1.3), well inside the range, which catches a count off by a unit.
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
-const village = tinyState(tinyWorld(Array(18).fill('.'.repeat(28)), { seed: 7 }), [{ at: [14, 9], farms: 8 }], {
-  seed: 7,
-  herds: true,
-});
+const village = tinyState(
+  tinyWorld([...Array(4).fill('F'.repeat(28)), ...Array(14).fill('.'.repeat(28))], { seed: 7 }),
+  [{ at: [14, 9], farms: 8 }],
+  {
+    seed: 7,
+    herds: true,
+  },
+);
 const r = B.runScenario({ state: village, years: 2 });
 const y2 = r.samples[2].food;
 assert(y2 && y2.need > 0 && y2.made > 0, `year 2 counts own food and need: ${JSON.stringify(y2)}`);

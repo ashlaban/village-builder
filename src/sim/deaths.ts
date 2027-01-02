@@ -4,14 +4,12 @@ import { YEAR, YEAR_DAYS, DAY, ILLNESS, HEALTH } from './rules.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
 import { next as rnd } from './rng.ts';
-import * as Crowding from './crowding.ts';
 import * as Homeset from './homeset.ts';
 import * as Water from './water.ts';
-import { CROWD } from './crowding.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    fellIll: { pawn: number };
+    fellIll: { pawn: number; cause: string; until: number };
   }
 }
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
@@ -27,23 +25,24 @@ Rules.declare({
   combine: 'product',
   // the hazard by age is illness's: good water at the farm spares a part of it (sim/water illness; Kim, 26 Dec 2026)
   base: (st: State, p: Pawn) =>
-    (hazard((st.t - p.born) / YEAR) * Water.illness(st, p) * Homeset.illness(st, p)) / YEAR_DAYS,
+    ((hazard((st.t - p.born) / YEAR) * Water.illness(st, p) * Homeset.illness(st, p)) / YEAR_DAYS) *
+    (1 - ILLNESS.spread), // the rest of the deaths by age come of what people catch of each other (sim/disease)
   baseCause: (st: State, p: Pawn) => baseCause((st.t - p.born) / YEAR),
-  order: ['hunger', 'frailty', 'crowding'],
-}); // the terms are contributed by sim/hunger, and crowding here
-Rules.contribute({
-  rule: 'death.hazard',
-  source: 'sim/crowding',
-  key: 'crowding',
-  label: 'Crowding',
-  cause: 'illness', // stands in for disease until disease exists
-  range: [1, CROWD.max],
-  tunables: ['CROWD.free', 'CROWD.per', 'CROWD.max'],
-  value: Crowding.factor,
-  note: Crowding.note,
-});
+  order: ['hunger', 'frailty'],
+}); // the terms are contributed by sim/hunger
 // What scales pawn p's chance to fall ill of an illness that passes (ILLNESS.incidence): sim/crockery's clean ware, and good water here
 Rules.declare({ id: 'illness.incidence', owner: 'sim/deaths', combine: 'product', base: () => 1 });
+// How much more easily pawn p falls ill and catches a sickness for its poor health (Kim, 2 Jan 2027): 1 in full health, 1 + ILLNESS.weak at 0
+const weakness = (p: Pawn) => 1 + ILLNESS.weak * (1 - Math.min(100, Math.max(0, p.health)) / 100);
+Rules.contribute({
+  rule: 'illness.incidence',
+  source: 'sim/deaths',
+  key: 'health',
+  label: 'Poor health',
+  range: [1, 1 + ILLNESS.weak],
+  tunables: ['ILLNESS.weak'],
+  value: (st: State, p: Pawn) => weakness(p),
+});
 // Good water at the farm (Kim, 26 Dec 2026): fewer illnesses, those that pass here and those that kill in death.hazard's base alike
 Rules.contribute({
   rule: 'illness.incidence',
@@ -75,6 +74,9 @@ const CAUSES: Record<string, { event: string; log: string }> = {
   childhood: { event: 'Died of a childhood illness', log: 'died of a childhood illness' },
   illness: { event: 'Died of illness', log: 'died of illness' },
   oldAge: { event: 'Died of old age', log: 'died of old age' },
+  influenza: { event: 'Died of influenza', log: 'died of influenza' },
+  dysentery: { event: 'Died of dysentery', log: 'died of dysentery' },
+  smallpox: { event: 'Died of smallpox', log: 'died of smallpox' },
   hunger: { event: 'Died of hunger', log: 'died of hunger' },
   cold: { event: 'Died of cold', log: 'froze to death' },
   starvation: { event: 'Died of starvation', log: 'starved to death' },
@@ -103,7 +105,8 @@ function gaveOut(st: State, p: Pawn) {
   if (illDrain(p) > Math.max(hungry, chill)) return p.ill.cause;
   return chill > hungry ? 'cold' : 'starvation';
 }
-// @state pawn.ill: absent, or {cause (a key of ILLNESS.days), from, until (game hours), passes (absent, or true: a course that passes,
+// @state pawn.ill: absent, or {cause (a key of ILLNESS.days, or a sickness of sim/disease),
+//   from, until (game hours), passes (absent, or true: a course that passes,
 //   VB-1246)}: an illness running its course (VB-1118). A death the roll draws of a cause with a course is not dealt at once: the pawn
 //   falls ill, ails for the cause's days (its health falls, sim/hunger) and dies when the course is run; while it runs no other roll is
 //   drawn. A pawn also falls ill at an incidence of its own (ILLNESS.incidence, by the cause its age gives) above the roll's deaths: that
@@ -135,17 +138,27 @@ function dayOfDeath(st: State, p: Pawn) {
   }
   if (days !== undefined) {
     p.ill = { cause, from: st.t, until: st.t + days * DAY };
-    emit(st, 'fellIll', { pawn: p.id }); // it keeps from work (sim/fit allotted), its tasks to the pool (sim/day; VB-1758)
+    // it keeps from work (sim/fit allotted), its tasks to the pool (sim/day; VB-1758)
+    emit(st, 'fellIll', { pawn: p.id, cause: p.ill.cause, until: p.ill.until });
     return null;
   }
   if (cause !== null) return cause;
   const base = baseCause((st.t - p.born) / YEAR);
   if (u < (ILLNESS.incidence[base] * Rules.value(st, 'illness.incidence', p)) / YEAR_DAYS) {
     p.ill = { cause: base, from: st.t, until: st.t + ILLNESS.days[base] * DAY, passes: true };
-    emit(st, 'fellIll', { pawn: p.id });
+    emit(st, 'fellIll', { pawn: p.id, cause: p.ill.cause, until: p.ill.until });
   }
   return null;
 }
+// A sickness that spreads lays pawn p in bed until the game hour `until`, and kills it then if `dies` (sim/disease). One ill already keeps
+// its course, unless the sickness kills.
+function fallIll(st: State, p: Pawn, cause: string, until: number, dies: boolean) {
+  const I = p.ill;
+  if (I === undefined) {
+    p.ill = { cause, from: st.t, until, ...(dies ? {} : { passes: true }) };
+    emit(st, 'fellIll', { pawn: p.id, cause: p.ill.cause, until: p.ill.until });
+  } else if (dies && I.passes) p.ill = { cause, from: I.from, until: Math.max(I.until, until) };
+}
 // Whether pawn id is ill now.
 const illNow = (st: State, id: number) => st.pawns[id].ill !== undefined;
-export { illNow, hazard, CAUSES, COLD, deathRoll, dayOfDeath };
+export { illNow, fallIll, weakness, hazard, CAUSES, COLD, deathRoll, dayOfDeath };

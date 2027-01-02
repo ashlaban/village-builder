@@ -127,7 +127,7 @@ module.exports = function check(st, bad, $) {
       const I = p.ill,
         ILL = globalThis.VB['sim/rules'].ILLNESS;
       if (
-        !(I.cause in ILL.days) ||
+        !(I.cause in ILL.days || I.cause in globalThis.VB['sim/disease'].DISEASE) ||
         !(I.from <= st.t) ||
         !(I.until > I.from) ||
         !(I.passes === undefined || I.passes === true)

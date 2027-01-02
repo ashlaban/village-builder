@@ -157,7 +157,9 @@ let r;
 while (!(r = it.next()).done);
 const st = loaded
     ? Sim.load(r.value, loaded)
-    : Sim.seed(r.value, seedNum, scenario, null, { rye: args.includes('--rye') }),
+    : Sim.seed(r.value, seedNum, scenario, null, {
+        rye: args.includes('--rye'),
+      }),
   say = (...a) => {
     if (!json) console.log(...a);
   };

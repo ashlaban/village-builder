@@ -21,7 +21,7 @@ const sound = (what) => {
   assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
   if (fix !== undefined) st.rng.deaths.fix = fix;
 };
-const dayH = (a) => hazard(a) / YEAR_DAYS, // the roll's draw a day for a healthy pawn of age a (no hunger, no frailty)
+const dayH = (a) => (hazard(a) / YEAR_DAYS) * (1 - ILLNESS.spread), // the roll's draw a day for a healthy pawn of age a (no hunger, no frailty)
   between = (p) => (dayH(p.age + 0.5) + ILLNESS.incidence.illness / YEAR_DAYS) / 2;
 
 // 1. a course that passes: it starts on a draw above the roll's deaths, the health falls, and the pawn recovers at its end
@@ -89,6 +89,7 @@ const dayH = (a) => hazard(a) / YEAR_DAYS, // the roll's draw a day for a health
 }
 // 4. over many draws on bare pawns: courses start at the incidence, and the roll's share of them kill
 {
+  st.disease = undefined; // bare pawns, whom nothing spreads from
   const N = 400000,
     out = {};
   for (const [age, cause] of [

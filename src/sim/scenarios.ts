@@ -35,6 +35,7 @@ import {
 import * as M_sim_climate from './climate.ts';
 import { buildHours } from './villagehours.ts';
 import * as M_sim_weather from './weather.ts';
+import { seedDisease } from './disease.ts';
 import { seedTraits } from './traits.ts';
 import * as M_sim_skills from './skills.ts';
 import { seedAsking } from './wishes.ts';
@@ -151,6 +152,7 @@ function startStreams(st: State, seedNum: number) {
   seedAsking(st); // each who seeks, or will, on its asking day (VB-823)
   M_sim_courting.seedCourtships(st); // nobody courts at the start (VB-036)
   M_sim_skills.seedSkills(st); // each pawn's skill at each type of work (VB-475), after the heads' draws
+  seedDisease(st); // nobody sick at the start; most grown people have had smallpox
 }
 
 // The rotation a founders' village is given (every village is given one).

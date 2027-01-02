@@ -85,6 +85,7 @@ declare module './events.ts' {
   interface EventData {
     rowsOut: { a: Agent; to: number; village: number; over: Asked['boat'] };
     occasionOver: { a: Agent };
+    gathered: { present: number[] }; // an occasion is over: who was there to its end
     // the people of these villages have met: what is to be told them is read out (`read`: the couples named, filled by sim/betrothal)
     parishMet: { villages: number[]; present: number[]; where: string; read?: [number, number][] };
   }
@@ -704,6 +705,7 @@ function finish(st: State, o: Occasion) {
       issue(st, { actor: id, verb: 'goHome', source: 'occasion' });
   }
   end.end(st, o, pre, present, far);
+  emit(st, 'gathered', { present });
 }
 // Each six-minute step (sim/clock): the occasions due, each staying in the queue while its turn is taken (the attend verb finds it
 // there). Only the first one's due time is read, so nothing is polled (Rules for cost, 4).

@@ -1,4 +1,5 @@
 // @sys sim/clock: the calendar (one ordered table of what runs each step, hour, day, season and year) and Sim.advance
+import * as Disease from './disease.ts';
 import type { State, Agent } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as Hand from './hand.ts';
@@ -618,6 +619,13 @@ const CALENDAR: Entry[] = [
     owner: 'sim/relations',
     note: 'faded memories forgotten, ties to the dead dropped',
     run: (st: State) => fadeRelations(st),
+  },
+  {
+    every: 'day',
+    when: (st: State) => !!st.cenv && !!st.naturalDeaths,
+    owner: 'sim/disease',
+    note: 'the sicknesses that spread: who goes to bed, who gives it on, what comes from away',
+    run: (st: State) => Disease.diseaseDay(st),
   },
   {
     every: 'day',

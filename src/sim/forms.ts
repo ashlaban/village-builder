@@ -134,6 +134,7 @@ const state: Record<Exclude<keyof State, 'stepAt'>, 0> = {
   workDue: 0,
   workToday: 0,
   faiths: 0,
+  disease: 0,
 };
 const pawn: Record<keyof Pawn, 0> = {
   advance: 0,
@@ -233,6 +234,7 @@ const pawn: Record<keyof Pawn, 0> = {
   creed: 0,
   faith: 0,
   taught: 0,
+  immune: 0,
 };
 const agent: Record<keyof Agent, 0> = {
   assigned: 0,
