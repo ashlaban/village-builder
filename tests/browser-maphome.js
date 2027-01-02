@@ -64,10 +64,12 @@ assert(html.includes('window.__work'), 'page hook exists');
         }
         return null;
       },
-      open = (tile) =>
-        at(
+      open = async (tile) => {
+        await at(
           `u2Fold(null); cam.z = zt = 60 / w.HW; ui.kidAct = null; UI_CLICKS.jumpToAlert({ tile: ${tile}, low: 1 }); redraw('all'); 0`,
         );
+        await page.waitForTimeout(600); // a panel just drawn takes no tap (page/ui2hud)
+      };
     // ---- the grant, at the torp ----
     const grant = await find('grant');
     assert.ok(grant, 'a torp to grant');
@@ -86,13 +88,24 @@ assert(html.includes('window.__work'), 'page hook exists');
     );
     await shot('3-granted');
     // ---- the move, at the new home ----
-    const move = await find('move');
-    assert.ok(move, 'a home to move to');
+    // a second farm, granted by a head not played to the one who is played: a played pawn moves by its own word
+    const next = await find('grant');
+    assert.ok(next, 'a second torp to grant');
+    const move = JSON.parse(
+      await at(`(() => {
+        playAs(${next[2].to}); stopIntro();
+        const r = Sim.command(st, { actor: ${next[0]}, verb: 'choose', args: { key: 'grant', args: ${JSON.stringify(next[2])} }, source: 'pawn' });
+        if (r !== true) return JSON.stringify(String(r));
+        u2Epoch++; redraw('all');
+        const d = Sim.decisions(st, ${next[2].to}).find((x) => x.key === 'move');
+        return JSON.stringify(d ? [${next[2].to}, decGo(d).tile ?? null, d.band, d.prereqs.filter((p) => !p.met)] : null);
+      })()`),
+    );
+    assert.ok(Array.isArray(move) && move[2] === 'ready', `a home to move to: ${JSON.stringify(move)}`);
     assert.ok(Number.isInteger(move[1]), 'its alert leads to the home');
     await dismissLife(page);
     await open(move[1]);
     await page.locator('[data-hud="movein"]').waitFor();
-    await page.waitForTimeout(600); // the map has come to rest
     await shot('4-move-in');
     await tap('[data-hud="movein"]');
     assert.ok(

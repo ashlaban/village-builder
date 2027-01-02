@@ -102,6 +102,7 @@
   "page/ui2build.js",
   "page/ui2work.js",
   "page/ui2torp.js",
+  "page/ui2kid.js",
   "page/ui2court.js",
   "page/ui2bmode.js",
   "page/ui2suit.js",

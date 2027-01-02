@@ -515,7 +515,7 @@ const debtName = (x) => (x.kind === 'loan' && x.source === 'credit' ? 'Credit' :
 function faceShow(id) {
   const me = played();
   ui.face = id === me ? null : id;
-  ui.finfo = ui.kidAct = null;
+  ui.finfo = ui.kidAct = ui.kidSaid = null;
   if (id !== me && me >= 0 && kidActs(id, me)) ui.ftab = 'sum';
 }
 // A person's portrait panel, opened from outside the panels (a guest in a card, page/ui2life)
@@ -1017,7 +1017,7 @@ function faceRender(me) {
     owes = `${ui.letAll}|${ui.oweEach}|${ui.oweActs}|${ui.oweAsk ? Object.values(ui.oweAsk).join() : ''}`, // the tenants' and debtors' list
     wish = me >= 0 ? Sim.wishesOf(st, me).match : '',
     hid = me >= 0 ? st.pawns[me].household : null,
-    kid = `${wish}|${ui.kidAct}|${hid === null ? '' : st.households[hid].goal}`,
+    kid = `${wish}|${ui.kidAct}|${ui.kidSaid ? ui.kidSaid.text : ''}|${hid === null ? '' : st.households[hid].goal}`,
     key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${repay}|${ui.loanList || ''}|${(st.cases || []).length}|${owes}|${kid}`;
   if (!needsDraw('facep', key)) return;
   const occ = VB['sim/occupations'].occupationName(st, p),
