@@ -80,6 +80,7 @@ flock.cull = [];
 // (the seller's hay held at what carries `kept`: hay it brings in meanwhile would carry the whole flock, and leave none for sale)
 for (let h = 0; h < YEAR / 4 && !(st.woodSales && st.woodSales.sheep) && Flock.weighed(st); h++) {
   setHay(seller, 6 * ewe + 1);
+  for (const p of st.pawns) p.health = p.level = 100; // at full strength: how they live is not what is tested (sim/living)
   Sim.advance(st, 1);
 }
 const S = st.woodSales && st.woodSales.sheep;

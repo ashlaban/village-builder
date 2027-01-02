@@ -17,6 +17,7 @@ const hh = st.households.find((h) => !h.dissolved && h.farmstead !== null),
   men = hh.members.filter((m) => VB['sim/ages'].isHand(st, st.pawns[m])),
   [a, b] = men;
 for (const m of men) assert.strictEqual(st.agents[m].away, undefined, 'all are at home');
+for (const m of men) st.pawns[m].health = 100; // at full strength: how they live is not what is tested (sim/living)
 Sim.setAuto(st, id, false);
 const tasks = () => Steps.taskPlan(st, id)?.tasks ?? [];
 for (let i = tasks().length - 1; i >= 0; i--) assert.strictEqual(Sim.plan(st, id, 'remove', { i }), true);

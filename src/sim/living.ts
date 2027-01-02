@@ -22,8 +22,9 @@ declare module '../types.ts' {
     fare?: number;
   }
 }
-// @state pawn.level: the level, 0 to 100, its health heals to; absent until its first day's meal at a farm, which sets it to what it lives
-//   by; then each day at home it goes a share of the way there (settle). Away it stands still. Written only here.
+// @state pawn.level: the level, 0 to 100, its health heals to; absent, 100: a newborn's and a settler's, until its first day's meal at
+//   a farm. Each day at home it goes a share of the way to what it lives by (settle). Away it stands still. Written only here.
+// @notstock household.fare: how good the day's food was, no quantity
 // @state household.fare: what the last day's food was, 0 (varied and cooked) to LIVING.uncooked, the day's rations weighed. Written only here.
 type Lives = { p: Pawn; hh: Household };
 const LEVEL = 'health.level';
@@ -81,7 +82,7 @@ function eats(hh: Household, cooked: number, uncooked: number, varied: boolean) 
 // A day at home of pawn p in household hh: its level goes a day's share of the way to where it lives now
 function settle(st: State, p: Pawn, hh: Household) {
   const aim = aimOf(st, p, hh);
-  p.level = p.level === undefined ? aim : p.level + (aim - p.level) / LIVING.days;
+  p.level = levelOf(p) + (aim - levelOf(p)) / LIVING.days;
 }
 // Where pawn id's health settles and why, for its panel: {settles, parts: [{key, label, points}]}, the points taken off 100 one after
 // another, so that they sum to it; null with no farm to live at

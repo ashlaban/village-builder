@@ -63,11 +63,12 @@ const V = livingView(st, p.id);
 near(100 - V.parts.reduce((s, x) => s + x.points, 0), V.settles, 'the points taken off 100');
 assert.strictEqual(V.parts.find((x) => x.key === 'fare').label, 'Uncooked food');
 
-// its first day sets the level; then a twelfth of the way a day, down and up again, and nothing of it is for ever
+// it starts at 100, and goes a twelfth of the way a day, down and up again: nothing of it is for ever
 best();
 delete p.level;
 settle(st, p, hh);
-near(p.level, top, 'the first day');
+near(p.level, 100 - (100 - top) / LIVING.days, 'the first day');
+p.level = top;
 hh.fare = LIVING.uncooked;
 settle(st, p, hh);
 near(p.level, top - (top * LIVING.uncooked) / LIVING.days, 'a day of worse food');

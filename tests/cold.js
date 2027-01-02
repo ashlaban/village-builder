@@ -128,7 +128,7 @@ check(HEALTH.cold === 2 && HEALTH.frail === 1.5 && HEALTH.recover === 3, 'HEALTH
   const h0 = a.health;
   feedHousehold(st, hh, WINTER);
   check(hh.cold === 0 && hh.coldLog.length === 0, `12 warm days: warm, log ${hh.coldLog}`);
-  check(near(a.health, Math.min(100, h0 + 3)), 'a warm day: a full meal restores 3');
+  check(near(a.health, Math.min(a.level, h0 + 3)), 'a warm day: a full meal restores 3, up to its level');
   check(checkState(st).length === 0, `invariants: ${checkState(st).slice(0, 3)}`);
 }
 // --- with wood the day is as before: the fire burns the season's use, the house stays warm, the log empty

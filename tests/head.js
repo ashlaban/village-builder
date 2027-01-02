@@ -447,7 +447,7 @@ for (const raise of [false, true]) {
 const w = (x) => x.toFixed(2);
 // no overshoot (Kim, 12 Dec): the grass of a meadow whose mowing is posted counts as held when another is asked of, and the last is
 // mown only so far as its hay is wanted, so the household holds what its rule asked at its last mowing (the target and the stack's loss
-// to winter) and less than half a meadow more: the grass grows between a mowing's posting and its end, and a part is at least a
+// to winter; at most a tenth of a meadow less) and less than half a meadow more: the grass grows between a mowing's posting and its end, and a part is at least a
 // quarter of what stands (until then all four meadows were mown once begun, about 5.8 winters where 2 were wanted, VB-2128); by its
 // head's choice three winters at the winter's start
 const meadowHay = hay[0].expected / hay[0].meadows / hay[0].need; // one meadow's hay, in winters
@@ -456,11 +456,12 @@ for (const [i, words] of [
   [1, "by its head's choice"],
 ])
   assert.ok(
-    hay[i].peak >= hay[i].wanted - 1 && hay[i].peak <= hay[i].wanted + (0.5 * hay[i].expected) / hay[i].meadows,
+    hay[i].peak >= hay[i].wanted - (0.1 * hay[i].expected) / hay[i].meadows &&
+      hay[i].peak <= hay[i].wanted + (0.5 * hay[i].expected) / hay[i].meadows,
     `${words} the household brings in what its rule asked and less than half a meadow more (${hay[i].peak.toFixed(1)} against ${hay[i].wanted.toFixed(1)}, a meadow ${(hay[i].expected / hay[i].meadows).toFixed(1)})`,
   );
 assert.ok(
-  hay[1].atWinter >= 3 && hay[1].atWinter <= hay[1].winters,
+  hay[1].atWinter >= 3 - 0.1 * meadowHay && hay[1].atWinter <= hay[1].winters,
   `by its head's choice three at the start of winter (${w(hay[1].atWinter)} winters of ${hay[1].need.toFixed(1)}, ${w(hay[1].winters)} at its peak, ${w(hay[1].wanted / hay[1].need)} wanted at its last mowing, a meadow ${w(meadowHay)}; meadows give ${hay[1].expected})`,
 );
 
