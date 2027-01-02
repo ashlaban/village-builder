@@ -3831,6 +3831,22 @@ p.u2-pinfo {
   height: 36px;
   flex: none;
 }
+.u2-kidmore {
+  padding: 2px 0 6px;
+}
+.u2-kidplace {
+  flex: 1;
+  min-width: 0;
+}
+.u2-kidplace small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.u2-kidplace small svg {
+  width: 16px;
+  height: 16px;
+}
 .u2-kidlives {
   display: flex;
   align-items: center;
@@ -6364,6 +6380,10 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   color: var(--ink2);
   font: 600 13px/1.1 var(--body);
   text-align: left;
+}
+.u2-likewho img {
+  width: 32px;
+  height: 32px;
 }
 .u2-likewho span {
   overflow: hidden;
