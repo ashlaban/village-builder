@@ -77,6 +77,11 @@ const STORIES = {
     ['spouse', 'A founder’s wife'],
     ['servant', 'The farmhand or the maid'],
   ],
+  hamlets: [
+    ['holder', 'A poor holder', true],
+    ['spouse', 'A holder’s wife'],
+    ['servant', 'The farmhand or the maid'],
+  ],
   solo: [['holder', 'The lone settler', true]],
   heirs: [
     ['holder', 'An ageing holder', true],

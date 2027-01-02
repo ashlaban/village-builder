@@ -8,7 +8,7 @@
 // measured over many maps (page/startfacts), or worked out by the game (the picture and its frame; the cards' pictures, tools/startpics).
 let start = null,
   aside = null;
-const START_ORDER = ['founders', 'solo', 'heirs', 'populous'];
+const START_ORDER = ['founders', 'hamlets', 'solo', 'heirs', 'populous'];
 // What holds on every map of a scenario: its name, a card's shorter one, a line, and the work of its first year, a season each from the
 // late winter it begins in: [icon, words].
 const START_WORDS = {
@@ -23,6 +23,22 @@ const START_WORDS = {
       ],
       [
         ['stump', 'Clear meadows'],
+        ['hay', 'Make hay'],
+      ],
+      [['sickle', 'A small first harvest']],
+    ],
+  },
+  hamlets: {
+    name: 'Hamlets',
+    line: 'Ten poor households in four hamlets: no oxen, little seed, and food until the first harvest.',
+    year: [
+      [['chop', 'Fell timber']],
+      [
+        ['hoe', 'Break a field by hand'],
+        ['sow', 'Sow what seed there is'],
+      ],
+      [
+        ['fish', 'Fish and gather'],
         ['hay', 'Make hay'],
       ],
       [['sickle', 'A small first harvest']],
@@ -131,7 +147,8 @@ function frameOf(wd, s) {
   return { village: v.id, frame };
 }
 async function raiseRun(seed, sc) {
-  const wd = await drive(G.generate(seed, { cols: DEMO.cols, rows: DEMO.rows }), () => {});
+  const land = DEMO.wide[sc] || DEMO,
+    wd = await drive(G.generate(seed, { cols: land.cols, rows: land.rows }), () => {});
   const sim = Sim.seed(wd, seed, sc);
   const painted = await paintOverview(wd, () => {});
   return { wd, sim, painted, sc, ...frameOf(wd, sim) };

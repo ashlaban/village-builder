@@ -67,12 +67,13 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#landNew');
   if (await page.locator('#genScreen').isHidden()) fail('New archipelago does not open the start');
   const cards = await page.$$eval('#startCards [data-sc]', (bs) => bs.map((b) => b.dataset.sc));
-  if (cards.join() !== 'founders,solo,heirs,populous') fail(`the start offers ${cards}, not the four built scenarios`);
+  if (cards.join() !== 'founders,hamlets,solo,heirs,populous')
+    fail(`the start offers ${cards}, not the five built scenarios`);
   const pics = await page.$$eval('#startCards .spic', async (is) => {
     await Promise.all(is.map((i) => i.decode().catch(() => {})));
     return is.filter((i) => i.naturalWidth === 520).length;
   });
-  if (pics !== 4) fail(`${pics} of the four scenario cards show their picture`);
+  if (pics !== 5) fail(`${pics} of the five scenario cards show their picture`);
   const shown = (sc) =>
     page.waitForFunction(
       (sc) => {
@@ -89,7 +90,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       { timeout: 60000 },
     );
   const tab = (k) => page.click(`#startTabs [data-tab="${k}"]`);
-  for (const sc of ['founders', 'solo', 'heirs', 'populous']) {
+  for (const sc of ['founders', 'hamlets', 'solo', 'heirs', 'populous']) {
     await page.click(`[data-sc="${sc}"]`);
     await shown(sc);
     // the tabs' rows: the counts (an empty farm only where there is one), a farm's stores and beasts, the four seasons, the people by age
@@ -184,7 +185,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   // each scenario raised from the start: whom to play follows; the main menu leads back to the start, the game kept aside
   await page.selectOption('#genSize', 't');
   await page.fill('#genSeed', '7');
-  for (const sc of ['founders', 'solo', 'heirs', 'populous']) {
+  for (const sc of ['founders', 'hamlets', 'solo', 'heirs', 'populous']) {
     if (await page.locator('#genScreen').isHidden()) {
       if (await page.evaluate(() => !!window.__start.site)) await mainMenu(page);
       else await page.click('#chooseMenu');
@@ -341,7 +342,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     process.exit(1);
   }
   console.log(
-    'browser-start: the four scenarios shown with their largest village inside the picture, each raised, ' +
+    'browser-start: the five scenarios shown with their largest village inside the picture, each raised, ' +
       'the open game kept aside and brought back',
   );
 })().catch((e) => {

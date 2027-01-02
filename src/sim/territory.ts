@@ -404,8 +404,9 @@ function settleOutland(st: State, now = false) {
 // few, the rest lies beyond it, up to WOOD.far, own land first and nearest first; those trips cost the longer walk (VB-421). Reckoned at
 // the autumn meeting (landMeeting), when a farm is founded in the village, and when a tile of it is cut bare or built on (woodTaken);
 // never daily. One bounded search (the tiles within WOOD.reach) a call, and a second (within WOOD.far) when the first finds too few.
-// When no forest lies within WOOD.far, the nearest free forest beyond it, up to WOOD.beyond, a long day's walk (Kim, 11 Dec: a village
-// whose wood has run out fells farther off rather than freeze). Empty when none lies within WOOD.beyond.
+// When that gives it none, the nearest free forest up to WOOD.beyond, a long day's walk (Kim, 11 Dec: a village whose wood has run out
+// fells farther off rather than freeze), also where it lies nearer another village's green (VB-2474: three farms froze 7 steps from
+// a wood). Empty when none lies within WOOD.beyond.
 const woodSize = (st: State, v: Village) =>
   Math.min(WOOD.cap, Math.max(WOOD.least, WOOD.perHousehold * occupied(st, v)));
 function reckonWood(st: State, v: Village) {
@@ -432,7 +433,7 @@ function reckonWood(st: State, v: Village) {
   };
   let list = search(-1, WOOD.reach);
   if (list.length < size) list = list.concat(search(WOOD.reach, WOOD.far));
-  if (!list.length) list = search(WOOD.far, WOOD.beyond, true);
+  if (!list.length) list = search(-1, WOOD.beyond, true);
   const wood = list.slice(0, size).map(([t]) => t);
   v.hearths = hearthsCarried(st, v, others, nearest);
   if (st.landDirty) for (const t of new Set([...(v.wood || []), ...wood])) st.landDirty.add(t);

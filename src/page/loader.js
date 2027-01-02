@@ -126,6 +126,7 @@ const DEMO = {
   start: [18, 29, 32, 33, 93, 128],
   cols: 56,
   rows: 40,
+  wide: { hamlets: { cols: 96, rows: 68 } }, // a scenario that needs more land than the showcase has, for its start's picture
   speed: 3,
 };
 // The main menu, one card before a game and over an open one: a game open adds Resume, its name and saving to Saves, nothing else (Kim, 25 Dec 2026)

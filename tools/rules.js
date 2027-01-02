@@ -61,7 +61,7 @@ function run() {
     years < 0 ||
     !Number.isInteger(pawn) ||
     pawn < 0 ||
-    !['founders', 'solo', 'heirs', 'populous'].includes(scenario)
+    !['founders', 'solo', 'hamlets', 'heirs', 'populous'].includes(scenario)
   )
     throw new Error('Invalid pawn, seed, map, scenario or years');
   const it = VB.gen.generate(seed, { cols: data ? data.cols : size[0], rows: data ? data.rows : size[1] });

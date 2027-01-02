@@ -10,9 +10,11 @@ const VB = require('../src/load.js'),
   { readSource } = require('./lib/source.js'),
   G = VB.gen,
   Sim = VB.sim,
-  Customs = VB['sim/customs'];
+  Customs = VB['sim/customs'],
+  Hunger = VB['sim/hunger'],
+  { CROPS } = VB['sim/crops'];
 const FILE = 'src/page/startfacts.js',
-  SCENARIOS = ['founders', 'solo', 'heirs', 'populous'],
+  SCENARIOS = ['founders', 'hamlets', 'solo', 'heirs', 'populous'],
   SIZES = { t: [120, 85], s: [180, 130], m: [280, 200], l: [380, 270] };
 // a map as the page makes it, its islands planned or as they fall
 function mapOf(seed, [cols, rows], isles) {
@@ -57,6 +59,15 @@ function count(st) {
     ),
   };
 }
+// The seed a farm brings for its first field of each crop, where the head does not yet hold it back (it does once a field is begun): no food.
+const firstSeed = (st, hh) =>
+  st.farmsteads[hh.farmstead].fields.length
+    ? 0
+    : Math.max(
+        0,
+        Object.keys(hh.grain).reduce((n, k) => n + Math.min(hh.grain[k], CROPS[k].seed), 0) -
+          Hunger.seedReserve(st, hh),
+      );
 // What a farm holds, a mean over the run's farms: the rations its food makes and the seasons they last (the head's own reckoning, as in
 // the stores panel), its loads of firewood and of hay, and its beasts.
 function farmHolds(hhs, st) {
@@ -64,7 +75,7 @@ function farmHolds(hhs, st) {
   for (const hh of hhs) {
     const food = Sim.giftOutlook(st, hh.id).food;
     sum.food += food.parts.store;
-    sum.seasons += Math.min(4, food.own);
+    sum.seasons += Math.min(4, food.own, (food.parts.store - firstSeed(st, hh)) / (Hunger.dailyNeed(st, hh) * 12));
     sum.wood += hh.goods.wood;
     sum.hay += hh.goods.hay;
     for (const h of Sim.herdsOf(st, hh)) {

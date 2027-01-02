@@ -45,7 +45,7 @@ const REPORTS = [
   'makers',
   'estates',
 ];
-const USAGE = `usage: node tools/sim.js [--scenario founders|solo|heirs|populous|market] [--seed N] [--map probe|tiny|small|medium|large] [--years Y]
+const USAGE = `usage: node tools/sim.js [--scenario founders|solo|hamlets|heirs|populous|market] [--seed N] [--map probe|tiny|small|medium|large] [--years Y]
   defaults: founders, seed 7, medium, 3 years; prints one line a year, then the report if one is named
   --report NAME     ${REPORTS.join('|')}
   --json            the report as JSON
@@ -118,7 +118,7 @@ const report = opt('report', null),
   json = args.includes('--json'),
   pawnId = opt('pawn', null),
   hhId = opt('household', null);
-if (!SIZES[map] || !['founders', 'solo', 'heirs', 'populous', 'market'].includes(scenario)) {
+if (!SIZES[map] || !['founders', 'solo', 'hamlets', 'heirs', 'populous', 'market'].includes(scenario)) {
   console.error(USAGE);
   process.exit(2);
 }
