@@ -102,6 +102,7 @@ const NOT_BELONGINGS = {
   'pawn.goodwill': 'a relation',
   'pawn.looksTo': 'a relation',
   'pawn.sleep': "a pawn's sleep",
+  'pawn.worn': 'how long its days of late were, and the days it is to rest',
   'village.plots': 'land',
 };
 const THING = /built|made|condition|\bcond\b|wear|worn|tarred/i;

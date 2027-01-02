@@ -12,7 +12,7 @@ const check = (ok, m) => {
   }
 };
 const world = (seed) => island(seed);
-// seeds 1 and 2 (7 until the natural landmarks, 22 Dec 2026: a farm there broke no field in 20 days; 42 until frost hollows and south slopes went into the normal, 21 Dec 2026: a farm there broke no field in 20 days, as
+// 22 days (20 until long days wore people out, 2 Jan 2027: a farm's first field came up to 2 days later); seeds 1 and 2 (7 until the natural landmarks, 22 Dec 2026: a farm there broke no field in 20 days; 42 until frost hollows and south slopes went into the normal, 21 Dec 2026: a farm there broke no field in 20 days, as
 // at seeds 2 and 9 of 1 to 9)
 for (const seed of [1, 2]) {
   const w = world(seed),
@@ -27,9 +27,9 @@ for (const seed of [1, 2]) {
       `seed ${seed}: household ${hh.id} grain ${Sim.grainOf(hh)}, wants ${want}`,
     );
   }
-  Sim.advance(st, 24 * 20);
+  Sim.advance(st, 24 * 22);
   for (const f of st.farmsteads) {
-    check(f.fields.length >= 1, `seed ${seed}: ${f.name} has no field after 20 days`);
+    check(f.fields.length >= 1, `seed ${seed}: ${f.name} has no field after 22 days`);
     for (const fd of f.fields) {
       check(w.stones[fd.tile] === 0 && w.dev[fd.tile] === 1, `seed ${seed}: field tile ${fd.tile} not cleared`);
       check(

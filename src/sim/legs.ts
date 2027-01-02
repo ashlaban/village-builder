@@ -142,6 +142,11 @@ function stamp(a: Agent, l: Leg): Leg {
   else delete l.by;
   return l;
 }
+// The hours of work of pawn a's leg since midnight, its walks included, as it ends (legOver): none for a wait, or for its own time
+const workedOf = (st: State, a: Agent) =>
+  a.leg && a.leg.by && a.leg.kind !== 'wait'
+    ? Math.max(0, st.tick - Math.max(a.leg.t, st.tick - (st.tick % (DAY * TICKS)))) / TICKS
+    : 0;
 // The task's basis is set (sim/agents' command work): the leg it set out on is told who opened it again.
 function restamp(st: State, a: Agent) {
   if (a.leg && a.leg.kind !== 'wait') stamp(a, a.leg);
@@ -444,6 +449,7 @@ function dueLegs(st: State, fn: LegFn) {
   }
 }
 export {
+  workedOf,
   startsNow,
   legsOf,
   waitLeg,

@@ -1,8 +1,9 @@
 // @sys sim/worn [agency]: being worn out (Kim, 2 Jan 2027): the hours a pawn has worked a day of late, what they take from its work, and the
 //   days it is off work: the rest planned for it (the verb `rest`, sim/resting) and its own wedding (sim/unwed)
 import type { Agent, Pawn, State } from '../types.ts';
-import { DAY, TICKS } from './rules.ts';
+import { DAY } from './rules.ts';
 import { on } from './events.ts';
+import { workedOf } from './legs.ts';
 import { weddingDay } from './unwed.ts';
 declare module '../types.ts' {
   interface Pawn {
@@ -14,13 +15,14 @@ declare module '../types.ts' {
 //   off (the game days it is to rest, ascending, today's the first; one past is dropped at midnight)}. Written only here; plain data, saved.
 
 // @tunable WORN: being worn out (Proposed, 2 Jan 2027). days: game days, how far back "of late" reaches; from: hours a day of late above
-//   which a pawn is worn; slow: the share of its work lost for each hour beyond; bad: hours a day of late from which it is badly worn.
+//   which a pawn is worn; slow: how much longer its work takes for each hour beyond; bad: hours a day of late from which it is badly worn.
 // No cap is needed: a day holds only so many hours, and the mean never passes the longest of them.
-const WORN = { days: 8, from: 10, slow: 0.15, bad: 11 };
+const WORN = { days: 8, from: 10, slow: 0.2, bad: 11 };
 
 const ofLate = (p: Pawn) => p.worn?.hours ?? 0;
 // The share of its work pawn p loses to being worn out, 0 when it is not (sim/work rateOf)
-const slowed = (p: Pawn) => (p.worn === undefined ? 0 : WORN.slow * Math.max(0, p.worn.hours - WORN.from));
+const slowed = (p: Pawn) =>
+  p.worn === undefined ? 0 : 1 - 1 / (1 + WORN.slow * Math.max(0, p.worn.hours - WORN.from));
 // How worn pawn id is, for its plan and the page: null when it is not, else {level (1 worn, 2 badly worn), slower (the share of its work
 // lost), hours (worked a day of late)}
 function wornOf(st: State, id: number) {
@@ -53,11 +55,11 @@ function setRest(st: State, id: number, day: number, off: boolean) {
 }
 // A leg of work has ended, its walk included (l.by: whoever opened it, as sim/levies books it; its own time has none): hours worked
 on('legOver', 'sim/worn', (st: State, a: Agent) => {
-  const l = a.leg;
-  if (!l || !l.by || l.kind === 'wait') return;
-  const p = st.pawns[a.id];
+  const h = workedOf(st, a),
+    p = st.pawns[a.id];
+  if (!(h > 0)) return;
   p.worn ??= fresh();
-  p.worn.today += Math.max(0, st.tick - l.t) / TICKS;
+  p.worn.today += h;
 });
 // At midnight (sim/clock): the day just ended is taken into the hours of late, and the rest days past are dropped
 function wornDay(st: State) {

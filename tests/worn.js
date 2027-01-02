@@ -39,7 +39,7 @@ const live = (st, h, days) => {
   const bad = wornOf(st, FARMER);
   assert.strictEqual(bad.level, 2, 'long days all season wear it badly');
   assert(
-    bad.hours <= 12 && Math.abs(bad.slower - WORN.slow * (12 - WORN.from)) < 1e-3,
+    bad.hours <= 12 && Math.abs(bad.slower - (1 - 1 / (1 + WORN.slow * (12 - WORN.from)))) < 1e-3,
     'no more than the days are long',
   );
   assert(Math.abs(rateOf(st, p) - rate * (1 - slowed(p))) < 1e-9, 'its work is slowed by as much');

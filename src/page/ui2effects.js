@@ -145,8 +145,8 @@ statusEffect('worn', {
       word: 'Worn out',
       n: effectCut(W.slower),
       why: [
-        [actIcon('clock'), 'Worked a day of late', `${W.hours.toFixed(1)}h`],
-        [actIcon('clock'), 'Worn from', `${VB['sim/worn'].WORN.from}h`],
+        [actIcon('clock'), 'Hours a day lately', `${W.hours.toFixed(1)}h`],
+        [actIcon('clock'), 'Worn out above', `${VB['sim/worn'].WORN.from}h`],
         [actIcon('hoe'), 'Work', effectCut(W.slower)],
         [goodIcon('rest'), 'Next rest', next === undefined ? 'none planned' : whenDay(next * Sim.DAY)],
       ],
@@ -161,6 +161,6 @@ statusEffect('resting', {
     level: 'good',
     word: 'Resting',
     n: 'today',
-    why: [[actIcon('clock'), 'Worked a day of late', `${(p.worn.hours || 0).toFixed(1)}h`]],
+    why: [[actIcon('clock'), 'Hours a day lately', `${(p.worn.hours || 0).toFixed(1)}h`]],
   }),
 });
