@@ -376,7 +376,10 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     low = Math.min(low, s.pawns[id].health);
   }
   assert.ok(fedAgain, 'at home between trips his pack is filled for the next, there and back');
-  assert.ok(s.pawns[id].alive && low > 100 * FETCH.rest - 5, `never worn far below FETCH.rest (lowest ${low.toFixed(1)})`);
+  assert.ok(
+    s.pawns[id].alive && low > 100 * FETCH.rest - 5,
+    `never worn far below FETCH.rest (lowest ${low.toFixed(1)})`,
+  );
   assert.ok(!s.away.some((x) => x.pawn === id), 'he is home');
   assert.deepStrictEqual(checkState(s), [], 'invariants after the fetch');
 }
