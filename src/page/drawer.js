@@ -40,7 +40,7 @@ function buildDebug() {
       <div class="dbg-row"><button type="button" data-act="meet">Hold the meetings now</button><button
         type="button" data-act="move">Everyone asks now</button></div>
       <p class="dm">Drift speed of attitudes</p>
-      <div class="dbg-row" role="group" aria-label="Drift speed">${[1, 10, 100]
+      <div class="u2-pick" role="group" aria-label="Drift speed">${[1, 10, 100]
         .map((m) => `<button type="button" data-drift="${m}" aria-pressed="${st.driftMul === m}">×${m}</button>`)
         .join('')}</div>
       <label class="dchk"><input type="checkbox" id="dbgDeaths" ${st.naturalDeaths ? 'checked' : ''}> Natural deaths</label>

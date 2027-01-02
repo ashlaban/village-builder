@@ -949,10 +949,10 @@ const LOAN_SIDES = [
 function loanButtons(hh) {
   const side = ui.loanList,
     bar =
-      '<div class="u2-row2 u2-loanbar">' +
+      '<div class="u2-pick u2-loanbar" role="group" aria-label="Loans">' +
       LOAN_SIDES.map(
         ([k, icon, label]) =>
-          `<button type="button" class="u2-chip" data-hud="loanlist" data-k="${k}" aria-pressed="${side === k}">` +
+          `<button type="button" data-hud="loanlist" data-k="${k}" aria-pressed="${side === k}">` +
           `${actIcon(icon)} ${label}</button>`,
       ).join('') +
       '</div>';
