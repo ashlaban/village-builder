@@ -110,7 +110,7 @@ assert(html.includes('window.__dyn'), 'page hook exists');
     assert.deepStrictEqual(views, ['household', 'village', 'line'], `the whole tree's views: ${views}`);
     await page.click('#treeClose');
     await page.waitForSelector('#tree[hidden]', { state: 'attached' });
-    // naming the heir (VB-2251): a key by each child who could follow the played head opens the Decision, which names it
+    // naming the heir (VB-2251): a key by each child who could follow the played head unfolds what it would bring, with the button that names it (page/ui2kid)
     const head = await page.evaluate(() =>
       window.__dyn(`(() => {
         const q = st.living.find((k) => Sim.decisions(st, k).some((d) => d.key === 'heir' && d.band === 'any'));
@@ -126,10 +126,10 @@ assert(html.includes('window.__dyn'), 'page hook exists');
     assert.strictEqual(await page.locator('.u2-heir.on').count(), 1, 'the child who follows bears the key');
     const said = await page.locator('button.u2-heir').first().getAttribute('title');
     await page.locator('button.u2-heir').first().click();
-    await page.waitForSelector('.u2-drow.open .u2-dgo');
-    const row = await page.locator('.u2-drow.open').innerText();
-    assert(row.includes(said) && /follows you at the farm/.test(row), `the row says what it brings: ${row}`);
-    await page.locator('.u2-drow.open .u2-dgo').click();
+    await page.waitForSelector('.u2-kidmore .u2-dgo');
+    const row = await page.locator('.u2-kidmore').innerText();
+    assert(row.includes(said) && /follows you at the farm/.test(row), `it says what it brings: ${row}`);
+    await page.locator('.u2-kidmore .u2-dgo').click();
     const now = await page.evaluate((h) => window.__dyn(`st.pawns[Sim.successor(st, ${h}).id].given`), head);
     assert(said.includes(now), `${said}: ${now} follows`);
     const shut = async () => {
@@ -166,8 +166,12 @@ assert(html.includes('window.__dyn'), 'page hook exists');
     await page.click('.u2-ftab[data-k="dyn"]');
     await page.waitForSelector('.u2-taway');
     await page.locator('.u2-callhome').first().click();
-    await page.locator('.u2-drow.open .u2-dgo').click();
-    assert(/^Called .* home/.test(await page.locator('#u2Decp .u2-msg').innerText()));
+    await page.locator('.u2-kidmore .u2-dgo').click();
+    assert.strictEqual(
+      await page.evaluate((k) => window.__dyn(`Sim.fosterOf(st, ${k})`), sent.to),
+      null,
+      'called home',
+    );
     assert.deepStrictEqual(errors, [], `no page errors: ${errors.join('; ')}`);
     console.log(`browser-dynasty: ${me}'s tree, ${kids} living children${other ? `; tapped ${other}` : ''}`);
   } finally {

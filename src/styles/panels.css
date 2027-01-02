@@ -8,7 +8,7 @@
    --ink: words and lines
    --muted: words that matter less
    --edge: a hairline, a faint line between rows
-   --accent: what is chosen or pressed, links
+   --accent: what is chosen or pressed, the main act, links: ink, so that green says only that something is good
    --on-accent: words on the accent
    --node: a ground lighter than the panel: fields, cards
    --good: a gain, a level that is well
@@ -73,7 +73,7 @@
   --ink: var(--ink2);
   --muted: var(--soft);
   --edge: rgba(31, 42, 38, 0.14);
-  --accent: var(--pine);
+  --accent: var(--ink2);
   --on-accent: var(--paper);
   --node: #fbfdfc;
   --good: var(--pine);
@@ -457,7 +457,7 @@ body:has(.genscreen:not([hidden])) .editor {
   font-weight: 500;
 }
 :is(.genscreen, .saves-screen, .choose) button.primary {
-  background: var(--pine);
+  background: var(--accent);
   color: var(--paper);
 }
 /* the choice made and the tab open: filled, as a pressed button in the game */

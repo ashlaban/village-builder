@@ -1,14 +1,13 @@
 // @sys page/ui2modes: the bottom corners of the new interface: the mode selector with its submodes, and the map's lens
 // ======== modes and lenses (Kim's mobile layout, 28 Nov; the modes as Kim gave them, 29 Nov 2026) ========
-// Bottom left, the mode: Plan (crop and animal planning), Build, Info (a placeholder), Social (pawn, household, village) and Archipelago
-// (population, culture); the submodes of the mode on unfold beside it in the list when it is tapped. Bottom right, what the map shows:
+// Bottom left, the mode: Plan (crop and animal planning), Build, Social (pawn, household, village) and Archipelago
+// (culture); the submodes of the mode on unfold beside it in the list when it is tapped. Bottom right, what the map shows:
 // the plain map or one lens (an overlay of page/overlays). Each unfolds upwards, one fold at a time (page/ui2 u2Fold). The mode is read
-// off what is open (ui.tab, ui.place), so a tab opened from a callout moves it too.
-// Info, the village, population and culture are placeholders for now (Kim).
+// off what is open (ui.bmode, ui.place). Every button here opens something: a mode not built yet has none (Kim's Info, and the
+// Archipelago's population, get theirs with their panels).
 const U2_MODES = [
   { k: 'plan', name: 'Plan', icon: () => goodIcon('plan') },
   { k: 'build', name: 'Build', icon: () => actIcon('build') },
-  { k: 'info', name: 'Info', icon: () => ICON.eye },
   { k: 'social', name: 'Social', icon: () => ICON.people },
   { k: 'isles', name: 'Archipelago', icon: () => ICON.regions },
 ];
@@ -23,17 +22,7 @@ const U2_SUBS = {
     { k: 'household', tab: 'stores', name: 'Household', icon: () => actIcon('home') },
     { k: 'village', tab: 'village', name: 'Village', icon: () => actIcon('village') },
   ],
-  isles: [
-    { k: 'population', tab: 'population', name: 'Population', icon: () => goodIcon('people') },
-    { k: 'culture', tab: 'culture', name: 'Culture', icon: () => ICON.customs },
-  ],
-};
-// the modes and submodes not built yet: chosen, they show as pressed and open nothing
-const U2_SOON = {
-  village: { name: 'Village', icon: () => actIcon('village') },
-  culture: { name: 'Culture', icon: () => ICON.customs },
-  population: { name: 'Population', icon: () => goodIcon('people') },
-  info: { name: 'Info', icon: () => ICON.eye },
+  isles: [{ k: 'culture', tab: 'culture', name: 'Culture', icon: () => ICON.customs }],
 };
 // Every overlay, in the game and in the archipelago editor alike (Kim, 17 Dec 2026: the editor's overlays are the same component with a
 // disallow list): a new overlay shows in both unless ED_LENS_OFF names it. The editor's world has no run, so it leaves out the lenses
@@ -112,18 +101,9 @@ const u2GroupLenses = (g) => g.lenses.map(u2Lens).filter((l) => u2LensFor(l, u2E
 const u2LensViews = (l) => (l.views || []).map(u2Lens).filter((v) => u2LensFor(v, u2Editing));
 let u2LensGroup = ''; // the group whose lenses are unfolded in the lens corner
 let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
-function u2ModeNow() {
-  if (ui.place || ui.bmode) return 'build';
-  if (ui.tab === 'culture' || ui.tab === 'population') return 'isles';
-  if (ui.tab === 'info') return 'info';
-  if (['me', 'stores', 'village'].includes(ui.tab)) return 'social';
-  return 'plan';
-}
-function u2SubNow(mode) {
-  const subs = U2_SUBS[mode];
-  if (mode === 'plan' && !ui.tab) return (planScreen() || { k: '' }).k;
-  return subs ? (subs.find((s) => s.tab === (ui.tab || null)) || subs[0]).k : '';
-}
+const u2ModeNow = () => (ui.place || ui.bmode ? 'build' : 'plan');
+// the planning screen on: the only submode that lasts, the others open a panel
+const u2SubNow = (mode) => (mode === 'plan' && planScreen() ? planScreen().k : '');
 // the corners, and the key of the lens shown (page/ui2key)
 function renderModes() {
   drawModes();
@@ -202,7 +182,7 @@ function tapLens(k) {
   chooseOverlay(null);
   if (!on) chooseOverlay(k);
 }
-// open the tab a mode or submode shows (null: the plan alone)
+// open what a mode or submode shows (null: the plan alone)
 function u2Open(tab) {
   if (ui.tpick) trayPick(null);
   if (ui.place) buildPick(null);
@@ -212,10 +192,7 @@ function u2Open(tab) {
   whoMode(false);
   if (panelTab(tab)) return;
   if (tab === 'build') buildMode();
-  else {
-    ui.tab = tab;
-    ui.msg = null;
-  }
+  else ui.tab = ui.msg = null;
   redraw('marks');
 }
 u2.mode.addEventListener('click', () => {
@@ -261,12 +238,9 @@ u2.bottom.addEventListener('click', (e) => {
     const sub = Object.values(U2_SUBS)
       .flat()
       .find((x) => x.k === s.dataset.sub);
-    if (sub.tab === 'me') {
-      // the pawn's panel under the portrait, the played pawn's (Kim: no sheet for a pawn)
-      ui.face = ui.finfo = null;
-      ui.ftab = 'sum';
-      u2Fold('face');
-    } else {
+    // the panels under the portrait, the played pawn's and its culture's, lie over whatever mode is on
+    if (sub.tab === 'me' || sub.tab === 'culture') panelTab(sub.tab);
+    else {
       const crops = sub.k === 'crops' && !ui.crops, // a second tap leaves it
         herd = sub.k === 'animals' && !ui.herd,
         who = sub.k === 'who' && !ui.who;

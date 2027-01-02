@@ -298,7 +298,14 @@ function kidLives(id, args) {
 function kidActs(id, me) {
   const hh = st.pawns[me] && st.households[st.pawns[me].household],
     p = st.pawns[id];
-  if (!hh || hh.holder !== me || p.household !== hh.id || !Sim.childrenOf(st, me).includes(id)) return '';
+  if (!hh) return '';
+  const own = kidChoices(id, me), // its heir, sent away, called home, its portion (page/ui2kid): of a child away or moved out too
+    drawn = (chips, more, says) =>
+      chips || says
+        ? `<div class="u2-kid">${chips ? `<div class="u2-row2">${chips}</div>` : ''}${more}${says}</div>`
+        : '';
+  if (hh.holder !== me || p.household !== hh.id || !Sim.childrenOf(st, me).includes(id))
+    return drawn(own.chips, own.more, own.says);
   const dec = decisionsNow(me),
     plan = torpOfKid(hh, id),
     grants = dec.filter((d) => d.key === 'grant' && d.band === 'ready' && d.args.to === id),
@@ -372,9 +379,7 @@ function kidActs(id, me) {
   // the goal: a farm of its own (page/ui2goal shows the way there in the alert column)
   if (!VB['sim/goal'].goalWhy(st, hh, st.farmsteads[hh.farmstead], `child/${id}`))
     chips += goalFlag(hh, `child/${id}`, 'Goal: a farm');
-  return chips || says
-    ? `<div class="u2-kid">${chips ? `<div class="u2-row2">${chips}</div>` : ''}${more}${says}</div>`
-    : '';
+  return drawn(chips + own.chips, more + own.more, own.says + says);
 }
 // A pawn of another household whom a finished torp of the played head may be let to: offered in that one's own panel too (Kim, 2 Jan 2027)
 function letActs(id, me) {

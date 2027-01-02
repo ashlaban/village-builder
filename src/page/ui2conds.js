@@ -27,10 +27,11 @@ const alertPlanned = (chain, tile) => {
   return !!t && (t.part === undefined || VB['sim/parts'].freeAt(st, playedHouse().hh.id, chain, tile) < 1);
 };
 
-// Where a ready Decision is taken: a move at the new home, a grant at the torp (Kim, 2 Jan 2027), any other in the list
+// Where a ready Decision is taken: a move at the new home, a grant at the torp (Kim, 2 Jan 2027), a portion at the child, any other in the list
 function decGo(d) {
   const plan = d.key === 'grant' ? torpPlans(playedHouse().hh).find((p) => p.id === d.args.plan) : null,
     tile = d.key === 'move' ? VB['sim/moving'].houseOf(st, d.args) : plan ? torpHouse(plan) : null;
+  if (d.key === 'endow') return { kid: d.args.to, act: kidKey('endow', d.args.to) }; // a portion: the child's own panel
   return tile === null ? { dec: decId(d) } : { tile, chain: null, low: true };
 }
 // info: a Decision ready and not yet seen, one an alert (Kim, 10 Dec: one look at the list clears them all; no pause), its tap opening

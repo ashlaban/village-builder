@@ -203,9 +203,6 @@ function renderDec() {
   const at = u2.decp.firstElementChild?.scrollTop ?? 0;
   writeHTML(u2.decp, `<div class="u2-dlist">${decListHTML(list)}</div>`);
   u2.decp.firstElementChild.scrollTop = at; // the list stays where it was scrolled to
-  // the panel spans the screen's width under the top row; its pointer at the button
-  const b = u2.dec.getBoundingClientRect();
-  u2.decp.style.setProperty('--px', `${Math.round(b.left + b.width / 2 - u2.decp.getBoundingClientRect().left)}px`);
 }
 // The words of the Decision the pawn has just taken, as its life keeps them ("Asked Olof to take in Signe"), or ''.
 function decTaken(id) {

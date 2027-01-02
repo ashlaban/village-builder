@@ -93,35 +93,17 @@ function dynastyFacts(id) {
     ];
   return (
     `<div class="u2-fcap">Dynasty of ${esc(D.name)}</div><div class="u2-facts">${factChips(facts, 'finfo')}</div>` +
-    factWords(facts, 'finfo')
+    factWords(facts, 'finfo') +
+    (id === played() ? branchAct(id) : '')
   );
 }
 // ---- the family likeness (Kim, 25 Dec 2026) ----
 // Each living child, the eldest first: its face and the traits it is known for as icons; a trait a parent is known for too is ringed. A
 // tap on an icon says its word and whom it takes after; a tap on the face makes the panel the child's. For the played head the child who
-// follows it bears the heir's key, and each other who could follow has a button to it: the Decision "Name the heir" in the list
-// (page/ui2dec), where its cost is read before it is taken (sim/heirname; Kim, 25 Dec 2026).
+// follows it bears the heir's key, and each other who could follow has a button that unfolds
+// what naming it would bring, before it is taken (page/ui2kid, sim/heirname; Kim, 25 Dec 2026).
 function familyLikeness(id) {
-  const open = id === played() ? Sim.decisions(st, id).filter((d) => d.band === 'any') : [],
-    names = open.filter((d) => d.key === 'heir'),
-    next = names.length ? Sim.successor(st, id) : null;
-  const heirKey = (k) => {
-    if (next && next.id === k)
-      return `<span class="u2-heir on" role="img" aria-label="Heir" title="Heir">${goodIcon('heir')}</span>`;
-    const d = names.find((x) => x.args.to === k);
-    return d
-      ? `<button type="button" class="u2-heir" data-hud="openDec" data-id="${esc(decId(d))}" aria-label="${esc(d.title)}" ` +
-          `title="${esc(d.title)}">${goodIcon('heir')}</button>`
-      : '';
-  };
-  // a child away: a button to the Decision that calls it home
-  const homeKey = (k) => {
-    const d = open.find((x) => x.key === 'callHome' && x.args.to === k);
-    return d
-      ? `<button type="button" class="u2-heir u2-callhome" data-hud="openDec" data-id="${esc(decId(d))}" aria-label="${esc(d.title)}" ` +
-          `title="${esc(d.title)}">${actIcon('home')}</button>`
-      : '';
-  };
+  const mine = id === played();
   const rows = Sim.childrenOf(st, id)
     .filter((k) => st.pawns[k] && st.pawns[k].died === null)
     .sort((a, b) => st.pawns[a].born - st.pawns[b].born)
@@ -137,10 +119,11 @@ function familyLikeness(id) {
             `${open ? `<small>${esc(words)}</small>` : ''}</button>`
           );
         });
-      const key = homeKey(k) + heirKey(k);
+      const key = mine ? kidKeys(k, id) : '';
       return marks.length || key
         ? `<div class="u2-like"><button type="button" class="u2-likewho" data-hud="faceof" data-pawn="${k}">` +
-            `${faceImg(k, 'face') || actIcon('me')}<span>${esc(q.given)}</span></button><div class="u2-fstates">${marks.join('')}</div>${key}</div>`
+            `${faceImg(k, 'face') || actIcon('me')}<span>${esc(q.given)}</span></button><div class="u2-fstates">${marks.join('')}</div>${key}</div>` +
+            (mine ? kidKeyOpen(k, id) : '')
         : '';
     })
     .join('');

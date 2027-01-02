@@ -331,6 +331,20 @@ const ALERT_GO = [
       u2Fold('dec');
     },
   },
+  // a child's own panel, its act unfolded (page/ui2kid): go {kid, act}
+  {
+    hud: 'openKid',
+    is: (g) => g.kid !== undefined,
+    data: (g) => ({ pawn: g.kid, k: g.act }),
+    icon: () => actIcon('me'),
+    label: () => 'Open',
+    say: () => 'Open the child’s panel',
+    tap: (d) => {
+      ui.yinfo = null;
+      openFace(+d.pawn);
+      ui.kidAct = d.k;
+    },
+  },
   // a gathering: the map centred on it, and its panel unfolded from its mark (page/ui2occ): go {tile, occ}
   {
     hud: 'jumpToOcc',

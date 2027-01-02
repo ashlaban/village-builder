@@ -84,7 +84,8 @@ function keepRun() {
 }
 function beatRun() {
   if (document.visibilityState === 'hidden') return;
-  const m = memoryNow(); // page/memory
+  perfOutside('notes for a crash report');
+  const m = memReady() ? memoryNow() : null; // page/memory: none in the first moments of a game, while it is counted
   if (m) run.memory = [...run.memory, { t: Date.now(), ...m }].slice(-12);
   run.frames = [...run.frames, Math.round(runLongest)].slice(-12);
   runLongest = 0;
