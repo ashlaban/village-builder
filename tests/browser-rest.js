@@ -16,7 +16,7 @@ const html = builtPage().replace(
     ' window.__rs = { open: () => !!st && !demo && !building, left: () => pending + (job ? 1 : 0), ' +
     'go: (dx) => { stopIntro(); cam.x += dx; cam.z = zt = 1.5; vel.x = vel.y = 0; }, ' +
     'all: () => [...chunks].map(([k, c]) => ({ k, l: c.l, shown: c.spr.visible, land: !!c.land, width: c.canvas.width })), ' +
-    'canvas: () => app.canvas, screen: () => ({ canvas: [app.canvas.width, app.canvas.height], view: [app.screen.width, app.screen.height] }), ' +
+    'canvas: () => app.canvas, away: () => awayReport(), screen: () => ({ canvas: [app.canvas.width, app.canvas.height], view: [app.screen.width, app.screen.height] }), ' +
     'giveUp: () => { redecorate(); for (let n = 0; n < 30; n++) { if (!job) schedule(0.01); if (!job) return false; const k = job.k; ' +
     'while (!job.out.whole && !job.gen.next().done); const on = !!(job.out.whole && job.out.whole.width); dropJob(); if (on) return true; chunks.get(k).stale = false; } }, ' +
     'own: () => new Set([...chunks.values()].flatMap((c) => [c.spr, c.way]).filter(Boolean).map((s) => s.texture.source.resource)), ' +
@@ -93,6 +93,11 @@ assert(html.includes('window.__rs'), 'page hook exists');
       const px = new Uint32Array(g.getImageData(0, 0, 60, 40).data.buffer);
       return { ...window.__rs.screen(), colours: new Set(px).size, empty: px.filter((v) => v >>> 24 === 0).length };
     });
+    assert.match(
+      await page.evaluate(() => window.__rs.away()),
+      /out of sight, the latest first: \d+ s, back \d+ s ago\.$/,
+      'the performance report tells of it',
+    );
     assert.deepStrictEqual(back.canvas, [699, 390], 'the canvas is as large as the turned screen');
     assert(back.colours > 100 && !back.empty, `the map is drawn at once: ${JSON.stringify(back)}`);
     await page.setViewportSize({ width: 390, height: 699 });

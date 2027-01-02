@@ -240,7 +240,25 @@ function perfPart(i) {
 }
 VB['sim/clock'].watch(perfPart);
 // the browser draws no frames while the page is hidden: that is no slow frame
-document.addEventListener('visibilitychange', () => (frameAt = 0));
+document.addEventListener('visibilitychange', () => {
+  frameAt = 0;
+  if (document.visibilityState === 'hidden') aways = [...aways.slice(1 - AWAYS), { left: Date.now(), back: 0 }];
+  else if (aways.length) aways[aways.length - 1].back = Date.now();
+});
+// When the page was left, for another app or with the screen off, and come back to: a phone may have put its memory away meanwhile, and
+// fetches it again as it is used, which makes the first seconds stutter whatever the page does (Kim's report of 2 Jan 2027, 03:22: stops of
+// up to 184 ms with no work in them, and no telling whether the page had just been come back to). By Date.now: the page's own clock may rest.
+const AWAYS = 5;
+let aways = []; // the latest: {left, back}, ms
+function awayReport() {
+  const ago = (t) => `${Math.round((Date.now() - t) / 1000)} s ago`,
+    been = aways.filter((a) => a.back);
+  if (!been.length) return 'The page has been in sight since it was opened.';
+  return `The page was out of sight, the latest first: ${been
+    .map((a) => `${Math.round((a.back - a.left) / 1000)} s, back ${ago(a.back)}`)
+    .reverse()
+    .join('; ')}.`;
+}
 
 // ---- the report ----
 const topOf = (a, n) =>
@@ -480,7 +498,7 @@ function perfReport() {
   if (run.steps) out.push('## Simulation', simReport(run));
   if (paused.frames) out.push('## Frames while paused', framesReport(paused));
   const slow = [...run.slow, ...paused.slow].sort((a, b) => b.gap - a.gap);
-  if (slow.length) out.push(`## Longest frames (over ${PERF_SLOW} ms)`, slowReport(slow));
+  if (slow.length) out.push(`## Longest frames (over ${PERF_SLOW} ms)`, awayReport(), slowReport(slow));
   if (taps.length) out.push(`## The latest taps (the picture is ${innerWidth}x${innerHeight})`, tapsReport()); // page/taps
   const ends = pastEnds(); // page/crash
   if (ends.length) out.push('## Pages the browser threw away, the latest last', endsReport(ends));
