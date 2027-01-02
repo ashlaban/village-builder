@@ -2708,7 +2708,8 @@ p.u2-pinfo {
   width: 15px;
   height: 15px;
 }
-/* status effects (page/ui2effects): one round mark in its level's colour, alone where a pawn is small, with its word in its panel */
+/* status effects (page/ui2effects): one round mark in its level's colour, alone where a pawn is small; in its panel in a button with its
+   word, of the joined bars' size and the buttons' corner and outline, ink when open: the colour is the mark's alone */
 .u2-effs {
   display: inline-flex;
   flex: none;
@@ -2774,29 +2775,27 @@ p.u2-pinfo {
   gap: 6px;
 }
 .u2 .u2-eff {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 32px;
   padding: 0 10px 0 5px;
-  border: 1.5px solid var(--soft);
-  border-radius: 16px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 10px;
   background: var(--paper);
   color: var(--ink2);
   font: 700 13px/1 var(--body);
   cursor: pointer;
 }
-.u2 .u2-eff.a2 {
-  border-color: var(--red);
-}
-.u2 .u2-eff.a1 {
-  border-color: var(--gold2);
-}
-.u2 .u2-eff.ag {
-  border-color: var(--pine);
+.u2 .u2-eff::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }
 .u2 .u2-eff[aria-pressed='true'] {
-  background: rgba(31, 42, 38, 0.1);
+  background: var(--ink2);
+  color: var(--paper);
 }
 .u2-effwhy {
   font-size: 13px;
@@ -2984,7 +2983,7 @@ p.u2-pinfo {
   text-transform: uppercase;
   color: var(--soft);
 }
-/* a state or a trait, its mark and its word as plain text: an outline would say it can be tapped (Kim, 2 Jan 2027) */
+/* a trait, its mark and its word as plain text: an outline would say it can be tapped (Kim, 2 Jan 2027) */
 .u2-ftags {
   display: flex;
   flex-wrap: wrap;
@@ -3000,12 +2999,6 @@ p.u2-pinfo {
 .u2-ftag svg {
   width: 18px;
   height: 18px;
-}
-.u2-ftag.v1 {
-  color: #8a6a17;
-}
-.u2-ftag.v2 {
-  color: var(--red2);
 }
 .u2-apeople li[data-hud] {
   cursor: pointer;
