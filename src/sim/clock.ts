@@ -85,7 +85,8 @@ import { dailyLife, deathSteps } from './lifecycle.ts';
 import { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } from './meetings.ts';
 import { askingSteps, lapseStale } from './asking.ts';
 import { betrothalDay } from './betrothal.ts';
-import { wedsToday } from './unwed.ts';
+import { dayOff, wornDay } from './worn.ts';
+import { restsOfDay } from './resting.ts';
 import { movingDay } from './moving.ts';
 import { fosterDay } from './fostering.ts';
 import { anyAway } from './fosterlings.ts';
@@ -368,6 +369,18 @@ const CALENDAR: Entry[] = [
     owner: 'sim/tradeparty',
     note: 'a trading party called has its carriers named; one nobody joined, or whose loads never came in, is given up',
     run: (st: State) => M_sim_tradeparty.partyDay(st),
+  },
+  {
+    every: 'day',
+    owner: 'sim/worn',
+    note: 'the hours each pawn worked in the day just ended are taken into those of late',
+    run: (st: State) => wornDay(st),
+  },
+  {
+    every: 'day',
+    owner: 'sim/resting',
+    note: "a head that plans for itself rests its worn people today, unless the farm's work presses",
+    run: (st: State, c: Cal) => restsOfDay(st, c),
   },
   {
     every: 'day',
@@ -1018,7 +1031,7 @@ onDuty((st: State, id: number) => {
     return true;
   }
   if (a.job || a.path) return owes;
-  if (working && wedsToday(st, id)) return true; // its own wedding: no work today
+  if (working && dayOff(st, id)) return true; // its own wedding or a rest planned for it: no work today
   if (st.sites.length && !siteLodgers(st, [a], c).length) return true;
   return owes && dutyRound(st, [a], new Set(), c).size > 0;
 });

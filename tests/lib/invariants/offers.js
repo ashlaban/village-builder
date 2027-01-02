@@ -145,6 +145,14 @@ module.exports = function check(st, bad, $) {
             bad.push(`${at}: care gives ${JSON.stringify(o.gives)}, wants ${JSON.stringify(o.wants)}`);
           if (!['head', 'self'].includes(keys.join()) || o.answers[0].by !== o.to)
             bad.push(`${at}: answers ${keys.join()} of ${o.to}`);
+        } else if (o.basis === 'release' || o.basis === 'transfer') {
+          // a head's ask to be let off a day owed, or to give it to another (sim/levies, VB-1769): of the levier's agent, who answers it
+          const w = o.wants || {};
+          if (!st.pawns[o.from] || !st.pawns[o.to] || o.gives !== null)
+            bad.push(`${at}: ${o.basis} of ${o.from} asked of ${o.to}`);
+          if (!Number.isInteger(w.levy) || !Number.isInteger(w.day))
+            bad.push(`${at}: ${o.basis} wants ${JSON.stringify(w)}`);
+          if (keys.join() !== 'agent' || o.answers[0].by !== o.to) bad.push(`${at}: answers ${keys.join()} of ${o.to}`);
         } else if (BASES[o.basis].where) {
           // an offer about a life: answered at a village's step of the round (a handover has no subject, VB-824)
           const g = o.gives || {},

@@ -26,7 +26,7 @@ import { cause } from './reasons.ts';
 import { listOf } from './daylist.ts';
 import { routeHours } from './routes.ts';
 import { claimOf } from './holytime.ts';
-import { weddingDay } from './unwed.ts';
+import { daysOff } from './worn.ts';
 import { promisedOf } from './hireahead.ts';
 import { patchesLeft } from './landyear.ts';
 import { turns } from './parts.ts';
@@ -524,7 +524,7 @@ function rowOf(st: State, who: number | null, m: number, starts: Map<string, num
     row.laid.push({ ...s, who: m, i: null, kind: holy.kind, key: `holy:${m}` });
   }
   owedAway(st, row);
-  layWedding(st, row);
+  layOff(st, row);
   layHired(st, row);
   if (j) {
     const e = list && list.entries.find((x) => x.key === j.key),
@@ -577,16 +577,19 @@ function owedAway(st: State, row: Row) {
       if (e.pawn === row.who && from > row.now) take(row, { from, to: from + LEN });
     }
 }
-// The working hours of wedding day d still to come at game hour `now`.
+// The working hours of day off d still to come at game hour `now`.
 const offFor = (now: number, d: number) => ({ from: Math.max(now, d * DAY + WORK[0]), to: d * DAY + WORK[1] });
-// Member row.who's wedding day, once it is named, stands on its row whole: no work is laid on it.
-function layWedding(st: State, row: Row) {
-  const d = weddingDay(st, row.who);
-  if (d === null || d * DAY + WORK[1] <= row.now) return;
-  const s = offFor(row.now, d);
-  take(row, s);
-  row.laid.push({ ...s, who: row.who, i: null, kind: 'wedding', key: `wed:${row.who}` });
+// Member row.who's days off, its wedding and the rests planned for it (sim/worn), stand on its row whole: no work is laid on them.
+function layOff(st: State, row: Row) {
+  for (const x of offBlocks(st, row.who, row.now)) {
+    take(row, x);
+    row.laid.push({ ...x, who: row.who, i: null });
+  }
 }
+const offBlocks = (st: State, id: number, now: number) =>
+  daysOff(st, id)
+    .filter((x) => x.day * DAY + WORK[1] > now)
+    .map((x) => ({ ...offFor(now, x.day), kind: x.kind, key: `${x.kind}:${id}:${x.day}` }));
 // The days' work member row.who is promised for with other farms (sim/hireahead) stand on its row, the walk with them:
 // [{from, to (game hours), kind, key}], those yet to come.
 const hiredDays = (st: State, id: number) =>
@@ -829,13 +832,12 @@ const brokenOff = (from: string, t: number, sl: Sleep | null) =>
   );
 // The blocks of member id's list of its household's day laid from now (sim/daylist listOf), as pawn `who` reckons them: {from, to (game
 // hours), kind, key, site}, in order, for a member who plans for itself and is not its household's head; the entries that are its own
-// plan's tasks or routine kinds are its own and left out ([] for a head, or with no list); and after them its days' work for others and its own wedding day.
+// plan's tasks or routine kinds are its own and left out ([] for a head, or with no list); and after them its days' work for others and its days off.
 function dayBlocks(st: State, id: number, who: number | null, pp: NonNullable<ReturnType<typeof planOf>>) {
-  const d = weddingDay(st, id),
-    given = [...givenBlocks(st, id, who, pp), ...hiredDays(st, id).map((x) => ({ ...x, site: -1 }))];
-  return d === null || d * DAY + WORK[1] <= st.t
-    ? given
-    : [...given, { ...offFor(st.t, d), kind: 'wedding', key: `wed:${id}`, site: -1 }];
+  return [
+    ...givenBlocks(st, id, who, pp),
+    ...[...hiredDays(st, id), ...offBlocks(st, id, st.t)].map((x) => ({ ...x, site: -1 })),
+  ];
 }
 function givenBlocks(st: State, id: number, who: number | null, pp: NonNullable<ReturnType<typeof planOf>>) {
   const hid = st.pawns[id].household,

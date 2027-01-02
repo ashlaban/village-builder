@@ -129,9 +129,18 @@ function whoLay(x, to) {
   redraw('who', 'marks');
   return true;
 }
+function whoRest(m, day, off) {
+  const r = Sim.command(st, { actor: played(), verb: 'rest', target: m, args: { day, off }, source: 'player' });
+  if (r !== true) whoSay(`${cap(plainWords(String(r)))}.`);
+  return r === true;
+}
 // Undone: what the latest act laid, the last of its changes first
 function whoUndo() {
   for (const L of (ui.who.past.pop() || []).reverse()) {
+    if (L.rest !== undefined) {
+      whoRest(L.rest, L.day, L.off);
+      continue;
+    }
     const r = L.pieces ? whoPieces(L.kind, L.site, L.pieces) : playerPlan('lay', L);
     if (r !== true) return whoSay(`${cap(plainWords(String(r)))}.`);
     if (L.pieces && ui.who.sel !== null) ui.who.sel = whoRef(whoPartsAt(L.kind, L.site)[L.pick].x); // the piece it was done on
@@ -524,6 +533,13 @@ Object.assign(UI_CLICKS, {
     if (x) whoJoin(x);
   },
   whogone: (d) => whoSay(`${d.say}.`),
+  // a day of rest for the person held, or no longer; a bar of rest tapped holds its person, whose days of rest stand below
+  whorest: (d) => {
+    const { held } = ui.who,
+      off = VB['sim/worn'].restDays(st, held).includes(+d.k);
+    if (whoRest(held, +d.k, off)) ui.who.past.push([{ rest: held, day: +d.k, off: !off }]);
+  },
+  whorests: (d) => Object.assign(ui.who, { held: +d.k, sel: null, at: -1, say: null }),
   whobin: () => {
     const x = whoSel(whoNow());
     if (x && whoLay(x, { out: true })) ui.who.sel = null;
@@ -545,6 +561,8 @@ for (const k of [
   'whosnip',
   'whojoin',
   'whogone',
+  'whorest',
+  'whorests',
 ]) {
   const act = UI_CLICKS[k];
   UI_CLICKS[k] = (d) => {
@@ -766,6 +784,13 @@ function whoBars(N, m) {
 function whoBar(N, m, { j, a, b, kind = null }) {
   const W = ui.who,
     at = `left:calc(${(a * 12.5).toFixed(2)}% + 1px);width:calc(${((b - a) * 12.5).toFixed(2)}% - 3px)`;
+  if (j === VB['sim/whogoes'].RESTS || kind === 'rest') {
+    const say = `${st.pawns[m].given} rests`;
+    return (
+      `<button type="button" class="u2-whobar hired" data-hud="whorests" data-key="rest/${a}" data-k="${m}" ` +
+      `style="${at}" aria-label="${esc(say)}">${goodIcon('rest')}</button>`
+    );
+  }
   if (j === null || j < 0) {
     const [what, icon] =
         j === null
@@ -923,6 +948,24 @@ function whoPicked(N, x) {
     (x.i === null ? '' : btn('whobin', 'Take it off the plan', ICON.trash))
   );
 }
+// The days shown, each a day of rest for person m when pressed (Kim, 2 Jan 2027: "a rest you plan"); one that is another farm's is not offered
+const whoRests = (N, m) => {
+  const W = ui.who,
+    days = W.day >= 0 ? [W.day] : [0, 1, 2, 3].map((d) => W.week * 4 + d),
+    rests = VB['sim/worn'].restDays(st, m);
+  return days
+    .map((d) => {
+      const day = Math.floor(N.from / Sim.DAY) + d,
+        on = rests.includes(day),
+        name = d ? String(Sim.cal(N.from + d * Sim.DAY).sday + 1) : 'Today';
+      return (
+        `<button type="button" class="u2-whochip none" data-hud="whorest" data-key="rest/${m}/${day}" data-k="${day}" aria-pressed="${on}" ` +
+        `aria-label="Rest ${d ? laneDate(N.from + d * Sim.DAY) : 'today'}"${on || Sim.restWhy(st, m, day) === null ? '' : ' disabled'}>` +
+        `${name}</button>`
+      );
+    })
+    .join('');
+};
 const halfHours = (h) => halfDays(Math.round(h * 2) / 2);
 function whoFoot(N) {
   const W = ui.who,
@@ -938,7 +981,10 @@ function whoFoot(N) {
   if (x) return whoPicked(N, x);
   if (W.at >= 0) return `<p class="lead">New work here</p><div class="many">${whoNewChips(W.at)}</div>`;
   if (W.held >= 0)
-    return `<p>${esc(st.pawns[W.held].given)} goes<small>Tap places in order, or any other for new work</small></p>`;
+    return (
+      `<p>${esc(st.pawns[W.held].given)} goes<small>Tap places in order</small></p>` +
+      `<div class="many rests"><p class="lead">${goodIcon('rest')}Rest</p>${whoRests(N, W.held)}</div>`
+    );
   if (open.length) return `<p class="lead">Nobody goes here yet</p>${many(open)}`;
   return `<p>${N.works.length ? 'All work is in the plan' : 'No work is waiting'}<small>Tap a face, then places</small></p>`;
 }

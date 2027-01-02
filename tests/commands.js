@@ -1385,6 +1385,7 @@ console.log(
     'holdingOf',
     'standingParts',
     'moodOf',
+    'restWhy',
     'sleepOf',
     'planView',
     'fireView',

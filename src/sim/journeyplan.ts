@@ -13,6 +13,7 @@ import * as VB from '../vb.ts';
 import { DAY, WORK, setsOut } from './rules.ts';
 import { fullName, personEvent } from './records.ts';
 import * as Steps from './steps.ts';
+import { restsToday } from './worn.ts';
 import { goals } from './tasks.ts';
 
 const JOURNEY = { wait: 4 }; // the game days a journey waits for a goer who is away (Kim, 25 Dec 2026)
@@ -172,10 +173,13 @@ function journeysDue(st: State) {
     }
   }
 }
-// Who makes the journey of step s now: the one the plan names, else J.goer's, who also goes for one away where any may; or -1
+// Who makes the journey of step s now: the one the plan names, else J.goer's, who also goes for one away or resting where any may; or -1
 function goerNow(st: State, hh: Household, s: RecordStep, J: Journey): number {
   const named = s.who.length ? s.who[0] : -1,
-    other = named < 0 || (J.any && st.agents[named].away !== undefined) ? (J.goer?.(st, hh, s.what.goal) ?? -1) : -1;
+    other =
+      named < 0 || (J.any && (st.agents[named].away !== undefined || restsToday(st, named)))
+        ? (J.goer?.(st, hh, s.what.goal) ?? -1)
+        : -1;
   return other < 0 ? named : other;
 }
 // The journey of step s, due since game hour `at`: out, put off, called off, or waiting on
@@ -185,6 +189,7 @@ function dueNow(st: State, hh: Household, s: RecordStep, J: Journey, at: number)
     who = goerNow(st, hh, s, J),
     later = J.later ? J.later(st, hh, who, goal) : null;
   if (later !== null) return Steps.openFrom(s, later);
+  if (!J.shared && who >= 0 && restsToday(st, who)) return; // a rest planned for its goer: it sets out the morning after
   const out = J.shared ? J.shared.setOut(st, goal) : alone(st, hh, who, J, goal);
   let why: string | null;
   if (out === null) why = null;

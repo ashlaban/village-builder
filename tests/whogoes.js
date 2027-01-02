@@ -18,6 +18,13 @@ const hh = st.households.find((h) => !h.dissolved && h.farmstead !== null),
   [a, b] = men;
 for (const m of men) assert.strictEqual(st.agents[m].away, undefined, 'all are at home');
 Sim.setAuto(st, id, false);
+for (const m of men)
+  for (const day of VB['sim/worn'].restDays(st, m))
+    assert.strictEqual(
+      Sim.command(st, { actor: id, verb: 'rest', target: m, args: { day, off: true }, source: 'player' }),
+      true,
+      'a rest its own rule gave is called off',
+    );
 const tasks = () => Steps.taskPlan(st, id)?.tasks ?? [];
 for (let i = tasks().length - 1; i >= 0; i--) assert.strictEqual(Sim.plan(st, id, 'remove', { i }), true);
 const go = () => whoGoes(st, id, men),

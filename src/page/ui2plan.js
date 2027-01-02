@@ -30,6 +30,7 @@ const HOLY_NAMES = {
   rite: 'The season’s rite',
   evening: 'The village evening',
   wedding: 'The wedding day',
+  rest: 'Rest',
   hired: 'Work for another farm',
 }; // hours the faith claims (sim/holytime)
 const kindName = (k) =>

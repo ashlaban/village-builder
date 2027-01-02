@@ -16,6 +16,7 @@ const st = Sim.seed(tinyWorld(rows), 7, 'founders');
 st.naturalDeaths = false;
 const CARRIED = ['plant', 'harvest', 'hay', 'wood', 'firewood'];
 const WARMTH = ['wood', 'firewood', 'digging']; // the kinds the head plans by the needs graph (sim/ways)
+const HEADS = [...WARMTH, 'errand']; // and a journey that waits for its goer's day of rest to end (sim/journeyplan, sim/resting)
 const planned = new Set();
 const seen = new Set();
 let most = 0;
@@ -29,8 +30,9 @@ for (let d = 0; d < 120; d++) {
     hp.steps.forEach((s, i) => {
       if (!Steps.isProposed(s)) {
         assert.ok(
-          ((s.why && s.why.custom === 'ways') || s.tookBack) && WARMTH.includes(hp.tasks[i].kind),
-          `every household task of an automatic head is adopted, or its warmth planned (or taken back) by the head (${hp.tasks[i].kind})`,
+          hp.tasks[i].kind === 'errand' ||
+            (((s.why && s.why.custom === 'ways') || s.tookBack) && WARMTH.includes(hp.tasks[i].kind)),
+          `every household task of an automatic head is adopted, or its warmth planned (or taken back) by the head, or a journey (${hp.tasks[i].kind})`,
         );
         planned.add(hp.tasks[i].kind);
         return;
@@ -53,9 +55,9 @@ for (let d = 0; d < 120; d++) {
         );
     // the adopted mean nothing yet to what the members' plans carry; the head's own warmth does
     const own = Steps.householdTasks(st, hh.id, false);
-    assert.ok(!own || own.tasks.every((t) => WARMTH.includes(t.kind)), 'only its warmth counts');
+    assert.ok(!own || own.tasks.every((t) => HEADS.includes(t.kind)), 'only its warmth and journeys count');
     assert.ok(
-      Steps.plansIn(st, hh.id).every((pp) => pp.tasks.every((t) => WARMTH.includes(t.kind))),
+      Steps.plansIn(st, hh.id).every((pp) => pp.tasks.every((t) => HEADS.includes(t.kind))),
       'plansIn leaves the adopted tasks out',
     );
   }

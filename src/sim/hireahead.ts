@@ -10,7 +10,7 @@ import * as Offers from './offers.ts';
 import { issue } from './commands.ts';
 import { byHand, householdTasks } from './steps.ts';
 import { illNow } from './deaths.ts';
-import { wedsToday, weddingDay } from './unwed.ts';
+import { dayOff } from './worn.ts';
 import { toRef } from './party.ts';
 import { atHousehold, fullName, holdingOf, log } from './records.ts';
 import { eventKinds } from './eventkinds.ts';
@@ -70,9 +70,9 @@ function ask(st: State, hh: Household, work: WorkKind, hands: Hand[]) {
     return;
   }
 }
-// Whether pawn id is promised to nobody on game day `day`, nor to be wed
+// Whether pawn id is promised to nobody on game day `day`, nor to be wed or to rest
 const free = (st: State, id: number, day: number) =>
-  !promisedOf(st, id).some((x) => x.day === day) && weddingDay(st, id) !== day;
+  !promisedOf(st, id).some((x) => x.day === day) && !dayOff(st, id, day);
 const working = (st: State, id: number) => st.pawns[id].alive && !st.pawns[id].retired;
 Offers.basis('hire', {
   books: 'nothing',
@@ -144,7 +144,7 @@ function sendPromised(st: State, fieldLeft: (hh: Household) => number) {
           st.agents[p.id].away !== undefined ||
           Days.on(st, p.id) !== null ||
           Hands.lentToday(st, p.id) ||
-          wedsToday(st, p.id)
+          dayOff(st, p.id)
             ? 'cannot go'
             : work === null
               ? 'is not needed there after all'

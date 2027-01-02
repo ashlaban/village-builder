@@ -13,6 +13,7 @@ import { frostExpected } from './weather.ts';
 import { taskPlan } from './steps.ts';
 import { turns } from './parts.ts';
 import { projectsView, wasLaid } from './projectview.ts';
+import { restDays } from './worn.ts';
 import { homeBy } from './journeys.ts';
 import type { Laid } from './laying.ts';
 import { agenda, goalParts, hiredDays, keyTask, opensAfter, walk } from './ahead.ts';
@@ -45,11 +46,12 @@ type Work = {
 type Part = { kind: string; hours: number; from: number; dries?: number }; // dries: the days it stands to dry after the part before (sim/ahead)
 type Item = { w: Work; parts: Part[]; at: number };
 // A half day of a member: the works shown in it (their places in `works`; HIRED: at work for another
-// farm; AWAY: on a journey), and its hours with nothing to do
+// farm; AWAY: on a journey; RESTS: a day of rest planned), and its hours with nothing to do
 type Cell = { on: number[]; free: number };
 const HIRED = -1,
-  AWAY = -2;
-// A stretch of hours a member is at one work: its place in `works` (or HIRED, AWAY), or null for work of its day that is in no plan, by `kind`
+  AWAY = -2,
+  RESTS = -3;
+// A stretch of hours a member is at one work: its place in `works` (or HIRED, AWAY, RESTS), or null for work of its day that is in no plan, by `kind`
 type Stretch = { j: number | null; kind: string | null; from: number; to: number };
 
 function itemOf(
@@ -119,9 +121,20 @@ type Man = {
   walks: number;
   to: number;
   days: { from: number; to: number }[];
+  rests: readonly number[];
   home: number | null;
 };
-// What member m does in the half hour from t: the work's place in `items`, HIRED, AWAY, or null for nothing. `busy`: the hands at each work so far.
+// What keeps member m from its household's work in the half hour from t: HIRED, AWAY, RESTS, or null
+const outOf = (m: Man, t: number) =>
+  m.home !== null && t < m.home
+    ? AWAY
+    : m.days.some((d) => d.from < t + STEP && d.to > t)
+      ? HIRED
+      : m.rests.includes(Math.floor(t / DAY))
+        ? RESTS
+        : null;
+// What member m does in the half hour from t: the work's place in `items`, what keeps it from it (outOf), or null for nothing.
+// `busy`: the hands at each work so far.
 function stepOf(
   st: State,
   m: Man,
@@ -131,8 +144,8 @@ function stepOf(
   busy: number[],
   ways: Map<string, number>,
 ) {
-  if (m.home !== null && t < m.home) return AWAY;
-  if (m.days.some((d) => d.from < t + STEP && d.to > t)) return HIRED;
+  const out = outOf(m, t);
+  if (out !== null) return out;
   const j = order.find((j) => {
     const { w, parts, at } = items[j],
       part = parts[at];
@@ -176,8 +189,8 @@ function shown(cells: Map<number, number>[]): number[][] {
 }
 // The work of the plan that stretch `seg` of the days laid is of, as stepOf says it, begun and ended by it
 function laidWork(m: Man, t: number, items: Item[], seg: { i: number | null } | null | undefined) {
-  if (m.home !== null && t < m.home) return AWAY;
-  if (m.days.some((d) => d.from < t + STEP && d.to > t)) return HIRED;
+  const out = outOf(m, t);
+  if (out !== null) return out;
   const j = seg && seg.i !== null ? items.findIndex((x) => x.w.i === seg.i) : -1;
   if (j < 0) return null;
   const { w } = items[j];
@@ -191,6 +204,16 @@ function stretch(on: Stretch[], j: number | null, kind: string | null, t: number
   if (last && last.j === j && last.kind === kind && Math.abs(last.to - t) < 1e-6) last.to = t + STEP;
   else on.push({ j, kind, from: t, to: t + STEP });
 }
+// Member m as the days begin: at home, and what is to keep it from the household's work
+const manOf = (st: State, m: number, home: number): Man => ({
+  id: m,
+  at: home,
+  walks: 0,
+  to: NaN,
+  days: hiredDays(st, m),
+  rests: restDays(st, m),
+  home: homeBy(st, m),
+});
 type Lanes = Record<number, { i: number | null; kind: string; from: number; to: number }[]>;
 // An automatic household's days are laid already, each member's stretches of work (sim/ahead agenda): what `m` is at in the half hour from t
 const laidAt = (lanes: Lanes, m: Man, t: number) =>
@@ -207,7 +230,7 @@ function whoGoes(st: State, id: number, ids: number[] = [id]) {
     order = (plan ? turns(plan.steps) : []).map((i) => items.findIndex((x) => x.w.i === i)).filter((j) => j >= 0),
     hh = p.household === null ? null : st.households[p.household],
     home = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead].house : -1,
-    men = ids.map((m): Man => ({ id: m, at: home, walks: 0, to: NaN, days: hiredDays(st, m), home: homeBy(st, m) })),
+    men = ids.map((m) => manOf(st, m, home)),
     did = men.map(() => Array.from({ length: HALVES }, () => new Map<number, number>())),
     free = men.map(() => new Array(HALVES).fill(0) as number[]),
     hours = men.map((): Stretch[] => []),
@@ -292,5 +315,5 @@ function whoLay(
   };
 }
 const X_PAGE = ['whoGoes', 'whoLay', 'whoOffer'] as const;
-export { whoGoes, whoLay, whoOffer, HIRED, AWAY, X_PAGE as PAGE };
+export { whoGoes, whoLay, whoOffer, HIRED, AWAY, RESTS, X_PAGE as PAGE };
 export type { Work };

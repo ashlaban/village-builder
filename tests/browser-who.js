@@ -159,6 +159,20 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   assert.strictEqual((await work(hay[1])).i, null);
   await undo();
   assert.deepStrictEqual([(await work(hay[1])).i, (await work(hay[1])).who], [was.i, was.who]);
+  // a day of rest for the one held: its row stands empty of work that day, and one undo takes it back (Kim, 2 Jan 2027)
+  await at(`{ Object.assign(ui.who, { held: -1, sel: null, at: -1, off: -1 }); redraw('who', 'marks'); 1; }`);
+  await face(a);
+  const rests = async () =>
+      JSON.parse(await at(`JSON.stringify(whoNow().lanes[${a}].slice(4, 6).map((c) => c.on.every((j) => j === -3)))`)),
+    day2 = await page.locator('#u2Who [data-hud="whorest"]').nth(2).getAttribute('data-k'),
+    restBtn = `[data-hud="whorest"][data-k="${day2}"]`;
+  await press(restBtn);
+  assert.deepStrictEqual(await rests(), [true, true], 'the day is for rest');
+  assert.strictEqual(await page.locator(`#u2Who ${restBtn}`).getAttribute('aria-pressed'), 'true');
+  await shot('rest.png');
+  await undo();
+  assert.notDeepStrictEqual(await rests(), [true, true], 'and work again');
+  await face(a);
   // a field's reaping cut in two: half and half, each its person's; the border slid; undone, and joined
   const pieces = async () =>
       (await works()).filter((x) => x.site === corn[0] && x.i !== null).sort((x, y) => x.i - y.i),

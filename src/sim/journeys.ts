@@ -65,6 +65,7 @@ import { boatWith, seaShore } from './drying.ts';
 import type { Passage } from './boating.ts';
 import { boatLeft, passage, aboard } from './boating.ts';
 import * as Kin from './records.ts';
+import { restsToday } from './worn.ts';
 import { ate, nightCost } from './hunger.ts';
 import { spare } from './spare.ts';
 import * as M_sim_building from './building.ts';
@@ -232,13 +233,13 @@ function letGo(st: State, hh: Household, g: Gift) {
     why = { kind: 'gift', back: st.farmsteads[st.households[g.to].farmstead].name };
   putBack(st, hh.dissolved ? st.villages[f.village] : hh, g, g.n, f.house, why, g.parts);
 }
-// Pawn a of household `old` sets out to `dest` with, or for, `gift` of household `to`: now, within a day's walking (sim/rules setsOut), else as a
-// journey of its household's plan at the next 6:00, what it is for being set aside at once (consign). With no way there, by land or by its
-// boat, nobody goes (it would wait on the shore and starve): what was set aside is let go. Who asks looks for a way first.
+// Pawn a of household `old` sets out to `dest` with, or for, `gift` of household `to`: now, within a day's walking (sim/rules setsOut)
+// and not on its day of rest, else as a journey of its household's plan at the next 6:00, what it is for being set aside at once (consign).
+// With no way there, by land or by its boat, nobody goes (it would wait on the shore and starve): what was set aside is let go. Who asks looks for a way first.
 function sendOut(st: State, a: Agent, old: Household, to: Household, dest: Dest, gift: Gift) {
   const { hours, boat } = wayTo(st, old, dest);
   if (!boat && !Number.isFinite(hours)) return letGo(st, old, gift);
-  if (setsOut(st.t)) {
+  if (setsOut(st.t) && !restsToday(st, a.id)) {
     setDown(st, a);
     setOut(st, a, old, to, false, hours, gift, boat);
     return;
@@ -697,6 +698,7 @@ function siteLodgers(st: State, idle: Agent[], c: Cal) {
     }
     if (
       !s ||
+      restsToday(st, a.id) ||
       s.landing !== undefined ||
       s.stage !== 'building' ||
       s.booth === null ||
