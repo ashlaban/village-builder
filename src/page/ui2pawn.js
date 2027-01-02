@@ -15,7 +15,7 @@ const FACE_TABS = [
   ['skills', () => actIcon('hoe'), 'Skills'],
   ['att', () => actIcon('mind'), 'Attitudes'],
   ['stories', () => goodIcon('story'), 'Stories'],
-  ['debts', () => actIcon('scales'), 'Obligations'], // what the household owes and is owed (Kim, 14 Dec 2026)
+  ['debts', () => actIcon('scales'), 'Debts and obligations'], // what the household owes and is owed (Kim, 14 Dec 2026, 1 Jan 2027)
   ['dyn', () => ICON.family, 'Dynasty'], // page/ui2dynasty (VB-2157)
 ];
 // a type of work's icon (sim/skills SKILL.types): the act or kind it is mostly done by
@@ -525,10 +525,12 @@ function openFace(id) {
   redraw('facep');
   renderHud();
 }
-function openDebts() {
+// `who`: the household whose row is unfolded, a tenant or a debtor
+function openDebts(who = null) {
   ui.face = null;
   u2Fold('face');
   ui.ftab = 'debts';
+  if (who !== null) ui.finfo = `owes-${who}`;
   redraw('facep');
 }
 function faceDebts(id, p, me) {
