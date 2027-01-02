@@ -22,6 +22,7 @@ import * as Dress from './dress.ts';
 import * as Pottery from './pottery.ts';
 import * as Crockery from './crockery.ts';
 import * as Storehouse from './storehouse.ts';
+import * as Living from './living.ts';
 import { isOpen, shareSown } from './landyear.ts';
 import { atLeast, rationOf } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -38,6 +39,7 @@ declare module './events.ts' {
       damp: number;
       ill: number;
       tired: number;
+      lives: number;
       rest: number;
     };
     keepShort: { pawn: number; household: number };
@@ -179,6 +181,8 @@ Rules.contribute({
   value: (st: State, p: Pawn) =>
     p.health < HEALTH.riskBelow ? 1 + (HEALTH.riskBelow - p.health) / HEALTH.riskSlope : 1,
 });
+// the level a pawn's health heals to (sim/living), by the house's cold
+Living.lacks('cold', 'A cold house', ['cold'], (_st, { hh }) => Living.LIVING.cold * hh.cold);
 // allowance's first term: the giving household's grain above its floor (sim/relations, VB-216)
 Rules.contribute({
   rule: 'allowance',
@@ -260,14 +264,34 @@ function seedDip(st: State, hh: Household, spare: number, lack: number, R: numbe
   return lack > 1e-9 && seed > 0 && Pot.seedLast(st, hh) ? Math.min(lack, seed) : 0;
 }
 // The day's meal cooked, `rest` rations of it (Kim, 26 Dec 2026: cooking is no task): its pot and its crockery settled, a broken one's
-// spare put to use. With no wood in the pile, or nobody at home who keeps, the food is eaten uncooked.
-const cookDay = (st: State, hh: Household, rest: number) =>
-  Pot.cookMeal(st, hh, rest, () => Crockery.mealsGo(st, hh, Pottery.cooking(st, hh)));
+// spare put to use. With no wood in the pile, or nobody at home who keeps, the food is eaten uncooked. Returns how many foods made it
+// varied: none with no pot and clay crockery to cook and eat it in.
+function cookDay(st: State, hh: Household, rest: number) {
+  let goes = 1;
+  const k = Pot.cookMeal(st, hh, rest, () => (goes = Crockery.mealsGo(st, hh, Pottery.cooking(st, hh))));
+  return goes === 0 ? k : 0;
+}
 // Whether household hh's water is poor: its farm draws at a marsh, or has no source in reach and drinks what stands about. It costs each
 // at home HEALTH.marsh a day (VB-1582); what good water gives is sim/water's (goodness).
 function poorWater(st: State, hh: Household) {
   const s = hh.farmstead === null ? null : Water.sourceOf(st, st.farmsteads[hh.farmstead]);
   return !!s && (s.tile < 0 || s.cls === FRESH.MARSH);
+}
+// A short day's `left` rations shared out among the members at home, a group after another (feedGroups), into `eaten`
+function shareShort(
+  st: State,
+  hh: Household,
+  mem: Pawn[],
+  need: Map<Pawn, number>,
+  eaten: Map<Pawn, number>,
+  left: number,
+) {
+  for (const group of feedGroups(st, hh, mem)) {
+    const gneed = group.reduce((s, p: Pawn) => s + need.get(p)!, 0),
+      give = Math.min(left, gneed);
+    for (const p of group) eaten.set(p, gneed > 0 ? (need.get(p)! * give) / gneed : 0);
+    left -= give;
+  }
 }
 // `roof` 'none': the household sleeps under the open sky tonight (VB-1544, sim/building roofless, which the clock asks).
 function feedHousehold(st: State, hh: Household, season: number | undefined, roof: string | undefined) {
@@ -288,7 +312,8 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
   const wintered = winterStores(st, hh, total),
     early = wintered + larderMeal(st, hh, total - wintered, HERD.eatSoonDays * DAY),
     rest = total - early;
-  if (lit && rest > 0) cookDay(st, hh, rest);
+  const foods = lit && rest > 0 ? cookDay(st, hh, rest) : 0;
+  let uncookedDay = 0; // the rations eaten as they are
   const R = 1 / E.uncooked,
     wild = hh.fresh.length ? Pot.freshHeld(st, hh, null, true) : 0;
   const spare = Stores.aboveSeed(st, hh),
@@ -306,20 +331,17 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     const raw = Math.max(0, left - cooked - uncooked) * R,
       fl = Math.min(raw, flour),
       grain = raw - fl;
+    uncookedDay = uncooked + raw / R;
     Stores.take(st, hh, 'meals', cooked, 'meal');
     if (uncooked > 0) Pot.takeFresh(st, hh, uncooked, 'meal', null, true);
     if (fl > 0) Stores.take(st, hh, 'flour', fl, 'raw');
     if (grain > 0) Stores.takeSpare(st, hh, Math.min(grain, spare), 'raw'); // Math.min: the same amount as ever when no seed is eaten
     if (dip > 0) eatSeed(st, hh, grain - Math.min(grain, spare));
   } else {
-    let left = avail + early + late + dip;
+    const left = avail + early + late + dip;
     had = left;
-    for (const group of feedGroups(st, hh, mem)) {
-      const gneed = group.reduce((s, p: Pawn) => s + need.get(p), 0),
-        give = Math.min(left, gneed);
-      for (const p of group) eaten.set(p, gneed > 0 ? (need.get(p) * give) / gneed : 0);
-      left -= give;
-    }
+    uncookedDay = left - early - late - Stores.heldOf(hh, 'meals');
+    shareShort(st, hh, mem, need, eaten, left);
     Stores.take(st, hh, 'meals', Stores.heldOf(hh, 'meals'), 'meal');
     if (wild > 0) Pot.takeFresh(st, hh, wild, 'meal', null, true);
     if (flour > 0) Stores.take(st, hh, 'flour', flour, 'raw');
@@ -327,9 +349,11 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     if (dip > 0) eatSeed(st, hh, dip * R); // less seed than the day lacks: all of it
     hh.hungryDays++;
   }
+  // what stood in the larder is a food beside the pot's (Kim, 4 Dec 2026: uncooked below cooked below varied cooked)
+  Living.eats(hh, Math.min(had, total) - uncookedDay, uncookedDay, foods > 0 && foods + (early + late > 0 ? 1 : 0) > 1);
   let sum = 0;
   for (const p of mem) {
-    ate(st, p, eaten.get(p), need.get(p), cold, untended, poor);
+    ate(st, p, eaten.get(p), need.get(p), cold, untended, poor, hh);
     hungryDay(p); // a child's hungry days, for its traits at youth (sim/traits, VB-519)
     sum += p.hunger;
     // a retired member gone short while the store held its ration, and served less of it than the household's share (the rest ate
@@ -345,7 +369,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
   if (fed)
     for (const p of fed) {
       const n = rationOf(st, p);
-      ate(st, p, n, n, cold, untended, poor); // fed at the feast; the night's cold still reaches it at home
+      ate(st, p, n, n, cold, untended, poor, hh); // fed at the feast; the night's cold still reaches it at home
       hungryDay(p);
       sum += p.hunger;
     }
@@ -419,11 +443,22 @@ function soak(st: State, p: Pawn) {
     c = chill(fireSeason(st, tile, cal(st.t).season), fireUse(st.w, tile)[3]);
   if (c > 0) p.soaked = Math.max(p.soaked ?? 0, c);
 }
-// The day's meal of pawn p: `eaten` of its `need` rations, into its hunger log, its hunger and its health.
-function ate(st: State, p: Pawn, eaten: number, need: number, cold = 0, untended = false, poor = false) {
+// The day's meal of pawn p: `eaten` of its `need` rations, into its hunger log, its hunger and its health; `at` the household it ate
+// with at home, by whose house and food its level goes (sim/living), none on a journey.
+function ate(
+  st: State,
+  p: Pawn,
+  eaten: number,
+  need: number,
+  cold = 0,
+  untended = false,
+  poor = false,
+  at: Household | null = null,
+) {
   p.hungerLog.push(1 - eaten / need);
   if (p.hungerLog.length > HUNGER.days) p.hungerLog.shift();
   p.hunger = p.hungerLog.reduce((s, x) => s + x, 0) / HUNGER.days;
+  if (at && at.farmstead !== null) Living.settle(st, p, at);
   updateHealth(st, p, eaten >= need, cold, untended, poor);
 }
 // A pawn's day's need in rations.
@@ -436,8 +471,10 @@ function eatSeed(st: State, hh: Household, n: number) {
 // Health after the meal: hunger drains it, and the day's cold in the house (VB-327), both faster for the very young and the old; a full meal
 // restores some on a warm day, nothing on a cold one; a day left with no keeper at home costs a dependant HEALTH.untended and restores nothing (VB-1693);
 // a day of poor water costs HEALTH.marsh (VB-1582). An illness running its course (pawn.ill, sim/deaths; VB-1118) takes ILLNESS.fall
-// over its days (ILLNESS.passing of it for one that passes, VB-1246), and nothing is restored while it runs. The played pawn's day is
-// told to sim/player (event 'health': what moved it); its sleep owed, a whole night or more, costs health too (VB-1643).
+// over its days (ILLNESS.passing of it for one that passes, VB-1246), and nothing is restored while it runs.
+// It mends to the level its life gives and no further, and comes down with that level (sim/living; Kim, 2 Jan 2027: health follows how
+// people live). The played pawn's day is told to sim/player (event 'health': what moved it); its sleep owed, a whole night or more,
+// costs health too (VB-1643).
 function updateHealth(st: State, p: Pawn, fed: boolean, cold = 0, untended = false, poor = false) {
   const frail = frailOf(st, p),
     before = p.health;
@@ -452,7 +489,9 @@ function updateHealth(st: State, p: Pawn, fed: boolean, cold = 0, untended = fal
         : ((p.ill.passes ? ILLNESS.passing : 1) * ILLNESS.fall * DAY) / (p.ill.until - p.ill.from),
     tired = tiredHealth(owedBy(st, p.id)), // the pawn's sleep owed, a whole night or more (sim/sleep, VB-1643, VB-1645)
     rest = cold <= 0 && !untended && fed && !ill ? HEALTH.recover * act(st, p.id, 'body', 'recover') : 0; // 2.5 to 3.5 by body (VB-520)
-  p.health = Math.max(0, Math.min(100, p.health - hungry - chill - alone - damp - ill - tired + rest));
+  const left = p.health - hungry - chill - alone - damp - ill - tired,
+    level = Living.levelOf(p);
+  p.health = Math.max(0, Math.min(level, left + rest));
   if (p.soaked !== undefined && cold <= 0) p.soaked = undefined; // a day in a warm house dries and warms it
   if (st.player && st.player.pawn === p.id)
     emit(st, 'health', {
@@ -466,6 +505,7 @@ function updateHealth(st: State, p: Pawn, fed: boolean, cold = 0, untended = fal
       damp,
       ill,
       tired,
+      lives: Math.max(0, left - level), // what its level, come down, took with it
       rest,
     });
 }

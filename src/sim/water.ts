@@ -182,6 +182,8 @@ function goodness(st: State, f: Farmstead) {
   const s = sourceOf(st, f);
   return s.tile < 0 || s.cls === FRESH.MARSH ? 0 : near(s.walk) * (1 - siltAt(st, s.tile, f));
 }
+// What the water of farm f lacks of the best, 0 to 1: none until its first morning finds its source (a rule's reading writes nothing).
+const wanting = (st: State, f: Farmstead) => (f.water ? 1 - goodness(st, f) : 0);
 // What the water of its household's farm leaves of a pawn's chance to fall ill and to die (sim/deaths): 1 with no farm, and until the
 // farm's first morning finds its source (a rule's reading writes nothing).
 const illness = (st: State, p: { household?: number | null }) => {
@@ -363,6 +365,7 @@ export {
   lack,
   siltsBy,
   goodness,
+  wanting,
   illness,
   waterOf,
   siteLack,

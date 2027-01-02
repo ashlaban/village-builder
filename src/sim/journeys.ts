@@ -66,6 +66,7 @@ import type { Passage } from './boating.ts';
 import { boatLeft, passage, aboard } from './boating.ts';
 import * as Kin from './records.ts';
 import { ate, nightCost } from './hunger.ts';
+import { levelOf } from './living.ts';
 import { spare } from './spare.ts';
 import * as M_sim_building from './building.ts';
 import * as Sites from './sites.ts';
@@ -1478,16 +1479,16 @@ function loadUp(g: FetchedGift) {
 }
 // A load put down at tile `here` (the hauler's green, the fetcher's house): the walker goes for the next while any lies and it is
 // still a member of household hh, fed for the trip; else the gift is done and it walks home, or is there.
-// @tunable FETCH (playtest 21 Dec 2026, starting value): rest, the health below which a fetcher back at his house goes on no more: the
-// stops left lie for his household's hands (unfetched), fetched as work from home, nights at home between. A fetch of many far stops
-// walked on for weeks, a night under the open sky each, until he died on the road.
-const FETCH = { rest: 85 };
+// @tunable FETCH (playtest 21 Dec 2026, starting value): rest, the share of the health he mends to (sim/living) below which a fetcher
+// back at his house goes on no more: the stops left lie for his household's hands (unfetched), fetched as work from home, nights at
+// home between. A fetch of many far stops walked on for weeks, a night under the open sky each, until he died on the road.
+const FETCH = { rest: 0.85 };
 function dropped(st: State, a: Agent, j: Stay, g: FetchedGift, hh: Household, here: number) {
   g.held = 0;
   g.parts = {};
   const fit =
     here !== st.farmsteads[hh.farmstead].house ||
-    (st.pawns[a.id].health >= FETCH.rest &&
+    (st.pawns[a.id].health >= FETCH.rest * levelOf(st.pawns[a.id]) &&
       // by boat, not if the sea is about to shut
       (!j.boat ||
         !g.stops.length ||

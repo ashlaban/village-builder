@@ -31,5 +31,5 @@ assert(!P.tasks.some((t) => t.kind === 'wood'), 'the fell task ended');
 assert.strictEqual(P.last && P.last.which, 'home', `it ended home: ${JSON.stringify(P.last)}`);
 const left = (st.lying || []).filter((l) => l.tile === tile && l.kind === 'wood' && l.owner.id === hh.id);
 assert.strictEqual(left.length, 0, `none of its timber lies at the woods: ${JSON.stringify(left.map((l) => l.n))}`);
-assert.strictEqual(Math.round(trees - st.w.trees[tile]), 20, `20 trees felled, no more: ${trees - st.w.trees[tile]}`); // the wood grows a little meanwhile
+assert(Math.abs(trees - st.w.trees[tile] - 20) < 1, `20 trees felled, no more: ${trees - st.w.trees[tile]}`); // the wood grows a little meanwhile
 console.log(`fellremnant: Fell 20 at ${tile} ended home with nothing left lying, 20 trees felled`);

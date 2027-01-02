@@ -72,7 +72,7 @@ const starve = (p, age, days) => {
     `risk ratios ${(low / base).toFixed(2)} at 25 and ${(none / base).toFixed(2)} at 1`,
   );
 }
-// work: progress per hour is multiplied by 1 - 0.3 (100 - health) / 100
+// work: progress per hour is multiplied by 1 - HEALTH.slow (100 - health) / 100
 for (const health of [100, 50, 0]) {
   const st = fresh();
   st.pawns[0].hunger = 0;

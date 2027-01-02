@@ -290,6 +290,7 @@ on('health', 'sim/player', (st, d) => {
       damp: d.damp,
       ill: d.ill,
       tired: d.tired,
+      lives: d.lives,
       rest: d.rest,
     },
   });
@@ -311,7 +312,7 @@ function yieldWords(st: State) {
 // What moved the played pawn's levels over its last days, in words for its sheet: health, hunger and the household's food, each with
 // its change and, for health, the causes that moved it most (hunger, cold, no water, marsh water, illness; a full meal on a warm day restores). [] with
 // fewer than two days kept, or nothing moved.
-const CAUSES = ['hunger', 'cold', 'untended', 'damp', 'ill', 'tired', 'rest'] as const;
+const CAUSES = ['hunger', 'cold', 'untended', 'damp', 'ill', 'tired', 'lives', 'rest'] as const;
 type Cause = (typeof CAUSES)[number];
 const CAUSE_WORDS: Record<Cause, string> = {
   hunger: 'hunger',
@@ -320,6 +321,7 @@ const CAUSE_WORDS: Record<Cause, string> = {
   damp: 'marsh water',
   ill: 'illness',
   tired: 'lack of sleep',
+  lives: 'how it lives',
   rest: 'rest and full meals',
 };
 function movedWords(st: State) {
@@ -333,7 +335,16 @@ function movedWords(st: State) {
     days = n === 1 ? 'today' : `over ${n} days`;
   const dh = last.health - first.before;
   if (Math.abs(dh) >= 0.5) {
-    const sum: Record<Cause, number> = { hunger: 0, cold: 0, untended: 0, damp: 0, ill: 0, tired: 0, rest: 0 };
+    const sum: Record<Cause, number> = {
+      hunger: 0,
+      cold: 0,
+      untended: 0,
+      damp: 0,
+      ill: 0,
+      tired: 0,
+      lives: 0,
+      rest: 0,
+    };
     for (const d of D) for (const k of CAUSES) sum[k] += d.why[k] || 0; // tired absent in a day kept before VB-1643
     const causes = CAUSES.filter((k) => sum[k] >= 0.5 && (dh < 0 ? k !== 'rest' : k === 'rest'))
       .sort((x, y) => sum[y] - sum[x])

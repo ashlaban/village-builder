@@ -308,15 +308,32 @@ function faceRelations(id) {
 }
 // What wears on a pawn's health now, as the sim has it: hunger, sleep owed past a night, rags, an illness; the played pawn's
 // last night as its own ailments (page/ui2land ailsNow).
+// First where it settles, living as it does (sim/living): what each lack takes off 100.
+const LIVING_ICON = {
+  fare: () => goodIcon('meals'),
+  short: () => goodIcon('hunger'),
+  water: () => actIcon('water'),
+  crowd: () => actIcon('home'),
+  rags: () => goodIcon('cloth'),
+  cold: () => goodIcon('chill'),
+};
 function faceHealthParts(id, p) {
-  const out = [];
+  const L = VB['sim/living'].livingView(st, id),
+    out = L
+      ? [
+          ...L.parts
+            .filter((x) => x.points >= 0.5)
+            .map((x) => [LIVING_ICON[x.key](), esc(x.label), faceSigned(-Math.round(x.points))]),
+          ['', 'Settles at', String(Math.round(L.settles)), 'sum'],
+        ]
+      : [];
   if (p.hunger > 0) out.push(['', 'Hungry', `${Math.round(100 * p.hunger)}%`]);
   if (VB['sim/sleep'].owedBy(st, id) >= VB['sim/sleep'].SLEEP.health.over) out.push(['', 'A night of sleep owed', '']);
-  if (VB['sim/dress'].rags(st, p)) out.push(['', 'In rags', '']);
+  if (!L && VB['sim/dress'].rags(st, p)) out.push(['', 'In rags', '']);
   if (p.ill) out.push(['', 'Ill', '']);
   if (id === played()) for (const [, words] of ailsNow()) out.push(['', esc(words), '']);
   if (!out.length) out.push(['', 'Nothing wears on it', '']);
-  out.push(['', 'Health', String(Math.round(p.health)), 'sum']);
+  out.push(['', 'Health now', String(Math.round(p.health)), 'sum']);
   return out;
 }
 // Needs and health (Kim): six bars, full when the need is met, empty when not; each value unfolds what affects it. Discomfort is a
