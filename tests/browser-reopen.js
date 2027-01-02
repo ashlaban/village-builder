@@ -18,7 +18,7 @@ const html = browserHTML(
       ' window.__ro = { build: (seed = 7) => build(seed, "founders", "t", null, true), open: () => !!st && !demo && !building, menu: () => showLanding(), fresh: () => build(7, "founders", "t", null), ' +
       'look: () => { intro = null; vel.x = vel.y = 0; cam.x += 700; cam.z = zt = 0.9; }, autos: async () => (await listSaves()).filter((l) => l.slot === "auto").map((l) => `${l.scenario}-${l.seed}`), ' +
       'saved: async () => { const l = JSON.parse(localStorage.getItem("vb.left")); return !l || (await listSaves()).some((s) => s.key === l.key); }, ' +
-      'kept: () => opened.kept, told: () => openedReport(), ' +
+      'opening: () => building && opened.steps.length > 0, kept: () => opened.kept, told: () => openedReport(), ' +
       'shut: () => closeChoose(), ' +
       'gone: async () => deleteSaves((await listSaves()).map((l) => l.key)), ' +
       'at: () => ({ t: st.t, pawn: st.player && st.player.pawn, speed, x: Math.round(cam.x), y: Math.round(cam.y), z: +cam.z.toFixed(3) }) };',
@@ -80,6 +80,22 @@ const id = /const BUILD = '([^']+)'/.exec(html)[1];
     assert.strictEqual(await kept(), true, 'its land was kept on the device, not raised again');
     const long = await page.evaluate(() => window.__ro.told());
     assert(/^[\d.]+ s behind .*read from the device: Reading the save .*The first line came/.test(long), long);
+    assert(!/was left/.test(long), long);
+    // left for another app while it opens: the time away is told apart
+    await thrown();
+    await page.waitForFunction(() => window.__ro && window.__ro.opening());
+    await page.evaluate(async () => {
+      const turn = (v) => {
+        Object.defineProperty(document, 'visibilityState', { value: v, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      };
+      turn('hidden');
+      await new Promise((r) => setTimeout(r, 200));
+      turn('visible');
+    });
+    await open();
+    const away = await page.evaluate(() => window.__ro.told());
+    assert(/The game was left for 0\.[1-9] s meanwhile, which is not counted\.$/.test(away), away);
     body = html.split(id).join('0'.repeat(id.length)); // a new build came out meanwhile
     await thrown();
     await open();

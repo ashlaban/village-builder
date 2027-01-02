@@ -1,12 +1,26 @@
 // @sys page/loader: the main menu, the generation screen and the loader: building a world and a scenario, and the menu's showcase island
 // ---- loader ----
 const loader = $('loader');
-// How long the game open took to open, for the report (page/perf): each line of the loader and when it came, ms of performance.now()
+// How long the game open took to open, for the report (page/perf): each line of the loader, when it came, ms of performance.now(), and how
+// long the page had been hidden by then. A phone stands still behind another app while its clock goes on: an opening of 3 s that the
+// player left told as 174 (Kim's report of 2 Jan 2027).
 const opened = { steps: [], kept: false };
+let hiddenAt = document.visibilityState === 'hidden' ? performance.now() : -1, // since when the page is hidden; -1: it is seen
+  hiddenMs = 0; // before that
+document.addEventListener('visibilitychange', () => {
+  const now = performance.now();
+  if (document.visibilityState === 'hidden') {
+    if (hiddenAt < 0) hiddenAt = now;
+  } else if (hiddenAt >= 0) ((hiddenMs += now - hiddenAt), (hiddenAt = -1));
+});
+function openedStep(text) {
+  const now = performance.now();
+  opened.steps.push([text, now, hiddenMs + (hiddenAt < 0 ? 0 : now - hiddenAt)]);
+}
 const setLoad = (text, p) => {
   if (text) {
     $('loadText').textContent = text;
-    opened.steps.push([text, performance.now()]);
+    openedStep(text);
   }
   if (p != null) {
     $('loadBar').style.width = (p * 100).toFixed(1) + '%';
@@ -421,7 +435,7 @@ async function build(
   await warmUp();
   if (glide) glide.t = -0.6; // the glide begins when the map is seen
   loader.classList.add('done');
-  opened.steps.push(['', performance.now()]);
+  openedStep('');
   building = false;
 }
 
