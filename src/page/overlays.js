@@ -12,7 +12,9 @@
 // those, the free letters under them, Y, U and I, are handed out in turn (VB-1499).
 const OVERLAYS = [],
   OVERLAY_DIGITS = '6789yui';
+const OVERLAY_KEPT = 20e3; // ms
 let overlayOn = null,
+  overlayTimer = 0,
   overlayPast = null; // the one put away last, kept as drawn
 function registerOverlay(o) {
   if (OVERLAYS.some((p) => p.id === o.id || (o.key && p.key === o.key)))
@@ -21,9 +23,9 @@ function registerOverlay(o) {
   OVERLAYS.push(o);
 }
 // Show the overlay `id`, the one shown before put away; the one shown again, or null, puts it away and shows none.
-// The one put away last is kept as drawn, as it is often shown again at once. The one before it is let go of, and drawn anew when it is next
-// shown: kept, each took 5 to 30 MB, and a look through all of them 180 MB (1 Jan 2027). One that `keeps` holds little, and would be
-// slow to draw anew or lose a choice of the player's.
+// The one put away last is kept as drawn for OVERLAY_KEPT, as it is often shown again at once. The one before it is let go of, and drawn
+// anew when it is next shown: kept, each took 5 to 30 MB, and a look through all of them 180 MB (1 Jan 2027). One that `keeps` holds
+// little, and would be slow to draw anew or lose a choice of the player's.
 function chooseOverlay(id) {
   const o = OVERLAYS.find((p) => p.id === id) || null,
     was = overlayOn;
@@ -34,6 +36,11 @@ function chooseOverlay(id) {
     const past = overlayPast;
     overlayPast = was;
     if (past && past !== was && past !== o && !past.keeps) past.reset();
+    clearTimeout(overlayTimer);
+    overlayTimer = setTimeout(() => {
+      if (overlayPast && overlayPast !== overlayOn && !overlayPast.keeps) overlayPast.reset();
+      overlayPast = null;
+    }, OVERLAY_KEPT);
   }
   if (o && o !== was) {
     overlayOn = o;
