@@ -312,13 +312,14 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   assert.match(await text('.u2-croptools p'), /Tap the bin again/);
   assert.strictEqual(Number(await at(`playedHouse().f.fields.length`)), G.fields.length);
   await on(c);
-  // out: the button of who goes where
+  // out: the plan's button, lit and named for the crops; off, it is Who goes where's again
+  const button = () => page.locator('#u2PlanBtn').evaluate((b) => [b.ariaPressed, b.ariaLabel]);
+  assert.deepStrictEqual(await button(), ['true', 'Crop planning: tap to close']);
   await tap('#u2PlanBtn');
   await frames();
   assert.strictEqual(await page.locator('#u2Crops').isVisible(), false);
-  assert.ok(await page.locator('#u2Who').isVisible());
-  await tap('#u2PlanBtn');
-  await frames();
+  assert.strictEqual(await page.locator('#u2Who').isVisible(), false, 'to the bare map');
+  assert.deepStrictEqual(await button(), ['false', 'Who goes where']);
   assert.strictEqual(await page.locator('.u2-cropf').count(), 0, "the map's own marks again");
   await at(`Sim.advance(st, 30 * Sim.DAY); 1`);
 }

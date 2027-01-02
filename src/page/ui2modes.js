@@ -102,8 +102,8 @@ const u2LensViews = (l) => (l.views || []).map(u2Lens).filter((v) => u2LensFor(v
 let u2LensGroup = ''; // the group whose lenses are unfolded in the lens corner
 let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 const u2ModeNow = () => (ui.place || ui.bmode ? 'build' : 'plan');
-// the planning mode on: the only submode that lasts, the others open a panel
-const u2SubNow = (mode) => (mode !== 'plan' ? '' : ui.crops ? 'crops' : ui.herd ? 'animals' : ui.who ? 'who' : '');
+// the planning screen on: the only submode that lasts, the others open a panel
+const u2SubNow = (mode) => (mode === 'plan' && planScreen() ? planScreen().k : '');
 // the corners, and the key of the lens shown (page/ui2key)
 function renderModes() {
   drawModes();

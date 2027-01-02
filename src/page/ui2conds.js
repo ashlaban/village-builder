@@ -27,6 +27,12 @@ const alertPlanned = (chain, tile) => {
   return !!t && (t.part === undefined || VB['sim/parts'].freeAt(st, playedHouse().hh.id, chain, tile) < 1);
 };
 
+// Where a ready Decision is taken: a move at the new home, a grant at the torp (Kim, 2 Jan 2027), any other in the list
+function decGo(d) {
+  const plan = d.key === 'grant' ? torpPlans(playedHouse().hh).find((p) => p.id === d.args.plan) : null,
+    tile = d.key === 'move' ? VB['sim/moving'].houseOf(st, d.args) : plan ? torpHouse(plan) : null;
+  return tile === null ? { dec: decId(d) } : { tile, chain: null, low: true };
+}
 // info: a Decision ready and not yet seen, one an alert (Kim, 10 Dec: one look at the list clears them all; no pause), its tap opening
 // the list at its row; a warning in the last ALERT_LAPSE_DAYS before it lapses (a portion). One a kind: a kind ready for several
 // (ask for the hand of three) is one entry, its count beside it.
@@ -47,7 +53,7 @@ conditionAlert('dec', {
     icon: decIcon(ds[0].icon),
     n: ds.length > 1 ? String(ds.length) : '',
     line: `Ready: ${ds.length > 1 ? `${ds[0].label} (${ds.length})` : ds[0].title || ds[0].label}`,
-    go: { dec: decId(ds[0]) },
+    go: decGo(ds[0]),
   }),
 });
 // The buildings of household hh worn below their mending that its plan does not see to, the worst first (sim/facilities wornOf)

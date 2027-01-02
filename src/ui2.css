@@ -7284,30 +7284,6 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   padding: 0 2px 0 10px;
   font-size: 18px;
 }
-.u2 .u2-jclose {
-  width: 44px;
-  height: 44px;
-  min-height: 0;
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  display: grid;
-  place-items: center;
-}
-.u2-jclose i {
-  width: 32px;
-  height: 32px;
-  box-sizing: border-box;
-  border: var(--line);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-}
-.u2-jclose svg {
-  width: 16px;
-  height: 16px;
-}
 .u2-jchip {
   display: inline-block;
   padding: 0 6px;

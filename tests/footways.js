@@ -45,10 +45,20 @@ w.dev[field] = 1;
 w.shut ??= new Uint8Array(w.N);
 w.shut[field] = 1;
 const round = walk(from, to),
-  deep = round.filter((c) => tileOf(c) === field && N.EDGE[c - field * 49] * w.HW >= F.SMALL.strip);
+  over = round.filter((c) => tileOf(c) === field);
 assert.ok(joinedUp(round));
-assert.strictEqual(deep.length, 0, 'a crop grown over the way: the walk goes round it');
+assert.ok(over.length >= 7, `a crop grown over the way: the walk goes on through it: ${over.length} small hexes`);
 assert.deepStrictEqual(walk(from, to), round, 'and that is the way kept');
+w.biome[field] = VB['world/biomes'].B.FOREST; // ground grown dear: the way kept over it holds no longer
+if (w.veg) w.veg[field] = VB['world/terrain'].VEG.WOOD;
+w.dev[field] = 0;
+const aside = walk(from, to);
+assert.ok(joinedUp(aside));
+assert.ok(
+  aside.filter((c) => tileOf(c) === field).length < over.length / 2,
+  'a wood grown over the way: the walk goes round it',
+);
+assert.deepStrictEqual(walk(from, to), aside, 'and that is the way kept now');
 for (let d = 1; d < W.FOOTWAYS.days; d++) W.ageFootways(w);
 assert.strictEqual(w.footways.size, 1, 'kept until its last day');
 W.ageFootways(w);

@@ -133,9 +133,10 @@ Sim.advance(st, 5);
       `household ${hh.id}: its herds at night on ${hh.pasture.tile}, not its own`,
     );
   for (const hh of grazed) {
+    // a farm with a hex or two of pasture may have it eaten bare before its herds are next tended
     check(
-      hh.pasture.fed && hh.pasture.fed.day === day && hh.pasture.fed.n > 0,
-      `household ${hh.id}: its herds ate nothing today`,
+      hh.pasture.fed && hh.pasture.fed.day === day && (hh.pasture.fed.n > 0 || Z.grassOf(st, hh.pasture.tile) < 0.1),
+      `household ${hh.id}: its herds ate nothing today, with grass where they stand`,
     );
     check(Z.grazeOf(st, hh.pasture.tile) > 0, `household ${hh.id}: no pressure on its pasture`);
   }
