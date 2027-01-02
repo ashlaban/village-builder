@@ -102,8 +102,11 @@ function drawTalk(show) {
 }
 // A pawn's lens (the pawn's whose panel is open, else the selected or the played one's): a line to each of the 20 people it knows best,
 // where they are (at home: their house); green for liked, red for disliked, stronger for a closer tie. Only while the player looks at
-// people (Kim, 22 Dec 2026: a quiet map): the Social mode, or the pawn's panel open on its relations.
-const lensOn = () => u2ModeNow() === 'social' || (!u2.facep.hidden && ui.ftab === 'rel');
+// people (Kim, 22 Dec 2026: a quiet map): the panel of the played pawn's village (Social, Village), or the pawn's panel open on its
+// relations.
+const lensOn = () =>
+  (!!ui.panel && ui.panel.kind === 'green' && ui.panel.id === playedHouse().f?.village) ||
+  (!u2.facep.hidden && ui.ftab === 'rel');
 function drawLens() {
   lens.clear();
   if (!lensOn()) return;

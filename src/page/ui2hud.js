@@ -408,7 +408,7 @@ function drawHud() {
   renderSell(hh, f); // the status icon of the orders (page/ui2sell)
   // the season shows in the calendar button all year, a calm one too (Kim: a calm line hidden read as the top bar gone, and every
   // game opens in a calm winter); a tab over it or placing a building empties it, and the button keeps its size
-  const empty = (!!ui.tab && !U2_SOON[ui.tab]) || !!ui.place;
+  const empty = !!ui.tab || !!ui.place;
   u2.season.hidden = false;
   u2.season.classList.toggle('empty', empty);
   u2.acol.classList.toggle('empty', empty);
@@ -424,18 +424,30 @@ function drawHud() {
   perfPiece('plan');
   renderModes();
 }
-// The pawn and the household are panels, not sheets (Kim): their tab opens the portrait's panel or the stores' under the
-// gauges, and a second tap on the stores' shuts it. True when `tab` was one of them.
+// The pawn, the household, the village and the culture are panels, not sheets (Kim): their tab opens the portrait's panel, the stores'
+// under the gauges, the played pawn's village's at its green, or the culture's beside the portrait (page/ui2ways), and a second tap on
+// one that stands on the map shuts it. True when `tab` was one of them.
 function panelTab(tab) {
   if (tab === 'me') {
     ui.face = ui.finfo = null;
     ui.ftab = 'sum';
     u2Fold('face');
-  } else if (tab === 'stores') {
+  } else if (tab === 'culture') {
+    ui.ways = 'culture';
+    ui.finfo = null;
+    u2Fold('ways');
+  } else if (tab === 'stores' || tab === 'village') {
     const { f } = playedHouse(),
-      open = ui.panel && ui.panel.kind === 'stores';
-    ui.panel = open || !f ? null : { kind: 'stores', tile: f.house, over: 'house', down: true };
-    if (ui.panel) centreOn(f.house, false); // asked for off the map: gone to only where the farm is out of sight
+      v = f && st.villages[f.village],
+      /** @type {typeof ui.panel} */
+      to = !f
+        ? null
+        : tab === 'stores'
+          ? { kind: 'stores', tile: f.house, over: 'house', down: true }
+          : { kind: 'green', tile: v.center, over: null, id: v.id },
+      open = to && ui.panel && ui.panel.kind === to.kind && ui.panel.tile === to.tile;
+    ui.panel = open ? null : to;
+    if (ui.panel) centreOn(to.tile, false); // asked for off the map: gone to only where it is out of sight
     ui.ainfo = null;
     ui.at = -1;
   } else return false;

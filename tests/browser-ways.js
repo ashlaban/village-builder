@@ -87,6 +87,43 @@ assert(html.includes('window.__ways'), 'page hook exists');
     assert.ok(await page.locator('#u2Waysp').isHidden(), 'the emblem folds it');
     await page.click('#u2Face');
     assert.ok((await page.locator('#u2Facep').isVisible()) && (await page.locator('#u2Waysp').isHidden()));
+    await page.click('#u2Facep [aria-label="Fold"]');
+    // the modes' list (page/ui2modes): every button in it opens something. Culture opens this panel, turned to the culture; Village the panel
+    // of the played pawn's village at its centre, the map still where it is in sight and gone to where it is not, and a second tap shuts it
+    const sub = async (mode, k) => {
+      await page.click('#u2Mode');
+      await page.click(`#u2Modes [data-mode="${mode}"]`);
+      await page.click(`#u2Modes [data-sub="${k}"]`);
+      await page.waitForTimeout(700); // a tap that soon after one that opened a panel presses nothing in it (page/ui2hud)
+    };
+    await at("(ui.ways = 'faith')");
+    await sub('isles', 'culture');
+    assert.ok(await page.locator('#u2Waysp').isVisible(), 'Culture opens its panel');
+    assert.match(await text('h2'), / culture$/);
+    if (process.env.VB_SHOTS) await page.screenshot({ path: path.join(process.env.VB_SHOTS, 'culture.png') });
+    await page.click('#u2Waysp .u2-wface');
+    const centre = 'st.villages[playedHouse().f.village].center',
+      away = () => at(`Math.hypot(cam.x - w.hx[${centre}], cam.y - w.hy[${centre}])`);
+    await at(`(cam.z = zt = 1.3, cam.x = w.hx[${centre}] + 30, cam.y = w.hy[${centre}] - 30, redraw('all'))`);
+    const was = await away();
+    await sub('social', 'village');
+    assert.strictEqual(await page.locator('.u2-anch.green h2').innerText(), want.village);
+    assert.ok(Math.abs((await away()) - was) < 0.01, 'in sight: the map stands still');
+    if (process.env.VB_SHOTS) await page.screenshot({ path: path.join(process.env.VB_SHOTS, 'village.png') });
+    await sub('social', 'village');
+    assert.strictEqual(await page.locator('.u2-anch.green').count(), 0, 'a second tap shuts it');
+    await at('(cam.x += 3000 / cam.z)');
+    await sub('social', 'village');
+    assert.ok(
+      (await away()) < was + 100 && (await page.locator('.u2-anch.green').count()) === 1,
+      'out of sight: gone to',
+    );
+    await page.click('#u2Mode');
+    const names = await page.locator('#u2Modes [data-mode]').evaluateAll((L) => L.map((b) => b.dataset.mode));
+    assert.deepStrictEqual(names, ['plan', 'build', 'social', 'isles'], 'no button for what is not built');
+    await page.click('#u2Modes [data-mode="isles"]');
+    assert.strictEqual(await page.locator('#u2Modes [data-sub]').count(), 1, 'the archipelago: its culture');
+    if (process.env.VB_SHOTS) await page.screenshot({ path: path.join(process.env.VB_SHOTS, 'modes.png') });
     assert.deepStrictEqual(errors, []);
     console.log('browser-ways ok');
   } finally {

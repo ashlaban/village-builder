@@ -2,7 +2,7 @@
 // VB-092, the new interface (page/ui2anchor; Kim, 29 Nov): the played household's stores, opened by the Social mode's Household, as a
 // thin list over the farmstead: a row for each good its head reckons (food, firewood, hay; Sim.supplyOutlook), each with a chip of the
 // seasons the store lasts, whose tap unfolds the reckoning under it and whose second tap folds it. The village's table of the old
-// interface has no place in the new one yet (its Village submode is not built).
+// interface has no place in the new one.
 const { builtPage, setPace, routeAssets, dragTo, PAN } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
