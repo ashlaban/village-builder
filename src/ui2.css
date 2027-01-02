@@ -1193,14 +1193,13 @@ body:not(.ui2) .u2 {
   opacity: 0.35;
 }
 /* one of several, side by side in one outline, the chosen one ink (Kim, 2 Jan 2027): every choice that is not a panel's tabs (a person's
-   folder tabs, a map panel's icon bar) or a planning screen's weeks and years. What a place adds is its own height or column. */
+   folder tabs, a map panel's icon bar) or a planning screen's weeks and years. Every one is 32 px high with 16 px icons (Kim, 2 Jan 2027:
+   thinner, and of one size); a tap just above or below it still counts. */
 .u2-pick {
   display: flex;
   flex: none;
   border: 1.5px solid var(--ink2);
   border-radius: 10px;
-  overflow: hidden;
-  overflow: clip; /* hidden alone lets a grid squeeze it flat */
   background: var(--paper);
 }
 .u2 .u2-pick > button {
@@ -1209,16 +1208,28 @@ body:not(.ui2) .u2 {
   align-items: center;
   justify-content: center;
   gap: 5px;
+  position: relative;
   min-width: 0;
-  min-height: 38px;
+  height: 29px;
   padding: 0 6px;
   border: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
   color: var(--ink2);
-  font: 700 13.5px/1 var(--body);
+  font: 700 13px/1 var(--body);
   white-space: nowrap;
+}
+.u2 .u2-pick > button::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.u2 .u2-pick > button:first-child {
+  border-radius: 8.5px 0 0 8.5px;
+}
+.u2 .u2-pick > button:last-child {
+  border-radius: 0 8.5px 8.5px 0;
 }
 .u2 .u2-pick > button + button {
   border-left: 1.5px solid var(--ink2);
@@ -1233,8 +1244,8 @@ body:not(.ui2) .u2 {
 }
 .u2-pick > button > svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 .u2-row2 {
   display: flex;
@@ -2603,10 +2614,6 @@ p.u2-pinfo {
 .u2 .u2-wturn > button {
   width: 40px;
 }
-.u2-wturn > button > svg {
-  width: 22px;
-  height: 22px;
-}
 .u2-ftabs.u2-wtabs {
   justify-content: flex-start;
 }
@@ -3434,23 +3441,23 @@ p.u2-pinfo {
 .u2-tsizes {
   margin: 2px 0 4px;
 }
+/* a size's icon, and beside it its name over its time */
 .u2 .u2-tsizes > button {
-  position: relative;
-  flex-direction: column;
-  gap: 1px;
-  min-height: 56px;
-  padding: 3px 2px;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: center;
+  gap: 1px 5px;
+  padding: 0 2px;
 }
 .u2-tsizes > button > svg {
-  width: 22px;
-  height: 22px;
+  grid-row: span 2;
 }
 .u2-tsizes b {
-  font: 700 11.5px/1.1 var(--body);
+  font: 700 12px/1 var(--body);
 }
 .u2-tsizes em {
-  min-height: 11px;
-  font: 400 10.5px/1 var(--body);
+  font: 400 11px/1 var(--body);
+  text-align: left;
 }
 .u2-tsizes .no > svg,
 .u2-tsizes .no b,
@@ -3474,9 +3481,7 @@ p.u2-pinfo {
   height: 13px;
 }
 .u2 .u2-tby > button {
-  min-height: 44px;
-  flex-direction: row;
-  gap: 6px;
+  display: flex;
 }
 .u2-traybox {
   z-index: 3; /* over the alerts, which a tall card reaches on a small screen */
@@ -9654,9 +9659,6 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 /* hay or pasture (page/ui2grass) */
 .u2-herdviews {
   margin: 8px 10px;
-}
-.u2 .u2-herdviews > button {
-  min-height: 31px;
 }
 .u2-grassmap {
   position: absolute;
