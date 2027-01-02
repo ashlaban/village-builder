@@ -79,6 +79,7 @@ import { describe as doing } from './sim/agents.ts';
 import * as M_sim_controller from './sim/controller.ts';
 import { command } from './sim/controller.ts';
 import * as M_sim_sleepers from './sim/sleepers.ts';
+import * as M_sim_resting from './sim/resting.ts';
 import * as M_sim_player from './sim/player.ts';
 import * as M_sim_feast from './sim/feast.ts';
 import { occasionLabel } from './sim/occasions.ts';
@@ -192,6 +193,7 @@ const PAGE_MODULES = [
   ['sim/work', M_sim_work],
   ['sim/controller', M_sim_controller],
   ['sim/sleepers', M_sim_sleepers],
+  ['sim/resting', M_sim_resting],
   ['sim/player', M_sim_player],
   ['sim/loans', M_sim_loans],
   ['sim/paying', M_sim_paying],

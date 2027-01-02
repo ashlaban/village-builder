@@ -219,6 +219,7 @@ const pawn: Record<keyof Pawn, 0> = {
   skill: 0,
   skills: 0,
   sleep: 0,
+  worn: 0,
   soaked: 0,
   stake: 0,
   stakeAt: 0,

@@ -23,6 +23,7 @@ import * as Days from './days.ts';
 import * as Hands from './hands.ts';
 import { atWork as inWork } from './pose.ts';
 import { atLeast, isHand } from './ages.ts';
+import { slowed } from './worn.ts';
 declare module './events.ts' {
   interface EventData {
     partsNew: Job; // a part of its field is done, or its work cut anew (sim/laying)
@@ -41,9 +42,12 @@ const { workTick } = Progress;
 
 // st.jobs by key, and st.jobsBy by owner ('household:3', 'village:1'); every job leaves both together.
 const ownerKey = (o: OwnerRef) => `${o.type}:${o.id}`;
-// Work hours a pawn does in an hour: by role and age (children), slowed by hunger and poor health.
+// Work hours a pawn does in an hour: by role and age (children), slowed by hunger, poor health and being worn out (sim/worn).
 const rateOf = (st: State, p: Pawn) =>
-  workRate(p.role, age(st, p)) * (1 - HUNGER.slow * p.hunger) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
+  workRate(p.role, age(st, p)) *
+  (1 - HUNGER.slow * p.hunger) *
+  (1 - (HEALTH.slow * (100 - p.health)) / 100) *
+  (1 - slowed(p));
 // The pawn drives the household's oxen (VB-138): it is the first hand on the household's earliest hoeing or breaking job that has hands,
 // and the household has a team that no hand has out with the ox cart (VB-649; Kim, 25 Dec 2026: with one left standing it is home).
 // Derived each time, so the team is never in two places.

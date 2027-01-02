@@ -10210,6 +10210,19 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   font-weight: 600;
   color: var(--soft);
 }
+.u2-whofoot > .rests {
+  flex: none;
+  gap: 5px;
+}
+.u2-whofoot .rests svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0 auto;
+}
+.u2 .u2-whochip[disabled] {
+  opacity: 0.3;
+}
 .u2-whofoot .many .lead {
   flex: none;
   align-self: center;
