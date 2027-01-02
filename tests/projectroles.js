@@ -27,13 +27,48 @@ const { fields } = view().roles;
 assert.strictEqual(fields.have, f.fields.length);
 assert.strictEqual(fields.planned, 0);
 assert.strictEqual(fields.need, VB['sim/fieldplans'].yearlyRations(st, hh), 'what its people eat in a year');
-assert.ok(fields.each > 20 && fields.each < fields.need, `a field gives ${fields.each}: less than all of it`);
-assert.ok(fields.have * fields.each < fields.need, 'fields are missing');
-assert.strictEqual(view().needs.fields, fields.have ? 'tight' : 'red', 'the one verdict of the row and the alert');
+assert.ok(fields.each > 20, `a field gives ${fields.each}`);
+assert.ok(fields.has < fields.need, 'fields are missing');
+// short of a year's food: gold while what is at home lasts through the winter after the harvest, red when it does not
+assert.strictEqual(
+  view().needs.fields,
+  fields.home + fields.has >= fields.until ? 'tight' : 'red',
+  'the one verdict of the row and the alert',
+);
 assert.ok(fields.when.close > st.t && cal(fields.when.open).season === 0, 'sown in spring');
 const field = add('plant');
 assert.ok(field !== undefined, 'a field planned');
 assert.strictEqual(view().roles.fields.planned, f.fields.some((fd) => fd.tile === field) ? 0 : 1);
+assert.ok(view().roles.fields.has > fields.has, 'and its food');
+clear();
+// one count (Kim, 2 Jan 2027): a new field laid out in the crop planning gives the alert and the row the same food, by its own crops
+const { has } = view().roles.fields,
+  ground = [...Array(st.w.N).keys()].find((i) => Sim.head(st, id, 'project', { what: 'field', tile: i }) === true);
+assert.ok(ground !== undefined, 'a field begun in the crop planning');
+const laid = (k) => {
+  const P = Sim.cropPlan(st, f.id);
+  const r = Sim.head(st, id, 'cropPlan', {
+    fields: P.fields.map((q) => ({ tile: q.tile, courses: [k, k], bare: [false, false] })),
+  });
+  assert.strictEqual(r, true);
+  const { roles, needs } = view(),
+    L = Sim.cropLook(st, f.id);
+  assert.strictEqual(roles.fields.has, L.food[roles.fields.next ? 1 : 0], `the food of ${k}`);
+  assert.strictEqual(needs.fields === 'ok', roles.fields.has >= roles.fields.need - roles.fields.other);
+  return roles.fields.has;
+};
+const barley = laid('barley');
+assert.ok(barley > has, 'more with the field');
+assert.ok(laid('fallow') < barley, 'and none of it lying fallow');
+laid('barley');
+// with nothing at home and too few fields it is red
+const P0 = VB['sim/projectroles'].needsOf(
+  { fields: { ...fields, has: fields.until - 2, home: 1, need: fields.until * 2 }, hay: null },
+  { fuel: { out: null, short: false } },
+);
+assert.strictEqual(P0.fields, 'red');
+for (const p of VB['sim/projects'].projectsOf(st, 'household', hh.id).filter((q) => q.what === 'field'))
+  Sim.head(st, id, 'dropProject', { id: p.id });
 clear();
 // the hay: enough of it or too little, by what the animals eat
 while (cal(st.t).season !== 1 || cal(st.t).sday < 1) Sim.advance(st, DAY);
@@ -53,7 +88,17 @@ clear();
 Stores.take(st, hh, 'hay', Stores.heldOf(hh, 'hay'), 'fodder');
 Sim.advance(st, DAY);
 const short = view().roles.hay;
-assert.strictEqual(view().needs.hay, short.share >= 0.5 ? 'tight' : 'red');
+assert.strictEqual(view().needs.hay, 'red', 'short before the winter is over');
+// the stores' verdict is the same, by when the supply runs out: in summer the winter ends three seasons on
+const { standOf } = VB['sim/outlook'];
+assert.deepStrictEqual(
+  [4, 3, 2.9].map((x) => standOf({ with: x }, 1)),
+  ['ok', 'tight', 'red'],
+);
+assert.deepStrictEqual(
+  [4, 1, 0.9].map((x) => standOf({ with: x }, 3)),
+  ['ok', 'tight', 'red'],
+);
 assert.ok(!short.safe && short.share < 1 && short.store < short.need, 'too little');
 // the firewood: what the numbers say is burnt in a year is what the store row burns
 const { fuel } = view().roles;

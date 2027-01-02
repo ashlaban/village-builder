@@ -169,17 +169,26 @@ const STORE_GOODS = [
 const SEASONS_ICON =
   '<svg class="u2-seasons" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">' +
   '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/><path d="M12 3.5A8.5 8.5 0 0 1 20.5 12H12z" fill="currentColor" stroke="none"/></svg>';
-// One store read as seasons from today, on the store alone (`ahead`) and with the plan (`aheadPlan`), its verdict's colour and its words.
+// The outlook of household hh the page shows its stores by (Sim.supplyOutlook), its firewood, planned by hand, by the day the Projects panel
+// has it run out (sim/projectgoods: the loads come home when their work is done), so that the two never disagree.
+function storeOutlook(hh) {
+  const O = Sim.supplyOutlook(st, hh.id),
+    { hh: mine, f } = playedHouse(),
+    v = O && mine === hh ? bondeNow(f) : null;
+  if (v) {
+    const { out } = v.goods.fuel;
+    O.fuel.with = out === null ? 4 : Math.min(3.99, anchorGone(O) + (out - st.t) / (Sim.SEASON_DAYS * Sim.DAY));
+  }
+  return O;
+}
+// One store read as seasons from today with what the plan brings (`ahead`), its verdict's colour and its words, the store alone among them.
 function storeReading(O, s) {
   // hay's reading is its stall's season and the share of the stall's need met (sim/outlook), read here as seasons like the rest
   const ahead = anchorAhead(O, s),
-    aheadPlan = s.with >= 4 ? 4 : Math.max(0, s.with - anchorGone(O)),
-    words =
-      s.own >= 4
-        ? 'Lasts a year or more on the store alone'
-        : `Lasts ${anchorSeasons(ahead)} ${ahead === 1 ? 'season' : 'seasons'} on the store alone` +
-          (s.with >= 4 ? '; a year or more with the plan' : `; ${anchorSeasons(aheadPlan)} with the plan`);
-  return { ahead, aheadPlan, tone: anchorTone(s), words };
+    lasts = (x) => (x >= 4 ? 'a year or more' : `${anchorSeasons(x)} ${x === 1 ? 'season' : 'seasons'}`),
+    alone = s.own >= 4 ? 4 : Math.max(0, s.own - anchorGone(O)),
+    words = `Lasts ${lasts(ahead)}${lasts(alone) === lasts(ahead) ? '' : ` with the plan; ${lasts(alone)} on the store alone`}`;
+  return { ahead, tone: anchorTone(O, s), words };
 }
 const storeSeasons = (r) => `<b>${anchorSeasons(r.ahead)}</b>${SEASONS_ICON}`;
 const storeRow = (good, amount, seasons) =>
@@ -200,11 +209,10 @@ function foodLine(hh) {
   )}</ul>`;
 }
 // The stores as a thin list (Kim): a row a good, its icon, its name, how much is held (the unit an icon), and a chip of the seasons
-// the store alone lasts from today, spoilage taken off (the head's reckoning, Sim.supplyOutlook: `own`, in seasons from the start of
-// this one, at most a year): green when it lasts a year on the store alone, gold when the store and the plan's intakes do (`with`), else
-// red. A tap on the chip unfolds the reckoning from it.
+// it lasts from today with what the plan brings, spoilage taken off (the head's reckoning, storeOutlook: `with`, in seasons from the
+// start of this one, at most a year), its colour the one rule's (page/ui2kit anchorTone). A tap on the chip unfolds the reckoning from it.
 function anchorStores(hh) {
-  const O = Sim.supplyOutlook(st, hh.id);
+  const O = storeOutlook(hh);
   if (!O) return null;
   let rows = '';
   for (const good of STORE_GOODS) {
@@ -219,7 +227,7 @@ function anchorStores(hh) {
       `<button type="button" class="u2-aday ${r.tone}" data-hud="pinfo" data-slot="ainfo" data-k="${key}" ` +
         `aria-pressed="${open}" aria-label="${esc(r.words)}" title="${esc(r.words)}">${storeSeasons(r)}</button>` +
         // the reckoning a panel of its own, unfolded from the seasons (Kim: explicitly another unfolding panel)
-        (open ? anchorReckoning(s, O, unitIcon, r.ahead, r.aheadPlan) : ''),
+        (open ? anchorReckoning(s, O, unitIcon) : ''),
     );
   }
   // every other good the household holds (Kim, 10 Dec: each resource stored is shown, a new one by itself: Sim.heldGoods reads the
@@ -420,7 +428,7 @@ function anchorAmount(hh, s, O, key, unit, unitIcon) {
 }
 // The reckoning, unfolded from the chip (a panel of its own, its ^ at the chip): what is held, the need season by season, what spoils,
 // what the plan brings in, and the seasons it comes to, alone and with the plan.
-function anchorReckoning(s, O, unitIcon, ahead, aheadPlan) {
+function anchorReckoning(s, O, unitIcon) {
   const P = s.parts,
     u = `<i class="u2-unit">${unitIcon()}</i>`,
     r = (x) => Math.round(x || 0),

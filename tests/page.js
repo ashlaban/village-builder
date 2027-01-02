@@ -94,8 +94,8 @@ async function main() {
   console.log('ran', days, 'days');
   win.__speed(1);
   tick(2);
-  // The field's panel lays out the yield the simulation itself reckons (sim/fields yieldParts, standing), never a copy of the rule: on a
-  // field with every factor at work, each has its row, and the rows' product is what stands
+  // The field's panel lays out the yield the simulation itself reckons (sim/fields yieldParts, ordinary), never a copy of the rule: on a
+  // field with every factor at work, each has its row, the year's losses too, and the rows' product is its count
   {
     // the first fields are made once the ground has thawed
     while (!st().farmsteads.some((f) => f.fields.length)) win.VB.sim.advance(st(), 24);
@@ -108,9 +108,9 @@ async function main() {
       nameless = parts.filter(([k]) => !R.icons[k]).map(([k]) => k),
       shown = parts.filter(([, x]) => Math.abs(x - 1) > 0.005);
     if (nameless.length) fail(`factors of a field's yield the panel has no name for: ${nameless.join(' ')}`);
-    if (R.total !== Math.round(F.standing(st(), fd))) fail(`the field's panel says ${R.total}, not what stands`);
+    if (R.total !== Math.round(F.ordinary(st(), fd))) fail(`the field's panel says ${R.total}, not its one count`);
     if (
-      R.lines.length !== shown.length + 2 ||
+      R.lines.length !== shown.length + 3 ||
       !['Same crop again', 'Part sown'].every((n) => R.lines.some((l) => l[1] === n))
     )
       fail(`the field's reckoning leaves a factor out: ${R.lines.map((l) => l[1]).join()}`);

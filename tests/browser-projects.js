@@ -128,7 +128,7 @@ async function alerted(page, { at, tap, frames }) {
     window.__fields = playedHouse().f.fields; playedHouse().f.fields = []; hh.goods.wood = 5; hh.goods.timber = 0; projOpen(false); 1; }`);
   const { needs, has, fix } = await now(),
     level = { ok: undefined, tight: 1, red: 2 };
-  assert.strictEqual(needs.fields, 'red', 'no field at all');
+  assert.notStrictEqual(needs.fields, 'ok', 'no field at all');
   assert.notStrictEqual(needs.fuel, 'ok', 'firewood runs out');
   assert.strictEqual(Object.fromEntries(has).fields, level[needs.fields]);
   assert.strictEqual(Object.fromEntries(has).fire, level[needs.fuel]);

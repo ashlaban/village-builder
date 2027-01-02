@@ -3,7 +3,7 @@ import type { Field, FieldStage, State, Farmstead, Village, World } from '../typ
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { HERD, DEER, DAY, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
+import { HERD, DEER, DAY, FIELDS, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
 import { CROPS, SOIL, landFactor, soilFactor, warmthOf, ownCourses } from './crops.ts';
 import { emit } from './events.ts';
 import { next as rnd } from './rng.ts';
@@ -159,6 +159,9 @@ function yieldParts(st: State, fd: Field): [string, number][] {
 // The crop as it stands on field fd, in rations (VB-475): what the field would give at reaping but for the reaping's own draw: its
 // crop's yield by every factor of yieldParts. Read by the reaping's hours (sim/fieldwork), by the reaping and by the Yield overlay.
 const standing = (st: State, fd: Field) => yieldParts(st, fd).reduce((n, [, x]) => n * x, CROPS[fd.crop].yield ?? NaN);
+// What of it an ordinary year brings home, the one number a field is counted at wherever it is shown or planned by (Kim, 2 Jan 2027:
+// sim/croplook, sim/outlook, the field's panel, the Yield overlay); a ripe crop has the year's weather behind it.
+const ordinary = (st: State, fd: Field) => (fd.stage === 'ripe' ? 1 : FIELDS.ordinary) * standing(st, fd);
 // A ripe field is reaped patch by patch (Kim, 27 Dec 2026), as it was sown: `n` more patches of field fd are cut, and what stood on them, as
 // the crop stands now, is bound in sheaves there. Nothing that comes to the standing crop after (cattle, deer, the frost) takes from them.
 function patchesReaped(st: State, fd: Field, n: number) {
@@ -482,6 +485,7 @@ export {
   reaped,
   yieldParts,
   standing,
+  ordinary,
   carried,
   laidDown,
   cameHome,

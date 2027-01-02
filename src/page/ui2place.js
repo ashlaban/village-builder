@@ -566,11 +566,12 @@ const YIELD_PARTS = {
   browsed: [() => goodIcon('beast'), 'Browsed'],
   part: [() => actIcon('sow'), 'Part sown'],
 };
-// What field fd is expected to give, in rations: the crop as the sim has it standing (sim/fields standing, as the Yield overlay and the
-// reaping read it), laid out as its crop's yield, each factor that is not one, and the product. {total, lines, html}.
+// What field fd is expected to give, in rations: the crop standing, in an ordinary year (sim/fields ordinary, as the Yield overlay and the
+// crop planning count it), laid out as its crop's yield, each factor that is not one, and the product. {total, lines, html}.
 function fieldReckoning(fd) {
   const F = VB['sim/fields'],
-    total = Math.round(F.standing(st, fd)),
+    total = Math.round(F.ordinary(st, fd)),
+    yet = fd.stage !== 'ripe', // the year's losses still to come
     u = goodIcon('meals'),
     lines = [
       [u2CropIcon(fd.crop), cap(fd.crop), `${VB['sim/crops'].CROPS[fd.crop].yield}${u}`],
@@ -580,6 +581,9 @@ function fieldReckoning(fd) {
           const [icon, label] = YIELD_PARTS[k];
           return [icon(), label, `×${x.toFixed(2)}`];
         }),
+      ...(yet
+        ? [[goodIcon('storm'), 'Losses in an ordinary year', `×${VB['sim/rules'].FIELDS.ordinary.toFixed(2)}`]]
+        : []),
       ['<i class="u2-sigma">Σ</i>', '', `${total}${u}`, 'sum'],
     ];
   return { total, lines, html: reckonHTML(lines) };
@@ -685,14 +689,20 @@ function placeClimate(i) {
 }
 // world/terrain SOIL's codes in words (0: water)
 const SOIL_NAMES = ['', 'Till', 'Stony till', 'Sand', 'Peat', 'Bare rock', 'Leached soil'];
+// What a field of the crop chosen brings on tile i: for a farm played, its first harvest as the crop planning counts it (sim/croplook)
+function placeFood(i) {
+  const f = played() >= 0 && playedHouse().f;
+  if (!f || f.household === null) return feedsText(tileFeeds(i));
+  const n = Sim.newGround(st, f.id, i, fertilityCrop).food;
+  return `${n < 0 ? '−' : '+'}${Math.abs(n)}${goodIcon('meals')}`;
+}
 function placeLand(i) {
   const C = VB['sim/crops'];
   let rows = '';
   // the soil the land lies on (w.soil, world/terrain SOIL; Kim, 20 Dec 2026), on every land tile
   const soil = w.soil && !w.water[i] ? SOIL_NAMES[w.soil[i]] : '';
   if (soil) rows += placeRow(goodIcon('soil'), 'Soil', soil);
-  if (C.farmable(w, i))
-    rows += placeRow(u2CropIcon(fertilityCrop), `${cap(fertilityCrop)} field`, feedsText(tileFeeds(i)));
+  if (C.farmable(w, i)) rows += placeRow(u2CropIcon(fertilityCrop), `${cap(fertilityCrop)} field`, placeFood(i));
   const walk = w.freshWalk ? w.freshWalk[i] : Infinity;
   if (walk < VB['sim/water'].WATER.search)
     rows += placeRow(

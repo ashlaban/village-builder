@@ -12,22 +12,21 @@ const roleN = (n) => String(Math.round(n)),
 // The bonde's fields: {k, name, icon, tone, chip, when, does, facts, add (the work of PROJ_ADD it offers, or null)}
 const ROLE_TONE = { ok: '', tight: ' tight', red: ' red' }; // of the need's verdict (sim/projectroles needsOf), the alerts' too
 function roleFields(F, needed) {
-  const n = F.have + F.planned,
-    need = Math.max(0, F.need - F.other),
-    has = n * F.each;
+  const need = Math.max(0, F.need - F.other);
   return {
     k: 'fields',
     name: 'Fields',
     icon: actIcon('hoe'),
     tone: ROLE_TONE[needed],
-    chip: `${roleN(has)} of ${roleN(need)}${roleMeal()}`,
+    chip: `${roleN(F.has)} of ${roleN(need)}${roleMeal()}`,
     when: F.when,
     does: 'Sow',
     facts: [
       ['Needed', roleN(F.need), `${roleMeal()}a year for ${F.mouths}`],
       ...(F.other >= 1 ? [['From elsewhere', roleN(F.other), `${roleMeal()}a year`]] : []),
-      ['One field', `+${roleN(F.each)}`, `${roleMeal()}a year on average`],
+      ['One field', `+${roleN(F.each)}`, `${roleMeal()}in an ordinary year`],
       ['Your fields', String(F.have), F.planned ? `and ${F.planned} planned` : ''],
+      [F.next ? 'Next year' : 'This year', roleN(F.has), roleMeal()],
       ['Sown', roleDays(F.when)],
     ],
     add: needed === 'ok' ? null : 'field',

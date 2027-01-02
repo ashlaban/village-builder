@@ -719,7 +719,7 @@ function landMarks(id, hh, f) {
   if (ui.who) return whoMarks();
   if (ui.herd) return herdMarks();
   if (!needsRead('marks')) return;
-  const O = Sim.supplyOutlook(st, hh.id),
+  const O = storeOutlook(hh),
     V = Sim.headView(st, hh.id),
     open = VB['sim/projects'].openOf(st, hh.id),
     site = open && Number.isInteger(open.place) ? open.place : -1,
@@ -902,7 +902,7 @@ function landMarks(id, hh, f) {
       world: true, // a set size on the landscape, as the panel it opens (Kim)
       // one storehouse icon, ringed in the worst store's verdict, a "!" for the fire or an ail; the stores unfold from it
       html: (() => {
-        const tones = STORE_GOODS.map(({ k }) => (O[k].state === 'none' ? '' : anchorTone(O[k]))),
+        const tones = STORE_GOODS.map(({ k }) => (O[k].state === 'none' ? '' : anchorTone(O, O[k]))),
           worst = ['v2', 'v1', 'v0'].find((t) => tones.includes(t)) || 'none',
           warn = !!F || ailsNow().length > 0;
         return `<i class="${worst}">${actIcon('storehouse')}${warn ? '<b>!</b>' : ''}</i>`;

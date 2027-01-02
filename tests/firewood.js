@@ -475,6 +475,7 @@ assert.deepStrictEqual(
     tripLegs: () => ({}),
     planNow: () => VB['sim/steps'].taskPlan(st, me),
     playedHouse: () => ({ id: me, hh, f }),
+    storeOutlook: (house) => Sim.supplyOutlook(st, house.id),
   };
   vm.createContext(page);
   vm.runInContext(
