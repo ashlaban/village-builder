@@ -17,17 +17,18 @@ type Ford = { x: number; y: number; dir: Pt; wide: number; width: number };
 // The curves by the tile each has its middle on, and the fords by theirs.
 type Network = { byTile: Map<number, Curve[]>; fords: Map<number, Ford[]> };
 
-// The crossings of a small hex are read as levels, doublings of its count: level 4 from about 24 crossings.
+// The crossings of a small hex are read as levels, doublings of its count, counted from `from` crossings, which are level `shown`.
 const ROADS = {
-  shown: 4, // the level from which a small hex shows as a path
-  green: 6, // and on a green, where everyone crosses
+  from: 16, // the crossings from which a small hex shows as a path (Kim, 2 Jan 2027)
+  shown: 4, // the level those are: so many levels lie below, for the ways too faint to show that join a farm to the rest
+  green: 6, // the level from which one shows on a green, where everyone crosses: four times as many
   hold: 0.25, // how far outside a level, in doublings, the count must be for the level to change
   anew: 0.1, // the share of the small hexes shown whose level must have changed for the roads to be drawn anew: each change is painted
   ring: 18, // the shortest ring of ways, in small hexes
   stub: 5, // the shortest side way, in small hexes
   piece: 14, // the smallest network with no farm on it, in small hexes
   reach: 90, // how far a farm's own way is followed to join it to the rest, in small hexes of well worn ground
-  ease: 6, // rounds of easing, each moving a point halfway to the middle of its neighbours
+  ease: 2, // rounds of easing (Kim, 2 Jan 2027), each moving a point halfway to the middle of its neighbours
   off: 5.5, // how far a way's middle keeps from a yard it only passes, in map units
   yard: 0.45, // how far from a house's middle its way ends, in hex radii: inside the gate, short of the buildings
   width: { least: 1.7, most: 9, double: 1.05, gate: 3 }, // in map units; double: more for each level
@@ -47,8 +48,8 @@ function finish<T>(steps: Steps<T>): T {
 
 // ---- how worn each small hex is shown ----
 type Levels = Map<number, Int8Array>;
-const raw = (n: number) => Math.log2(1 + n) - 0.64;
-const times = (level: number) => 2 ** (level + 0.64) - 1; // the crossings a level stands for
+const raw = (n: number) => ROADS.shown + Math.log2((1 + n) / (1 + ROADS.from));
+const times = (level: number) => (1 + ROADS.from) * 2 ** (level - ROADS.shown) - 1; // the crossings a level stands for
 const least = (w: World, t: number) => (w.dev[t] === 2 ? ROADS.green : ROADS.shown);
 // The level of a small hex crossed n times, held near the one it was (`old`, -1 for none).
 function levelNow(n: number, old: number) {

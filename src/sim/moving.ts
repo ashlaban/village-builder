@@ -171,6 +171,15 @@ function nameOf(st: State, w: Way) {
   if (p && isTorp(p)) return 'the torp';
   return p && p.newLand !== undefined ? 'the new land' : `the new cottage in ${st.villages[w.village].name}`;
 }
+// The tile of the house way w leads to, or null where it is gone (the page's button to move in stands there: Kim, 2 Jan 2027)
+function houseOf(st: State, w: Way): number | null {
+  if (w.way === 'farm') return st.farmsteads[w.farm].house;
+  if (w.way === 'service') {
+    const f = st.households[w.household].farmstead;
+    return f === null ? null : st.farmsteads[f].house;
+  }
+  return (plotOf(st, w)?.steps[0].places?.[0].tile as number | undefined) ?? null;
+}
 const same = (a: Way, b: Way) => JSON.stringify(a) === JSON.stringify(b);
 declareDecision('move', {
   label: 'Move',
@@ -372,4 +381,4 @@ function placesDay(st: State) {
     else takeIfUnplayed(st, e.servant, { way: 'service', household: e.household });
   }
 }
-export { movingDay, leavesFor, LEAVE };
+export { movingDay, leavesFor, houseOf, LEAVE };

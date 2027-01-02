@@ -1,6 +1,6 @@
 // @suite fast
 // The small hexes inside the tiles (Kim, 23 Dec 2026; world/nested, sim/foot, sim/smallhex): 49 to a tile, each in one tile and beside six,
-// equally far; and over them a walk goes from end to end in the hours of its tiles, by the gates, round a standing crop, and along the
+// equally far; and over them a walk goes from end to end in the hours of its tiles, by the gates, over a standing crop as over grass, and along the
 // way others have worn; the wear fades, and a way laid or blazed is there to follow.
 const assert = require('assert');
 const VB = require('../src/load.js'),
@@ -72,13 +72,11 @@ const inField = (cells, t) => cells.filter((c) => tileOf(c) === t).length;
 const field = route[4];
 w.dev[field] = 1;
 w.shut ??= new Uint8Array(w.N); // the crops standing, compiled in play
+assert.deepStrictEqual(walk(), first, 'a field costs what its ground costs: the way goes over it (Kim, 2 Jan 2027)');
 w.shut[field] = 1;
-const round = walk(),
-  deep = round.filter((c) => tileOf(c) === field && N.EDGE[c - field * 49] * w.HW >= F.SMALL.strip);
-assert.strictEqual(deep.length, 0, `a way keeps to the edge of a standing crop: ${deep.length} small hexes within it`);
+assert.deepStrictEqual(walk(), first, 'and its crop standing changes nothing');
 w.dev[field] = 0;
 w.shut[field] = 0;
-assert.deepStrictEqual(walk(), first, 'with the field gone it goes as before');
 // a way worn a little aside draws the walkers onto it
 const beside = first.slice(8, -8).map((c) => N.beside(w, N.beside(w, c, 1), 1));
 const shared = (cells) => cells.filter((c) => beside.includes(c)).length;
