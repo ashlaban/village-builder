@@ -676,7 +676,7 @@ function placeView(i, id, hh, f) {
   const home = homeView(i); // the played pawn's new home, with its button to move in (page/ui2torp)
   if (home) {
     title = home.title;
-    body = home.body + body;
+    body += home.body; // last, next to the tile: clear of the top buttons however much work goes on here
   }
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };

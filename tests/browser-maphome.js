@@ -92,6 +92,7 @@ assert(html.includes('window.__work'), 'page hook exists');
     await dismissLife(page);
     await open(move[1]);
     await page.locator('[data-hud="movein"]').waitFor();
+    await page.waitForTimeout(600); // the map has come to rest
     await shot('4-move-in');
     await tap('[data-hud="movein"]');
     assert.ok(
