@@ -12,8 +12,8 @@ import { marks } from '../coast/shape.ts';
 
 // @tunable SMALL: at: the crossings from which a small hex is worn to stage 1, 2, 3, 4 (halving as PATHS), set once a game day; ease: the
 // share of the ground's cost each stage takes off, so that walkers follow each other's way, the one thing that makes a field or a meadow
-// cheaper to cross here than there (Kim, 2 Jan 2027; whether a route takes the field at all is sim/walking DISCOMFORT.crop); wild: the share of rough ground's extra cost
-// that counts; water and ford: a small hex in the river, and one at its ford; bank: how far from the
+// cheaper to cross here than there (Kim, 2 Jan 2027; whether a route takes the field at all is sim/walking DISCOMFORT.crop); wild: the share of rough
+// ground's extra cost that counts; water and ford: a small hex in the river, and one at its ford; bank: how far from the
 // water, in map units, a small hex still counts as in it; wall: one kept for a building of a yard (world/yards), which walkers go round.
 const SMALL = {
   at: [0, 5, 20, 80, 320],
