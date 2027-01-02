@@ -141,9 +141,43 @@ const WAIT = 700; // ms: longer than a panel takes to be laid and measured (page
     await page.waitForSelector('#u2Acol .u2-ypanel');
     await page.waitForTimeout(WAIT);
     if (shots) await page.screenshot({ path: path.join(shots, 'bubble.png') });
-    await page.touchscreen.tap(300, 300);
+    const bubbleFoot = await page.evaluate(
+      () => document.querySelector('#u2Acol .u2-ypanel').getBoundingClientRect().bottom,
+    );
+    await page.touchscreen.tap(300, bubbleFoot + 40); // the land below the bubble
     await page.waitForFunction(() => !document.querySelector('#u2Acol .u2-ypanel:not(.u2-oslip)'));
     assert(await run('ui.at < 0 && !ui.panel'), 'the tap that shut the bubble opened nothing');
+    // an open panel lies in front of the left column, the whole of it, and an alert's own bubble in front of the panel (Kim, 2 Jan 2027)
+    await look(house, 195, 330);
+    await tapAt(house);
+    await page.waitForSelector('.u2-anch.place .u2-abody h2');
+    await page.waitForTimeout(WAIT);
+    const lies = await page.evaluate(() => {
+      const P = document.querySelector('.u2-anch.place .u2-abody'),
+        b = P.getBoundingClientRect(),
+        over = [...document.querySelectorAll('#u2Acol .u2-yalert, #u2Face, #u2Ways')].filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
+        }).length;
+      let covered = 0;
+      for (let x = b.left + 14; x < b.right - 8; x += 12)
+        for (let y = b.top + 14; y < b.bottom - 8; y += 12) if (!P.contains(document.elementFromPoint(x, y))) covered++;
+      return { over, covered };
+    });
+    assert(lies.over > 0, 'the panel reaches the left column');
+    assert.strictEqual(lies.covered, 0, 'nothing lies over the open panel');
+    await page.evaluate(() => [...document.querySelectorAll('#u2Acol .u2-yalert[data-hud="pinfo"]')].at(-1).click());
+    await page.waitForSelector('#u2Acol .u2-ypanel');
+    await page.waitForTimeout(WAIT);
+    if (shots) await page.screenshot({ path: path.join(shots, 'bubble-over-panel.png') });
+    assert(
+      await page.evaluate(() => {
+        const e = document.querySelector('#u2Acol .u2-ypanel'),
+          b = e.getBoundingClientRect();
+        return e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+      }),
+      "an alert's bubble lies over the panel",
+    );
     // the market of a gathering
     assert(host >= 0, 'a gathering to come');
     await look(await run(`st.villages[${host}].center`), 300, 230, 0.6);
