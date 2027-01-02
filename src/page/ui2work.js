@@ -304,7 +304,7 @@ function churchBy(x) {
     one = (k, icon, label, say) =>
       `<button type="button" data-hud="trayby" data-k="${k}" aria-pressed="${k === now}" aria-label="${esc(say)}">${icon}<b>${label}</b></button>`;
   return (
-    '<div class="u2-tsizes u2-tby" role="group" aria-label="Who builds it">' +
+    '<div class="u2-pick u2-tsizes u2-tby" role="group" aria-label="Who builds it">' +
     one('farm', goodIcon('torp'), 'Your farm', 'Your farm gives it to the village') +
     one('village', goodIcon('people'), 'The village', 'The village raises it together') +
     '</div>'

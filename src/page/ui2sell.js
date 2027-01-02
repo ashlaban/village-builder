@@ -226,11 +226,11 @@ function sellTripHTML(hh, R) {
       C = VB['sim/credit'],
       landless = C.trusts(st, hh, st.households[S.buyer]) < C.CREDIT.least; // no debt is taken from one with no land to answer for it
     html +=
-      `<div class="u2-sellpay" role="group" aria-label="How ${esc(sellWho(S.buyer).given)} pays">` +
+      `<div class="u2-pick" role="group" aria-label="How ${esc(sellWho(S.buyer).given)} pays">` +
       Object.entries(SELL_PAY)
         .map(
           ([k, x]) =>
-            `<button type="button" class="u2-chip" data-hud="sellpay" data-k="${k}" aria-pressed="${k === pay}" ` +
+            `<button type="button" data-hud="sellpay" data-k="${k}" aria-pressed="${k === pay}" ` +
             `aria-label="${x.name}" title="${k === 'debt' && landless ? 'No land to answer for a debt' : x.say}"` +
             `${k === 'debt' && landless ? ' disabled' : ''}>${x.icon}<span>${x.name}</span></button>`,
         )

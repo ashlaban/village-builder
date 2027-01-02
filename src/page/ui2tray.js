@@ -480,7 +480,7 @@ function trayWhoList() {
 function traySizeRow(kind) {
   if (!kind.sizes) return '';
   return (
-    '<div class="u2-tsizes" role="group" aria-label="Size">' +
+    '<div class="u2-pick u2-tsizes" role="group" aria-label="Size">' +
     kind.sizes
       .map((x) => {
         const has = x.s === 'has' || x.stands,
