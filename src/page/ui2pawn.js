@@ -91,19 +91,10 @@ function faceFacts(id) {
         `Mood ${Math.round(M.mood)} of 100: ${Sim.moodWord(M.mood)}.` +
         M.mods.map((x) => ` ${x.label}: ${x.value > 0 ? '+' : '−'}${Math.abs(x.value)}.`).join(''),
     });
-  const owed = VB['sim/sleep'].owedBy(st, id); // every pawn's sleep owed (sim/sleepers), the played one's as any
-  if (owed >= 1)
-    facts.push({
-      k: 'sleep',
-      icon: goodIcon('tired'),
-      n: String(Math.round(owed)),
-      cls: 'v1',
-      label: 'Sleep owed',
-      why: `Owes ${plural(Math.round(owed), 'hour')} of sleep.`,
-    });
   if (id === played()) {
-    // what took of its health last night: kept for the played pawn only (st.player.days)
-    for (const [icon, words] of ailsNow())
+    // what took of its health last night: kept for the played pawn only (st.player.days); not what its effects tell (page/ui2effects)
+    const told = new Set(effectsOf(id).map((e) => e.icon));
+    for (const [icon, words] of ailsNow().filter(([i]) => !told.has(goodIcon(i))))
       facts.push({ k: `ail-${icon}`, icon: goodIcon(icon), n: '', cls: 'v2', label: words, why: words });
   }
   return facts;
@@ -298,7 +289,7 @@ function faceRelations(id) {
       return (
         `<li class="u2-fperson"><button type="button" class="u2-fwho" data-hud="faceof" data-pawn="${r.id}">` +
         `${url ? `<img class="u2-aface" src="${url}" alt="">` : '<span class="u2-aface"></span>'}` +
-        `<span>${esc(st.pawns[r.id].given)}</span></button>` +
+        `<span>${esc(st.pawns[r.id].given)}</span>${effectMarks(r.id)}</button>` +
         `<span class="u2-abond">${r.bond ? `${bondIcon(r.bond)}<small>${esc(word)}</small>` : ''}</span>` +
         faceVal(`rel-${r.id}`, faceSigned(o), `o${band}`, rec) +
         '</li>'
@@ -320,7 +311,7 @@ function faceHealthParts(id, p) {
   return out;
 }
 // Needs and health (Kim): six bars, full when the need is met, empty when not; each value unfolds what affects it. Discomfort is a
-// placeholder, grey, until the sim has it. Then the pawn's state (with child, nursing, ill, in rags) and its named traits.
+// placeholder, grey, until the sim has it. Then its named traits; what state it is in stands over every tab (page/ui2effects).
 function faceNeeds(id, p) {
   const M = Sim.moodOf(st, id),
     mood = M ? Math.round(M.mood) : 50,
@@ -366,16 +357,7 @@ function faceNeeds(id, p) {
   );
   // a placeholder (Kim): grey, no value, until the sim reckons discomfort (cold, damp, a crowded house)
   rows.push(faceRow(goodIcon('chill'), 'Discomfort', faceBar(0, 'none'), '<b class="none">–</b>', 'none'));
-  return faceList(rows) + faceStates(p) + faceTraits(id);
-}
-function faceStates(p) {
-  const tags = [
-    p.pregnantUntil !== null && p.pregnantUntil > st.t ? [goodIcon('child'), 'With child', 'v1'] : null,
-    p.nursingUntil !== null && p.nursingUntil > st.t ? [goodIcon('child'), 'Nursing', ''] : null,
-    p.ill ? [goodIcon('ill'), 'Ill', 'v2'] : null,
-    VB['sim/dress'].rags(st, p) ? [goodIcon('dress'), 'In rags', 'v2'] : null,
-  ].filter(Boolean);
-  return tags.length ? `<div class="u2-fcap">State</div><div class="u2-ftags">${faceTags(tags)}</div>` : '';
+  return faceList(rows) + faceTraits(id);
 }
 const faceTags = (tags) =>
   tags
@@ -1007,9 +989,10 @@ function faceRender(me) {
   const p = st.pawns[id],
     url = faceOf(id),
     img = url ? `<img class="u2-faceimg" src="${url}" alt="">` : actIcon('me'),
-    bkey = `${id}|${url || ''}`; // the picture itself: it changes with the season (the winter hood) and with age
+    marks = effectMarks(id),
+    bkey = `${id}|${url || ''}|${marks}`; // the picture itself: it changes with the season (the winter hood) and with age
   if (needsDraw('face', bkey)) {
-    u2.face.innerHTML = img;
+    u2.face.innerHTML = img + marks;
     u2.face.setAttribute('aria-label', `${p.given}: what they are doing and how they are`);
     u2.face.classList.toggle('other', id !== me);
   }
@@ -1032,7 +1015,7 @@ function faceRender(me) {
       `<div class="u2-fname"><h2>${esc(Sim.fullName(p))}</h2>` +
       `<div class="u2-fsub"><span class="u2-anum">${Math.floor(p.age)}</span>${occ ? `<span>${esc(faceCap(occ))}</span>` : ''}` +
       (kin ? `<span class="u2-abond">${bondIcon(kin)}<small>${esc(Sim.bondWord(st, me, id))}</small></span>` : '') +
-      `</div>${faceMarks(p)}</div>${lifeSetButton('u2-fbell')}</header>` +
+      `</div>${faceMarks(p)}</div>${lifeSetButton('u2-fbell')}</header>${effectRow(id)}` +
       `<nav class="u2-ftabs" role="tablist">${FACE_TABS.map(
         ([k, icon, label]) =>
           `<button type="button" role="tab" class="u2-ftab" data-hud="ftab" data-k="${k}" aria-selected="${k === tab}" ` +
