@@ -370,6 +370,7 @@ const KIND_ICON = {
   evening: 'church',
   wedding: 'married',
   hired: 'people',
+  rest: 'rest',
   sell: 'walk',
   smith: 'walk',
   salttrip: 'salt',

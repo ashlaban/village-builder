@@ -43,17 +43,21 @@ function daysOff(st: State, id: number): { day: number; kind: 'rest' | 'wedding'
   if (wed !== null) out.push({ day: wed, kind: 'wedding' });
   return out.sort((a, b) => a.day - b.day);
 }
-const form = (p: Pawn) => (p.worn ??= { hours: 0, today: 0, off: [] });
+const fresh = () => ({ hours: 0, today: 0, off: [] as number[] });
 // Pawn id is to rest on game day `day`, or no longer (sim/resting)
 function setRest(st: State, id: number, day: number, off: boolean) {
-  const w = form(st.pawns[id]);
+  const p = st.pawns[id];
+  p.worn ??= fresh();
+  const w = p.worn;
   w.off = off ? [...new Set([...w.off, day])].sort((a, b) => a - b) : w.off.filter((d) => d !== day);
 }
 // A leg of work has ended, its walk included (l.by: whoever opened it, as sim/levies books it; its own time has none): hours worked
 on('legOver', 'sim/worn', (st: State, a: Agent) => {
   const l = a.leg;
   if (!l || !l.by || l.kind === 'wait') return;
-  form(st.pawns[a.id]).today += Math.max(0, st.tick - l.t) / TICKS;
+  const p = st.pawns[a.id];
+  p.worn ??= fresh();
+  p.worn.today += Math.max(0, st.tick - l.t) / TICKS;
 });
 // At midnight (sim/clock): the day just ended is taken into the hours of late, and the rest days past are dropped
 function wornDay(st: State) {

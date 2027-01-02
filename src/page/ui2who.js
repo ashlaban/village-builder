@@ -788,7 +788,7 @@ function whoBar(N, m, { j, a, b, kind = null }) {
     const say = `${st.pawns[m].given} rests`;
     return (
       `<button type="button" class="u2-whobar hired" data-hud="whorests" data-key="rest/${a}" data-k="${m}" ` +
-      `style="${at}" aria-label="${esc(say)}">${actIcon('idle')}</button>`
+      `style="${at}" aria-label="${esc(say)}">${goodIcon('rest')}</button>`
     );
   }
   if (j === null || j < 0) {
@@ -983,7 +983,7 @@ function whoFoot(N) {
   if (W.held >= 0)
     return (
       `<p>${esc(st.pawns[W.held].given)} goes<small>Tap places in order</small></p>` +
-      `<div class="many rests"><p class="lead">${actIcon('idle')}Rest</p>${whoRests(N, W.held)}</div>`
+      `<div class="many rests"><p class="lead">${goodIcon('rest')}Rest</p>${whoRests(N, W.held)}</div>`
     );
   if (open.length) return `<p class="lead">Nobody goes here yet</p>${many(open)}`;
   return `<p>${N.works.length ? 'All work is in the plan' : 'No work is waiting'}<small>Tap a face, then places</small></p>`;

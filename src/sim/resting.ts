@@ -33,8 +33,7 @@ function takenWhy(st: State, id: number, day: number) {
     return `${name} works for others today`;
   if (hid !== null)
     for (const o of Obligations.due(st, { type: 'household', id: hid }, 'debtor', 'days'))
-      if (o.named.some((e) => e.pawn === id && e.day === day))
-        return `${name} owes that day's work`;
+      if (o.named.some((e) => e.pawn === id && e.day === day)) return `${name} owes that day's work`;
   return weddingDay(st, id) === day ? `${name} is off work that day already` : null;
 }
 declare module '../types.ts' {

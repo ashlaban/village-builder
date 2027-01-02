@@ -119,6 +119,9 @@ const GOOD_PATHS = {
     '<path d="M12 3c3 5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6 6-11z"/>' +
     '<path fill="currentColor" d="M10 12.5h.01M13.8 11.8h.01M12 15.3h.01M9.3 16h.01M14.7 15.5h.01M12 18h.01" stroke-width="2"/>',
   tired: ACT_PATHS.idle,
+  // worn out: bent, leaning on a staff; a rest: seated on a bench (Kim, 2 Jan 2027)
+  worn: '<circle cx="15" cy="6" r="2.6"/><path d="M12.8 8.8C8.5 9 6 11.5 6.5 15.5l4 2V21M6.5 15.5L4.5 21M11.5 10.5l2.5 4h5M19 9v12"/>',
+  rest: '<circle cx="9" cy="5.5" r="2.7"/><path d="M9 9.5v6.5h6.5V21M3 16h6M4.5 16v5M9 11.5l5 1.5"/>',
   cold: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
   soil:
     '<path d="M3 8.5h18v12.5H3z"/><path d="M3 13.5c3-1.5 6 1.5 9 0s6-1.5 9 0M7 17.5h.01M12 17.2h.01M16.5 17.8h.01"/>' +
@@ -345,6 +348,10 @@ const GOOD_STEN = {
     '<path d="M12 2.5c3.3 5 6.5 8.2 6.5 11.5a6.5 6.5 0 0 1-13 0c0-3.3 3.2-6.5 6.5-11.5z"/>' +
     '<path class="c" d="M10 11.5h.01M13.8 11h.01M12 14.5h.01M9 15.5h.01M15 15h.01M12 18h.01"/>',
   tired: ACT_STEN.idle,
+  worn:
+    '<circle cx="15" cy="5.8" r="3"/><path class="l" d="M12.8 9C8.5 9 6 11.5 6.5 15.5l4 2V21.5M6.5 15.5L4.5 21.5" stroke-width="2.6"/>' +
+    '<path class="l" d="M11.5 10.5l2.5 4h5M19 8.5v13" stroke-width="2.6"/>',
+  rest: '<circle cx="9" cy="5.2" r="3"/><path class="l" d="M9 9.5v6.5h6.5v5.5M3 16h6M4.5 16v5.5M9 11.5l5 1.5" stroke-width="2.6"/>',
   cold: COLD_STEN,
   soil:
     '<path d="M2.5 8.5h19V21.5h-19z"/><path class="c" d="M3 13.5c3-1.5 6 1.5 9 0s6-1.5 9 0M7 17.5h.01M12 17.2h.01M16.5 17.8h.01"/>' +

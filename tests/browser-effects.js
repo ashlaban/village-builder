@@ -135,6 +135,29 @@ assert(html.includes('window.__eff'), 'page hook exists');
       'on a row',
     );
     await shot('4-rows');
+    // worn out by long days, and resting today (sim/worn): each its own mark, the rest's green
+    await page.evaluate(
+      ([id, other]) => {
+        const { pawns, t } = __eff.st;
+        for (const i of [id, other]) Object.assign(pawns[i], { ill: undefined, hunger: 0 });
+        pawns[id].sleep.owed = 0;
+        if (pawns[id].dress) pawns[id].dress.worth = 100;
+        pawns[id].worn = { hours: 10.9, today: 0, off: [Math.floor(t / 24) + 2] };
+        pawns[other].worn = { hours: 11.6, today: 0, off: [Math.floor(t / 24)] };
+        __eff.draw();
+      },
+      [me, wife],
+    );
+    await page.waitForTimeout(500);
+    await page.waitForSelector(`#u2Facep .u2-fwho[data-pawn="${wife}"] .u2-effs i.ag`);
+    assert.deepStrictEqual(await words(`#u2Facep .u2-fwho[data-pawn="${wife}"] .u2-effs i`), ['Worn out', 'Resting']);
+    await shot('5-worn-rows');
+    await page.click('#u2Facep .u2-ftab[data-k="sum"]');
+    await page.waitForTimeout(500);
+    await page.click('#u2Facep .u2-eff[data-k="eff-worn"]');
+    await page.waitForSelector('#u2Facep .u2-effwhy');
+    assert(/10\.9h.*in 2 days/.test(await page.textContent('#u2Facep .u2-effwhy')), 'why, and when it rests');
+    await shot('5-worn');
     assert.deepStrictEqual(errors, []);
     console.log('browser-effects: ok');
   } finally {

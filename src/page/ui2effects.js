@@ -134,3 +134,33 @@ statusEffect('rags', {
     };
   },
 });
+// worn out by long days (sim/worn): slower the longer they were; a rest planned for it (Who goes where) mends it
+statusEffect('worn', {
+  icon: () => goodIcon('worn'),
+  check: (p) => VB['sim/worn'].wornOf(st, p.id),
+  look: (W, p) => {
+    const next = VB['sim/worn'].restDays(st, p.id)[0];
+    return {
+      level: W.level === 2 ? 'problem' : 'warning',
+      word: 'Worn out',
+      n: effectCut(W.slower),
+      why: [
+        [actIcon('clock'), 'Worked a day of late', `${W.hours.toFixed(1)}h`],
+        [actIcon('clock'), 'Worn from', `${VB['sim/worn'].WORN.from}h`],
+        [actIcon('hoe'), 'Work', effectCut(W.slower)],
+        [goodIcon('rest'), 'Next rest', next === undefined ? 'none planned' : whenDay(next * Sim.DAY)],
+      ],
+    };
+  },
+});
+// resting today, as planned (sim/worn)
+statusEffect('resting', {
+  icon: () => goodIcon('rest'),
+  check: (p) => (VB['sim/worn'].restsToday(st, p.id) ? true : null),
+  look: (x, p) => ({
+    level: 'good',
+    word: 'Resting',
+    n: 'today',
+    why: [[actIcon('clock'), 'Worked a day of late', `${(p.worn.hours || 0).toFixed(1)}h`]],
+  }),
+});

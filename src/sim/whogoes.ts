@@ -133,7 +133,8 @@ const outOf = (m: Man, t: number) =>
       : m.rests.includes(Math.floor(t / DAY))
         ? RESTS
         : null;
-// What member m does in the half hour from t: the work's place in `items`, what keeps it from it (outOf), or null for nothing. `busy`: the hands at each work so far.
+// What member m does in the half hour from t: the work's place in `items`, what keeps it from it (outOf), or null for nothing.
+// `busy`: the hands at each work so far.
 function stepOf(
   st: State,
   m: Man,
@@ -203,6 +204,16 @@ function stretch(on: Stretch[], j: number | null, kind: string | null, t: number
   if (last && last.j === j && last.kind === kind && Math.abs(last.to - t) < 1e-6) last.to = t + STEP;
   else on.push({ j, kind, from: t, to: t + STEP });
 }
+// Member m as the days begin: at home, and what is to keep it from the household's work
+const manOf = (st: State, m: number, home: number): Man => ({
+  id: m,
+  at: home,
+  walks: 0,
+  to: NaN,
+  days: hiredDays(st, m),
+  rests: restDays(st, m),
+  home: homeBy(st, m),
+});
 type Lanes = Record<number, { i: number | null; kind: string; from: number; to: number }[]>;
 // An automatic household's days are laid already, each member's stretches of work (sim/ahead agenda): what `m` is at in the half hour from t
 const laidAt = (lanes: Lanes, m: Man, t: number) =>
@@ -219,15 +230,7 @@ function whoGoes(st: State, id: number, ids: number[] = [id]) {
     order = (plan ? turns(plan.steps) : []).map((i) => items.findIndex((x) => x.w.i === i)).filter((j) => j >= 0),
     hh = p.household === null ? null : st.households[p.household],
     home = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead].house : -1,
-    men = ids.map((m): Man => ({
-      id: m,
-      at: home,
-      walks: 0,
-      to: NaN,
-      days: hiredDays(st, m),
-      rests: restDays(st, m),
-      home: homeBy(st, m),
-    })),
+    men = ids.map((m) => manOf(st, m, home)),
     did = men.map(() => Array.from({ length: HALVES }, () => new Map<number, number>())),
     free = men.map(() => new Array(HALVES).fill(0) as number[]),
     hours = men.map((): Stretch[] => []),
