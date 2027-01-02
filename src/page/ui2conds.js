@@ -27,23 +27,45 @@ const alertPlanned = (chain, tile) => {
   return !!t && (t.part === undefined || VB['sim/parts'].freeAt(st, playedHouse().hh.id, chain, tile) < 1);
 };
 
-// Where a ready Decision is taken: a move at the new home, a grant at the torp (Kim, 2 Jan 2027), a portion at the child, any other in the list
+// The household a landlord's Decision is about, its lease run out or its rent unpaid, or null for any other kind
+const decTenant = (d) =>
+  d.key === 'renewLease' || d.key === 'endLease'
+    ? (VB['sim/ownership'].titles(st).get(d.args.key)?.user.id ?? null)
+    : d.key === 'forgiveRent'
+      ? (st.obligations?.[d.args.rent]?.debtor.id ?? null)
+      : null;
+// Where a ready Decision is taken: a move at the new home, a grant at the torp (Kim, 2 Jan 2027), a portion at the child, a tenant's lease or
+// rent at its row in the Debts and obligations tab (Kim, 1 Jan 2027), any other in the list
 function decGo(d) {
   const plan = d.key === 'grant' ? torpPlans(playedHouse().hh).find((p) => p.id === d.args.plan) : null,
-    tile = d.key === 'move' ? VB['sim/moving'].houseOf(st, d.args) : plan ? torpHouse(plan) : null;
+    tile = d.key === 'move' ? VB['sim/moving'].houseOf(st, d.args) : plan ? torpHouse(plan) : null,
+    tenant = decTenant(d);
   if (d.key === 'endow') return { kid: d.args.to, act: kidKey('endow', d.args.to) }; // a portion: the child's own panel
+  if (tenant !== null) return { debts: true, owes: tenant };
   return tile === null ? { dec: decId(d) } : { tile, chain: null, low: true };
 }
+// What is told of ready Decisions ds of one kind: for a tenant what has happened, else what may be decided
+function decLine(ds) {
+  const more = ds.length > 1 ? ` (${ds.length})` : '',
+    tenant = decTenant(ds[0]);
+  if (tenant === null) return `Ready: ${ds.length > 1 ? `${ds[0].label}${more}` : ds[0].title || ds[0].label}`;
+  const h = st.households[tenant],
+    who = h.holder === null ? 'A tenant' : Sim.fullName(st.pawns[h.holder]);
+  return ds[0].key === 'forgiveRent'
+    ? `${who} owes you ${fmtRations(VB['sim/obligations'].left(st.obligations[ds[0].args.rent]))} grain of rent${more}`
+    : `The lease of ${who} has run out${more}`;
+}
 // info: a Decision ready and not yet seen, one an alert (Kim, 10 Dec: one look at the list clears them all; no pause), its tap opening
-// the list at its row; a warning in the last ALERT_LAPSE_DAYS before it lapses (a portion). One a kind: a kind ready for several
-// (ask for the hand of three) is one entry, its count beside it.
+// the place it is taken (decGo); a warning in the last ALERT_LAPSE_DAYS before it lapses (a portion). One a kind: a kind ready for several
+// (ask for the hand of three) is one entry, its count beside it. A lease run out is told once, though it may be renewed or ended.
 conditionAlert('dec', {
   each: true,
   check: () => {
     if (played() < 0) return null;
     const byKind = new Map();
     for (const d of decisionsNow(played()))
-      if (d.band === 'ready' && !ui.decSeen.has(decId(d))) byKind.set(d.key, [...(byKind.get(d.key) || []), d]);
+      if (d.band === 'ready' && d.key !== 'endLease' && !ui.decSeen.has(decId(d)))
+        byKind.set(d.key, [...(byKind.get(d.key) || []), d]);
     return [...byKind.values()];
   },
   key: (ds) => ds[0].key,
@@ -53,7 +75,7 @@ conditionAlert('dec', {
       : 'info',
     icon: decIcon(ds[0].icon),
     n: ds.length > 1 ? String(ds.length) : '',
-    line: `Ready: ${ds.length > 1 ? `${ds[0].label} (${ds.length})` : ds[0].title || ds[0].label}`,
+    line: decLine(ds),
     go: decGo(ds[0]),
   }),
 });
@@ -494,7 +516,7 @@ conditionAlert('store', {
 // what the household owes and must pay itself (sim/paying: nothing is paid for a played head; Kim, 24 Dec 2026), one entry for all, the
 // most pressing first: a problem once a loan or a rent is defaulted (it may be pressed at the meeting), a warning when one is overdue or
 // due within ALERT_DEBT_DAYS; a share or a wage, owed from the reckoning with no day to miss, an info while something of it can be paid.
-// Its button opens the Obligations tab; dismissed, it is back when a debt more is due or one gets worse.
+// Its button opens the Debts and obligations tab; dismissed, it is back when a debt more is due or one gets worse.
 const ALERT_DEBT_DAYS = 4;
 const DEBT_LEVEL = { info: 0, warning: 1, problem: 2 };
 function debtLevel(x) {

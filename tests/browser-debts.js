@@ -162,6 +162,26 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
       window.__dbt(`(() => { for (const t of st.titles.values()) if (t.basis === 'let') t.since -= 7 * VB['sim/rules'].YEAR;
         ui.oweActs++; redraw('all'); })()`),
     );
+    // its alert says so once, though it may be renewed or ended, and opens the tenant's row (Kim, 1 Jan 2027)
+    const told = JSON.parse(
+      await page.evaluate(() =>
+        window.__dbt(`(() => { u2Epoch++; redraw('all');
+          const mine = decisionsNow(played()).filter((d) => d.band === 'ready' && decTenant(d) !== null),
+            renew = mine.find((d) => d.key === 'renewLease');
+          const A = alertsNow(playedHouse().hh, playedHouse().f).filter((x) => x.go && x.go.owes !== undefined);
+          ui.finfo = null; ui.ftab = 'sum'; u2Fold(null);
+          UI_CLICKS.openDebts({ k: String(decGo(renew).owes) }); redraw('all');
+          return JSON.stringify([A.map((x) => x.line), ui.ftab, ui.finfo, decTenant(renew)]); })()`),
+      ),
+    );
+    assert.strictEqual(
+      told[0].filter((x) => /^The lease of .* has run out/.test(x)).length,
+      1,
+      `told once: ${told[0]}`,
+    );
+    assert.deepStrictEqual(told.slice(1, 3), ['debts', `owes-${told[3]}`], 'the row of the tenant unfolded');
+    await page.waitForTimeout(600); // a panel just drawn takes no tap (page/ui2hud)
+    if (shot) await page.screenshot({ path: path.join(shot, 'obligations-lease.png') });
     await page.click('[data-hud="renew"]');
     await page.waitForFunction(() => !document.querySelector('[data-hud="renew"]'));
     assert.match(await page.locator('.u2-owemore').innerText(), /Lease ends\s+in/, 'the lease renewed');

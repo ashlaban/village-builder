@@ -362,17 +362,17 @@ const ALERT_GO = [
       ui.tapAt = performance.now();
     },
   },
-  // what the household owes: the portrait's Obligations tab (page/ui2pawn openDebts): go {debts}
+  // what the household owes and is owed: the portrait's Debts and obligations tab (page/ui2pawn openDebts): go {debts}, {owes} a debtor's row
   {
     hud: 'openDebts',
     is: (g) => !!g.debts,
-    data: () => ({}),
+    data: (g) => (g.owes === undefined ? {} : { k: g.owes }),
     icon: () => actIcon('scales'),
     label: () => 'Open',
-    say: () => 'Open the obligations',
-    tap: () => {
+    say: () => 'Open the debts and obligations',
+    tap: (d) => {
       ui.yinfo = null;
-      openDebts();
+      openDebts(d.k === undefined ? null : +d.k);
     },
   },
   // a farm for a child: the build mode's New farm site, for that child (page/ui2torp): go {site}
