@@ -124,8 +124,9 @@ their life in real-weeks. Anything new is read against these rules:
   amount over a game-year, not in number.
 - **A repeated event** is held once and stands for its whole group: the rite, held once in a game-season, stands for the weekly rites of that
   real-season. Whoever misses it misses the group, for now: a matter of difficulty, to be tuned.
-- **Short things** are gathered so that the real time adds up: five colds of three real-days in a real-year are one cold of two game-days
-  in a game-year. What comes to less than a game-day in a game-year is gathered over several game-years.
+- **Short things** are gathered so that the real time adds up. An example, not a decision about colds: if people had five colds of three
+  real-days in a real-year, that would be one cold of two game-days in a game-year. What comes to less than a game-day in a game-year is
+  gathered over several game-years.
 - **Long or rare events** keep their real frequency and their real length, one real-week to a game-day: a broken leg of eight real-weeks
   lasts eight game-days, and is as rare as in real life.
 - **The smallest thing planned** is one person's game-day, and the smallest body is the person: no body parts.
