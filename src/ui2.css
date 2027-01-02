@@ -34,10 +34,14 @@ body:not(.ui2) .u2 {
   position: relative;
   z-index: 1;
 }
+/* What lies over what on the land, lowest first: the marks (-5; the faces of who goes where -4), the left column and the debug corner (-3),
+   an open panel (-2) and its tile's ring of acts (-1), so that what was opened last lies in front (Kim, 2 Jan 2027); then the bars and all
+   else (0 up). #u2Pins is no stacking context of its own (no z-index, not fixed), or its marks and its panels could not lie on both sides
+   of the column */
 .u2 > #u2Pins {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: auto;
   pointer-events: none;
   overflow: clip; /* not hidden: a mark brought to focus scrolled them all off their tiles */
 }
@@ -702,6 +706,7 @@ body:not(.ui2) .u2 {
 /* marks on the land */
 .u2-mark {
   position: absolute;
+  z-index: -5;
   left: 0;
   top: 0;
   pointer-events: auto;
@@ -1928,7 +1933,7 @@ p.u2-pinfo {
 /* panels anchored in the world (page/ui2anchor; a prototype, Kim 29 Nov): unfolded from their mark or hex, and moving with the map; a beige
    "v" (or "^" for a panel unfolded downwards) points at what it unfolded from, and a tap on that shuts it */
 .u2-anch {
-  z-index: 2;
+  z-index: -2;
   padding-bottom: 10px;
 }
 .u2-abody {
@@ -2478,7 +2483,7 @@ p.u2-pinfo {
   position: absolute;
   left: max(8px, env(safe-area-inset-left, 0px));
   top: calc(max(8px, env(safe-area-inset-top, 0px)) + 60px);
-  z-index: 2;
+  z-index: -3;
   display: grid;
   justify-items: start;
   gap: 10px;
@@ -2871,7 +2876,7 @@ p.u2-pinfo {
 .u2-ring {
   width: 0;
   height: 0;
-  z-index: 3;
+  z-index: -1;
   pointer-events: none;
 }
 .u2 .u2-ract {
@@ -4449,7 +4454,7 @@ p.u2-pinfo {
   position: absolute;
   left: max(10px, env(safe-area-inset-left, 0px));
   top: calc(max(8px, env(safe-area-inset-top, 0px)) + 60px + 62px);
-  z-index: 2;
+  z-index: -3;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -4458,6 +4463,13 @@ p.u2-pinfo {
 }
 .u2 > .u2-acol > * {
   pointer-events: auto;
+}
+/* what one of them has unfolded lies over the panels of the land */
+.u2 > :is(.u2-facewrap:has(> .u2-facep:not([hidden])), .u2-acol:has(.u2-acell.open)) {
+  z-index: 2;
+}
+.u2 > .u2-dbgwrap:has(> .drawer:not([hidden])) {
+  z-index: 3;
 }
 .u2:has(.u2-facep:not([hidden])) > .u2-acol,
 .u2:has(.u2-calsheet:not([hidden])) > .u2-acol,
@@ -5491,7 +5503,7 @@ p.u2-pinfo {
   position: absolute;
   right: max(8px, env(safe-area-inset-right, 0px));
   top: calc(max(8px, env(safe-area-inset-top, 0px)) + 60px);
-  z-index: 3;
+  z-index: -3;
   display: grid;
   justify-items: end;
   gap: 10px;
@@ -8380,7 +8392,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
     max(8px, env(safe-area-inset-left, 0px)) + 122px
   ); /* after the portrait and the faith's button (page/ui2ways) */
   top: calc(max(8px, env(safe-area-inset-top, 0px)) + 63px);
-  z-index: 1;
+  z-index: -3;
   display: grid;
   place-items: center;
   width: 46px;
@@ -9911,7 +9923,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 /* who goes where (Kim, 30 Dec 2026; page/ui2who): each place a hexagon with its work and who goes, white while nobody is named; the paper of
    the weeks below, a row a person */
 .u2-mark.u2-whop {
-  z-index: 1;
+  z-index: -4;
   width: 66px;
   height: 76px;
   pointer-events: none;
@@ -10027,7 +10039,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   opacity: 0.35;
 }
 .u2-mark.u2-whoway {
-  z-index: 0;
+  z-index: -5;
   pointer-events: none;
 }
 .u2-whoway svg {
