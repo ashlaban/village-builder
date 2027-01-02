@@ -88,6 +88,9 @@ assert(html.includes('window.__work'), 'page hook exists');
     await tap('.u2-kid .u2-goalflag');
     assert.strictEqual(await at('Sim.goalOf(st, playedHouse().hh)'), `child/${kid}`);
     await at(`u2Fold(null); redraw('all'); 0`);
+    // the site's panel, still open, lies over the alert on a phone (Kim, 2 Jan 2027: the open panel in front); a tap on the map shuts it
+    await page.touchscreen.tap(195, 700);
+    await page.waitForFunction(() => window.__work('ui.at') < 0);
     await page.locator('#u2 [data-k="alert-goal"]').click();
     await page.locator('.u2-goal .u2-goalway li').first().waitFor();
     assert.match(await page.locator('.u2-goal .u2-goalway').textContent(), /A farm.*It is being built.*Age.*A match/);
