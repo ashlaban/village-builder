@@ -1055,6 +1055,7 @@ function faceRender(me) {
           `<button type="button" role="tab" class="u2-ftab" data-hud="ftab" data-k="${k}" aria-selected="${k === tab}" ` +
           `aria-label="${label}" title="${label}">${icon()}</button>`,
       ).join('')}</nav>` +
-      `<div class="u2-fbody" data-key="${id}-${tab}">${FACE_BODY[tab](id, p, me) || '<span class="u2-fnone">–</span>'}</div>`,
+      `<div class="u2-fbody" data-key="${id}-${tab}"><h3 class="u2-ftitle">${FACE_TABS.find(([k]) => k === tab)[2]}</h3>` +
+      `${FACE_BODY[tab](id, p, me) || '<span class="u2-fnone">–</span>'}</div>`,
   );
 }

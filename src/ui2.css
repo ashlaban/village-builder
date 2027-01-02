@@ -2539,6 +2539,11 @@ p.u2-pinfo {
   background: rgba(31, 42, 38, 0.1);
   outline: 0;
 }
+/* a number in a list whose reckoning unfolds from it is underlined, as a good's name is; one without is not */
+.u2 :is(.u2-astore, .u2-afield) button.u2-aday {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
 /* the portrait under the calendar (Kim): fixed in the screen, as the corners are; the pawn's panel unfolds under it, its ^ at it */
 .u2 > .u2-facewrap {
   position: absolute;
@@ -2874,6 +2879,11 @@ p.u2-pinfo {
   width: 14px;
   height: 14px;
 }
+/* the open tab's name, its first line: eight tabs leave no room for it in the tab itself (page/ui2pawn) */
+.u2-ftitle {
+  margin: 2px 0 0;
+  font: 800 16px/1.2 var(--head);
+}
 .u2-fcap {
   margin-top: 4px;
   font: 700 11px/1 var(--body);
@@ -2881,31 +2891,27 @@ p.u2-pinfo {
   text-transform: uppercase;
   color: var(--soft);
 }
+/* a state or a trait, its mark and its word as plain text: an outline would say it can be tapped (Kim, 2 Jan 2027) */
 .u2-ftags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px 16px;
 }
 .u2-ftag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 30px;
-  padding: 0 9px 0 6px;
-  border-radius: 15px;
-  border: 1.5px solid var(--ink2);
-  font: 700 13px/1 var(--body);
+  min-height: 26px;
+  font: 600 14px/1 var(--body);
 }
 .u2-ftag svg {
   width: 18px;
   height: 18px;
 }
 .u2-ftag.v1 {
-  border-color: #8a6a17;
   color: #8a6a17;
 }
 .u2-ftag.v2 {
-  border-color: var(--red);
   color: var(--red2);
 }
 .u2-apeople li[data-hud] {
@@ -7061,6 +7067,19 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   border-radius: 6px;
   background: none;
   color: var(--soft);
+}
+/* the smallest marks take a tap a finger wide, as large as their row allows; the mark itself stays small (Kim, 2 Jan 2027) */
+.u2 .u2-ago {
+  position: relative;
+}
+.u2 .u2-ago::after,
+.u2 .u2-croptabs .u2-cropdel::after {
+  content: '';
+  position: absolute;
+  inset: -9px -11px;
+}
+.u2 .u2-croptabs .u2-cropdel::after {
+  inset: 0 0 -14px -14px;
 }
 .u2 .u2-ago:hover {
   color: var(--ink2);
