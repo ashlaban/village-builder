@@ -38,6 +38,7 @@ function chooseOverlay(id) {
     if (past && past !== was && past !== o && !past.keeps) past.reset();
     clearTimeout(overlayTimer);
     overlayTimer = setTimeout(() => {
+      perfOutside('an overlay let go of');
       if (overlayPast && overlayPast !== overlayOn && !overlayPast.keeps) overlayPast.reset();
       overlayPast = null;
     }, OVERLAY_KEPT);

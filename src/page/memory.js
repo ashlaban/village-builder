@@ -4,7 +4,9 @@
 // for the screen, the figures on the map and the game's records. The program, the browser's own share and the game's caches outside `st`
 // are not in it, so the whole is a floor. It reads the game and writes nothing to it.
 const MEM_MB = 1048576,
-  MEM_RECORDS_MS = 30e3; // the records are counted again at most this often: they are many, and grow slowly
+  MEM_SLOW_MS = 120e3, // the records are counted again this often: they are many, and grow slowly
+  MEM_STEP = 500, // records counted between two looks at the clock
+  MEM_SLICE = 2; // ms of a frame spent on counting them
 const memTexels = (s) => s.pixelWidth * s.pixelHeight * 4 * (s.autoGenerateMipmaps || s.mipLevelCount > 1 ? 4 / 3 : 1);
 // The bytes of the arrays of numbers directly on a record.
 const memArrays = (o) => total(Object.values(o || {}).map((v) => (ArrayBuffer.isView(v) ? v.byteLength : 0)));
@@ -27,8 +29,10 @@ function memPictures() {
   }
   return { drawn, areas, land, card: total(held.map(memTexels)) };
 }
-// The records of a game: 16 bytes an object and 8 a field, 32 a pair of a Map or a Set, which is near what browsers take.
-function memRecords(root) {
+// The records of a game: 16 bytes an object and 8 a field, 32 a pair of a Map or a Set, which is near what browsers take. In steps: a
+// grown game has 200,000 and more, which counted at once stopped the game for a moment every two minutes (Kim's report of 2 Jan 2027). The
+// game plays on meanwhile, so what is added or dropped as it counts may be in or out.
+function* memRecords(root) {
   const seen = new Set([root.w]),
     todo = [root];
   let n = 0,
@@ -41,7 +45,7 @@ function memRecords(root) {
   };
   while (todo.length) {
     const o = todo.pop();
-    n++;
+    if (++n % MEM_STEP === 0) yield;
     if (ArrayBuffer.isView(o)) bytes += o.byteLength;
     else if (o instanceof Map) {
       bytes += 32 + 32 * o.size;
@@ -76,12 +80,28 @@ function memFigures() {
   }
   return { figures: n, figureBytes: 1300 * n + 100 * strokes + corners };
 }
-// The records and the figures are many: counted at once, and kept until older than `age` ms, or of another game.
-let memKept = null;
-function memCounted(age) {
-  const now = performance.now();
-  if (!memKept || memKept.st.deref() !== st || now - memKept.at > age)
-    memKept = { st: new WeakRef(st), at: now, ...memRecords(st), ...memFigures() };
+// The last whole count of the records and the figures, and the one under way.
+let memKept = null,
+  memUnder = null; // {st, steps}
+const memReady = () => !!memKept && memKept.st.deref() === st;
+function* memCount() {
+  const of = new WeakRef(st),
+    records = yield* memRecords(st);
+  memKept = { st: of, at: performance.now(), ...records, ...memFigures() };
+}
+// Each frame (page/frame): a little of the count, begun anew once the last is old or of another game.
+function memRound() {
+  if (!st || demo || building) return void (memUnder = null);
+  const t0 = performance.now();
+  if (!memUnder || memUnder.st !== st) {
+    if (memReady() && t0 - memKept.at < MEM_SLOW_MS) return;
+    memUnder = { st, steps: memCount() };
+  }
+  while (performance.now() - t0 < MEM_SLICE) if (memUnder.steps.next().done) return void (memUnder = null);
+}
+// What was counted last; at once only where this game has not been counted yet.
+function memCounted() {
+  if (!memReady()) for (const _ of memCount());
   return memKept;
 }
 // The screen: the picture drawn and the one shown, and the depth; where the edges are smoothed (page/setup antialias) four samples a point of
@@ -97,9 +117,9 @@ const memScreen = () =>
       4 *
       (memSmooth() ? 2 + 4 + 4 : 2 + 1);
 // What is held: {name: [bytes, what, how it is known]}, in the order told.
-function memParts(age) {
+function memParts() {
   const p = memPictures(),
-    g = memCounted(age);
+    g = memCounted();
   return {
     pictures: [
       p.drawn,
@@ -116,12 +136,11 @@ function memParts(age) {
 }
 const memMB = (bytes) => Math.round(bytes / MEM_MB);
 const memAll = (parts) => total(Object.values(parts).map((x) => x[0]));
-// The same in whole MB, {total, parts: {name: MB}}, or null with no game open: cheap enough for every few seconds of play, as the records and
-// the figures are counted again only every MEM_SLOW_MS (the crash report asks for it).
-const MEM_SLOW_MS = 120e3;
+// The same in whole MB, {total, parts: {name: MB}}, or null with no game open: cheap enough for every few seconds of play once
+// the records are counted, memReady() (the crash report asks for it).
 function memoryNow() {
   if (!st) return null;
-  const parts = memParts(MEM_SLOW_MS);
+  const parts = memParts();
   return {
     total: memMB(memAll(parts)),
     parts: Object.fromEntries(Object.entries(parts).map(([k, x]) => [k, memMB(x[0])])),
@@ -129,7 +148,7 @@ function memoryNow() {
 }
 // The debug drawer's line.
 function memLine() {
-  const parts = memParts(MEM_RECORDS_MS),
+  const parts = memParts(),
     { pictures, card, repaint, screen, figures, land, game } = parts,
     drawn = pictures[0] + card[0] + repaint[0] + screen[0];
   return (
@@ -139,7 +158,7 @@ function memLine() {
 }
 // The report's part (page/perf).
 function memReport() {
-  const parts = memParts(0);
+  const parts = memParts();
   return (
     'What the page knows it holds. The program, the browser and the caches of the simulation come on top. "Reckoned" is a rule of thumb.\n\n' +
     table(

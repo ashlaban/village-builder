@@ -88,13 +88,16 @@ const onFrame = (tk) => {
     c.sh.x = c.spr.x + 120 * w.KS;
     c.sh.y = c.spr.y + 90 * w.KS;
   }
+  perfPiece('sea, clouds');
   updateGrid();
+  perfPiece('tile grid');
   updateSettlement(dt);
   L.regions.alpha = clamp(1.25 - cam.z, 0.35, 1);
   if ((hoverDirty || sel >= 0) && !stepping()) {
     drawHover();
     hoverDirty = false;
   }
+  perfPiece('chosen tile');
   perfLap('map');
   // while a step is under way the interface is not drawn, but what stands on the map goes with it in every frame: left behind, an open
   // tile's ring of acts jerked after the map when it was dragged at speed (Kim, 31 Dec 2026)
@@ -103,6 +106,8 @@ const onFrame = (tk) => {
   perfLap('interface');
   if (!stepping()) autosaveDue();
   perfLap('saving');
+  memRound(); // page/memory
+  perfLap('counting');
 };
 // Pixi stops its ticker for good when a frame throws; catch it, say so, and keep the game running.
 app.ticker.add((tk) => {
@@ -117,6 +122,7 @@ app.ticker.add((tk) => {
 // after Pixi has drawn (its own ticker entry is LOW, -25)
 app.ticker.add(
   () => {
+    perfDrawn();
     perfLap('drawing');
     perfOutside('the browser after the frame');
   },
