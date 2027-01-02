@@ -17,13 +17,14 @@ const { setClock } = require('./lib/clock.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
+for (const C of Object.values(CROPS)) C.hours.plow /= 3; // as with oxen: the scene's hands till all its fields in the window
 const w = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24)));
 
 // ---- the table ----
 const P = CROPS.peas;
 assert(P.yield === 120 && P.seed === 40 && P.gain === 0.04 && P.wear === 0, 'the row of peas'); // its ripening is tuned (docs/research/crops-history.md), not pinned
 assert.deepStrictEqual(P.sow, [0, 0, 9]);
-assert.deepStrictEqual(P.hours, { plow: 40, sow: 4, reap: 35 });
+assert.deepStrictEqual(P.hours, { plow: 40, sow: 4, reap: 35 }); // 120 by hand, a third of it here
 assert(
   FOODS.pulses.worth === 1 && FOODS.pulses.keeps === null && FOODS.pulses.source === 'pulses' && !FOODS.pulses.raw,
   'pulses',

@@ -8,7 +8,8 @@ import { wetNow, tilthOf, soilNow, heapNow } from './soil.ts';
 import { ordinary } from './fields.ts';
 import { wasBroken } from './fieldrec.ts';
 import { sowSpan, lostOf } from './windows.ts';
-import { herdsOf, hasTeam } from './herds.ts';
+import { herdsOf } from './herds.ts';
+import { ploughs } from './ard.ts';
 import { dungOf } from './byre.ts';
 import { handsOf, yearlyRations, fieldProject } from './fieldplans.ts';
 import { cropPlan } from './courses.ts';
@@ -73,7 +74,7 @@ function workOn(
   on: { field: Field; farm: Farmstead } | null = null,
 ) {
   const out = { hours: 0, ox: 0 },
-    team = hasTeam(st, hh);
+    team = ploughs(st, hh);
   for (const x of steps) {
     const h = handHours(st, hh, i, [x], on);
     out.hours += h;

@@ -905,6 +905,7 @@ export interface Job {
   // still to reap when it was posted (reapJob)
   patches?: number;
   part?: number; // a hoeing of part of its field (partial sowing, Kim, 7 Dec); a mowing of part of its meadow (sim/meadows mowPart)
+  drawn?: number; // sim/work: the part of its rate that is the ox team's
   parted?: number[]; // sim/work: the hands whose part of the field is done
   /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
   claim?: { by: number; since: number };

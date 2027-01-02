@@ -6,7 +6,7 @@ function setTools(hh, at, grade) {
 }
 // A year of `hours` of tooled work behind the household, spread over the tools as a farm's is (by the measure in docs/tuning.md); `year`, the game year
 // it is now.
-const SPREAD = { ploughshare: 0.48, spade: 0.03, sickle: 0.27, scythe: 0.13, axe: 0.09 };
+const SPREAD = { ploughshare: 0.03, spade: 0.64, sickle: 0.18, scythe: 0.09, axe: 0.06 };
 const workedYear = (hours) => Object.fromEntries(Object.entries(SPREAD).map(([t, s]) => [t, s * hours]));
 const setHours = (hh, last, now = 0, year = 0) => (hh.toolHours = [year, workedYear(now), workedYear(last)]);
 const toolsAt = (hh) => Toolset().meanCondition(hh);

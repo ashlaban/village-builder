@@ -10,6 +10,7 @@ import { HERD, SHARES, TRAVEL, WORK, SPEED } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { route, routeCost, hasRoute } from './routes.ts';
 import { log, atHousehold, atFarm } from './records.ts';
+import { passArd } from './ard.ts';
 import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam, byreRoom } from './herds.ts';
 import { canSpare } from './fodder.ts';
 import { leaveLand, offPasture } from './grazing.ts';
@@ -121,7 +122,10 @@ function passHerds(st: State, from: Household, to: number | null) {
   if (dest && hay > 0) leaveHay(st, from, dest, hay);
   from.herds = [];
   leaveLand(from);
-  if (goes) dest.harness = harness; // the team's harness goes with the team (VB-2023)
+  if (goes) {
+    dest.harness = harness; // the team's harness goes with the team (VB-2023), and the ard it draws
+    passArd(from, dest);
+  }
 }
 
 // Animals leave a household in shares (VB-140; design.md, Quanta and worth): a cow, an ox, a heifer, a steer or a ewe, by their customary worth

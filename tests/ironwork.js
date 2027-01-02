@@ -74,7 +74,7 @@ const f = st.farmsteads[hh.farmstead];
 const job = (kind, owner = { type: 'household', id: hh.id }) => ({
   kind,
   owner,
-  ...(kind === 'plow' && { field: { crop: 'fallow' } }), // all of it ploughing: a crop's sowing wears no ploughshare
+  ...(kind === 'plow' && { field: { crop: 'fallow' } }), // all of it ploughing: a crop's sowing wears no tool
 });
 
 // --- the condition and the rate: sound at the start, a tooled kind slowed by wear, never barred, other kinds untouched
@@ -83,14 +83,15 @@ check(
   'a new household has sound tools',
 );
 T.wear(st, job('plow'), 100);
-const share = () => T.condition(hh, 'ploughshare');
-check(near(share(), 1 - 100 * WEAR.hour), `100 hours of ploughing wear the ploughshare ${1 - share()}`);
+const share = () => T.condition(hh, 'spade'),
+  HOUR = WEAR.hour * TOOLSET.spade.wear;
+check(near(share(), 1 - 100 * HOUR), `100 hours of tilling by hand wear the spade ${1 - share()}`);
 check(
-  KIT.every((t) => t === 'ploughshare' || T.condition(hh, t) === 1) && T.rate(st, job('reap')) === 1,
+  KIT.every((t) => t === 'spade' || T.condition(hh, t) === 1) && T.rate(st, job('reap')) === 1,
   'and no other tool: reaping goes at the full rate',
 );
 T.wear(st, job('grind'), 100);
-check(near(share(), 1 - 100 * WEAR.hour), 'grinding does not wear the tools');
+check(near(share(), 1 - 100 * HOUR), 'grinding does not wear the tools');
 check(
   near(
     KIT.reduce((n, t) => n + TOOLSET[t].part, 0),
@@ -98,21 +99,26 @@ check(
   ),
   'the five take the whole of the iron and the work between them',
 );
-// each job kind reads and wears its own tool only (VB-2243)
+// each job kind reads and wears its own tool only (VB-2243); the ploughshare, that of the hand with the oxen
 for (const t of KIT)
   for (const k of TOOLSET[t].kinds) {
     setTools(hh, 1);
-    T.wear(st, job(k), 1e6);
+    const driven = t === 'ploughshare';
+    T.wear(st, job(k), 1e6, driven);
     check(
       KIT.every((x) => T.condition(hh, x) === (x === t ? 0 : 1)),
       `${k} wears the ${t} alone, to nothing and not below: ${JSON.stringify(hh.tools)}`,
     );
     check(
-      near(T.rate(st, job(k)), 1 - WEAR.share),
-      `${k} with a worn ${t} goes at ${T.rate(st, job(k))}, never barred`,
+      near(T.rate(st, job(k), driven), 1 - WEAR.share),
+      `${k} with a worn ${t} goes at ${T.rate(st, job(k), driven)}, never barred`,
     );
     for (const o of KIT)
-      if (o !== t) check(T.rate(st, job(TOOLSET[o].kinds[0])) === 1, `a worn ${t} does not slow the ${o}'s work`);
+      if (o !== t)
+        check(
+          T.rate(st, job(TOOLSET[o].kinds[0]), o === 'ploughshare') === 1,
+          `a worn ${t} does not slow the ${o}'s work`,
+        );
   }
 check(
   T.rate(st, job('grind')) === 1 && T.rate(st, job('plow', { type: 'village', id: 0 })) === 1,
@@ -237,20 +243,17 @@ const AXE = TOOLSET.axe.part,
   );
   // the most needed first: the tool whose work is worth most to the household for the smith's hours
   setHours(hh, 200);
-  check(
-    posted(M, 0)[0].tool === 'sickle',
-    `a farm's year: ${posted(M, 0)[0].tool} first, much used and little to mend`,
-  );
+  check(posted(M, 0)[0].tool === 'spade', `a farm's year: ${posted(M, 0)[0].tool} first, much used and little to mend`);
   hh.toolHours = [0, {}, { axe: 200, sickle: 5, ploughshare: 5 }];
   check(posted(M, 0)[0].tool === 'axe', 'a woodcutter mends its axe first');
   hh.tools.axe.at = 1;
   check(posted(M, 0)[0].tool !== 'axe', 'and when it is sound, the next');
-  // by what the work gives, too: a sickle nearly sound waits for a ploughshare worn out (VB-2243)
+  // by what the work gives, too: a sickle nearly sound waits for a spade worn out (VB-2243)
   setHours(hh, 230);
   setTools(hh, 1);
   T.setCondition(hh, 'sickle', 0.89);
-  T.setCondition(hh, 'ploughshare', 0.5);
-  check(posted(M, 0)[0].tool === 'ploughshare', `the ploughshare first: ${posted(M, 0)[0].tool}`);
+  T.setCondition(hh, 'spade', 0.5);
+  check(posted(M, 0)[0].tool === 'spade', `the spade first: ${posted(M, 0)[0].tool}`);
   setTools(hh, 0.5);
   // a mending begun is finished before another is taken up
   const key = `mendtools:h${hh.id}:spade`;
@@ -437,7 +440,7 @@ check(
   for (const hours of [300, 2000]) {
     setHours(h, hours, 0, Math.floor(st.t / Sim.YEAR));
     const H = h.toolHours[2],
-      worn = (t) => H[t] * WEAR.hour,
+      worn = (t) => H[t] * WEAR.hour * TOOLSET[t].wear,
       saved = KIT.reduce((n, t) => n + H[t] * WEAR.share * (1 - Math.min(worn(t), TOOLS.mend) / 2 - WEAR.wooden), 0),
       blooms = KIT.reduce((n, t) => n + (worn(t) * TOOLSET[t].part * TOOLS.mendIron) / TOOLS.mend, 0),
       want = (saved * land) / blooms;

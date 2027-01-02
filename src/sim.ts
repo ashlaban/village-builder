@@ -56,6 +56,7 @@ import * as M_sim_building from './sim/building.ts';
 import { stakedEach } from './sim/building.ts';
 import * as M_sim_landing from './sim/landing.ts';
 import * as M_sim_camp from './sim/camp.ts';
+import * as M_sim_ard from './sim/ard.ts';
 import * as M_sim_routines from './sim/routines.ts';
 import * as M_sim_pottery from './sim/pottery.ts';
 import * as M_sim_crockery from './sim/crockery.ts';
@@ -175,6 +176,7 @@ const PAGE_MODULES = [
   ['sim/routines', M_sim_routines],
   ['sim/pottery', M_sim_pottery],
   ['sim/crockery', M_sim_crockery],
+  ['sim/ard', M_sim_ard],
   ['sim/copper', M_sim_copper],
   ['sim/heirlooms', M_sim_heirlooms],
   ['sim/hangings', M_sim_hangings],

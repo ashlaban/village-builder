@@ -81,7 +81,7 @@ function shopGives({ cost, gain, repays }) {
       `${repays ? '' : ': it would not soon repay itself'}.`,
   };
 }
-// Workshop `what` begun as the head's project
+// Workshop `what`, or the ard, begun as the head's project
 function shopBegin(what) {
   const id = played(),
     r = Sim.command(st, {
@@ -91,7 +91,7 @@ function shopBegin(what) {
       args: { what },
       source: 'player',
     });
-  sayResult(r, `The ${WORKSHOPS[what].label.toLowerCase()} is begun.`);
+  sayResult(r, `The ${(WORKSHOPS[what]?.label ?? what).toLowerCase()} is begun.`);
   return r;
 }
 // Under the five tools of the Stores list (page/ui2anchor), what can be done about the worn ones (VB-2247): one of the household sent
@@ -109,6 +109,7 @@ function smithWay(hh) {
   );
 }
 Object.assign(UI_CLICKS, {
+  ard: () => shopBegin('ard'),
   tosmith: (d) => {
     const { id } = playedHouse();
     sayResult(

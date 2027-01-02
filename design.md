@@ -109,7 +109,7 @@ hands against windows, read through a pawn's uncertain estimate (The future is s
 to leave undone.
 
 The numbers behind it: 12 game days a season, in three game weeks of 4 (section 3, Two scales of time); work from 6:00 to 18:00, home by evening; a walk of 8 tiles an hour on meadow, so a
-field a few tiles off costs minutes of the day; a new field 60 work hours to break before 40 of ploughing, barley 60 to reap,
+field a few tiles off costs minutes of the day; a new field 60 work hours to break before 120 of tilling by hand or 24 with oxen, barley 60 to reap,
 a cottage 120. What follows for the page: the days ahead are the main planning surface, each piece of work in days
 against its window; today is what is happening and why, not where planning is done; no paths are drawn on the land, a walk being
 part of its work; a cut is ordinary and marked only when something is lost by it; and leaving work undone is an act like adding

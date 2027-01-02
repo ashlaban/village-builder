@@ -4,7 +4,7 @@ import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Whet from './whetstone.ts';
 import * as Workmanship from './workmanship.ts';
-import { YEAR } from './rules.ts';
+import { YEAR, HERD } from './rules.ts';
 import { tillShare } from './crops.ts';
 declare module '../types.ts' {
   interface Household {
@@ -18,16 +18,17 @@ declare module '../types.ts' {
 // forges them.
 // Design: design.md, Goods, production and animals (Tools: separate, Decided, Kim, 24 Dec 2026; which five and the numbers Proposed, VB-2243).
 
-// @tunable TOOLSET (VB-2243; Proposed, for the tuning run): the five tools: kinds, the job kinds each serves (ploughing; breaking new
-//   ground; reaping; mowing; felling for a plot, firewood and timber; sowing and hauling are done by hand and basket, and wear nothing);
+// @tunable TOOLSET (VB-2243; Proposed, for the tuning run): the five tools: kinds, the job kinds each serves (ploughing with the ard,
+//   the hand that drives the team; breaking new ground and tilling by hand; reaping; mowing; felling for a plot, firewood and timber; sowing and hauling are done by hand and basket, and wear nothing);
 //   part, its share of the iron and the smith's work the five take together (sim/ironwork TOOLS, whose numbers are the five's), by the
-//   weight of iron in each, their sum 1.
+//   weight of iron in each, their sum 1; wear, what an hour of its work wears it, times WEAR.hour (Proposed, 2 Jan 2027: a field takes the
+//   spade 120 hours, the ard 24, and wears either as much).
 const TOOLSET = Object.freeze({
-  ploughshare: Object.freeze({ kinds: Object.freeze(['plow']), part: 0.3 }),
-  spade: Object.freeze({ kinds: Object.freeze(['break']), part: 0.2 }),
-  sickle: Object.freeze({ kinds: Object.freeze(['reap']), part: 0.1 }),
-  scythe: Object.freeze({ kinds: Object.freeze(['mow']), part: 0.2 }),
-  axe: Object.freeze({ kinds: Object.freeze(['fell', 'wood', 'timber']), part: 0.2 }),
+  ploughshare: Object.freeze({ kinds: Object.freeze(['plow']), part: 0.3, wear: 5 / 3 }),
+  spade: Object.freeze({ kinds: Object.freeze(['break', 'plow']), part: 0.2, wear: 1 / 3 }),
+  sickle: Object.freeze({ kinds: Object.freeze(['reap']), part: 0.1, wear: 1 }),
+  scythe: Object.freeze({ kinds: Object.freeze(['mow']), part: 0.2, wear: 1 }),
+  axe: Object.freeze({ kinds: Object.freeze(['fell', 'wood', 'timber']), part: 0.2, wear: 1 }),
 });
 type Tool = keyof typeof TOOLSET;
 const KIT = Object.freeze(Object.keys(TOOLSET)) as readonly Tool[];
@@ -68,9 +69,13 @@ for (const tool of KIT)
     material: 'metal',
   });
 const goodOf = (tool: Tool) => 'tool/' + tool;
+// The tool of a kind of work in a hand: a field is tilled with the spade, but by the hand that drives the team (toolOf), with the ploughshare
+// of the ard.
 const TOOL_OF: Record<string, Tool> = {};
-for (const tool of KIT) for (const kind of TOOLSET[tool].kinds) TOOL_OF[kind] = tool;
+for (const tool of KIT) for (const kind of TOOLSET[tool].kinds) if (tool !== 'ploughshare') TOOL_OF[kind] = tool;
 Object.freeze(TOOL_OF);
+const toolOf = (kind: string, driven = false): Tool | undefined =>
+  driven && kind === 'plow' ? 'ploughshare' : TOOL_OF[kind];
 // @state household.tools: {[tool]: {at (its condition, 0, worn out, to 1, sound), grade (of its ironwork, an index into
 //   WORKMANSHIP.grades, drawn when a smith forged it; absent for sound), forged (the game day it was last forged; absent for never)}}, the
 //   tool of each kind in use; a tool not in it is sound (a new household's first tools are its own, brought by its members); written
@@ -131,31 +136,31 @@ function takeUp(st: State, hh: Household, tool: Tool, forged?: number) {
 // What an hour wears a tool and its share of the rate (Kim: a shoddy one "will break more easily, and can have a worse edge"): the hours
 // that wear a tenth are times WORKMANSHIP.life of its grade, the share times WORKMANSHIP.work; the whetstone's factor on the wear (VB-743).
 const wearOf = (st: State, hh: Household, tool: Tool) =>
-  (WEAR.hour * Whet.wearFactor(st, hh)) / Workmanship.WORKMANSHIP.life[gradeOf(hh, tool)];
+  (WEAR.hour * TOOLSET[tool].wear * Whet.wearFactor(st, hh)) / Workmanship.WORKMANSHIP.life[gradeOf(hh, tool)];
 const shareOf = (hh: Household, tool: Tool) => WEAR.share * Workmanship.WORKMANSHIP.work[gradeOf(hh, tool)];
 // The household a job's tool is of: its owner's, where a household owns it; null for a village's work (its common fields: the tools
 // its households bring are not reckoned) and for any kind no tool serves.
 const ownerOf = (st: State, j: Task) =>
   TOOL_OF[j.kind] && j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;
-// The share of job j's hours its tool is in hand: a field's sowing, done patch by patch with its ploughing, wears no ploughshare.
+// The share of job j's hours its tool is in hand: a field's sowing, done patch by patch with its ploughing, wears no tool.
 const tilled = (j: Task) => (j.kind === 'plow' ? tillShare(j.field?.crop) : 1);
 // The factor on a hand's rate at job j (sim/work manning, sim/estimate): 1 - share + share × its tool's condition (atWork); 1 where no tool
-// serves. Allocates nothing.
-function rate(st: State, j: Task) {
-  const hh = ownerOf(st, j);
-  if (!hh) return 1;
-  const tool = TOOL_OF[j.kind],
-    s = shareOf(hh, tool);
+// serves. `driven`: the hand that drives the team. Allocates nothing.
+function rate(st: State, j: Task, driven = false) {
+  const hh = ownerOf(st, j),
+    tool = toolOf(j.kind, driven);
+  if (!hh || !tool) return 1;
+  const s = shareOf(hh, tool);
   return 1 - s * tilled(j) * (1 - atWork(hh, tool));
 }
-// `hours` of work done at job j (as sim/work reckons it: the hours of progress) wear the tool it is done with, and no other. A
+// `hours` of work done at job j (as sim/work reckons it: the hours of progress; the driven ard does HERD.team.rate of them in one of its own) wear the tool it is done with, and no other. A
 // spare takes its place at its head's review (sim/ironwork putToUse).
-function wear(st: State, j: Job, hours: number) {
-  const hh = ownerOf(st, j);
-  if (!hh || !(hours > 0)) return;
-  hours *= tilled(j);
-  const tool = TOOL_OF[j.kind],
-    y = Math.floor(st.t / YEAR),
+function wear(st: State, j: Job, hours: number, driven = false) {
+  const hh = ownerOf(st, j),
+    tool = toolOf(j.kind, driven);
+  if (!hh || !tool || !(hours > 0)) return;
+  hours *= tilled(j) / (driven ? HERD.team.rate : 1);
+  const y = Math.floor(st.t / YEAR),
     T = hh.toolHours;
   if (!awayWith(hh, tool)) setCondition(hh, tool, condition(hh, tool) - hours * wearOf(st, hh, tool));
   if (!T) hh.toolHours = [y, { [tool]: hours }, {}];
@@ -197,6 +202,7 @@ export {
   KIT,
   WEAR,
   TOOL_OF,
+  toolOf,
   goodOf,
   condition,
   gradeOf,

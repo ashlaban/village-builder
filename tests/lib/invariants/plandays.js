@@ -529,6 +529,7 @@ module.exports = function check(st, bad, $) {
                   'tarpit',
                   'well',
                   'loom',
+                  'ard',
                   'furnace/bloomery',
                   'furnace/copper',
                   'smithy',

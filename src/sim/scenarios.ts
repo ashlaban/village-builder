@@ -61,6 +61,7 @@ import { seedWells } from './wells.ts';
 import { seedVillageWells } from './green.ts';
 import { makeCamp } from './camp.ts';
 import * as M_sim_carts from './carts.ts';
+import * as M_sim_ard from './ard.ts';
 import { makeProject } from './projectplans.ts';
 import * as M_sim_sites from './sites.ts';
 import { placeAtHome } from './agents.ts';
@@ -216,6 +217,7 @@ function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand =
     village: village.id,
   });
   M_sim_carts.seedCarts(st, false);
+  M_sim_ard.seedArds(st);
   startStreams(st, seedNum);
   if (solo) landAlone(st, hand); // no cottage stands: a shelter first, then the cottage (VB-1544, VB-1666)
   return st;
@@ -401,6 +403,7 @@ function handNewcomers(st: State, R: Kit, seedNum: number, meadows: () => void) 
   const n = R.pawns.length;
   log(st, `${n} ${n === 1 ? 'settler lands' : 'settlers land'}.`, { kind: 'settled', n });
   M_sim_carts.seedCarts(st, false);
+  M_sim_ard.seedArds(st);
   startStreams(st, seedNum);
 }
 // The farms (their ids) of a village or a farm placed at tile `at`; none where it finds no room. Only what is placed is laid: the
@@ -532,6 +535,7 @@ function standing(
     n: R.pawns.length,
   });
   M_sim_carts.seedCarts(st, true);
+  M_sim_ard.seedArds(st);
   M_sim_textile.seedLooms(st); // a farm that has stood for years has its loom (VB-362)
   M_sim_textile.seedFleeces(st); // and the fleeces of its sheep (VB-363)
   startStreams(st, seedNum);
@@ -677,6 +681,7 @@ function seedHeirs(w: World, seedNum: number) {
     n: R.pawns.length,
   });
   M_sim_carts.seedCarts(st, true);
+  M_sim_ard.seedArds(st);
   M_sim_textile.seedLooms(st); // VB-362
   M_sim_textile.seedFleeces(st); // VB-363
   startStreams(st, seedNum);

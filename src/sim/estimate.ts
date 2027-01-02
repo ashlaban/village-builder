@@ -15,7 +15,8 @@ import type { EventData } from './events.ts';
 import { age, fullName, log, atFarm } from './records.ts';
 import * as Traits from './traits.ts';
 import * as Skills from './skills.ts';
-import { hasTeam, winterNeed, hayHeld } from './herds.ts';
+import { winterNeed, hayHeld } from './herds.ts';
+import { ploughs } from './ard.ts';
 import * as Targets from './targets.ts';
 import * as Tilery from './tilery.ts';
 import * as Toolset from './toolset.ts';
@@ -205,12 +206,13 @@ function rateBelieved(st: State, r: Record<string, boolean>, id: number, j: Task
   return rate * known(st, id, j, first);
 }
 // What every judgement reckons with besides role and age: the hand's practice at the kind's craft or type (its word is on an absolute scale, seen by
-// all; VB-360) and the ox team for the task's first hand at a team's work in a household with a team.
+// all; VB-360) and the ox team for the task's first hand at a team's work in a household with a team and an ard.
 function known(st: State, id: number, j: Task, first: boolean) {
   const K = KINDS[j.kind];
+  const driven = first && teamKind(j) && ploughs(st, st.households[j.owner.id]);
   let k = Skills.learntRate(st, id, K.type, K.craft);
-  if (first && teamKind(j) && hasTeam(st, st.households[j.owner.id])) k *= teamRate(j);
-  return k * Toolset.rate(st, j); // the household knows its tools (VB-701)
+  if (driven) k *= teamRate(j);
+  return k * Toolset.rate(st, j, driven); // the household knows its tools (VB-701)
 }
 // The truth the same way, at the mean mishap: the hand's rate (sim/work rateOf), its skill's mean pace, what is known.
 function rateTrue(st: State, id: number, j: Task, first: boolean) {

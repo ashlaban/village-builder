@@ -3,7 +3,7 @@ import type { World } from '../types.ts';
 import { anyNeighbour } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
 import { SOIL as SOIL_KIND, VEG } from '../world/terrain.ts';
-import { SEASON_DAYS, FIELDS, WORK } from './rules.ts';
+import { SEASON_DAYS, FIELDS, WORK, HERD } from './rules.ts';
 import { curve, growDegrees } from '../world/climate.ts';
 import { LANDMARK } from '../world/landmarks.ts';
 // how a harvest wears the soil and dung restores it, and which land can be farmed and how fertile it is
@@ -76,7 +76,7 @@ const CROPS: CropTable = {
     inherent: 1,
     wet: 1,
     dung: 1,
-    hours: { plow: 40, sow: 4, reap: 60 },
+    hours: { plow: 120, sow: 4, reap: 60 },
   },
   // winter rye (VB-348): sown in autumn days 1 to 6, it stands the winter and the frost (winter), and is ripe in summer days 4 to 9; a
   // ripe field still standing on `lost` [season, day] is lost
@@ -98,7 +98,7 @@ const CROPS: CropTable = {
     inherent: 0.6,
     wet: 1.3,
     dung: 1,
-    hours: { plow: 40, sow: 4, reap: 60 },
+    hours: { plow: 120, sow: 4, reap: 60 },
   },
   // peas (VB-349): a spring crop, the soil mended `gain` a crop (to SOIL.start; a field manured above it keeps its soil) and no wear; hoed
   // (plow) and pulled (reap) in fewer hours; lost to the frost as barley is; cooked in the pot as the food `pulses`, a source of its own
@@ -118,7 +118,7 @@ const CROPS: CropTable = {
     inherent: 1,
     wet: 1.5,
     dung: 1,
-    hours: { plow: 40, sow: 4, reap: 35 },
+    hours: { plow: 120, sow: 4, reap: 35 },
   },
   // As much grain as barley for a little less seed, but more soil wear: best on rich, dunged land, worst on poor or worn.
   wheat: {
@@ -138,7 +138,7 @@ const CROPS: CropTable = {
     // wheat's need of nitrogen (a quarter more than barley's) made it the crop of the dunged in-field: it answers to the field's soil
     // (manure and rest, SOIL) as soil ** dung, more on a field fed above the start and less on one worn below it (Kim, 11 Dec)
     dung: 2,
-    hours: { plow: 40, sow: 4, reap: 60 },
+    hours: { plow: 120, sow: 4, reap: 60 },
   },
   // A thin granary: little seed tied up and light wear, ripening later than barley. The smaller crop buys fewer meals on productive land.
   oats: {
@@ -155,13 +155,13 @@ const CROPS: CropTable = {
     inherent: 0.5,
     wet: 0.3,
     dung: 1,
-    hours: { plow: 40, sow: 4, reap: 60 },
+    hours: { plow: 120, sow: 4, reap: 60 },
   },
   // A farm with food in reserve can give up this harvest to restore soil without spending seed.
   // fallow (VB-348), a course and not a crop: never sown, no seed and no grain (sim/stores holds only the rows with seed); tilled once in
   // `sow`, the summer; at the year's end a field that stood fallow through the summer gains `mend` of soil if tilled, half if not, to
   // at most SOIL.start
-  fallow: { fallow: true, sow: [1, 0, SEASON_DAYS - 1], mend: 0.08, hours: { plow: 20 } },
+  fallow: { fallow: true, sow: [1, 0, SEASON_DAYS - 1], mend: 0.08, hours: { plow: 60 } },
 };
 // @tunable ROTATIONS: rotations (VB-350; design.md, Crops and rotations, The rotation): a field holds one (`fd.rotation`, a key) and the step it is at
 // (`fd.step`); its crop is the step's course (a key of CROPS, fallow among them). A plain table, as CROPS. Barley every year is today's
@@ -291,7 +291,7 @@ function soilFactor(crop: string, soil: number) {
   return soil ** (C && !C.fallow ? C.dung : 1);
 }
 
-// The share of the ploughing and sowing of crop k that is the ploughing, done with the ploughshare and, where there is one, the ox team;
+// The share of the ploughing and sowing of crop k that is the ploughing, done with the spade or the ox team's ard;
 // the rest is sown by hand. All of it for a fallow.
 const tillShare = (k = 'barley') => {
   const H = CROPS[k].hours;
@@ -299,12 +299,13 @@ const tillShare = (k = 'barley') => {
 };
 // The fields a working hand can till, by hours (Kim, 8 Dec: what a household's hands can work is the work hours they have in the sowing
 // window over a field's hours there): FIELDS.sowDays working days of WORK hours, FIELDS.share of them in the fields, over barley's
-// ploughing and sowing; a team of oxen FIELDS.oxen hands more. Written into FIELDS.perHand and oxenHands, which their readers read.
+// ploughing and sowing; a team of oxen as many more as
+// its driver tills over a hand with a spade. Written into FIELDS.perHand and oxenHands, which their readers read.
 // The harvest is not the bound: barley ripe in 15 days stands in the summer, long before the frost.
 FIELDS.perHand =
   (FIELDS.sowDays * (WORK[1] - WORK[0]) * FIELDS.share) /
   ((CROPS.barley.hours.plow ?? 0) + (CROPS.barley.hours.sow ?? 0));
-FIELDS.oxenHands = FIELDS.oxen * FIELDS.perHand;
+FIELDS.oxenHands = 1 / (tillShare() / HERD.team.rate + 1 - tillShare()) - 1;
 // A tile a settler may farm once it is cleared (VB-786): farmable, a wood among them since a household may break one (VB-1525), but no landmark's tile; its
 // fertility as a field then is its ground's (a wood's own, not the meadow it is grubbed to).
 const clearable = (w: World, i: number) => farmable(w, i) && !(w.landmark && w.landmark[i]),

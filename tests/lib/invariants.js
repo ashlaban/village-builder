@@ -360,6 +360,8 @@ function checkState(st) {
       bad.push(`households[${h.id}]: cloth is ${JSON.stringify(h.cloth)}`);
     if (h.loom !== undefined && !(h.loom && h.loom.built <= st.t))
       bad.push(`households[${h.id}]: loom is ${JSON.stringify(h.loom)}`);
+    if (h.ard !== undefined && !(h.ard && h.ard.built <= st.t))
+      bad.push(`households[${h.id}]: ard is ${JSON.stringify(h.ard)}`);
     // shoes and harness (VB-911): pairs held, a finite number not below 0; the harness's condition in [0, 1]
     if (h.goods.shoes !== undefined && !(Number.isFinite(h.goods.shoes) && h.goods.shoes >= 0))
       bad.push(`households[${h.id}]: shoes is ${h.goods.shoes}`);

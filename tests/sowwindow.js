@@ -12,6 +12,7 @@ const { DAY, SEASON_DAYS, cal } = VB['sim/rules'],
 const { setClock } = require('./lib/clock.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
+CROPS.barley.hours.plow = 40; // a field the scene's few hands can till in a day, so that the window's last hours can be told apart
 const w = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24)));
 const [season, , last] = CROPS.barley.sow;
 const at = (sday, hour) => (season * SEASON_DAYS + sday) * DAY + hour; // year 1

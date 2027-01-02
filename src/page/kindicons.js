@@ -39,6 +39,8 @@ const ACT_PATHS = {
   // seed falling on the furrows (the sprout is fertility's and the seed's, SPROUT); the scythe; the sickle; a haystack on its
   // pole; a mallet; a dung fork and a spade upright; a thistle for ground growing over; a stump for land cleared
   chop: '<path d="M4.5 21.5L14 2.5"/><path d="M12.8 5C16 6.2 19 6.2 21.6 5c.6 3.9-1.1 7.7-4.2 10.2-.6-2.8-3-5-6.5-6.2"/>',
+  // the ard: its stilt, the curved beam the oxen draw it by, and the share in the soil
+  ard: '<path d="M3 4l4.5 12.5"/><path d="M22 5.5C15.5 6 10.5 9 7.5 16.5"/><path d="M7.5 16.5l3.5-1.8 6.5 4.8-9 .2z"/><path d="M2.5 21.8h19"/>',
   hoe: '<path d="M21 2.5L6.5 11.5"/><path d="M6.5 11.5l-3 2 1.5 6.5 6.5-1.5-1.8-6.5z"/><path d="M14.5 21h7"/>',
   target: '<circle cx="12" cy="12" r="7"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/>',
   fence: '<path d="M5 21V8l2-2.5L9 8v13M15 21V8l2-2.5L19 8v13M3 12h18M3 17h18"/>',
@@ -207,6 +209,7 @@ const ACT_STEN = {
     '<circle cx="12" cy="12" r="2.6"/><path class="l" d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/><circle class="l" cx="12" cy="12" r="7"/>',
   fence:
     '<path class="l" d="M3 12.5h18M3 17.5h18"/><path d="M4.5 21.5v-13l2.5-3 2.5 3v13zM14.5 21.5v-13l2.5-3 2.5 3v13z"/>',
+  ard: '<path class="l" d="M3 4l4.5 12.5M22 5.5C15.5 6 10.5 9 7.5 16.5M2.5 21.8h19"/><path d="M7 16.5l4-2.2 7.3 5.4-10 .3z"/>',
   hoe: '<path class="l" d="M21 2.5L6.5 11.5M14.5 21h7"/><path d="M6.8 10.8l-3.8 2.5 1.7 7.2 7.3-1.7-2-7.3z"/>',
   sow:
     '<path class="l" d="M2.5 20.5c1.6-3.3 4.7-3.3 6.3 0 1.6-3.3 4.8-3.3 6.4 0 1.6-3.3 4.7-3.3 6.3 0"/><path d="M6 3c2.2 1.8 2.2 4.2' +
@@ -419,9 +422,10 @@ const KIND_ICON = {
   spin: 'spindle',
   weave: 'loom',
   stitch: 'hanging',
+  ard: 'ard',
   loom: 'loom',
   workfence: 'fence',
-  plow: 'hoe',
+  plow: 'ard',
   repair: 'build',
   fish: 'fish',
   grind: 'quern',
@@ -521,6 +525,7 @@ const THING_ICON = {
   harness: '!harness',
   'wild food': 'gathered',
   fleece: 'wool',
+  ard: '!ard',
   loom: '!loom',
   bloomery: '!furnace',
   'copper furnace': '!furnace',

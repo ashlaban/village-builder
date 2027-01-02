@@ -349,6 +349,17 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     graded: false,
     from: 'sim/textile TEXTILE.loomYears (Kim, 1 Dec: 30, no source): works whole until its life ends, then is built anew',
   }),
+  ard: row({
+    group: 'implement',
+    owner: 'body',
+    fixed: false,
+    at: ['household.ard'],
+    years: 12,
+    uses: null,
+    mend: null,
+    graded: false,
+    from: 'sim/ard (Proposed, no source): works whole until its life ends, then is built anew; its iron is the ploughshare (sim/toolset)',
+  }),
   millstones: row({
     group: 'implement',
     owner: 'body',

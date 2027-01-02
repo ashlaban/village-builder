@@ -12,6 +12,7 @@ import * as Skills from './skills.ts';
 import * as M_sim_occupations from './occupations.ts';
 import { tillShare } from './crops.ts';
 import { hasTeam } from './herds.ts';
+import { ploughs } from './ard.ts';
 import * as Toolset from './toolset.ts';
 import { book as bookHours } from './fields.ts';
 import * as Progress from './progress.ts';
@@ -44,8 +45,8 @@ const ownerKey = (o: OwnerRef) => `${o.type}:${o.id}`;
 // Work hours a pawn does in an hour: by role and age (children), slowed by hunger and poor health.
 const rateOf = (st: State, p: Pawn) =>
   workRate(p.role, age(st, p)) * (1 - HUNGER.slow * p.hunger) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
-// The pawn drives the household's oxen (VB-138): it is the first hand on the household's earliest hoeing or breaking job that has hands,
-// and the household has a team that no hand has out with the ox cart (VB-649; Kim, 25 Dec 2026: with one left standing it is home).
+// The pawn drives the household's oxen (VB-138): it is the first hand on the household's earliest ploughing job that has hands,
+// and the household has an ard (sim/ard) and a team that no hand has out with the ox cart (VB-649; Kim, 25 Dec 2026: with one left standing it is home).
 // Derived each time, so the team is never in two places.
 function withOxen(st: State, a: Agent) {
   const j = a.job;
@@ -55,7 +56,7 @@ function withOxen(st: State, a: Agent) {
   for (const q of st.jobsBy.get(ownerKey(j.owner)) || [])
     if (HERD.team.kinds.includes(q.kind) && q.claims.length && (!first || q.id < first.id)) first = q;
   const hh = st.households[j.owner.id];
-  return first === j && hasTeam(st, hh) && !Carts.oxOut(st, hh);
+  return first === j && ploughs(st, hh) && !Carts.oxOut(st, hh);
 }
 // The household's team may draw the ox cart: it has a team, at no plough and with no hand's cart on the road (VB-335; sim/carts).
 function teamFree(st: State, hh: Household) {
@@ -104,19 +105,19 @@ function manning(st: State, j: Job, take = false) {
 // The hands at work at j, [[pawn id, the hours of work it does in a game hour]] (manning)
 function handsAt(st: State, j: Job, take = false) {
   const K = KINDS[j.kind],
-    tools = Toolset.rate(st, j), // worn tools slow ploughing, reaping and felling (VB-701)
     out: [number, number][] = [];
   for (const id of j.claims || []) {
     if (!atWork(st, j, id)) continue;
     const a = st.agents[id],
+      ox = withOxen(st, a),
       pid = st.pawns[id].household,
       hh = carted(K) && pid !== null ? st.households[pid] : null;
     out.push([
       id,
       rateOf(st, st.pawns[id]) *
         (a.pace ?? 1) *
-        tools *
-        (withOxen(st, a) ? teamRate(j) : 1) *
+        Toolset.rate(st, j, ox) * // worn tools slow ploughing, reaping and felling (VB-701)
+        (ox ? teamRate(j) : 1) *
         (hh ? (take ? Carts.carting : Carts.cartingRate)(st, hh, id, teamFree(st, hh)) : 1),
     ]);
   }
@@ -142,7 +143,9 @@ function settle(st: State, j: Job, t = workTick(st)) {
   VB.count.workReckon++;
   const K = KINDS[j.kind];
   j.done = from + dt * j.rate;
-  Toolset.wear(st, j, dt * j.rate); // the hours of work done wear the household's tools (VB-701)
+  const drawn = j.drawn ?? 0; // the hours of work done wear the household's tools (VB-701): the ard's its ploughshare
+  Toolset.wear(st, j, dt * (j.rate - drawn));
+  if (drawn > 0) Toolset.wear(st, j, dt * drawn, true);
   if (Parts.partsOf(st, j).length) countParts(st, j, dt * j.rate);
   for (const id of j.claims) {
     if (!atWork(st, j, id)) continue;
@@ -157,6 +160,8 @@ function settle(st: State, j: Job, t = workTick(st)) {
     else if (st.agents[id].basis !== 'volunteer') countToday(st, id, dt, t); // a gift to the village is no hour of the household's levy
   }
 }
+// @state job.drawn: absent, or the part of job.rate that is the hand's with the ox team, as last reckoned: that work wears the ploughshare,
+//   the rest the spade (sim/toolset). Written only here; plain data, saved.
 // @state job.parted: absent, or the hands at a field cut into parts whose own is done while others' are not (sim/parts): they leave it at the
 //   next step (dueWork), for what comes next in the plan. Written only here; plain data, saved.
 // Of the `hours` of work done at job j, each hand's go to its part of the field
@@ -227,6 +232,9 @@ const unsettled = (st: State, q: Job) => q.due !== null && q.due !== undefined &
 function rerate(st: State, j: Job, others = true) {
   if (j.at === undefined || j.at === null) settle(st, j);
   j.rate = manning(st, j, true);
+  const ox = teamKind(j) && j.claims.length && withOxen(st, st.agents[j.claims[0]]);
+  if (ox) j.drawn = handsAt(st, j)[0][1];
+  else delete j.drawn;
   queue(st, j);
   if (!others || !teamKind(j)) return;
   for (const q of st.jobsBy.get(ownerKey(j.owner)) || [])

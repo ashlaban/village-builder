@@ -67,7 +67,7 @@ function hiredFields(st: State, hh: Household) {
 function fieldsWorkable(st: State, hh: Household, perHand = FIELDS.perHand) {
   const hands = handsOf(st, hh);
   return (
-    Math.floor(hands * perHand + (team(st, hh) ? FIELDS.oxenHands : 0)) +
+    Math.floor((hands + (team(st, hh) ? FIELDS.oxenHands : 0)) * perHand) +
     (perHand === FIELDS.perHand && hands > 0 ? hiredFields(st, hh) : 0)
   );
 }

@@ -462,6 +462,15 @@ const QUANTITIES = [
     none: 'no weaving: the yarn waits at its target, TEXTILE.yarnStock hanks by default (sim/textile, VB-362)',
   },
   {
+    id: 'ard',
+    of: 'household',
+    name: 'the ard',
+    unit: 'built or not',
+    fields: ['household.ard'],
+    kinds: ['ard'],
+    none: 'the oxen draw no plough: the fields are tilled by spade (sim/ard)',
+  },
+  {
     id: 'house',
     of: 'farm',
     name: 'house condition',

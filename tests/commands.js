@@ -112,8 +112,8 @@ assert.deepStrictEqual(calls, [], `acts called outside a verb: ${calls.join(', '
   const { looks, makingOf } = VB['sim/makings'];
   assert.deepStrictEqual(
     looks().map((M) => M.what),
-    ['boat', 'cart', 'decoration', 'drain', 'loom', 'rebuild', 'tarpit'],
-    'the heads weigh the four small constructions, ditching a wet field, decorating a great house and rebuilding a house near its end (VB-721, VB-362, VB-2137)',
+    ['ard', 'boat', 'cart', 'decoration', 'drain', 'loom', 'rebuild', 'tarpit'],
+    'the heads weigh the five small constructions, ditching a wet field, decorating a great house and rebuilding a house near its end (VB-721, VB-362, VB-2137)',
   );
   assert.ok(
     makingOf('barn') && makingOf('heirFarm') && !makingOf('barn').look,
@@ -1464,6 +1464,7 @@ console.log(
     'wellWhy', // why the played alderman may not order the village's well (sim/routines; the build mode)
     'wellCare',
     'wareOrders', // the pots and crockery sets neighbours ordered of the played household (sim/potter; page/ui2cookpot)
+    'ardView', // its ard: how much of its years is left, and the team to draw it (sim/ard; page/ui2anchor)
     'toolsView', // the played household's five tools, each with its condition, grade and spares (sim/toolset; page/ui2anchor)
     'goalOf', // the played household's goal (sim/goal; page/ui2goal)
     'goalPath', // the way to it: what it needs and what gives each (sim/goalpath; page/ui2goal)

@@ -20,7 +20,8 @@ import { hasRoute } from './routes.ts';
 import * as Records from './facilityrecords.ts';
 import * as Norms from './norms.ts';
 import * as Stores from './stores.ts';
-import { KIT, TOOL_OF, condition, shareOf, toolYear, type Tool } from './toolset.ts';
+import { ploughs } from './ard.ts';
+import { KIT, toolOf, condition, shareOf, toolYear, type Tool } from './toolset.ts';
 import { bringHome, callForLot, layAtForge, lotOf, takeAway, takeUpLot } from './toolset.ts';
 import { TOOLS, forgeOf, freeIron, litForge, mendIronOf, mendable, needsMending } from './ironwork.ts';
 import { hoursApart } from './farmways.ts';
@@ -50,10 +51,10 @@ const worn = (st: State, hh: Household): Tool[] =>
 // Of those, the ones whose work does not stand waiting in the fields now: a plough goes to the smith when the ploughing is over. (The axe's
 // work never ends, and a day or two of it with an old one costs little.)
 function unused(st: State, hh: Household, tools: Tool[]) {
-  const busy = new Set<Tool>();
+  const busy = new Set<Tool>(),
+    ox = ploughs(st, hh);
   for (const j of st.jobsBy.get(`household:${hh.id}`) ?? []) {
-    const t = TOOL_OF[j.kind];
-    if (t && t !== 'axe') busy.add(t);
+    for (const t of [toolOf(j.kind), toolOf(j.kind, ox)]) if (t && t !== 'axe') busy.add(t);
   }
   return tools.filter((t) => !busy.has(t));
 }

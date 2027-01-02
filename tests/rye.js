@@ -1,6 +1,6 @@
 // @suite fast
 // Winter rye and fallow (VB-348; design.md, Crops and rotations, The first crops). A field forced through the courses fallow, rye and
-// barley over three years on a tiny farm at seed 7, run by the simulation: fallow is tilled once in summer (10 hours) and rests the soil at
+// barley over three years on a tiny farm at seed 7, run by the simulation: fallow is tilled once in summer and rests the soil at
 // the year's end; rye is sown in autumn days 1-6 from the household's rye, stands the frost and the winter, is ripe 39 days after sowing,
 // in summer days 7-12, and is carried in as rye; barley follows in spring. Checked: the stages on their days, the harvest, the soil at
 // each year's end, the invariants every day (across the year's turn under rye). Then on constructed states: sowing refused without a
@@ -23,6 +23,7 @@ const verbose = process.argv.includes('--verbose');
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 const when = (day) => cal(day * DAY); // {year, season, sday} of a game day; sday 0 is the season's day 1
 
+for (const C of Object.values(CROPS)) C.hours.plow /= 3; // as with oxen: the scene's hands till all its fields in the window
 const w = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24)));
 const st = tinyState(w, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 });
 const f = st.farmsteads[0],
@@ -80,14 +81,14 @@ for (let d = 1; d < 3 * YEAR_DAYS; d++) {
   assert.deepStrictEqual(checkState(st), [], `invariants on day ${d}`);
 }
 const at = (s) => log.find((e) => e.now === s);
-// fallow: no rest before the summer, tilled in summer by a job of 10 hours, never sown
+// fallow: no rest before the summer, tilled in summer by one job, never sown
 const rested = log.find((e) => !e.now.endsWith('undefined')),
   tilled = at('fallow stubble rest 1');
 assert(
   rested.season === 1 && tilled && tilled.year === 1 && tilled.season === 1,
   `fallow marked and tilled in summer: ${JSON.stringify(tilled)}`,
 );
-assert.equal(hours['fallow.plow'], CROPS.fallow.hours.plow, 'fallow is tilled in 10 hours');
+assert.equal(hours['fallow.plow'], CROPS.fallow.hours.plow, 'fallow is tilled in its hours');
 // rye: sown in autumn days 1-6 of year 1, ripe 39 days on, reaped in summer days 4-12 of year 2, carried in as rye
 const rs = when(rye.sown),
   rr = when(rye.reaped);

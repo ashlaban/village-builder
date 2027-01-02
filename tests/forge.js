@@ -72,7 +72,7 @@ const job = { kind: 'plow', field: { crop: 'fallow' }, owner: { type: 'household
 const worked = (g) => {
   setTools(hh, 1, g);
   Toolset.wear(st, job, 50);
-  const worn = 1 - at('ploughshare');
+  const worn = 1 - at('spade');
   setTools(hh, 0.5, g);
   return { worn, rate: Toolset.rate(st, job) };
 };

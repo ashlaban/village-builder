@@ -336,6 +336,7 @@ const household: Record<keyof Household, 0> = {
   livelihood: 0,
   chest: 0,
   loom: 0,
+  ard: 0,
   manure: 0,
   members: 0,
   mending: 0,

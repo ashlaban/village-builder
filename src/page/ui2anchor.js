@@ -244,7 +244,7 @@ function anchorStores(hh) {
   }
   return {
     title: 'Stores',
-    html: `<ul class="u2-alist u2-astore">${rows}${storeHangings(hh)}${storeTools(hh)}</ul>${smithWay(hh)}${saltWay(hh)}`,
+    html: `<ul class="u2-alist u2-astore">${rows}${storeHangings(hh)}${storeArd(hh)}${storeTools(hh)}</ul>${ardWay(hh)}${smithWay(hh)}${saltWay(hh)}`,
   };
 }
 // The farm's five tools (VB-2243): each its icon, its name, the spare ones held and its condition in hundredths, red when it is worn below
@@ -268,6 +268,30 @@ function storeTools(hh) {
       );
     })
     .join('');
+}
+// The ard the household's oxen draw (sim/ard): what is left of its years; of one it has none of, that, where there is a team to draw it.
+function storeArd(hh) {
+  const V = Sim.ardView(st, hh.id);
+  if (!V.has && !V.team) return '';
+  const n = V.has ? `${Math.round(V.left * 100)}%` : 'None',
+    words = V.has ? `Ard: ${n} of its years left` : 'No ard: the oxen cannot plough without one';
+  return (
+    `<li data-tool="ard"><span class="u2-aico">${goodIcon('ard')}</span><span>Ard</span><span class="u2-adaywrap"></span>` +
+    `<span class="u2-adaywrap"><span class="u2-anum u2-atool${V.has ? '' : ' worn'}" title="${esc(words)}" aria-label="${esc(words)}">` +
+    `${n}</span></span></li>`
+  );
+}
+// Under them, to build one, with what it takes, where there is none or it is near its end
+function ardWay(hh) {
+  const V = Sim.ardView(st, hh.id);
+  if (!V.team || (!V.can && !V.underWay)) return '';
+  if (V.underWay)
+    return `<div class="u2-sellacts"><span class="u2-anone">${goodIcon('ard')} ${goodIcon('plan')} In the plan</span></div>`;
+  return (
+    `<div class="u2-sellacts"><button type="button" class="u2-chip go" data-hud="ard" ` +
+    `title="Oxen plough with an ard, five times as fast as a hand with a spade">${goodIcon('ard')}<span>Build an ard</span>` +
+    `<span class="u2-anum">${V.timber}</span>${goodIcon('timber')}<span class="u2-anum">${fmtWork(V.hours, 'short')}</span></button></div>`
+  );
 }
 // The hangings (VB-2280): a row for each grade held, with its own picture and what it shows, and one for the piece under way, how far it is.
 function storeHangings(hh) {

@@ -30,7 +30,8 @@ const GOOD_PATHS = {
     '<path d="M4.5 18.5c-2.3-1.5-2.5-5 0-7C7 9.2 9.5 8 12 8s5 1.2 7.5 3.5c2.5 2 2.3 5.5 0 7z"/>' +
     '<path d="M7.5 15l1.5-3.5M11.5 15l1.5-3.5M15.5 15l1.5-3.5"/>',
   // the farm's tools (VB-2243), each as the work it is for
-  'tool/ploughshare': ACT_PATHS.hoe,
+  ard: ACT_PATHS.ard,
+  'tool/ploughshare': ACT_PATHS.ard,
   'tool/spade': ACT_PATHS.spade,
   'tool/sickle': ACT_PATHS.sickle,
   'tool/scythe': ACT_PATHS.mow,
@@ -247,7 +248,8 @@ const GOOD_STEN = {
   meals:
     '<path d="M4.3 19c-2.5-1.7-2.8-5.4 0-7.8C7 8.8 9.5 7.5 12 7.5s5 1.3 7.7 3.7c2.8 2.4 2.5 6.1 0 7.8z"/>' +
     '<path class="c" d="M7.5 15l1.5-3.5M11.5 15l1.5-3.5M15.5 15l1.5-3.5"/>',
-  'tool/ploughshare': ACT_STEN.hoe,
+  ard: ACT_STEN.ard,
+  'tool/ploughshare': ACT_STEN.ard,
   'tool/spade': ACT_STEN.spade,
   'tool/sickle': ACT_STEN.sickle,
   'tool/scythe': ACT_STEN.mow,

@@ -89,6 +89,7 @@ const WORK_SPOTS = Object.freeze({
   // crafts round the house, each at its own place so two at once do not stand together
   spinning: [-3, 3, 0.3, 0.3],
   loom: [3, 3, 0.3, 0.3],
+  ard: [2, 4, 0.3, 0.3],
   cobbling: [4, 2, 0.3, 0.3],
   harness: [-4, 2, 0.3, 0.3],
   quern: [-2, 4, 0.2, 0.2],

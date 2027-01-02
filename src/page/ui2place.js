@@ -453,7 +453,7 @@ function engineFact(i) {
 // ---- a field's own group (Kim): what is sown, how its work stands, when it is ripe, and what it is expected to give ----
 // Its rows as the ground's below it; the expected yield a chip whose reckoning unfolds from it (as a store's, page/ui2anchor).
 const FIELD_STAGE = {
-  stubble: ['hoe', 'To hoe'],
+  stubble: ['ard', 'To plough'],
   sown: ['sow', 'Sown'],
   growing: ['seed', 'Growing'],
   ripe: ['sickle', 'Ripe'],

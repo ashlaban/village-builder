@@ -82,10 +82,11 @@ The game compresses four things, each its own way, and its units are read throug
 
 | Work | Game hours | As real hours | History for 2 ha |
 | --- | --- | --- | --- |
-| Tilling ("hoeing") | 40 | about 170 | an ard and oxen, a pass and a cross-pass, about 150 person-hours; by hoe or spade 500 to 1,300 |
+| Tilling with oxen and ard | 24 | about 100 | an ard and oxen, a pass and a cross-pass, about 150 person-hours |
+| Tilling by spade | 120 | about 520 | by hoe or spade 500 to 1,300 |
 | Sowing | 4 | about 17 | broadcast, 4 to 8 (unchecked) |
 | Reaping, the threshing counted in | 60 | about 260 | sickle and binding, about 240 (10 to 30 person-days a ha in Greek ethnography; 5.7 in Columella), and a gross 600 kg by flail at 60 to 185 kg a day (Clark), 35 to 100 |
-| The field's year | 104 | about 450 | about 460 with the ard |
+| The field's year | 88; by spade 184 | about 380; about 790 | about 460 with the ard |
 
 So a field's year is about right against history; the earlier reading in Today's yields against it (above), which set game hours beside real hours one to one, is replaced by this one.
 
