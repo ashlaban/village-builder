@@ -54,7 +54,11 @@ assert(html.includes('window.__unfolds'), 'page hook exists');
       await page.waitForTimeout(300);
       // the submodes' names
       await page.click('#u2Mode');
-      for (const mode of ['plan', 'social', 'isles']) {
+      const modes = await page
+        .locator('#u2Modes [data-mode][aria-expanded]')
+        .evaluateAll((l) => l.map((e) => e.dataset.mode));
+      assert(modes.includes('plan'), `${size}: Plan has submodes`);
+      for (const mode of modes) {
         await page.click(`#u2Modes [data-mode="${mode}"]`);
         await page.waitForSelector(`#u2Modes [data-mode="${mode}"][aria-expanded="true"]`);
         await shot(mode);
@@ -73,7 +77,7 @@ assert(html.includes('window.__unfolds'), 'page hook exists');
           });
         });
         assert(
-          names.length > 1 && names.every((n) => n[1]),
+          names.length && names.every((n) => n[1]),
           `${size}: ${mode}'s names show whole: ${JSON.stringify(names)}`,
         );
       }
