@@ -40,6 +40,18 @@ for (const m of Sim.newMeadows(st, hh.id, 4)) {
     `a meadow at ${m.tile}: ${m.hours} h in animal planning, ${b} h elsewhere`,
   );
 }
+// and a building the same hours on the build menu as in Who goes where: its work and its timber fetched, by the head's own estimate
+{
+  const { RUNGS } = VB['sim/ladder'],
+    { STAGES } = VB['sim/timberhouse'],
+    { hours, timber } = VB['sim/rules'].BUILD.timberHouse,
+    list = STAGES.map((kind, i) => ({ kind, hours: hours[i], ...(i ? {} : { timber }) })),
+    a = VB['sim/upgrade'].buildWork(st, id, list),
+    b = Sim.whoOffer(st, id, 'upgrade', f.house, 1, 'timber');
+  assert(f.rung !== 'shelter' ? Math.abs(a - b) < 1e-6 : b === 0, `a farmhouse: ${a} h on the menu, ${b} h elsewhere`);
+  assert(a > RUNGS.timber.needs.hours, 'its timber is fetched too');
+  assert(VB['sim/upgrade'].buildWork(st, id, list, true) >= a, 'all of it felled, where none from home is used');
+}
 const rules = new Set();
 for (let h = 0; h < 26 * 24; h++) {
   Sim.advance(st, 1);

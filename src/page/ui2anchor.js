@@ -133,17 +133,18 @@ function anchorHall(f) {
   const V = Sim.farmView(st, f.id, st.player ? st.player.pawn : null),
     x = V && V.building && V.building.what === 'hall' && yardEntries(V).find((e) => e.what === 'hall');
   if (!x) return null;
-  const { hh } = playedHouse();
+  const { hh } = playedHouse(),
+    left = yardHours(x);
   return {
     title: 'Great house',
     facts: [
       {
         k: 'left',
         icon: actIcon('build'),
-        n: fmtWork(V.building.hoursLeft, 'short'),
+        n: fmtWork(left, 'short'),
         cls: 'v1',
         label: 'Work left',
-        why: `Being built: ${kindName(V.building.step).toLowerCase()} now, about ${fmtWork(V.building.hoursLeft)} of work left.`,
+        why: `Being built: ${kindName(V.building.step).toLowerCase()} now, about ${fmtWork(left)} of work left.`,
       },
       ...hireFact(x, 'h-'),
       ...ironFact(x, 'h-'),
@@ -755,7 +756,10 @@ function houseTabs(hh, f, FV, camp, i) {
           'room-next',
           `<span class="u2-asoon">${pp(nextRoom)}</span>`,
           `A ${nm.toLowerCase()} would sleep ${nextRoom}`,
-          roomLines(nm, nextRoom, n, next.needs),
+          roomLines(nm, nextRoom, n, {
+            ...next.needs,
+            hours: yardHours({ what: next.what, e: next, kind: 'upgrade' }),
+          }),
         ),
       );
     }
@@ -804,7 +808,7 @@ function houseTabs(hh, f, FV, camp, i) {
     farmRows += placeRow(
       actIcon('build'),
       esc(ladderOf(now.what).name),
-      fmtWork(now.hoursLeft, 'short'),
+      fmtWork(buildingLeft(FV), 'short'),
       ladderBuilding(FV),
     );
   if (!camp) farmRows += ironsetRow(hh);

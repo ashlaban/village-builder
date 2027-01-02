@@ -89,13 +89,13 @@ function farmOutline(land) {
 }
 // The work of clearing and building a torp at tile i, starting as a cottage or, `rung` 'timber', as a farmhouse
 function torpNeeds(i, rung) {
-  const { COTTAGE_HOURS, FARMHOUSE_HOURS } = VB['sim/cottageplan'],
-    { BUILD } = VB['sim/rules'],
-    clear = VB['sim/expansion'].stepsFor(w, i, 'house').reduce((n, s) => n + (s.hours || 0), 0);
-  return {
-    hours: clear + Object.values(rung ? FARMHOUSE_HOURS : COTTAGE_HOURS).reduce((a, b) => a + b, 0),
-    timber: rung ? BUILD.timberHouse.timber : BUILD.timber,
-  };
+  const { BUILD } = VB['sim/rules'],
+    timber = rung ? BUILD.timberHouse.timber : BUILD.timber,
+    { stepsFor, stepHours: clearing } = VB['sim/expansion'],
+    steps = stepsFor(w, i, 'house'),
+    clear = steps.map((kind, n) => ({ kind, hours: clearing(st, { tile: i, kind: 'house', steps, i: n }) })),
+    house = VB['sim/cottageplan'].cottageSteps(i, rung).map((s) => (s.kind === 'walls' ? { ...s, timber } : s));
+  return { hours: stepHours([...clear, ...house], true), timber };
 }
 // What tile i would be as a farm: where it joins or founds a village, the walk, the soil, and what the overlay reads there
 function torpFacts(i, at) {

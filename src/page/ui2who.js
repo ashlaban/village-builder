@@ -849,8 +849,7 @@ const whoNewChip = (k) => {
 };
 // A building that can be begun: its days of work, and the timber, stone and tiles it takes
 const whoBuildChip = (x) => {
-  const task = buildArgs(x.kind, x.what, ui.who.at),
-    n = x.needs || {},
+  const n = x.needs || {},
     takes = [
       ['timber', n.timber],
       ['stone', n.stone],
@@ -858,7 +857,7 @@ const whoBuildChip = (x) => {
     ].filter(([, k]) => k > 0);
   return (
     `<button type="button" class="u2-whochip none" data-hud="whobuild" data-key="build/${x.k}" data-k="${x.k}">${x.icon()}${esc(x.name)}` +
-    `<small>${whoDays(Sim.whoOffer(st, played(), x.kind, ui.who.at, 1, task.what))} d` +
+    `<small>${whoDays(n.hours)} d` +
     `${takes.map(([good, k]) => `${goodIcon(good)}${Math.round(k)}`).join('')}</small></button>`
   );
 };

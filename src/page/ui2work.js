@@ -120,7 +120,7 @@ function giftFacts(what, i, f) {
 const giftNeeds = (hh, i, what) => {
   const steps = VB['sim/works'].workSteps(st, i, what);
   return {
-    hours: steps.reduce((n, s) => n + s.hours, 0),
+    hours: (i >= 0 && planHours('publicwork', what, i)) || stepHours(steps),
     timber: steps.reduce((n, s) => n + (s.timber || 0), 0),
     stone: steps.reduce((n, s) => n + Math.max(0, (s.stone || 0) - (s.brought || 0)), 0),
   };
@@ -198,7 +198,7 @@ function trayGift(key, f, at) {
     line: G.line,
     s: mine ? 'build' : planned ? 'plan' : why ? 'no' : 'can',
     why: why || '',
-    needs: giftNeeds(hh, tile ?? -1, what),
+    needs: giftNeeds(hh, tile ?? ui.site, what), // on the hex chosen, once one is
     left: mine ? projectLeft(mine) : 0,
     gives: [up],
     kind: 'gift',

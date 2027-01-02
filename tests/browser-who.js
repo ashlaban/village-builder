@@ -406,6 +406,7 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   await at(`trayPick('chapel'); 1`);
   await frames();
   await shot('chapel.png');
+  const asked = await at(`trayNow().needs.hours`);
   await tap('[data-hud="traybuild"]');
   await frames();
   assert.deepStrictEqual(
@@ -416,6 +417,7 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
   await shot('back.png');
   const chapel = (await works()).find((x) => x.what === 'chapel');
   assert.ok(chapel && chapel.site === ground[0], 'its work is here');
+  assert.ok(Math.abs(chapel.hours - asked) < 0.1, `${asked} h on the build menu, ${chapel.hours} h here`);
   assert.match(await text('.u2-whofoot'), /hapel|church/, 'and picked');
   assert.deepStrictEqual(chapel.who, [a]);
   await undo();
