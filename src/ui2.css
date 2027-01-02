@@ -63,7 +63,7 @@ body:not(.ui2) .u2 {
 }
 /* one button (Kim, 2 Jan 2027): every act said in words has this shape, and only the main one is filled. A place adds its own width or
    place in the row, never another corner, height or face. The chip, the same button in a run of text, is further down. */
-.u2 :is(.u2-btn, .u2-tgo, .u2-ygo, .u2-jshow, .u2-joff, .u2-jundo, .u2-dgo, .u2-lifeok, .u2-jback > span),
+.u2 :is(.u2-btn, .u2-eff, .u2-tgo, .u2-ygo, .u2-jshow, .u2-joff, .u2-jundo, .u2-dgo, .u2-lifeok, .u2-jback > span),
 .u2-lifeok,
 .u2-lifepop .u2-ygo {
   display: inline-flex;
@@ -2708,8 +2708,8 @@ p.u2-pinfo {
   width: 15px;
   height: 15px;
 }
-/* status effects (page/ui2effects): one round mark in its level's colour, alone where a pawn is small; in its panel in a button with its
-   word, of the joined bars' size and the buttons' corner and outline, ink when open: the colour is the mark's alone */
+/* status effects (page/ui2effects): one round mark in its level's colour, alone where a pawn is small; in its panel in a button in the
+   shape of every button with words, its word beside it, ink when open: the colour is the mark's alone */
 .u2-effs {
   display: inline-flex;
   flex: none;
@@ -2773,25 +2773,6 @@ p.u2-pinfo {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-.u2 .u2-eff {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 10px 0 5px;
-  border: 1.5px solid var(--ink2);
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--ink2);
-  font: 700 13px/1 var(--body);
-  cursor: pointer;
-}
-.u2 .u2-eff::after {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
 }
 .u2 .u2-eff[aria-pressed='true'] {
   background: var(--ink2);
