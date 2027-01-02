@@ -31,9 +31,9 @@ const P = openPage({
         patched++;
         return 'window.__selectPawn = (id) => selectPawn(id); function selectPawn(';
       })
-      .replace('/^#([sohp]?)([tsml]?)(\\d{1,9})$/', () => {
+      .replace('/^#([svohp]?)([tsml]?)(\\d{1,9})$/', () => {
         patched++;
-        return '/^#([sohp]?)([tsmlx]?)(\\d{1,9})$/';
+        return '/^#([svohp]?)([tsmlx]?)(\\d{1,9})$/';
       })
       .replace('function fieldReckoning(fd) {', () => {
         patched++;
