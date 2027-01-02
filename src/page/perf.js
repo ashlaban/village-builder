@@ -447,17 +447,19 @@ Mean ms a 6-minute step, by hour of the day: ${hours.join(', ')}.
 
 Work counters a game day (VB.counter): ${counts.join(', ')}.`;
 }
-// How long the game open took to open (page/loader `opened`).
+// How long the game open took to open (page/loader `opened`), the time the page was hidden told apart.
 function openedReport() {
-  const s = opened.steps,
+  const s = opened.steps.map(([text, t, hidden]) => [text, t - hidden]),
     sec = (ms) => `${(ms / 1000).toFixed(1)} s`;
   if (s.length < 2) return 'Not measured.';
+  const away = opened.steps[s.length - 1][2] - opened.steps[0][2];
   return (
     `${sec(s[s.length - 1][1] - s[0][1])} behind the loading screen, the land ${opened.kept ? 'read from the device' : 'raised'}: ` +
     `${s
       .slice(0, -1)
       .map(([text, t], i) => `${text} ${sec(s[i + 1][1] - t)}`)
-      .join(', ')}. The first line came ${sec(s[0][1])} after the page began to load.`
+      .join(', ')}. The first line came ${sec(s[0][1])} after the page began to load.` +
+    (away >= 50 ? ` The game was left for ${sec(away)} meanwhile, which is not counted.` : '')
   );
 }
 // The whole report, as Markdown.
