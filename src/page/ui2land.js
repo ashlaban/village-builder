@@ -635,7 +635,7 @@ function placeView(i, id, hh, f) {
   for (const c of chains)
     say(
       `chain-${c}`,
-      actIcon('plus') + TILE_CHAINS[c].icon(),
+      actIcon('plus') + (newFieldOf({ kind: c, site: i }) || TILE_CHAINS[c]).icon(),
       `${offer(c)}: one task of the plan, ${TILE_CHAINS[c].done}.`,
       {
         chip: false,
@@ -643,11 +643,16 @@ function placeView(i, id, hh, f) {
     );
   // a chain of the plan first, the tile's main act; then its jobs, then what else it offers
   const fieldCrop = fi >= 0 && !VB['sim/crops'].CROPS[f.fields[fi].crop].fallow ? f.fields[fi].crop : null, // a field's Plant names its crop (Kim, 15 Dec)
+    made = (c) => newFieldOf({ kind: c, site: i }), // ground to make a field of first
     chainActs = chains.map((c, k) =>
       act(
         { hud: 'chain', chain: c },
-        c === 'plant' && fieldCrop ? u2CropIcon(fieldCrop) : TILE_CHAINS[c].icon(),
-        c === 'plant' && fieldCrop ? `Plant ${fieldCrop}` : TILE_CHAINS[c].short || TILE_CHAINS[c].name,
+        c === 'plant' && fieldCrop ? u2CropIcon(fieldCrop) : (made(c) || TILE_CHAINS[c]).icon(),
+        c === 'plant' && fieldCrop
+          ? `Plant ${fieldCrop}`
+          : made(c)
+            ? made(c).name
+            : TILE_CHAINS[c].short || TILE_CHAINS[c].name,
         {
           group: 'land',
           say: `${offer(c)}: one task of the plan, ${TILE_CHAINS[c].done}`,
@@ -673,6 +678,11 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const work = tileWorkSeg(i, hh, !!theirs || !!otherFarm(i, f)); // the work on the tile, whoever's (page/ui2tilework; Kim, 30 Dec 2026)
   body += work;
+  const home = homeView(i); // the played pawn's new home, with its button to move in (page/ui2torp)
+  if (home) {
+    title = home.title;
+    body += home.body; // last, next to the tile: clear of the top buttons however much work goes on here
+  }
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
   const gv = i === f.house ? forgeView(hh) : null; // the forge's panel, open from its act (page/ui2forge)
@@ -681,12 +691,15 @@ function placeView(i, id, hh, f) {
     pv = farm ? keeperView(i, farm, hh) : null; // the trade in animals, open from its act (page/ui2keeper)
   if (pv) return { ...pv, acts };
   // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in tabs of its own, first in the bar; none stands
-  // open where the panel tells of a field or of work
+  // open where the panel tells of a field, of work, of a torp or of the new home
   return {
     name: title,
     aside,
     body,
-    facts: i === f.house ? facts : [...placeTabs(i, fi < 0 && !work && !(theirs && theirs.field)), ...facts],
+    facts:
+      i === f.house
+        ? facts
+        : [...placeTabs(i, fi < 0 && !work && !home && !torp && !(theirs && theirs.field)), ...facts],
     acts,
   };
 }
@@ -795,16 +808,33 @@ function landMarks(id, hh, f) {
         note: press && { icon: goodIcon('torp'), name: 'Unused house', n: '!', press },
       });
     }
+  for (const { d, tile } of homesNow())
+    if (tile !== ui.at) {
+      const ready = d.band === 'ready';
+      marks.push({
+        id: `home${tile}`,
+        tile,
+        cls: `u2-round ${toneCls(ready ? 1 : 0)}`,
+        html: roundIcon(actIcon('home'), ready ? '!' : ''),
+        why: ready ? 'Your new home: move in' : 'Your new home, not ready to move to yet',
+        note: ready && { icon: actIcon('home'), name: 'Your new home', n: '!', press: 1 },
+      });
+    }
   for (const p of V.projects || [])
-    if (p.tile >= 0 && p.tile !== ui.at && !marks.some((m) => m.id === `torp${p.id}`))
+    if (p.tile >= 0 && p.tile !== ui.at && !marks.some((m) => m.id === `torp${p.id}`)) {
+      const made = p.what === 'field' ? NEW_FIELD : null, // one mark from its felling to its breaking
+        step = kindName(p.step).toLowerCase(),
+        icon = made ? made.icon() : actIcon(KIND_ICON[p.step] || 'build'),
+        name = made ? made.name : kindName(p.step);
       marks.push({
         id: `site${p.id}`,
         tile: p.tile,
         cls: 'u2-round work',
-        html: roundIcon(actIcon(KIND_ICON[p.step] || 'build')),
-        note: { icon: actIcon(KIND_ICON[p.step] || 'build'), name: kindName(p.step), n: '', press: 0 },
-        why: `Work under way here: ${kindName(p.step).toLowerCase()}. The mark is its tool.`,
+        html: roundIcon(icon),
+        note: { icon, name, n: '', press: 0 },
+        why: `Work under way here: ${made ? `${name.toLowerCase()}, at ${step}` : step}.`,
       });
+    }
   for (const what of ['field', 'meadow'])
     if (V.tiles[what] >= 0 && V.tiles[what] !== site && V.tiles[what] !== ui.at)
       marks.push({

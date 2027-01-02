@@ -14,6 +14,7 @@ const PERF_PARTS = {
   map: 'pawns, fields, paths and overlays on the map',
   interface: 'the panels and buttons (page/ui2*)',
   saving: 'writing out the yearly save (page/saves autosaveDue)',
+  counting: 'counting what the page holds in memory (page/memory memRound)',
   drawing: 'Pixi drawing the frame',
 };
 const SIM_PARTS = VB['sim/clock'].PARTS;
@@ -135,6 +136,22 @@ function perfPiece(name) {
   const now = performance.now();
   framePieces[name] = (framePieces[name] || 0) + now - pieceAt;
   pieceAt = now;
+}
+// Of the drawing, the pictures sent to the graphics card: new ones, and those painted again. Told as one piece, with how many.
+let sentN = 0,
+  sentMs = 0;
+const perfCard = /** @type {any} */ (app.renderer).texture,
+  cardSend = perfCard?.onSourceUpdate;
+if (cardSend)
+  perfCard.onSourceUpdate = function (source) {
+    const t0 = performance.now();
+    cardSend.call(this, source);
+    sentN++;
+    sentMs += performance.now() - t0;
+  };
+function perfDrawn() {
+  if (sentN) framePieces[`${sentN} pictures to the card`] = sentMs;
+  sentN = sentMs = 0;
 }
 // ---- between the frames ----
 // A timer beats while the page's thread is free. In a long frame of little work a long silence says that something held the thread (the

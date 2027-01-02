@@ -30,6 +30,7 @@ const whoIcon = (x) => {
 };
 const whoName = (x) => {
   const crop = whoCrop(x);
+  if (newFieldOf(x)) return newFieldOf(x).name;
   if ((x.kind === 'outbuilding' || x.kind === 'upgrade') && LADDER[x.what]) return LADDER[x.what].name;
   if (giftName(x)) return cap(giftName(x)); // a church, a mill or a bridge
   return `${jobName(x.kind, x.key)}${crop ? `, ${crop}` : ''}`;

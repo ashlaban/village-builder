@@ -57,6 +57,14 @@ const TILE_CHAINS = Object.fromEntries(
     .filter(([, g]) => g.tileAct)
     .map(([k, g]) => [k, { ...g.tileAct, icon: chainIcon(g.tileAct.icon) }]),
 );
+// The name and icon of the making of a field on ground that is none yet, its clearing to its sowing: one and the same on the ring, in the
+// plan, in crop planning, in Who goes where and on the map (Kim, 2 Jan 2027); null for other work, a field's own ploughing and sowing among it.
+const NEW_FIELD = { ...TILE_CHAINS.plant.anew, icon: chainIcon(TILE_CHAINS.plant.anew.icon) };
+function newFieldOf(t) {
+  if (t.kind !== 'plant' || !(t.site >= 0)) return null;
+  const { f } = playedHouse();
+  return f && f.fields.some((x) => x.tile === t.site) ? null : NEW_FIELD;
+}
 // When a game hour comes, in words: at its hour today, tomorrow, or in so many days
 const whenWords = (t) => {
   const d = Math.floor(t / Sim.DAY) - Math.floor(st.t / Sim.DAY);
@@ -76,7 +84,7 @@ const taskIcon = (t) =>
       : forgeWare(t) // the thing made (page/ui2forge)
         ? goodIcon(forgeWare(t).good)
         : TILE_CHAINS[t.kind]
-          ? TILE_CHAINS[t.kind].icon()
+          ? (newFieldOf(t) || TILE_CHAINS[t.kind]).icon()
           : actIcon(KIND_ICON[t.kind] || 'hoe');
 const agendaEntry = (A, key) =>
   A
@@ -84,10 +92,15 @@ const agendaEntry = (A, key) =>
       A.queue.find((x) => x.key === key) ||
       A.open.find((x) => x.key === key)
     : null;
-// Each frame (renderHud): the plan's button, lit while Who goes where is open (page/ui2who); the sleep card; the Projects panel
+// The way out of a planning screen is the lit button at the foot, and nothing on the screen itself: the Projects button for Projects
+// (page/ui2proj), and the plan's for Plan's three submodes, whose icon and name it wears while one is open.
+const planScreen = () =>
+  U2_SUBS.plan.find((s) => s.k === (ui.crops ? 'crops' : ui.herd ? 'animals' : ui.who ? 'who' : ''));
+// Each frame (renderHud): the plan's button, lit while a submode of Plan is open; the sleep card; the Projects panel
 function renderPlan() {
   if (!needsRead('plan')) return;
-  const P = planNow();
+  const P = planNow(),
+    screen = planScreen();
   if (!P) return (u2.pcard.hidden = u2.proj.hidden = true);
   const S = Sim.sleepOf(st),
     key = [
@@ -97,20 +110,21 @@ function renderPlan() {
       S ? Math.floor(S.owed) : 0,
       ui.msg ? ui.msg.text : '',
       ui.pinfo || '',
-      !!ui.who,
+      screen ? screen.k : '',
       ui.proj.on ? 'proj' : '',
     ].join('|');
   if (!needsDraw('plan', key)) return;
-  patchHTML(u2.planbtn, actIcon('queue'));
-  u2.planbtn.setAttribute('aria-pressed', String(!!ui.who));
-  u2.planbtn.setAttribute('aria-label', (u2.planbtn.title = 'Who goes where'));
+  patchHTML(u2.planbtn, screen && !ui.who ? screen.icon() : actIcon('queue'));
+  u2.planbtn.setAttribute('aria-pressed', String(!!screen));
+  u2.planbtn.title = screen ? screen.name : 'Who goes where';
+  u2.planbtn.setAttribute('aria-label', screen ? `${screen.name}: tap to close` : 'Who goes where');
   u2.pcard.hidden = !ui.pc;
   if (ui.pc) writeHTML(u2.pcard, sleepCard(P, S));
   renderProjects();
 }
-// The button: in from any mode or tab (the build menu too), and out again
+// The button: out of the submode open, or in to Who goes where from any mode or tab (the build menu too)
 UI_CLICKS.planstrip = () => {
-  const on = !ui.who;
+  const on = !planScreen();
   u2Open(null);
   whoMode(on);
 };

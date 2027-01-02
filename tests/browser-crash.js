@@ -101,7 +101,7 @@ const SHOTS = process.env.VB_SHOTS;
 
     // thrown away behind another app: listed, not told
     await page.waitForFunction(() => window.__run('!!st && !building'));
-    await run(page, 'beatRun()');
+    await run(page, 'memCounted() && beatRun()'); // counted over some frames, else
     const screenMB = await run(page, 'memMB(memScreen())');
     await page.evaluate(() => {
       Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });

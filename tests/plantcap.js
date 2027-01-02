@@ -27,6 +27,11 @@ for (const [t, d] of bfs(st.w, f.house, 4, walkable(st.w)).dist)
   if (d >= 1 && tiles.length < 3 && !(st.w.trees[t] > 0) && K.goalWhy(st, id, 'plant', t) === null) tiles.push(t);
 assert.strictEqual(tiles.length, 3, 'three open tiles to plant, past the cap');
 for (const t of tiles) assert.strictEqual(Sim.plan(st, id, 'add', { plant: t }), true);
+// a new field planned on free ground has the same hours in crop planning as on the ring and in Who goes where (Kim, 2 Jan 2027)
+for (const t of tiles) {
+  const [a, b] = [Sim.newGround(st, f.id, t, 'barley').hours, Sim.whoOffer(st, id, 'plant', t)];
+  assert(a > 0 && Math.abs(a - b) < 1e-6, `a new field at ${t}: ${a} h in crop planning, ${b} h in Who goes where`);
+}
 const rules = new Set();
 for (let h = 0; h < 26 * 24; h++) {
   Sim.advance(st, 1);

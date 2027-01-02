@@ -432,7 +432,7 @@ function projHead(v, rows) {
   return (
     `<div class="u2-jhead">${actIcon('projects')}<b>Projects</b>` +
     (rows.length ? `<span class="u2-jchip${chip[0]}">${chip[1]}</span>` : '') +
-    `<button type="button" class="u2-jclose" data-hud="projects" aria-label="Close the projects"><i>${actIcon('no')}</i></button></div>`
+    '</div>'
   );
 }
 function projHTML(v) {

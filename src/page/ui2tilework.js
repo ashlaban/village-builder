@@ -26,7 +26,7 @@ function tileWorks(i, hh) {
       j = key ? st.jobs.get(key) : undefined;
     if ((t.site !== i && !(j && j.site === i)) || (j && told.has(j.key))) return; // the parts of a field are one job
     if (j) told.add(j.key);
-    const name = j ? jobName(j.kind, j.key) : kindName(t.kind),
+    const name = j ? jobName(j.kind, j.key) : (newFieldOf(t) || { name: kindName(t.kind) }).name,
       step = !j && TILE_CHAINS[t.kind] ? t.step : null,
       s = steps[n];
     out.push({

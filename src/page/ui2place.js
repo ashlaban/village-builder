@@ -223,11 +223,14 @@ const givesLoad = (kind) => {
   const r = RECIPE_CHAIN[kind] || Sim.KINDS[kind];
   return !!r && (r.gives || []).some((x) => !STAYS.has(x));
 };
-// The hours of work of goal `name` (a chain of the plan) at tile i as the sim reckons its steps, or undefined where it cannot say.
+// The hours of work of goal `name` (a chain of the plan) at tile i, or undefined where the sim cannot say: what Who goes where says of it,
+// by the head's own estimate, its ox team among it (Sim.whoOffer); of work with a load to carry home, whose way the ring shows apart
+// (tripLegs), its steps at the norm.
 function chainHours(name, i) {
   const { hh } = playedHouse(),
     G = hh ? VB['sim/kinds'].goalSteps(st, hh.id, name, i) : null;
-  return G && G.steps.length ? G.steps.reduce((t, s) => t + s.hours * (s.n || 1), 0) : undefined;
+  if (!G || !G.steps.length) return undefined;
+  return givesLoad(name) ? G.steps.reduce((t, s) => t + s.hours * (s.n || 1), 0) : Sim.whoOffer(st, played(), name, i);
 }
 // The ring keeps its order while its tile stays open (the playtest of 30 Nov: a press moved the next act under the finger, and the
 // next tap hit the wrong one): the acts seen before keep their places, a new one comes after them, a gone one leaves its place to the

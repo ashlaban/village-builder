@@ -627,9 +627,9 @@ function lineOf(w: World, cells: number[], from: TilePoint, to: TilePoint) {
   put(to[0], to[1], -1);
   return { X, Y, C };
 }
-// The line smoothed in three rounds, each point not held halfway to the middle of its neighbours.
+// The line smoothed in two rounds (Kim, 2 Jan 2027; as the roads drawn, draw/roads ROADS.ease), each point not held halfway to the middle of its neighbours.
 function ease(X: number[], Y: number[], C: number[]) {
-  for (let n = 0; n < 3; n++) {
+  for (let n = 0; n < 2; n++) {
     let bx = X[0],
       by = Y[0];
     for (let k = 1; k < X.length - 1; k++) {
