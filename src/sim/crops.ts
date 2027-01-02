@@ -298,13 +298,12 @@ const tillShare = (k = 'barley') => {
   return H.plow / (H.plow + (H.sow ?? 0));
 };
 // The fields a working hand can till, by hours (Kim, 8 Dec: what a household's hands can work is the work hours they have in the sowing
-// window over a field's hours there): FIELDS.sowDays working days of WORK hours, FIELDS.share of them in the fields, over barley's
-// ploughing and sowing; a team of oxen as many more as
-// its driver tills over a hand with a spade. Written into FIELDS.perHand and oxenHands, which their readers read.
+// window over a field's hours there): FIELDS.sowDays working days of WORK hours over barley's ploughing and sowing,
+// whole fields or not (what is sown of a field left unfinished grows); a team of oxen counts as many hands more as its driver tills over a
+// hand with a spade. Written into FIELDS.perHand and oxenHands, which their readers read.
 // The harvest is not the bound: barley ripe in 15 days stands in the summer, long before the frost.
 FIELDS.perHand =
-  (FIELDS.sowDays * (WORK[1] - WORK[0]) * FIELDS.share) /
-  ((CROPS.barley.hours.plow ?? 0) + (CROPS.barley.hours.sow ?? 0));
+  (FIELDS.sowDays * (WORK[1] - WORK[0])) / ((CROPS.barley.hours.plow ?? 0) + (CROPS.barley.hours.sow ?? 0));
 FIELDS.oxenHands = 1 / (tillShare() / HERD.team.rate + 1 - tillShare()) - 1;
 // A tile a settler may farm once it is cleared (VB-786): farmable, a wood among them since a household may break one (VB-1525), but no landmark's tile; its
 // fertility as a field then is its ground's (a wood's own, not the meadow it is grubbed to).

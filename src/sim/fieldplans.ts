@@ -43,7 +43,8 @@ function yearlyRations(st: State, hh: Household) {
   return n * YEAR_DAYS;
 }
 // Fields its hands can till: perHand for each working adult (the plan's target, from its culture's template, sim/plans; FIELDS.perHand
-// before the household has a plan), and more with a team of oxen.
+// before the household has a plan), and more with a team of oxen; to the nearest whole field, since what is sown of one left unfinished as the
+// window shuts still grows.
 function handsOf(st: State, hh: Household) {
   let hands = 0;
   for (const id of hh.members) {
@@ -67,7 +68,7 @@ function hiredFields(st: State, hh: Household) {
 function fieldsWorkable(st: State, hh: Household, perHand = FIELDS.perHand) {
   const hands = handsOf(st, hh);
   return (
-    Math.floor((hands + (team(st, hh) ? FIELDS.oxenHands : 0)) * perHand) +
+    Math.round((hands + (team(st, hh) ? FIELDS.oxenHands : 0)) * perHand) +
     (perHand === FIELDS.perHand && hands > 0 ? hiredFields(st, hh) : 0)
   );
 }

@@ -7,13 +7,14 @@ const VB = require('./lib/load.js').loadModules(),
   Sim = VB.sim;
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { YEAR } = VB['sim/rules'];
-const rows = Array.from({ length: 12 }, () => 'FFFF' + '.'.repeat(36));
+const rows = Array.from({ length: 12 }, () => 'FFFF' + '.'.repeat(44));
 const st = tinyState(
   tinyWorld(rows),
   [
-    { at: [8, 6], farms: 3 },
-    { at: [33, 6], farms: 3 },
+    { at: [12, 6], farms: 3 },
+    { at: [37, 6], farms: 3 },
   ],
+  // 6 still since the tilling by spade (Kim, 2 Jan 2027), an hour's food less: the villages 4 tiles further out, seeds 1-8 meet an order on 5;
   // 6 since the households set out in turns (Kim, 30 Dec 2026): seeds 1-24 meet an order on 8 before and 8 after (6, 16, 22 both);
   // 3 since a building's felling stands overnight (Kim, 28 Dec 2026): seeds 1-16 meet an order on 8, 6 before, 7 without the head's slack;
   // 5 since threshing is gone (Kim, 27 Dec 2026): seeds 1-24 meet an order on 9 before and 8 after (5 both); 7 before that; 3 since

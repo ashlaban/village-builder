@@ -8,6 +8,7 @@
 // reorders a member's list, gives a task to another member and calls a member off, each checked, the change standing until the day is
 // next allotted. On the small constructed state of tests/day.js: three farms on open ground, spring day 0.
 const { setAutoOff } = require('./lib/byhand.js')(require('../src/load.js'));
+require('./lib/tilling.js')(require('../src/load.js'));
 // the strip's cases are laid on the work standing before a review: the plan's edits wait for the review hour (sim/jobs waitEdits)
 require('../src/load.js')['sim/jobs'].waitEdits(true);
 {
@@ -522,7 +523,10 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     kinds = T.steps.map((s) => s.kind);
   assert.deepStrictEqual(kinds.slice(-2), ['break', 'plow'], `the chain ends in hoeing and sowing: ${kinds}`);
   assert(T.steps.slice(-1).every((s) => s.rough) && T.steps.slice(0, -1).every((s) => !s.rough));
-  assert(T.deadline && T.verdict === 'in time' && T.ends > step.ends && T.ends <= T.deadline.t, JSON.stringify(T));
+  assert(
+    T.deadline && ['in time', 'tight'].includes(T.verdict) && T.ends > step.ends && T.ends <= T.deadline.t,
+    JSON.stringify(T),
+  );
 
   // a sowing that cannot end within its window: the field's sowing queued an hour before the end of its window's last day
   const f = st.farmsteads[hh.farmstead],

@@ -12,6 +12,7 @@ const { tinyWorld, tinyState } = require('./lib/tiny.js'),
   { canon, sha, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
 const { dropKind } = require('./lib/record.js');
+require('./lib/tilling.js')(VB);
 // One village of three farms under a forest; household 0 is a farmer (pawn 0), his wife (1), a son and five daughters, the grown ones
 // hoeing in spring. Seed 4: at most other seeds someone else is free and fetches the firewood before the farmer looks up (villages laid
 // out by their land, the fields beside the houses; Kim, 12 Nov).

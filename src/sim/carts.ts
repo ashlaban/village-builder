@@ -21,6 +21,7 @@ import { log, atFarm, age } from './records.ts';
 import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
 import { hasTeam } from './herds.ts';
+import { seedArds } from './ard.ts';
 import * as Lying from './lying.ts';
 import { kind, jobs } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
@@ -335,7 +336,7 @@ function cartBuilt(st: State, j: Job, hh: Household, plan: ProjectPlan) {
     ...atFarm(f),
   });
 }
-// The carts a scenario's households start with: an ox cart where there is a team to draw it, and a hand cart on every farm that has
+// The carts a scenario's households start with: an ox cart and an ard where there is a team to draw them, and a hand cart on every farm that has
 // stood for years (not the founders', who land with what they carry).
 function seedCarts(st: State, standing: boolean) {
   if (!st.liveHouseholds) throw new Error('seedCarts: st.liveHouseholds is not set');
@@ -346,6 +347,7 @@ function seedCarts(st: State, standing: boolean) {
     if (standing) hh.carts.push(newCart(st, 'hand', aged(1)));
     if (hasTeam(st, hh)) hh.carts.push(newCart(st, 'ox', aged(2)));
   }
+  seedArds(st);
 }
 // loads: the back loads a pawn brings home (firewood: one for each trip's cutting stacked on its cart).
 const loads = (a: Agent | null) => Math.max(1, Math.round((a ? Hand.held(a) : 0) / TRAVEL.load));

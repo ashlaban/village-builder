@@ -23,7 +23,7 @@ const verbose = process.argv.includes('--verbose');
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 const when = (day) => cal(day * DAY); // {year, season, sday} of a game day; sday 0 is the season's day 1
 
-for (const C of Object.values(CROPS)) C.hours.plow /= 3; // as with oxen: the scene's hands till all its fields in the window
+require('./lib/tilling.js')(VB);
 const w = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24)));
 const st = tinyState(w, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 });
 const f = st.farmsteads[0],

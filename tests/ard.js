@@ -79,9 +79,9 @@ assert.ok(!Ard.hasArd(st, hh));
 
 // the ard goes with the team: to a household with none, and never in place of a newer one
 hh.ard = kept;
-Ard.passArd(hh, bare);
+Ard.passArd(st, hh.id, bare.id);
 assert.ok(bare.ard === kept && hh.ard === undefined);
 hh.ard = { built: kept.built - YEAR };
-Ard.passArd(hh, bare);
+Ard.passArd(st, hh.id, bare.id);
 assert.ok(bare.ard === kept && hh.ard === undefined);
 console.log('ard ok');

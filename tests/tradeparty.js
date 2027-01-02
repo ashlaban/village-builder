@@ -224,7 +224,7 @@ if (kin.length >= 2) {
     h.metal.iron = 0;
     h.partyBack = undefined;
     setTools(h, 0.6);
-    setHours(h, 9000, 0, Math.floor(st.t / Sim.YEAR));
+    setHours(h, 18000, 0, Math.floor(st.t / Sim.YEAR));
     st.pawns[h.holder].control = false;
     Stores.put(st, h, 'grain', 500, 'harvest', { barley: 500 });
   }

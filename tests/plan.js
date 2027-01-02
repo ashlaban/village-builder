@@ -13,6 +13,7 @@ const { setAutoOff } = require('./lib/byhand.js')(VB);
 const { tinyWorld, tinyState, wantsField } = require('./lib/tiny.js'),
   { canon, sha, kept } = require('./lib/canon.js'),
   { checkState } = require('./lib/invariants.js');
+require('./lib/tilling.js')(VB);
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
 const make = (hours = 3) => {
   const st = wantsField(tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 }));

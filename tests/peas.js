@@ -17,7 +17,7 @@ const { setClock } = require('./lib/clock.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
-for (const C of Object.values(CROPS)) C.hours.plow /= 3; // as with oxen: the scene's hands till all its fields in the window
+require('./lib/tilling.js')(VB);
 const w = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24)));
 
 // ---- the table ----

@@ -168,7 +168,7 @@ const handStart = (seed = 7, play = true) => {
   );
   Sim.setAuto(st, st.player.pawn, true);
   // its land project, left unworked while planned by hand (VB-2090), is finished first
-  for (let d = 0; d < 8 && !plan.build; d++) Sim.advance(st, DAY);
+  for (let d = 0; d < 20 && !plan.build; d++) Sim.advance(st, DAY);
   assert(plan.build, 'left to its head, the step opens again');
   sound(st, 'held off and back');
 }

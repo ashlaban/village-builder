@@ -100,10 +100,9 @@ const FIELDS = {
   want: 1.1,
   expect: 0.75,
   ordinary: 0.9, // the share of a sown field's yield at normal weather that an ordinary year brings in, as a head who plans by its own fields reckons it
-  perHand: NaN, // reckoned at load in sim/crops, from sowDays, share, the work hours of a day and barley's hours
+  perHand: NaN, // reckoned at load in sim/crops, from sowDays, the work hours of a day and barley's hours
   oxenHands: NaN, // reckoned there too: the hands a team is worth, what its driver tills beyond a hand with a spade
   sowDays: 8.5, // the sowing window's working days after the usual thaw (spring days 1 to 10, the thaw on day 1 to 4)
-  share: 0.66, // the share of a hand's work hours in the sowing window the fields take (the rest: wood, animals); 0.44 when a field took 44 hours (Proposed, 2 Jan 2027)
   room: 6,
   memory: 8,
   trustFrom: 3,
@@ -432,8 +431,8 @@ const HERD = {
   eweEnd: 24,
   shear: 12,
   shearHours: 0.3,
-  // oxen at the plough (VB-138): two oxen make a team, which draws the household's ard (sim/ard) for the first hand on these
-  // kinds, `rate` times as fast as the spade (Kim, 2 Jan 2027: 24 hours a field against 120); new ground is broken by spade alone
+  // oxen at the plough (VB-138): two oxen make a team, which draws the household's ard (sim/ard) for the first hand on these kinds, `rate`
+  // times as fast as the spade (Kim, 2 Jan 2027: 24 hours a field against 120); new ground is broken by spade alone
   team: { oxen: 2, kinds: ['plow'], rate: 5 },
   // a cow wanted (VB-390; sim/exchange): a household of `hands` working hands or more that holds a meadow and no cattle wants one; it is
   // not led home within `leadAhead` game days of the stall unless the barn holds its winter's hay (VB-1674: the hay that goes with it lies at

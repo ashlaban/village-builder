@@ -74,9 +74,11 @@ function ardBuilt(st: State, j: Job, hh: Household) {
   log(st, `${f.name} has built an ard.`, { kind: 'ardBuilt', ...atFarm(f) });
 }
 // The ard goes with the team that draws it, to a household that has none (sim/droving passHerds).
-function passArd(from: Household, to: Household) {
-  if (ardEnds(from) > ardEnds(to)) to.ard = from.ard;
-  from.ard = undefined;
+function passArd(st: State, from: number, to: number) {
+  const old = st.households[from],
+    hh = st.households[to];
+  if (ardEnds(old) > ardEnds(hh)) hh.ard = old.ard;
+  old.ard = undefined;
 }
 // The ards a scenario's households start with: one where there is a team to draw it, of an age of its own (no draw of the random order).
 function seedArds(st: State) {

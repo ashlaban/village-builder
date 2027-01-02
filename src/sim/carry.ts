@@ -164,7 +164,7 @@ function fill(
     short,
   };
 }
-// What a free site h carries for a household of CARRY.people (CARRY.hands hands, floor(hands x FIELDS.perHand) fields): the field options
+// What a free site h carries for a household of CARRY.people (CARRY.hands hands, hands x FIELDS.perHand fields, to the nearest): the field options
 // `fields` (fieldOption, by the caller's walk out), the fishing (at `stockOf`), and the caller's `more` options. `lack`: what its water
 // lacks of good water at the door, in the hours a year a household gives for it (sim/water), taken off its hours.
 function carryFrom(
@@ -181,7 +181,7 @@ function carryFrom(
   const { adults, children } = CARRY.people,
     need = YEAR_DAYS * (adults * ECON.ration.adult + children * ECON.ration.child),
     labour = CARRY.hands * (WORK[1] - WORK[0]) * YEAR_DAYS - lack;
-  return fill(options, need, adults + children, Math.floor(CARRY.hands * FIELDS.perHand), labour, most);
+  return fill(options, need, adults + children, Math.round(CARRY.hands * FIELDS.perHand), labour, most);
 }
 // carryFrom over the farmable land within `reach` steps of h that `free` allows; its water by default sim/water siteLack (a caller
 // that knows of a village's well gives the less). Null where no house may stand. A house or a field may lie on any farmable ground, a

@@ -17,6 +17,7 @@ const { projectsOf } = VB['sim/projects'],
   { byreDay } = VB['sim/byre'],
   Stores = VB['sim/stores'],
   Fac = VB['sim/facilityrecords'];
+require('./lib/tilling.js')(VB);
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
 const hash = (st) => sha(canon(kept(st)));

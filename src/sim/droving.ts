@@ -124,7 +124,7 @@ function passHerds(st: State, from: Household, to: number | null) {
   leaveLand(from);
   if (goes) {
     dest.harness = harness; // the team's harness goes with the team (VB-2023), and the ard it draws
-    passArd(from, dest);
+    passArd(st, from.id, dest.id);
   }
 }
 

@@ -178,6 +178,7 @@ const scene = (st) => {
     Sim.advance(s, Sim.DAY);
   }
   dropKind(played, 'player');
+  dropKind(played, 'offerRefused'); // an ask of hands refused is told only where the player is one of the two (sim/hands)
   played.player = null;
   for (const p of played.pawns) p.control = undefined;
   played.controlled = undefined;

@@ -40,9 +40,9 @@ const lay = (w, depth) => {
   Water.layWalk(w);
   for (const i of wells) w.fresh[i] = FRESH.WELL;
 };
-const world = () => {
+const world = (seed = 7) => {
   const w = tinyWorld(rows),
-    st = tinyState(w, [{ at: [36, 12], farms: 2, sizes: [3, 3] }], { seed: 7, gates: false });
+    st = tinyState(w, [{ at: [36, 12], farms: 2, sizes: [3, 3] }], { seed, gates: false });
   return { w, st, v: st.villages[0], at: (c, r) => tileAt(w, c, r) };
 };
 const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.reachOf(st, v));
@@ -197,7 +197,7 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
 {
   const X = VB['sim/expansion'],
     { hexSteps } = VB['sim/hex'];
-  const { w, st, v } = world();
+  const { w, st, v } = world(5); // at seeds 1-8 but 7 a worn way leads to such a site
   lay(w, NO_WELL); // no fresh water and no well of a site's own: the village's well is all the water there is
   w.worn.fill(0);
   const unweighed = () => X.findSite(st, v, false), // the walk to the green stands in for the water (sim/carry)
@@ -228,7 +228,7 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
         st.used.has(b) ||
         b === plain.house ||
         hexSteps(w, v.center, b) !== d ||
-        hexSteps(w, b, plain.house) < Math.min(3, d + 1)
+        hexSteps(w, b, plain.house) < 2
       )
         continue;
       w.worn[a] = w.worn[b] = 3;

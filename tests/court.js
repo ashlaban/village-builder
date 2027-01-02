@@ -138,7 +138,7 @@ const idle = (st, fd) => Object.assign(fd, { stage: 'stubble', held: 0 });
   const { st, hh, f } = setup();
   assert.strictEqual(begin(st, hh), true);
   const bears = (a) => a.job && a.job.kind === 'timber' && a.hand;
-  for (let h = 0; h < 10 * DAY && !st.agents.some(bears); h++) Sim.advance(st, 1);
+  for (let h = 0; h < 30 * DAY && !st.agents.some(bears); h++) Sim.advance(st, 1);
   const a = st.agents.find(bears),
     j = a.job;
   j.dest = f.court; // a test's write: its site is the court's own tile

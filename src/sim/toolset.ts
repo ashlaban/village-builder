@@ -19,7 +19,8 @@ declare module '../types.ts' {
 // Design: design.md, Goods, production and animals (Tools: separate, Decided, Kim, 24 Dec 2026; which five and the numbers Proposed, VB-2243).
 
 // @tunable TOOLSET (VB-2243; Proposed, for the tuning run): the five tools: kinds, the job kinds each serves (ploughing with the ard,
-//   the hand that drives the team; breaking new ground and tilling by hand; reaping; mowing; felling for a plot, firewood and timber; sowing and hauling are done by hand and basket, and wear nothing);
+//   the hand that drives the team; breaking new ground and tilling by hand; reaping; mowing; felling for a plot, firewood and timber;
+//   sowing and hauling are done by hand and basket, and wear nothing);
 //   part, its share of the iron and the smith's work the five take together (sim/ironwork TOOLS, whose numbers are the five's), by the
 //   weight of iron in each, their sum 1; wear, what an hour of its work wears it, times WEAR.hour (Proposed, 2 Jan 2027: a field takes the
 //   spade 120 hours, the ard 24, and wears either as much).
@@ -153,8 +154,8 @@ function rate(st: State, j: Task, driven = false) {
   const s = shareOf(hh, tool);
   return 1 - s * tilled(j) * (1 - atWork(hh, tool));
 }
-// `hours` of work done at job j (as sim/work reckons it: the hours of progress; the driven ard does HERD.team.rate of them in one of its own) wear the tool it is done with, and no other. A
-// spare takes its place at its head's review (sim/ironwork putToUse).
+// `hours` of work done at job j (as sim/work reckons it: the hours of progress; the driven ard does HERD.team.rate of them in one of its
+// own) wear the tool it is done with, and no other. A spare takes its place at its head's review (sim/ironwork putToUse).
 function wear(st: State, j: Job, hours: number, driven = false) {
   const hh = ownerOf(st, j),
     tool = toolOf(j.kind, driven);
