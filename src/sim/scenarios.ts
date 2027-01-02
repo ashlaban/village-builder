@@ -212,31 +212,8 @@ function seedFounders(
   initCulture(st, null, { kinLimit: 'close' });
   countDemand(st);
   st.makeFields = true;
-  // grain for a full year of rations, and seed for the fields the household wants
-  // The crops (VB-353; VB-2093): the first village's farms bring barley and rye in three courses, the second's barley and peas by
-  // turns (the hamlets' by turns with them); where the map had no room for the second, the first's third farm grows the peas. One farm of the first village, the backup,
-  // carries a field's seed of peas that it does not sow (farm.keeps), so one bad year at the second does not lose the island its peas.
-  const farms = (v: LaidVillage) => st.farmsteads.filter((f) => f.village === v.id);
-  const rotations = new Map<number, string>(villages.map((v, k) => [v.id, k % 2 ? 'peas' : 'three'])),
-    rotationOf = (vid: number) => rotationIn(rotations, vid);
-  for (const f of farms(village)) if (!second && !solo && f === farms(village)[2]) f.firstRotation = 'peas';
-  const keyOf = (f: Farmstead) => f.firstRotation || rotationOf(f.village);
-  const backup = poor ? null : second ? farms(village).at(-1) : farms(village)[1];
-  if (backup) st.farmsteads[backup.id].keeps = ['peas'];
-  for (const v of st.villages) v.rotation = rotationOf(v.id);
-  if (poor) for (const v of villages) meagreStores(st, farms(v), ROTATIONS[rotationOf(v.id)].courses);
-  for (const hh of poor ? [] : st.households) {
-    const f = st.farmsteads[hh.farmstead],
-      R = ROTATIONS[keyOf(f)].courses;
-    hh.grain = { barley: yearlyRations(st, hh) };
-    for (const k of R) if (k !== 'barley' && !CROPS[k].fallow) hh.grain[k] = CROPS[k].seed; // enough to hold the rotation (rotationOf)
-    if (f.keeps) hh.grain.peas = CROPS.peas.seed;
-    f.firstRotation = keyOf(f);
-    const n = Math.ceil(fieldsWanted(st, hh) / R.length); // fields at each course
-    hh.grain.barley += n * CROPS.barley.seed;
-    for (const k of R) if (k !== 'barley' && !CROPS[k].fallow) hh.grain[k] = n * CROPS[k].seed;
-    if (f.keeps && !R.includes('peas')) hh.grain.peas = CROPS.peas.seed;
-  }
+  if (poor) hamletsStores(st, villages);
+  else foundersStores(st, villages, solo);
   if (poor) hamletsHerds(st);
   else foundersHerds(st, solo); // solo: its one farm keeps the first household's herd, though it stands alone
   seedOutland(st, false); // newcomers claim their outland on arrival; it is theirs at the first meeting
@@ -252,14 +229,49 @@ function seedFounders(
   if (solo) landAlone(st, hand); // no cottage stands: a shelter first, then the cottage (VB-1544, VB-1666)
   return st;
 }
+// What the founders (and the lone settler) bring: grain for a full year of rations, and seed for the fields the household wants.
+// The crops (VB-353; VB-2093): the first village's farms bring barley and rye in three courses, the second's barley and peas by
+// turns; where the map had no room for the second, the first's third farm grows the peas. One farm of the first village, the backup,
+// carries a field's seed of peas that it does not sow (farm.keeps), so one bad year at the second does not lose the island its peas.
+function foundersStores(st: State, villages: LaidVillage[], solo: boolean) {
+  const [village, second] = villages,
+    farms = farmsOf(st, village),
+    rotationOf = turns(st, villages);
+  for (const f of farms) if (!second && !solo && f === farms[2]) f.firstRotation = 'peas';
+  const keyOf = (f: Farmstead) => f.firstRotation || rotationOf(f.village);
+  const backup = second ? farms.at(-1) : farms[1];
+  if (backup) st.farmsteads[backup.id].keeps = ['peas'];
+  for (const hh of st.households) {
+    const f = st.farmsteads[hh.farmstead],
+      R = ROTATIONS[keyOf(f)].courses;
+    hh.grain = { barley: yearlyRations(st, hh) };
+    for (const k of R) if (k !== 'barley' && !CROPS[k].fallow) hh.grain[k] = CROPS[k].seed; // enough to hold the rotation (rotationOf)
+    if (f.keeps) hh.grain.peas = CROPS.peas.seed;
+    f.firstRotation = keyOf(f);
+    const n = Math.ceil(fieldsWanted(st, hh) / R.length); // fields at each course
+    hh.grain.barley += n * CROPS.barley.seed;
+    for (const k of R) if (k !== 'barley' && !CROPS[k].fallow) hh.grain[k] = n * CROPS[k].seed;
+    if (f.keeps && !R.includes('peas')) hh.grain.peas = CROPS.peas.seed;
+  }
+}
+const farmsOf = (st: State, v: LaidVillage) => st.farmsteads.filter((f) => f.village === v.id);
+// The villages take their rotation by turns, three courses with rye and barley with peas; gives a village's.
+function turns(st: State, villages: LaidVillage[]) {
+  const rotations = new Map<number, string>(villages.map((v, k) => [v.id, k % 2 ? 'peas' : 'three']));
+  for (const v of st.villages) v.rotation = rotationIn(rotations, v.id);
+  return (vid: number) => rotationIn(rotations, vid);
+}
 // "A", "A and B", "A, B and C"
 const listed = (names: string[]) =>
   names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 // HAMLETS.farms shared out evenly over n villages, those over (10 in 4: two) to villages drawn by lot.
 function hamletSizes(rand: () => number, n: number) {
-  const sizes = Array.from({ length: n }, () => Math.floor(HAMLETS.farms / n)),
-    left = sizes.map((_, k) => k);
-  for (let k = HAMLETS.farms % n; k > 0; k--) sizes[left.splice((rand() * left.length) | 0, 1)[0]]++;
+  const least = Math.floor(HAMLETS.farms / n),
+    sizes = Array.from({ length: n }, () => least);
+  for (let k = HAMLETS.farms % n; k > 0; k--) {
+    const left = sizes.flatMap((x, v) => (x === least ? [v] : []));
+    sizes[left[(rand() * left.length) | 0]]++;
+  }
   return sizes;
 }
 // The hamlets laid; where the land has no room for so many villages so far apart, nearer each other, then its ten farms in one
@@ -290,14 +302,17 @@ function hamlets(w: World, rand: () => number, comp: Comp, center: number, minLa
 }
 // What the households of a hamlet bring (HAMLETS): food for part of a year and the seed of one field of barley; its first farm also a
 // field's seed of each other crop of the village's rotation. The rest farm barley alone until they come by the seed (sim/rotations rotationOf).
-function meagreStores(st: State, farms: Farmstead[], courses: string[]) {
-  farms.forEach((f, k) => {
-    if (f.household === null) return;
-    const hh = st.households[f.household];
-    Toolset.setCondition(hh, 'ploughshare', Toolset.WEAR.wooden); // no iron share (Kim: "no ox plow"): a wooden tool, no team to draw it
-    hh.grain = { barley: Math.round(HAMLETS.food * yearlyRations(st, hh)) + (CROPS.barley.seed ?? 0) };
-    if (k === 0) for (const c of courses) if (c !== 'barley' && !CROPS[c].fallow) hh.grain[c] = CROPS[c].seed ?? 0;
-  });
+function hamletsStores(st: State, villages: LaidVillage[]) {
+  const rotationOf = turns(st, villages);
+  for (const v of villages)
+    farmsOf(st, v).forEach((f, k) => {
+      if (f.household === null) return;
+      const hh = st.households[f.household];
+      Toolset.setCondition(hh, 'ploughshare', Toolset.WEAR.wooden); // no iron share (Kim: "no ox plow"): a wooden tool, no team to draw it
+      hh.grain = { barley: Math.round(HAMLETS.food * yearlyRations(st, hh)) + (CROPS.barley.seed ?? 0) };
+      for (const c of k ? [] : ROTATIONS[rotationOf(v.id)].courses)
+        if (c !== 'barley' && !CROPS[c].fallow) hh.grain[c] = CROPS[c].seed ?? 0;
+    });
 }
 // The villages of Founders (VB-2093; design.md, Starting scenarios, Kim 28 Nov) and of Hamlets: one of each of `sizes` farms, each green
 // after the first on the same land within `reach` walking steps of it and at least `apart` steps off them all. A site
