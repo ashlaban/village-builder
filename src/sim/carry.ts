@@ -9,7 +9,7 @@
 import type { World } from '../types.ts';
 import { ECON, FIELDS, FISH, SPEED, WORK, YEAR_DAYS } from './rules.ts';
 import { CROPS, clearable, fertility, wetLoss, landFactor, warmthOf } from './crops.ts';
-import { bfs } from './hex.ts';
+import { bfs, spread } from './hex.ts';
 import { walkable, passable } from './walking.ts';
 import { siteLack } from './water.ts';
 import { isWater, runsDown } from './fish.ts';
@@ -55,9 +55,12 @@ function fieldOption(w: World, t: number, d: number, own = false): CarryOption |
 }
 // The fields round house h: every tile within `reach` steps but the house's that `ok` allows (farmable land the household holds or may
 // break), as fieldOption.
+const anywhere = () => true;
 function fieldOptions(w: World, h: number, reach: number, ok: (t: number) => boolean, own = (t: number) => false) {
   const out: CarryOption[] = [];
-  for (const [t, d] of bfs(w, h, reach, () => true).dist) {
+  const { tiles, depth } = spread(w, h, reach, anywhere); // no `ok` searches: the steps stand
+  for (const t of tiles) {
+    const d = depth[t];
     if (d === 0 || !ok(t)) continue;
     const o = fieldOption(w, t, d, own(t));
     if (o) out.push(o);
@@ -76,9 +79,10 @@ function fishOptions(
   boat = (j: number) => 1,
   houses?: (t: number) => boolean,
 ) {
-  const { dist } = bfs(w, house, FISH.reach, walkable(w)),
+  const { tiles, depth } = spread(w, house, FISH.reach, walkable(w)),
     near = new Map<number, number>();
-  for (const [t, d] of dist) {
+  for (const t of tiles) {
+    const d = depth[t];
     if (w.river[t] || isWater(w, t)) continue;
     for (let k = 0; k < 6; k++) {
       const j = w.nb[t * 6 + k];

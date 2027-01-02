@@ -6,7 +6,7 @@
 // `refresh` is called every frame, on or off (off, it only drops its dirty marks); `reset` is called for a new world; `keyEl` is its key
 // panel, shown only while it is on; `layer` its drawing's container (the browser check holds that one alone is seen); `key` is its
 // letter, or none for the next free digit.
-// `keeps`: never let go of (chooseOverlay).
+// `keeps`: never let go of (chooseOverlay); `release`: what is let go of then, where not all that `reset` drops.
 // The old map bar's list of them went with the old interface (Kim, 7 Dec 2026). The hex grid and the regions are not overlays: they are
 // keys of their own (G, R; page/input). The digits 1 to 5 choose a speed and 0 shows none, so an overlay's digit is 6 to 9; past
 // those, the free letters under them, Y, U and I, are handed out in turn (VB-1499).
@@ -22,6 +22,9 @@ function registerOverlay(o) {
   if (!o.key) o.key = [...OVERLAY_DIGITS].find((k) => !OVERLAYS.some((p) => p.key === k)) || '';
   OVERLAYS.push(o);
 }
+const letGo = (o) => {
+  if (!o.keeps) (o.release || o.reset)();
+};
 // Show the overlay `id`, the one shown before put away; the one shown again, or null, puts it away and shows none.
 // The one put away last is kept as drawn for OVERLAY_KEPT, as it is often shown again at once. The one before it is let go of, and drawn
 // anew when it is next shown: kept, each took 5 to 30 MB, and a look through all of them 180 MB (1 Jan 2027). One that `keeps` holds
@@ -35,11 +38,11 @@ function chooseOverlay(id) {
     was.keyEl.hidden = true;
     const past = overlayPast;
     overlayPast = was;
-    if (past && past !== was && past !== o && !past.keeps) past.reset();
+    if (past && past !== was && past !== o) letGo(past);
     clearTimeout(overlayTimer);
     overlayTimer = setTimeout(() => {
       perfOutside('an overlay let go of');
-      if (overlayPast && overlayPast !== overlayOn && !overlayPast.keeps) overlayPast.reset();
+      if (overlayPast && overlayPast !== overlayOn) letGo(overlayPast);
       overlayPast = null;
     }, OVERLAY_KEPT);
   }

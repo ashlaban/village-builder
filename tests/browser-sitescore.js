@@ -60,6 +60,10 @@ assert(html.includes('window.__run'), 'page hook exists');
       'the tap does not score the land',
     );
     const done = () => page.waitForFunction(() => window.__run('!hsSiteRound && !!hsSiteBand'));
+    // what is scored is shown as it comes, the whole map not waited for (Kim, 2 Jan 2027)
+    await page.waitForFunction(() => window.__run('!!hsSiteBand'));
+    const early = await run('hsSiteRound ? hsSiteRound.n / hsSiteRound.of : 1');
+    assert(early < 0.3, `sites are shown before the map is scored: at ${Math.round(100 * early)}%`);
     await done();
     await page.waitForTimeout(300);
     const most = await page.evaluate(() => window.__most),
@@ -80,10 +84,15 @@ assert(html.includes('window.__run'), 'page hook exists');
     assert.strictEqual(n, 0, 'only the tiles near the change are scored');
     await done();
     const same = await run(`(() => { const all = new Map(), run = hsRunNow();
-      for (const _ of hsSiteScores(run, hsSiteTiles(), hsSiteWells(run), all));
+      for (const _ of hsSiteScores(run, hsSiteTiles().tiles, hsSiteWells(run), all));
       const of = (m) => JSON.stringify([...m].sort((a, b) => a[0] - b[0]));
       return [of(all) === of(hsSiteWorths), of(all) !== window.__was]; })()`);
     assert.deepStrictEqual(same, [true, true], 'the change is read, and near it alone');
+    // let go of while put away, its drawing goes; shown again, the sites are there at once, not scored again
+    const again = await run(`(() => { const o = OVERLAYS.find((x) => x.id === 'sitescore');
+      chooseOverlay(null); letGo(o); const gone = hsSiteBand === null, n = hsSiteWorths.size;
+      chooseOverlay('sitescore'); return [gone, n > 100, !!hsSiteBand, !hsSiteRound || !hsSiteRound.of]; })()`);
+    assert.deepStrictEqual(again, [true, true, true, true], 'the scores outlive the overlay put away');
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('browser-sitescore ok');
   } finally {
