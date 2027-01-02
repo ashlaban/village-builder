@@ -32,6 +32,14 @@ for (const t of tiles) {
   const [a, b] = [Sim.newGround(st, f.id, t, 'barley').hours, Sim.whoOffer(st, id, 'plant', t)];
   assert(a > 0 && Math.abs(a - b) < 1e-6, `a new field at ${t}: ${a} h in crop planning, ${b} h in Who goes where`);
 }
+// and a new hay meadow the same hours in animal planning
+for (const m of Sim.newMeadows(st, hh.id, 4)) {
+  const b = Sim.whoOffer(st, id, 'hay', m.tile);
+  assert(
+    b > 0 && Math.abs(m.hours - b) < 1e-6,
+    `a meadow at ${m.tile}: ${m.hours} h in animal planning, ${b} h elsewhere`,
+  );
+}
 const rules = new Set();
 for (let h = 0; h < 26 * 24; h++) {
   Sim.advance(st, 1);

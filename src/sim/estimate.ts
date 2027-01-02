@@ -309,6 +309,20 @@ function stepEstimate(
     k = (x.n === 1 || (x.job && KINDS[x.kind].loads) ? 1 : x.n) * (x.share ?? 1);
   return { ...w, lo: (w.lo + back) * k, mid: (w.mid + back) * k, hi: (w.hi + back) * k, toil: (w.toil + back) * k };
 }
+// The hours of one hand that steps {kind, hours, n} not begun at tile `tile` are to household hh's head (stepEstimate), `on` the field they
+// are done on: for a view of work to come (sim/croplook, sim/herdlook), which so says of it what the plan and the tile's ring say.
+type HandStep = { kind: string; hours: number; n: number; job?: Job | null };
+const handHours = (
+  st: State,
+  hh: Household,
+  tile: number,
+  steps: HandStep[],
+  on: Record<string, unknown> | null = null,
+) =>
+  steps.reduce(
+    (n, x) => n + stepEstimate(st, hh.holder, hh.id, tile, { ...x, job: x.job ?? null }, on, [hh.holder]).mid,
+    0,
+  );
 // Pawn id's estimate of a task at a tile tk ({kind, site, ...}, a goal's: sim/kinds GOALS) of household hid: the sum of its steps left
 // (goalSteps), each by stepEstimate, a trip of the move by its walks; {lo, mid, hi}, or null where nothing of the household's stands
 // there; `from`, the hour the last of its steps not posted may begin (-Infinity: none). Nothing written.
@@ -566,6 +580,7 @@ VB.reviewStage({
 });
 on('windowMissed', 'sim/estimate', missed);
 export {
+  handHours,
   homeLeg,
   legsHours,
   ESTIMATE,

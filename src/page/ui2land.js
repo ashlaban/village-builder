@@ -658,7 +658,7 @@ function placeView(i, id, hh, f) {
           say: `${offer(c)}: one task of the plan, ${TILE_CHAINS[c].done}`,
           go: !k,
           plan: true,
-          recipe: actRecipe(c, {}, chainHours(c, i), tripLegs(i, givesLoad(c) ? 1 : 0)),
+          recipe: chainRecipe(c, i),
         },
       ),
     );

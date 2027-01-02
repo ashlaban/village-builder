@@ -179,19 +179,6 @@ function meadowOptions(
   }
   return out;
 }
-// The hours a year of the hay of tiles `tiles` for farm f, by tile: the mowing and the walks, and for a tile not made a meadow yet its making
-function hayHours(st: State, f: Farmstead, tiles: number[]) {
-  const steps = gateSteps(st.w, f.house, FAR),
-    own = new Set(f.meadows.map((m) => m.tile));
-  return new Map(
-    tiles.map((t) => [
-      t,
-      KINDS.mow.hours +
-        (own.has(t) ? 0 : makingHours(st, t)) +
-        (2 * MEADOW_SITE.trips * (steps.get(t) ?? hexSteps(st.w, f.house, t))) / SPEED,
-    ]),
-  );
-}
 const mayTake = (st: State, f: Farmstead, hh: Household) => (t: number) =>
   freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
 // Why tile t cannot be the next hay meadow of household hh, whose farm is f, or null: chooseMeadow's checks, within FAR steps' walk of
@@ -815,6 +802,11 @@ function freshAt(st: State, hid: number | null, tile: number) {
     cmd = { actor: holder, verb: 'project', target: hid, args: { what: 'meadow', tile }, source: 'player' };
   return holder === null || VERBS.project.check(st, cmd as any) === null ? null : { f, m: null, tile, wild: true };
 }
+// The work of a year's hay on ground of fertility `fert`: its mowing, then its carrying home by its loads
+const hayWork = (fert: number) => [
+  { kind: 'mow', hours: KINDS.mow.hours, n: 1 },
+  { kind: 'hay', hours: KINDS.hay.hours, n: loads(HAY * fert, TRAVEL.load * TRAVEL.hay) },
+];
 const hay: GoalKind = {
   noun: 'meadow',
   // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
@@ -878,15 +870,9 @@ const hay: GoalKind = {
       : where.wild
         ? grassCap(st.w, where.tile) / HAY
         : meadowFert(st.w, where.plan ? where.plan.steps[where.plan.open].place : where.tile);
-    out.push({ kind: 'mow', hours: KINDS.mow.hours, n: 1, from: win.opens, what: 'the haymaking' });
-    out.push({
-      kind: 'hay',
-      hours: KINDS.hay.hours,
-      n: loads(HAY * fert, per),
-      from: win.opens + DRY_DAYS * DAY,
-      dries: DRY_DAYS,
-      what: 'the hay dry',
-    });
+    const [mow, carry] = hayWork(fert);
+    out.push({ ...mow, from: win.opens, what: 'the haymaking' });
+    out.push({ ...carry, from: win.opens + DRY_DAYS * DAY, dries: DRY_DAYS, what: 'the hay dry' });
     return out;
   },
   gone: (st: State, { m }) => {
@@ -938,7 +924,7 @@ export {
   expectedHay,
   chooseMeadow,
   meadowOptions,
-  hayHours,
+  hayWork,
   MAX as MEADOW_MAX,
   FAR as MEADOW_FAR,
   meadowWhy,

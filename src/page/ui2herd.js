@@ -190,24 +190,26 @@ function herdMarks() {
     for (const m of L.meadows) {
       const cls = `${C.sel === m.tile ? 'sel ' : ''}${C.hit === m.tile ? 'pop ' : ''}`;
       if (C.total) {
-        const n = m.mow.filter(Boolean).length;
-        marks.push(cropMark(m.tile, cls, `<em>${n ? `${n * m.hours} h` : ''}</em>${n * m.hay || 'rest'}${strip(m)}`));
+        const n = m.mow.filter(Boolean).length,
+          h = addUp(m.hours.filter((_, k) => m.mow[k]));
+        marks.push(cropMark(m.tile, cls, `<em>${n ? fmtWork(h, 'short') : ''}</em>${n * m.hay || 'rest'}${strip(m)}`));
       } else if (m.mow[y]) {
         const over = !y && m.done;
         marks.push(
           cropMark(
             m.tile,
             cls,
-            `<em>${over ? '' : `${m.hours} h`}</em>${over ? `<u>${actIcon('vok')}</u>` : m.hay}${strip(m)}`,
+            `<em>${over ? '' : fmtWork(m.hours[y], 'short')}</em>${over ? `<u>${actIcon('vok')}</u>` : m.hay}${strip(m)}`,
             HAY_HUE,
           ),
         );
-      } else if (C.tool && (y || L.open)) marks.push(cropMark(m.tile, 'free', `+${m.hay}<em>${m.hours} h</em>`));
+      } else if (C.tool && (y || L.open))
+        marks.push(cropMark(m.tile, 'free', `+${m.hay}<em>${fmtWork(m.hours[y], 'short')}</em>`));
       else marks.push(cropMark(m.tile, cls, `<em></em>rest${strip(m)}`, REST_HUE));
     }
     if (C.tool)
       for (const g of Sim.newMeadows(st, playedHouse().hh.id, HERD_FREE))
-        marks.push(cropMark(g.tile, 'free', `+${g.hay}<em>${g.hours} h</em>`));
+        marks.push(cropMark(g.tile, 'free', `+${g.hay}<em>${fmtWork(g.hours, 'short')}</em>`));
   }
   C.hit = -1;
   ui.pins = [];
@@ -415,9 +417,9 @@ function herdMeadowBody(L, m) {
       `<b>${n * m.hay}</b>`,
     ),
     line(
-      'Hours',
-      many(() => m.hours),
-      n * m.hours,
+      'Work',
+      many((y) => fmtWork(m.hours[y], 'short')),
+      n ? fmtWork(addUp(m.hours.filter((_, y) => m.mow[y])), 'short') : '–',
     ),
   ].join('');
 }

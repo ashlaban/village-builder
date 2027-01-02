@@ -5,12 +5,14 @@ import { cal, BUILD, HERD, SHOWN_DOY, YEAR_DAYS, SEASON_DAYS, shownYearOf, stall
 import { HERD_ROWS, rowOf, isCattle, counted, mowingOver, placesOf, hayTasks, herdPlanOf } from './herdpicks.ts';
 import { dailyHay, herdsOf, years, bullsNear, ramNear, hayHeld } from './herds.ts';
 import { animals, cullMarks, ruleSends, youngBull } from './byre.ts';
-import { HAY, MEADOW_MAX, hayHours, meadowFert, meadowOptions, meadowWhys } from './meadows.ts';
+import { HAY, MEADOW_MAX, hayWork, meadowFert, meadowOptions, meadowProject, meadowWhys } from './meadows.ts';
 import { grassCap, pastureGround } from './grazing.ts';
 import { projectsOf } from './projects.ts';
 import { doyOf } from './windows.ts';
 import { byHand } from './steps.ts';
 import { heldOf } from './stores.ts';
+import { goalSteps } from './kinds.ts';
+import { handHours } from './estimate.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 
 // A head's own reckoning on paper, at the normal weather and the rates of births and deaths; nothing here is stored or drawn; the verb
@@ -43,7 +45,8 @@ type HerdLookYear = {
   days: number; // of the winter still to feed
   land?: number[]; // the pastures its head has drawn
 };
-type MeadowLook = { tile: number; hay: number; hours: number; making: boolean; mow: boolean[]; done: boolean };
+// hours: of one hand, by year, as the plan and the tile's ring tell them; the making of a meadow in the first year it is mown
+type MeadowLook = { tile: number; hay: number; hours: number[]; making: boolean; mow: boolean[]; done: boolean };
 
 const farm = (st: State, hh: Household) => st.farmsteads[hh.farmstead];
 // The meadows household hh has and is making: the tiles it can plan to mow
@@ -290,15 +293,21 @@ function herdLook(st: State, hid: number) {
     const kept = herd.filter((b) => !going.has(b));
     herd = afterSpring(kept, part, bull, ram, y + 1);
   }
-  const hours = hayHours(st, f, M.tiles),
-    meadows = M.tiles.map((tile): MeadowLook => ({
+  const meadows = M.tiles.map((tile): MeadowLook => ({
+    tile,
+    hay: M.hay(tile),
+    hours: hayHours(
+      st,
+      f,
+      hh,
       tile,
-      hay: M.hay(tile),
-      hours: Math.round(hours.get(tile)!),
-      making: !M.made.has(tile),
-      mow: mows.map((m) => m.includes(tile)),
-      done: M.done(tile),
-    }));
+      open,
+      mows.map((m) => m.includes(tile)),
+    ),
+    making: !M.made.has(tile),
+    mow: mows.map((m) => m.includes(tile)),
+    done: M.done(tile),
+  }));
   return { years: n, from: shownYearOf(c.year, doy), open, counted: held, spring, wild: M.wild, look, meadows };
 }
 // The plan as the verb herdPlan takes it: the look's meadows, and by row the places of the animals the head has picked itself
@@ -310,6 +319,26 @@ function herdLists(L: NonNullable<ReturnType<typeof herdLook>>): HerdYear[] {
       q.rows.filter((r) => r.own).map((r) => [r.k, r.goes.filter((i) => !r.forced.includes(i))]),
     ),
   }));
+}
+// The hours of hand of the hay of tile `tile` by year (`mow`: whether it is mown that year): what is left of this year's while its
+// haymaking is to come or under way (`open`), a whole year's after; a tile that is no meadow yet is made in the first year it is mown.
+function hayHours(st: State, f: Farmstead, hh: Household, tile: number, open: boolean, mow: boolean[]) {
+  const own = f.meadows.find((m) => m.tile === tile),
+    left = goalSteps(st, hh.id, 'hay', tile)?.steps,
+    isHay = (x: { kind: string }) => x.kind === 'mow' || x.kind === 'hay',
+    sum = (steps: Parameters<typeof handHours>[3]) => handHours(st, hh, tile, steps),
+    year = sum(hayWork(own ? own.inherent : meadowFert(st.w, tile))),
+    making = own
+      ? 0
+      : sum(
+          left
+            ? left.filter((x) => !isHay(x))
+            : meadowProject(st, hh, tile).steps.map((x) => ({ kind: x.kind, hours: x.hours ?? 0, n: 1 })),
+        ),
+    first = mow.indexOf(true);
+  return mow.map(
+    (_, y) => (y === 0 && open && left ? sum(left.filter(isHay)) : year) + (y === Math.max(0, first) ? making : 0),
+  );
 }
 // The tiles that household hid can make a new meadow of, the best for its work first, `most` of them: {tile, hay, hours (the making too)}
 function newMeadows(st: State, hid: number, most: number) {
@@ -326,11 +355,10 @@ function newMeadows(st: State, hid: number, most: number) {
     if (free.length >= most) break;
     if (why(q.tile) === null) free.push(q.tile);
   }
-  const hours = hayHours(st, f, free);
   return free.map((tile) => ({
     tile,
     hay: Math.round(HAY * meadowFert(st.w, tile)),
-    hours: Math.round(hours.get(tile)!),
+    hours: hayHours(st, f, hh, tile, true, [true])[0],
   }));
 }
 const X_PAGE = ['herdLook', 'herdLists', 'newMeadows', 'HERD_YEARS'] as const;
