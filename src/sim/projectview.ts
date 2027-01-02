@@ -13,7 +13,6 @@ import { DAY, YEAR, YEAR_DAYS, WEEK_DAYS, WORK, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { ripeAfter } from './weather.ts';
 import { KINDS, goalSteps } from './kinds.ts';
-import { wasBroken } from './fieldrec.ts';
 import { sowSpan, hoursOf, lastDay, HAYING } from './windows.ts';
 import { stepEstimate } from './estimate.ts';
 import { sharesOf } from './parts.ts';
@@ -278,9 +277,9 @@ type Reckon = {
 // One field's sowing still to do this year: its hours and the hour it may begin; -Infinity when it is sown
 function fieldSowing(c: Ctx, fd: Field, R: Reckon, on: Record<string, unknown>) {
   if (!(c.f.fields || []).includes(fd)) {
-    // new ground: break, hoe and sow (Kim, 2 Dec: one job); ground broken before needs no breaking
-    for (const kind of wasBroken(c.st.w, fd.tile) ? ['plow'] : ['break', 'plow'])
-      R.sow.hours += c.est(fd.tile, { kind, n: 1 }, null);
+    // new ground: its making, ploughing and sowing are one job (Kim, 2 Dec), all its steps counted as on the ring and in Who goes where
+    for (const x of goalSteps(c.st, c.hid, 'plant', fd.tile, { kind: 'plant', site: fd.tile })?.steps ?? [])
+      R.sow.hours += c.est(fd.tile, x, null);
     const opens = hoursOf(c.st, sowSpan('barley', c.st.w, fd.tile)!).opens;
     R.sow.from = Math.min(R.sow.from, opens);
     return opens;

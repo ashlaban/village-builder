@@ -7,6 +7,7 @@ const assert = require('assert'),
 const { DAY, SEASON_DAYS, YEAR_DAYS, cal } = VB['sim/rules'],
   { SOIL, CROPS } = VB['sim/crops'],
   { cropLook, newGround } = VB['sim/croplook'],
+  { whoOffer } = VB['sim/whogoes'],
   F = VB['sim/fields'],
   Courses = VB['sim/courses'],
   { issue } = VB['sim/commands'],
@@ -75,8 +76,14 @@ delete f.fields[0].part;
 // a new field: begun, its crops laid out with the others', kept while it is made and borne when it is
 const head = (verb, args) => issue(st, { actor: hh.holder, verb, target: hh.id, args, source: 'player' }),
   tile = VB['sim/fieldplans'].pickField(st, f, hh);
-assert(newGround(st, f.id, tile, 'barley').food > 0 && newGround(st, f.id, tile, 'barley').hours > 0);
+assert(newGround(st, f.id, tile, 'barley').food > 0);
+// the same work has the same hours here as on the ring and in Who goes where (Kim, 2 Jan 2027): the head's estimate, its oxen in it
+const same = () => {
+  const [a, b] = [newGround(st, f.id, tile, 'barley').hours, whoOffer(st, hh.holder, 'plant', tile)];
+  assert(a > 0 && Math.abs(a - b) < 1e-6, `a new field: ${a} h in crop planning, ${b} h in Who goes where`);
+};
 assert.strictEqual(head('project', { what: 'field', tile }), true);
+same(); // on free ground: tests/plantcap.js
 let P = Courses.cropPlan(st, f.id);
 assert(P.fields.length === 4 && P.fields[3].tile === tile && P.fields[3].making);
 const all = P.fields.map((q, i) => ({
@@ -126,7 +133,6 @@ assert(late.fields.every((q) => q.rows.length === 3 && q.rows[0].over && !q.rows
 setClock(st, (4 * YEAR_DAYS + 1) * DAY + 8);
 {
   const fd = f.fields[1],
-    H = CROPS.barley.hours,
     spring = () => cropLook(st, f.id).work[0][0].jobs.filter((j) => j.what === 'sow'),
     hours = () => spring().reduce((n, j) => n + j.hours, 0);
   hh.manure = 0;
@@ -134,7 +140,8 @@ setClock(st, (4 * YEAR_DAYS + 1) * DAY + 8);
   const [n, all] = [spring().length, hours()];
   fd.patches = 10;
   assert.strictEqual(spring().length, n);
-  assert(Math.abs(all - hours() - ((H.plow + H.sow) * 10) / 49) < 1e-6, `${all} ${hours()}`);
+  const share = ((all - hours()) * n) / all; // of one field's work; the head's own miss of it is no even share (sim/estimate missOf)
+  assert(Math.abs(share - 10 / 49) < 0.05, `${all} ${hours()}`);
   fd.patches = undefined;
 }
 console.log("croplook: ok (what a farm's crops by year would bring)");

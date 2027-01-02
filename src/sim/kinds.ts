@@ -309,6 +309,7 @@ export type TileAct = {
   icon: string;
   offer: string;
   fresh?: string;
+  anew?: { name: string; icon: string }; // the work's name and icon on ground its tile is made of first
   done: string;
   recipe?: { at: string[]; needs: string[]; gives: string[]; says?: string };
 };
