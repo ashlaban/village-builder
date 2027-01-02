@@ -52,7 +52,7 @@ function effectRow(id) {
   return (
     `<div class="u2-effrow">${E.map(
       (e) =>
-        `<button type="button" class="u2-eff ${EFFECT_TONE[e.level]}" data-hud="pinfo" data-slot="finfo" data-k="eff-${e.k}" ` +
+        `<button type="button" class="u2-eff" data-hud="pinfo" data-slot="finfo" data-k="eff-${e.k}" ` +
         `aria-pressed="${e === open}">${effectMark(e)}<span>${esc(e.word)}</span>${e.n ? `<b>${esc(e.n)}</b>` : ''}</button>`,
     ).join('')}</div>` +
     (open

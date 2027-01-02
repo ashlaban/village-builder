@@ -359,12 +359,9 @@ function faceNeeds(id, p) {
   rows.push(faceRow(goodIcon('chill'), 'Discomfort', faceBar(0, 'none'), '<b class="none">–</b>', 'none'));
   return faceList(rows) + faceTraits(id);
 }
-const faceTags = (tags) =>
-  tags
-    .map(([icon, word, tone]) => `<span class="u2-ftag${tone ? ` ${tone}` : ''}">${icon}${esc(word)}</span>`)
-    .join('');
+const faceTags = (tags) => tags.map(([icon, word]) => `<span class="u2-ftag">${icon}${esc(word)}</span>`).join('');
 // the traits the sim names (those beyond the reference's 15th and 85th percentiles, Sim.knownFor), each with its glyph
-const traitTags = (id) => faceTags(Sim.knownFor(st, id).map((t) => [traitMark(t), t.word, '']));
+const traitTags = (id) => faceTags(Sim.knownFor(st, id).map((t) => [traitMark(t), t.word]));
 function faceTraits(id) {
   const tags = traitTags(id);
   return tags ? `<div class="u2-fcap">Traits</div><div class="u2-ftags">${tags}</div>` : '';
