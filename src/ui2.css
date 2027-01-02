@@ -428,6 +428,15 @@ body:not(.ui2) .u2 {
 .u2 .u2-fold .u2-sub {
   position: relative;
 }
+/* a scrolling list cuts off what stands outside it: with its submodes unfolded, the modes' list holds room for their tilted names over
+   its first row and beside its last column */
+.u2-fold.up.left.subs {
+  --names: 92px;
+  box-sizing: border-box;
+  padding-top: var(--names);
+  padding-right: 76px;
+  max-height: min(100dvh - 140px + var(--names), 100dvh - 68px);
+}
 .u2-tilt {
   position: absolute;
   left: 50%;
@@ -2096,6 +2105,10 @@ p.u2-pinfo {
 }
 .u2-top .u2-ychip b {
   font-size: 16px;
+}
+/* the season's words unfold over the portrait's row, not under it */
+.u2 > .u2-top:has(.u2-ypanel) {
+  z-index: 3;
 }
 .u2-ypanel {
   position: absolute;
@@ -5040,6 +5053,7 @@ p.u2-pinfo {
   margin-right: 0;
 }
 .u2-decwrap {
+  position: relative;
   margin-right: auto;
 }
 .u2 .u2-dec {
@@ -5082,8 +5096,25 @@ p.u2-pinfo {
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
+/* the list's pointer is the button's own, so that it stands under it wherever the calendar's width puts it */
 .u2 .u2-abody.u2-decp::after {
-  left: var(--px, 50%);
+  display: none;
+}
+.u2-decwrap:has(> .u2-decp:not([hidden]))::after {
+  content: '';
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 57px;
+  width: 14px;
+  height: 14px;
+  margin-left: -8.5px;
+  background: var(--paper);
+  border-left: var(--line);
+  border-top: var(--line);
+  border-top-left-radius: 3px;
+  transform: rotate(45deg);
+  pointer-events: none;
 }
 .u2-decp h4 {
   margin: 8px 2px 4px;
