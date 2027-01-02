@@ -567,6 +567,7 @@ function updateSettlement(dt) {
   offerSuccession();
   perfPiece('succession');
   lifeTick(); // the line's life events as cards and an alert (page/ui2life), after the succession is known
+  perfPiece('life events');
   // Where there is wood the hearth is lit in the evening until bedtime, the supper on it, round daybreak, and all through the
   // winter; it is banked for the night otherwise. A lit hearth sends smoke out of the smoke hole, and after dark its light shows.
   const fireHours =
@@ -640,6 +641,7 @@ function updateSettlement(dt) {
       }
     }
   }
+  perfPiece('houses, fires');
   namesShown();
   for (const l of labels) {
     l.t.scale.set(NAME_SCALE / cam.z);
@@ -652,4 +654,5 @@ function updateSettlement(dt) {
     tAcc = 0;
     if (drawerTab) renderDrawer();
   }
+  perfPiece('names, drawer');
 }
