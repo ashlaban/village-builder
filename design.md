@@ -115,6 +115,21 @@ against its window; today is what is happening and why, not where planning is do
 part of its work; a cut is ordinary and marked only when something is lost by it; and leaving work undone is an act like adding
 it, with its cost shown.
 
+### The level of abstraction (Kim, 2 January 2027)
+
+Decided (Kim, 2 January). One **game-day** is a typical day that stands for one **real-week**. The game follows every person and measures
+their life in real-weeks. Anything new is read against these rules:
+
+- **Everyday things** (a meal, the walk to the field) are shown once a game-day and stand for all of their kind in that real-week: right in
+  amount over a game-year, not in number.
+- **A repeated event** is held once and stands for its whole group: the rite, held once in a game-season, stands for the weekly rites of that
+  real-season. Whoever misses it misses the group, for now: a matter of difficulty, to be tuned.
+- **Short things** are gathered so that the real time adds up: five colds of three real-days in a real-year are one cold of two game-days
+  in a game-year. What comes to less than a game-day in a game-year is gathered over several game-years.
+- **Long or rare events** keep their real frequency and their real length, one real-week to a game-day: a broken leg of eight real-weeks
+  lasts eight game-days, and is as rare as in real life.
+- **The smallest thing planned** is one person's game-day, and the smallest body is the person: no body parts.
+
 ### Principles for decisions (Kim, 12 and 14 November 2026; extended 24 November)
 
 Decided, in a discussion of the open questions and a revision two days later. They say how a question is answered when the sections
