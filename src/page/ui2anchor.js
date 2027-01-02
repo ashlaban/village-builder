@@ -855,7 +855,7 @@ function anchorPeople(list) {
         age = `<span class="u2-anum">${Math.floor(p.age)}</span>`;
       if (p.id === me)
         return (
-          `<li data-hud="faceof" data-pawn="${p.id}">${face}<span>${esc(p.given)}</span>${age}` +
+          `<li data-hud="faceof" data-pawn="${p.id}">${face}<span class="u2-awho"><span>${esc(p.given)}</span>${effectMarks(p.id)}</span>${age}` +
           `<span class="u2-abond"></span><b class="you">${actIcon('me')}</b></li>`
         );
       const o = me >= 0 ? Math.round(100 * Sim.opinionOf(st, p.id, me)) : 0,
@@ -863,7 +863,7 @@ function anchorPeople(list) {
         k = me >= 0 ? Sim.bond(st, me, p.id) : null,
         word = k ? Sim.bondWord(st, me, p.id) : '';
       return (
-        `<li data-hud="faceof" data-pawn="${p.id}">${face}<span>${esc(p.given)}</span>${age}` +
+        `<li data-hud="faceof" data-pawn="${p.id}">${face}<span class="u2-awho"><span>${esc(p.given)}</span>${effectMarks(p.id)}</span>${age}` +
         `<span class="u2-abond" title="${esc(word || '')}">${k ? `${bondIcon(k)}<small>${esc(word)}</small>` : ''}</span>` +
         `<b class="o${band}" title="${esc(`Opinion of you: ${o > 0 ? '+' : ''}${o}`)}">${o > 0 ? '+' : ''}${o}</b></li>`
       );
