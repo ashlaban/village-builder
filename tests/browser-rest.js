@@ -21,6 +21,12 @@ const html = builtPage().replace(
     'while (!job.out.whole && !job.gen.next().done); const on = !!(job.out.whole && job.out.whole.width); dropJob(); if (on) return true; chunks.get(k).stale = false; } }, ' +
     'own: () => new Set([...chunks.values()].flatMap((c) => [c.spr, c.way]).filter(Boolean).map((s) => s.texture.source.resource)), ' +
     'unload: (k) => chunks.get(k).spr.texture.source.unload(), far: () => { for (const c of chunks.values()) if (!c.spr.visible) c.seen = -1e9; }, ' +
+    // the pictures that never change (page/setup texKept): the page's own widths, and a sum of what the card holds of each
+    'kept: () => { const t = app.renderer.texture, gl = app.renderer.gl; return t.managedTextures.filter((s) => drawnAgain.has(s)).map((s) => { ' +
+    'const px = new Uint8Array(4 * s.pixelWidth * s.pixelHeight), fb = gl.createFramebuffer(), was = gl.getParameter(gl.FRAMEBUFFER_BINDING); ' +
+    'gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.getGlSource(s).texture, 0); ' +
+    'gl.readPixels(0, 0, s.pixelWidth, s.pixelHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, was); gl.deleteFramebuffer(fb); ' +
+    'let h = 0, full = 0; for (const v of px) { h = (Math.imul(h, 31) + v) | 0; if (v) full++; } return { uid: s.uid, own: s.resource.width, h, full }; }); }, ' +
     'card: (on) => { const x = (window.__rs.ext ??= app.renderer.gl.getExtension("WEBGL_lose_context")); on ? x.restoreContext() : x.loseContext(); } };',
 );
 assert(html.includes('window.__rs'), 'page hook exists');
@@ -141,7 +147,13 @@ assert(html.includes('window.__rs'), 'page hook exists');
     const after = await page.evaluate(() => window.__rs.all());
     assert(!after.some((c) => c.k === out.k && c.width === 0), 'an area whose picture is gone is not kept empty');
     assert(!after.some((c) => !c.shown && c.land), 'the land of areas long out of view is let go');
-    // the browser takes the card away and gives it back: what is in sight is painted again
+    // the browser takes the card away and gives it back: what is in sight is painted again, and the pictures that never change, which the
+    // page keeps no copy of, drawn again the same
+    const kept = await page.evaluate(() => window.__rs.kept());
+    assert(
+      kept.length > 20 && kept.every((s) => s.own === 0 && s.full),
+      `held on the card alone: ${JSON.stringify(kept)}`,
+    );
     await page.evaluate(() => window.__rs.card(false));
     await page.waitForTimeout(200);
     // painted meanwhile, with no card to hold it
@@ -161,6 +173,7 @@ assert(html.includes('window.__rs'), 'page hook exists');
       (await page.evaluate(() => window.__rs.all())).some((c) => c.l === 0 && c.shown),
       'painted again once the card is back',
     );
+    assert.deepStrictEqual(await page.evaluate(() => window.__rs.kept()), kept, 'each drawn again as it was');
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log(`browser-rest: ok (${r.was.length} pictures, ${r.now.length} once the page is left)`);
   } finally {
