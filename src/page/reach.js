@@ -5,8 +5,9 @@
 // unladen, one way). In a game that is the ground as it stands now; in the editor, with no run, the ground a normal winter has at
 // the start date chosen (sim/climate normalGroundAt), as the map is painted. A band ends at an hour the rules compare a walk
 // against, read from the rules so that it follows their tuning; a dark line runs where one band meets the next. Land further than
-// the route search goes is grey, land with no way to it by land is left as it is. The origin is the tile last selected by a click (a
-// house or a green as well); it is measured again every REACH_EVERY seconds, since paths wear and bridges are built, and drawn again
+// the route search goes is grey, land with no way to it by land is left as it is. The origin is the
+// played pawn's farm until a tile is tapped, then the tile last tapped (a house or a green as well); it is measured again every
+// REACH_EVERY seconds, since paths wear and bridges are built, and drawn again
 // only when a tile's band has changed. The lines are a drawing of their own, made again when the zoom halves or doubles, so that
 // they stay at least REACH_LINE pixels wide. The bands are the hours of the way a walker chooses (time weighed with discomfort,
 // VB-448), from the one origin only (Kim, 19 Dec 2026: one source, no way drawn between two clicks).
@@ -140,9 +141,16 @@ function drawReachLines() {
   g.circle(w.hx[from], w.hy[from], w.R * 0.75).stroke({ width: px * 1.6, color: 0x1a0c2a });
   g.circle(w.hx[from], w.hy[from], w.R * 0.75).stroke({ width: px * 0.7, color: 0xffffff });
 }
-// The tile a click selected, if a walk can start there: land, a house or a green; a selected person keeps the origin as it is.
+// The tile to measure from, if a walk can start there; -1 keeps the origin as it is. In play it is the tile tapped, or the one whose panel
+// is open (the farmstead's, a green's), and with no origin yet the played pawn's own farm, so that the overlay is never empty. Elsewhere
+// it is the tile a click selected; a selected person keeps the origin.
 function reachPick() {
-  return selectionPinned && selPawn < 0 && sel >= 0 && sel < w.N && VB['sim/walking'].passable(w, sel) ? sel : -1;
+  let t = selectionPinned && selPawn < 0 ? sel : -1;
+  if (u2Live() && st && !choose) {
+    const { f } = playedHouse();
+    t = ui.at >= 0 ? ui.at : ui.panel && ui.panel.tile >= 0 ? ui.panel.tile : reachFrom < 0 && f ? f.house : -1;
+  }
+  return t >= 0 && t < w.N && VB['sim/walking'].passable(w, t) ? t : -1;
 }
 function setReach(on) {
   reachOn = on;
