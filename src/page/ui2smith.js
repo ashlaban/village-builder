@@ -48,7 +48,11 @@ function trayShops(f) {
       line: W.say,
       s: p ? 'build' : !V ? 'has' : why ? 'no' : 'can',
       why: why || '',
-      needs: V && { hours: V.hours, timber: V.takes.timber || 0, loads: shopLoads(what, V.takes, hh, f) },
+      needs: V && {
+        hours: stepHours([{ kind: 'raisestage', hours: V.hours }]),
+        timber: V.takes.timber || 0,
+        loads: shopLoads(what, V.takes, hh, f),
+      },
       left: p ? projectLeft(p) : 0,
       gives: V ? [shopGives(V)] : [],
       free: true,

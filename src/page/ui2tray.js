@@ -53,7 +53,8 @@ function trayYard(x) {
     head = holdsRole('household'),
     s = yardState(x),
     life = x.what === 'roof' ? roofLeft(x.e, '') : null,
-    slow = ['foundation', 'roof', 'walls'].includes(x.what);
+    slow = ['foundation', 'roof', 'walls'].includes(x.what),
+    hours = yardHours(x);
   return {
     k: x.what,
     name: L.name,
@@ -61,8 +62,8 @@ function trayYard(x) {
     line: L.line,
     s: s === 'can' && !head ? 'no' : s,
     why: head ? x.e.why : 'only the head of the household has it built',
-    needs: x.e.needs,
-    left: x.e.building ? x.e.building.hoursLeft : 0,
+    needs: x.e.needs && { ...x.e.needs, hours },
+    left: x.e.building ? hours : 0,
     gives: [...trayGive(yardGives(x.what, x.e)), ...(slow ? [SLOW_WEAR] : []), ...(life ? [life] : [])],
     kind: x.kind,
     what: x.what,
@@ -72,7 +73,7 @@ function trayYard(x) {
 }
 // The walls of stone building x of the yard may have
 const trayWalls = (x) => ({
-  ...trayYard({ what: 'walls', e: x.walls, built: false, kind: 'stonewalls' }),
+  ...trayYard({ what: 'walls', of: x.what, e: x.walls, built: false, kind: 'stonewalls' }),
   name: `${ladderOf(x.what).name} in stone`,
   what: x.what,
 });
@@ -222,7 +223,8 @@ function trayHall(f) {
         ? 'it takes a farmhouse first'
         : courtNext()
           ? courtWhy()
-          : (x && x.why) || 'one is under way';
+          : (x && x.why) || 'one is under way',
+    hours = yardHours({ what: 'hall', kind: 'upgrade', e: { ...x, needs, building: b } });
   return {
     k: 'hall',
     name: L.name,
@@ -230,8 +232,8 @@ function trayHall(f) {
     line: L.line,
     s: V.rung === 'hall' ? 'has' : b ? 'build' : x && x.planned ? 'plan' : why ? 'no' : 'can',
     why,
-    needs,
-    left: b ? b.hoursLeft : 0,
+    needs: { ...needs, hours },
+    left: b ? hours : 0,
     gives: [
       {
         k: 'room',
@@ -273,9 +275,13 @@ function trayOrder(v, x) {
     left: p ? projectLeft(p) : 0,
   };
 }
-// The hours left of project plan p, of its steps from the open one on
+// The hours left of project plan p, of its steps from the open one on, as the head reckons them (page/ui2build stepHours)
 const projectLeft = (p) =>
-  Math.max(0, p.steps.slice(p.open || 0).reduce((n, s) => n + (s.hours || 0), 0) - (p.steps[p.open || 0]?.done || 0));
+  stepHours(
+    p.steps
+      .slice(p.open || 0)
+      .map((s, i) => ({ kind: s.kind, hours: Math.max(0, (s.hours || 0) - (i ? 0 : s.done || 0)) })),
+  );
 /** @returns {TrayItem} */
 function trayGreen(v) {
   const pawn = st.player.pawn,
@@ -287,7 +293,7 @@ function trayGreen(v) {
     line: 'Open ground in the middle of the village, where its people meet. Its well is dug there next.',
     project: 'green',
     why: farms < 2 ? 'a green is for a village of two farms or more' : null,
-    needs: { hours: VB['sim/rules'].BUILD.greenHours },
+    needs: { hours: stepHours([{ kind: 'green', hours: VB['sim/rules'].BUILD.greenHours }]) },
     place: 'green',
     site: (i) =>
       Sim.greenWhy(st, pawn, i) === null
@@ -321,7 +327,7 @@ function trayWell(v) {
     on: v.center,
     why: next ? null : 'the ground of the green has no water to dig for',
     needs: next && {
-      hours: next.steps.reduce((n, s) => n + s.hours, 0),
+      hours: stepHours(next.steps.map(({ kind, hours }) => ({ kind, hours }))),
       stone: Math.ceil(next.steps.reduce((n, s) => n + (s.stone || 0), 0)),
     },
     cut: true, // its stone comes from every farm's heap

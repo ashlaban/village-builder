@@ -26,6 +26,7 @@ import * as M_sim_sites from './sites.ts';
 import { KINDS, headCmd } from './kinds.ts';
 import { ROOF, GOOD as TILES, roofWhy, askedFor as tilesAsked, key as roofKey } from './roof.ts';
 import * as Stonewalls from './stonewalls.ts';
+import { stepEstimate } from './estimate.ts';
 import { rungWhy, foundationWhy, tileroofWhy, stonewallsWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
 import { goals } from './tasks.ts';
 import { roundOf, hallWhy } from './greathouse.ts';
@@ -599,4 +600,21 @@ const outbuilding = {
     y.kind === 'timber' && !st.villages[where.f.village].wood.length ? ['wood', where.what] : null,
 };
 goals('sim/upgrade', { outbuilding: [outbuilding, 2140] });
-export { ownRung, withTrips };
+// The hours of one hand that building steps `list` are to pawn id, done by its household (sim/estimate stepEstimate): their work, and the
+// loads they lack fetched first (withTrips), less the timber at home but for what is felled on the spot (`spot`). For what no goal of the
+// plan says yet (sim/whogoes whoOffer): a building that waits for something, a new farm, a work of the village's. Reads only.
+function buildWork(st: State, id: number, list: PlanStep[], spot = false) {
+  const hid = st.pawns[id].household,
+    hh = hid === null ? null : st.households[hid],
+    f = farmOf(st, hid);
+  if (!hh || !f) return list.reduce((n, s) => n + (s.hours ?? 0), 0);
+  const fetched = spot
+    ? list.map((s) => (s.timber ? { ...s, timber: s.timber + Math.max(0, timberHome(st, hh)) } : s))
+    : list;
+  return withTrips(st, f, hh, fetched, null).reduce(
+    (n, x) =>
+      n + stepEstimate(st, id, hid, f.house, { kind: x.kind, hours: x.hours ?? 0, n: x.n, job: null }, null, [id]).mid,
+    0,
+  );
+}
+export { ownRung, withTrips, buildWork };

@@ -95,11 +95,46 @@ LADDER.pottery = {
 // (the walls of one building being laid are 'walls:' and its name: sim/ladder)
 const ladderOf = (k) =>
   LADDER[String(k).startsWith('walls:') ? 'walls' : k] || { name: cap(k), icon: () => actIcon('build'), line: '' };
+// ---- how long it takes ----
+// The hours of one hand that a building takes, its timber and stone fetched, as the household's head reckons them: one number on the build
+// menu, its card, the ring, the farm's panel and in Who goes where. Of a task the plan can hold, or has begun, its own (Sim.whoOffer),
+// what is left of it; 0 where the plan has none such.
+const planHours = (kind, what, i) => Sim.whoOffer(st, played(), kind, i, 1, buildArgs(kind, what, i).what);
+// The same of steps {kind, hours, timber, stone} that no task of the plan says; `spot`: their timber is felled where they are built
+const stepHours = (list, spot = false) => VB['sim/upgrade'].buildWork(st, played(), list, spot);
+// Of building x of the yard (yardEntries; `of`, the building that walls of stone are for)
+function yardHours(x) {
+  const { e, kind } = x,
+    what = x.of ?? x.what,
+    n = e.needs || {},
+    b = e.building && e.building.step ? e.building : null;
+  if (x.built) return 0;
+  const plan = kind && (e.ok || e.planned || b) ? planHours(kind, what, playedHouse().f.house) : 0;
+  if (plan) return plan;
+  if (b) return stepHours([{ kind: 'raise', hours: b.hoursLeft }]);
+  const stages = yardStages(x.what),
+    at = Math.max(
+      0,
+      stages.findIndex((s) => /walls|frame/.test(s.kind)),
+    );
+  return stepHours([
+    ...(n.stone ? [{ kind: 'pick', hours: Sim.KINDS.pick.hours * n.stone }] : []),
+    ...(stages.length ? stages : [{ kind: 'raise', hours: n.hours || 0 }]).map((s, i) =>
+      i === at && n.timber ? { ...s, timber: n.timber } : s,
+    ),
+  ]);
+}
+// Of what is being built at a farm now (Sim.farmView's building): the hours left
+function buildingLeft(V) {
+  const b = V.building,
+    x = yardEntries(V).find((y) => y.what === b.what && y.e.building);
+  return x ? yardHours(x) : stepHours([{ kind: 'raise', hours: b.hoursLeft }]);
+}
 // What is being built at farm f now, in words, or ''.
 function ladderBuilding(V) {
   const b = V && V.building;
   if (!b || !b.step) return '';
-  return `Building the ${ladderOf(b.what).name.toLowerCase()}: ${kindName(b.step).toLowerCase()} now, about ${fmtWork(b.hoursLeft)} of work left.`;
+  return `Building the ${ladderOf(b.what).name.toLowerCase()}: ${kindName(b.step).toLowerCase()} now, about ${fmtWork(buildingLeft(V))} of work left.`;
 }
 // What a building takes, as chips: the work (stopwatch), the timber, the stone, the tiles; pre: the row's key prefix. needs:
 // {hours, timber, stone, tiles}.
@@ -331,7 +366,7 @@ function yardBar(x) {
   if (!stages.length) return '';
   const part = (t, i) =>
     `<span class="${i < at ? 'done' : i === at ? 'now' : ''}" style="flex:${t.hours}">` +
-    `${yardStageIcon(t.kind)}<b>${esc(fmtWork(t.hours, 'short'))}</b></span>`;
+    `${yardStageIcon(t.kind)}<b>${esc(fmtWork(stepHours([t]), 'short'))}</b></span>`;
   return `<div class="u2-stages">${stages.map(part).join('')}</div>`;
 }
 // A building's recipe for a ring act's unfold (page/ui2kit Recipe): the timber, stone and tiles it takes (needs: {hours, timber, stone, tiles}),
