@@ -104,6 +104,25 @@ function lightAt(hour, c) {
 }
 const texFrom = (canvas, opts = {}) =>
   new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: canvas, ...opts }) });
+// A picture that never changes, held on the graphics card alone (Kim, 2 Jan 2027: phones are short of memory): the page's own canvas is
+// emptied as the card has it, and drawn again by `draw`, which must draw the same each time, should the browser take the card away. Pixi
+// would let go of one not shown for a minute, and showing it then would wait for the drawing: it does not.
+const drawnAgain = new WeakMap(); // the picture's source -> draw
+function texKept(draw, opts = {}) {
+  const canvas = draw(),
+    texture = texFrom(canvas, { resolution: canvas.artK || 1, autoGarbageCollect: false, ...opts });
+  drawnAgain.set(texture.source, draw);
+  return texture;
+}
+const cardTextures = /** @type {any} */ (app.renderer).texture,
+  sendToCard = cardTextures?.onSourceUpdate;
+if (sendToCard)
+  cardTextures.onSourceUpdate = function (source) {
+    const draw = drawnAgain.get(source);
+    if (draw && !source.resource.width) source.resource = draw();
+    sendToCard.call(this, source);
+    if (draw) source.resource.width = 0;
+  };
 
 // ---- layers, bottom to top ----
 const world = new PIXI.Container();
@@ -239,8 +258,8 @@ function cloudCanvas(seed) {
   }
   return c;
 }
-const waveTex = texFrom(waveCanvas(), { addressMode: 'repeat' });
-const cloudTex = [1, 2, 3, 4].map((s) => texFrom(cloudCanvas(s * 97), { resolution: CLOUD_K }));
+const waveTex = texKept(waveCanvas, { addressMode: 'repeat' });
+const cloudTex = [1, 2, 3, 4].map((s) => texKept(() => cloudCanvas(s * 97), { resolution: CLOUD_K }));
 
 // ---- state ----
 let w = null,

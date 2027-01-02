@@ -614,7 +614,8 @@ function partCanvases(k = 1) {
   for (const n of loads) P[n] = contoured(P[n], 0.8 * k);
   return P;
 }
-function buildAtlas() {
+// Every part of a person painted on one canvas, and where each lies on it, in texels.
+function atlasSheet() {
   const k = RIG_K,
     P = { ...partCanvases(k), ...loadCanvases(k), ...workCanvases(k) },
     names = Object.keys(P),
@@ -637,9 +638,22 @@ function buildAtlas() {
   const canvas = makeCanvas(W, y + rowH + 2),
     g = canvas.getContext('2d');
   for (const n of names) g.drawImage(P[n], pos[n][0], pos[n][1]);
-  const source = new PIXI.CanvasSource({ resource: canvas, autoGenerateMipmaps: true, resolution: k });
-  const tex = {};
-  for (const n of names) tex[n] = new PIXI.Texture({ source, frame: new PIXI.Rectangle(...pos[n].map((q) => q / k)) });
+  return { canvas, pos };
+}
+function buildAtlas() {
+  const k = RIG_K,
+    tex = {};
+  let pos;
+  const { source } = texKept(
+    () => {
+      const sheet = atlasSheet();
+      pos = sheet.pos;
+      return sheet.canvas;
+    },
+    { autoGenerateMipmaps: true, resolution: k },
+  );
+  for (const n of Object.keys(pos))
+    tex[n] = new PIXI.Texture({ source, frame: new PIXI.Rectangle(...pos[n].map((q) => q / k)) });
   return tex;
 }
 

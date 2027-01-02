@@ -339,10 +339,8 @@ const inStoneWalls = (draw, snow = false) => {
 function stoneArt(key, i = 0) {
   const k = `${key}/${i}`;
   if (!art.stone[k]) {
-    const T = (snow) => {
-      const c = inStoneWalls(() => (STONE_ART[key] ?? CRAFT[key].canvas)(i), snow);
-      return texFrom(c, { autoGenerateMipmaps: true, resolution: c.artK || 1 });
-    };
+    const draw = (snow) => inStoneWalls(() => (STONE_ART[key] ?? CRAFT[key].canvas)(i), snow),
+      T = (snow) => texKept(() => draw(snow), { autoGenerateMipmaps: true });
     art.stone[k] = T(false);
     art.snowOf.set(art.stone[k], T(true));
   }
@@ -374,74 +372,73 @@ function snowLook(t) {
   return drawn;
 }
 function makeArt(R) {
-  const T = (c) => texFrom(c, { autoGenerateMipmaps: true, resolution: c.artK || 1 });
-  // a building drawn at its first use, and its look under snow (page/farmart roofSnow) at that one's
-  const B = (draw) => {
-    const t = T(draw());
-    art.snowOf.set(t, () => {
+  const T = (draw) => texKept(draw, { autoGenerateMipmaps: true }),
+    inSnow = (draw) => () => {
       roofSnow = true;
       const c = draw();
       roofSnow = false;
-      return T(c);
-    });
+      return c;
+    };
+  // a building drawn at its first use, and its look under snow (page/farmart roofSnow) at that one's
+  const B = (draw) => {
+    const t = T(draw);
+    art.snowOf.set(t, () => T(inSnow(draw)));
     return t;
   };
   fieldTex = {};
   workedShapes = {}; // of the old world's tile size (page/fieldpart)
-  for (const k of Object.keys(FIELD_P)) fieldTex[k] = T(fieldCanvas(k, R));
-  for (const k of ['grass', 'mown', 'aftermath', 'snow']) fieldTex['meadow-' + k] = T(meadowCanvas(k, R));
+  for (const k of Object.keys(FIELD_P)) fieldTex[k] = T(() => fieldCanvas(k, R));
+  for (const k of ['grass', 'mown', 'aftermath', 'snow']) fieldTex['meadow-' + k] = T(() => meadowCanvas(k, R));
   art = {
     stone: {}, // the looks in walls of stone drawn so far (stoneArt)
-    stuga: [0, 1, 2].map((v) => T(stugaCanvas(v))),
+    stuga: [0, 1, 2].map((v) => T(() => stugaCanvas(v))),
     hall: atFirstUse([0, 1, 2, 3].map((decor) => () => B(() => hallCanvas(decor)))), // page/hallart, by its rounds of decoration
     hallTiled: atFirstUse([0, 1, 2, 3].map((decor) => () => B(() => hallCanvas(decor, true)))),
-    hallLit: atFirstUse([() => T(hallLitCanvas())]),
-    stugaTiled: [0, 1, 2].map((v) => T(stugaCanvas(v, true))),
-    harbre: T(harbreCanvas()),
-    lada: T(ladaCanvas()),
-    wood: [0, 1, 2, 3].map((l) => T(woodpileCanvas(l))),
-    sweep: T(wellSweepCanvas()),
-    curb: T(curbCanvas()),
-    stook: [0, 1].map((v) => T(stookCanvas(v))),
-    yard: T(yardCanvas()),
+    hallLit: atFirstUse([() => T(hallLitCanvas)]),
+    stugaTiled: [0, 1, 2].map((v) => T(() => stugaCanvas(v, true))),
+    harbre: T(harbreCanvas),
+    lada: T(ladaCanvas),
+    wood: [0, 1, 2, 3].map((l) => T(() => woodpileCanvas(l))),
+    sweep: T(wellSweepCanvas),
+    curb: T(curbCanvas),
+    stook: [0, 1].map((v) => T(() => stookCanvas(v))),
+    yard: T(yardCanvas),
     cart: Object.fromEntries(
       ['hand', 'ox'].map((kind) => [
         kind,
         Object.fromEntries(
           ['none', 'sheaf', 'hay', 'logs', 'sack'].map((load) => [
             load,
-            [false, true].map((worn) => T(cartCanvas(kind, load, worn))),
+            [false, true].map((worn) => T(() => cartCanvas(kind, load, worn))),
           ]),
         ),
       ]),
     ),
-    puff: T(puffCanvas()),
-    byre: T(byreCanvas()),
-    lit: T(stugaLitCanvas()),
-    glow: T(glowCanvas()),
-    haystack: [0, 1, 2, 3].map((l) => T(haystackCanvas(l))),
-    manure: [0, 1, 2].map((l) => T(manureCanvas(l))),
+    puff: T(puffCanvas),
+    byre: T(byreCanvas),
+    lit: T(stugaLitCanvas),
+    glow: T(glowCanvas),
+    haystack: [0, 1, 2, 3].map((l) => T(() => haystackCanvas(l))),
+    manure: [0, 1, 2].map((l) => T(() => manureCanvas(l))),
     craft: craftTextures(B), // by the facility's kind: [its fire out, its fire lit] (page/craftart)
-    pile: Object.fromEntries(Object.keys(PILES).map((look) => [look, T(pileCanvas(look))])), // page/stillart
-    boat: T(boatCanvas()),
-    rowed: T(rowedCanvas()), // a boat at sea (page/stillart)
-    saltPan: T(saltPanCanvas()), // page/workart
-    halfRoof: T(halfRoofCanvas()), // page/buildart
-    ditch: T(ditchCanvas()),
-    cow: COATS.map((_, k) => [T(cowCanvas(k, 0)), T(cowCanvas(k, 1))]),
-    sheep: [T(sheepCanvas(0)), T(sheepCanvas(1))],
-    deer: [0, 1].map((coat) => [T(deerCanvas(coat, 0)), T(deerCanvas(coat, 1))]), // roe deer (VB-139, page/deer)
+    pile: Object.fromEntries(Object.keys(PILES).map((look) => [look, T(() => pileCanvas(look))])), // page/stillart
+    boat: T(boatCanvas),
+    rowed: T(rowedCanvas), // a boat at sea (page/stillart)
+    saltPan: T(saltPanCanvas), // page/workart
+    halfRoof: T(halfRoofCanvas), // page/buildart
+    ditch: T(ditchCanvas),
+    cow: COATS.map((_, k) => [T(() => cowCanvas(k, 0)), T(() => cowCanvas(k, 1))]),
+    sheep: [T(() => sheepCanvas(0)), T(() => sheepCanvas(1))],
+    deer: [0, 1].map((coat) => [T(() => deerCanvas(coat, 0)), T(() => deerCanvas(coat, 1))]), // roe deer (VB-139, page/deer)
   };
   // the buildings under snow (VB-083): each roof's texture beside the same building's with snow on its roof (page/farmart roofSnow)
-  roofSnow = true;
   art.snowOf = new Map([
-    ...art.stuga.map((t, v) => [t, T(stugaCanvas(v))]),
-    ...art.stugaTiled.map((t, v) => [t, T(stugaCanvas(v, true))]),
-    [art.harbre, T(harbreCanvas())],
-    [art.lada, T(ladaCanvas())],
-    [art.byre, T(byreCanvas())],
-    [art.boat, T(boatCanvas())],
+    ...art.stuga.map((t, v) => [t, T(inSnow(() => stugaCanvas(v)))]),
+    ...art.stugaTiled.map((t, v) => [t, T(inSnow(() => stugaCanvas(v, true)))]),
+    [art.harbre, T(inSnow(harbreCanvas))],
+    [art.lada, T(inSnow(ladaCanvas))],
+    [art.byre, T(inSnow(byreCanvas))],
+    [art.boat, T(inSnow(boatCanvas))],
   ]);
-  roofSnow = false;
   atlas = buildAtlas();
 }

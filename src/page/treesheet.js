@@ -70,7 +70,13 @@ function treeMesh(trees, order) {
   const S = SPR || (SPR = landSprites());
   if (!treeSheet) {
     treeSheet = paintTreeSheet(S);
-    treeSheet.texture = texFrom(treeSheet.canvas, { autoGenerateMipmaps: true, mipmapFilter: 'linear' });
+    let canvas = treeSheet.canvas;
+    const draw = () => {
+      const c = canvas || paintTreeSheet(S).canvas;
+      canvas = null;
+      return c;
+    };
+    treeSheet.texture = texKept(draw, { autoGenerateMipmaps: true, mipmapFilter: 'linear' });
     L.trees.sortableChildren = true;
   }
   const m = new PIXI.Mesh({ geometry: treeGeometry(trees, S, treeSheet), texture: treeSheet.texture });

@@ -72,7 +72,7 @@ function bubbleCanvas(kind) {
 function drawTalk(show) {
   if (!bubbleTex)
     bubbleTex = Object.fromEntries(
-      ['chat', 'goodTalk', 'crossWords'].map((k) => [k, texFrom(bubbleCanvas(k), { autoGenerateMipmaps: true })]),
+      ['chat', 'goodTalk', 'crossWords'].map((k) => [k, texKept(() => bubbleCanvas(k), { autoGenerateMipmaps: true })]),
     );
   const [x0, y0, x1, y1] = viewRect(20);
   let n = 0;
