@@ -290,6 +290,8 @@ function alertColumn(list, room) {
 // the chain (its first button, "go"); the season's act in the top bar uses it too (page/ui2hud)
 const jumpToAlert = (d) => {
   centreOn(+d.tile);
+  // an act in its card, which stands above the tile: the tile lower, so that the act is clear of the top buttons on a phone
+  if (d.low) cam.y -= (stage.clientHeight * 0.2) / cam.z;
   ui.tab = ui.msg = ui.yinfo = null;
   ui.at = +d.tile;
   ui.goAt = { tile: +d.tile, chain: d.chain };
@@ -429,11 +431,11 @@ const ALERT_GO = [
     title: (g) => TILE_CHAINS[g.chain].name,
     tap: jumpToAlert,
   },
-  // a tile: Jump: go {tile}
+  // a tile: Jump: go {tile}, {low} where its card holds the act
   {
     hud: 'jumpToAlert',
     is: () => true,
-    data: (g) => ({ tile: g.tile }),
+    data: (g) => ({ tile: g.tile, ...(g.low ? { low: 1 } : {}) }),
     icon: () => actIcon('target'),
     label: () => 'Jump',
     say: () => 'Jump to the alert',

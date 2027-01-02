@@ -412,7 +412,12 @@ async function added(page, { at, tap, box, frames, shot }) {
     assert.strictEqual(await lit(), 'true,false');
     await tap('#u2ProjBtn');
     await page.waitForSelector('.u2-jrow [data-k="hay"]');
-    await tap('.u2-jclose');
+    assert.strictEqual(
+      await page.locator('#u2Proj [data-hud="projects"]').count(),
+      0,
+      'no way out of its own on the panel',
+    );
+    await tap('#u2ProjBtn');
     await page.waitForFunction(() => document.getElementById('u2Proj').hidden);
     assert.strictEqual(await lit(), 'false,false');
     // a workshop begun that is in nobody's plan says so, and its button puts its work there (VB-2415)

@@ -342,8 +342,9 @@ function drawChunk(
 }
 // The same roads where they cross fields and meadows, which the page draws over the chunks: painted on a clear canvas of the chunk's
 // size (from make(), asked for only if a road touches a field or meadow of the chunk) and kept only inside those tiles' panes (FIELD_PANE of
-// the tile's radius, as the field art is cut), so the two paintings meet at the pane's edge with nothing painted twice. The canvas, or null.
-const FIELD_PANE = 0.95;
+// the tile's radius, as the field art is cut). The canvas, or null. A pane reaches a little past its tile, where the field fades out over
+// what lies beside it (page/fieldart softEdge; Kim, 2 Jan 2027: the seams between fields and other tiles as seamless as possible).
+const FIELD_PANE = 1.14;
 // The panes of `tiles` as one path on ctx, in map units.
 function panes(ctx: Ctx, w: World, tiles: Iterable<number>) {
   ctx.beginPath();

@@ -281,8 +281,12 @@ const number = (s) => Number(s.replace('−', '-').replace(/[^0-9-]/g, ''));
     assert(await page.locator('#u2Crops').isVisible(), 'the crops take its place');
     await mode('animals');
     assert(await page.locator('#u2Crops').isHidden());
+    const button = () => page.locator('#u2PlanBtn').evaluate((b) => [b.ariaPressed, b.ariaLabel]);
+    assert.deepEqual(await button(), ['true', 'Animal planning: tap to close']);
     await press('#u2PlanBtn');
     assert(await page.locator('#u2Herd').isHidden());
+    assert(await page.locator('#u2Who').isHidden(), 'to the bare map');
+    assert.deepEqual(await button(), ['false', 'Who goes where']);
     assert.deepEqual(errors, []);
     console.log('browser-herd: ok');
   } finally {

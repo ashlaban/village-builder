@@ -121,7 +121,7 @@ function u2ModeNow() {
 }
 function u2SubNow(mode) {
   const subs = U2_SUBS[mode];
-  if (mode === 'plan' && !ui.tab) return ui.crops ? 'crops' : ui.herd ? 'animals' : ui.who ? 'who' : '';
+  if (mode === 'plan' && !ui.tab) return (planScreen() || { k: '' }).k;
   return subs ? (subs.find((s) => s.tab === (ui.tab || null)) || subs[0]).k : '';
 }
 // the corners, and the key of the lens shown (page/ui2key)
