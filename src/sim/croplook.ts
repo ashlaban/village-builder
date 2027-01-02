@@ -15,7 +15,7 @@ import { cropPlan } from './courses.ts';
 import { frozenAt, normalDates } from './climate.ts';
 import { isOpen, shareSown } from './landyear.ts';
 import { goalSteps } from './kinds.ts';
-import { stepEstimate } from './estimate.ts';
+import { handHours } from './estimate.ts';
 
 // A head's own reckoning on paper, at the normal weather and the rules as they stand; nothing here is stored or drawn, and no rule reads it.
 // Every amount is in whole rations, so that the fields of a year add up to it and the years to the farm's.
@@ -68,7 +68,7 @@ function workOn(
   const out = { hours: 0, ox: 0 },
     team = hasTeam(st, hh);
   for (const x of steps) {
-    const h = stepEstimate(st, hh.holder, hh.id, i, x, on, [hh.holder]).mid;
+    const h = handHours(st, hh, i, [x], on);
     out.hours += h;
     if (team && HERD.team.kinds.includes(x.kind)) out.ox += h;
   }
