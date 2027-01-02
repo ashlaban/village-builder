@@ -84,10 +84,18 @@ function memCounted(age) {
     memKept = { st: new WeakRef(st), at: now, ...memRecords(st), ...memFigures() };
   return memKept;
 }
-// The screen: the picture drawn and the one shown, and four samples a point of colour and of depth to smooth the edges (page/setup antialias).
+// The screen: the picture drawn and the one shown, and the depth; where the edges are smoothed (page/setup antialias) four samples a point of
+// colour and of depth.
 // None while a phone's page is left: its canvas is then one pixel (page/chunks screenRest).
+const memSmooth = () => !!(/** @type {any} */ (app.renderer).gl?.getContextAttributes?.()?.antialias);
 const memScreen = () =>
-  screenKept ? 0 : app.screen.width * app.screen.height * (app.renderer.resolution || 1) ** 2 * 4 * (2 + 4 + 4);
+  screenKept
+    ? 0
+    : app.screen.width *
+      app.screen.height *
+      (app.renderer.resolution || 1) ** 2 *
+      4 *
+      (memSmooth() ? 2 + 4 + 4 : 2 + 1);
 // What is held: {name: [bytes, what, how it is known]}, in the order told.
 function memParts(age) {
   const p = memPictures(),

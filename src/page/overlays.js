@@ -6,12 +6,16 @@
 // `refresh` is called every frame, on or off (off, it only drops its dirty marks); `reset` is called for a new world; `keyEl` is its key
 // panel, shown only while it is on; `layer` its drawing's container (the browser check holds that one alone is seen); `key` is its
 // letter, or none for the next free digit.
+// `keeps`: never let go of (chooseOverlay).
 // The old map bar's list of them went with the old interface (Kim, 7 Dec 2026). The hex grid and the regions are not overlays: they are
 // keys of their own (G, R; page/input). The digits 1 to 5 choose a speed and 0 shows none, so an overlay's digit is 6 to 9; past
 // those, the free letters under them, Y, U and I, are handed out in turn (VB-1499).
 const OVERLAYS = [],
   OVERLAY_DIGITS = '6789yui';
-let overlayOn = null;
+const OVERLAY_KEPT = 20e3; // ms
+let overlayOn = null,
+  overlayTimer = 0,
+  overlayPast = null; // the one put away last, kept as drawn
 function registerOverlay(o) {
   if (OVERLAYS.some((p) => p.id === o.id || (o.key && p.key === o.key)))
     throw new Error(`overlay ${o.id}: its id or key is taken`);
@@ -19,6 +23,9 @@ function registerOverlay(o) {
   OVERLAYS.push(o);
 }
 // Show the overlay `id`, the one shown before put away; the one shown again, or null, puts it away and shows none.
+// The one put away last is kept as drawn for OVERLAY_KEPT, as it is often shown again at once. The one before it is let go of, and drawn
+// anew when it is next shown: kept, each took 5 to 30 MB, and a look through all of them 180 MB (1 Jan 2027). One that `keeps` holds
+// little, and would be slow to draw anew or lose a choice of the player's.
 function chooseOverlay(id) {
   const o = OVERLAYS.find((p) => p.id === id) || null,
     was = overlayOn;
@@ -26,6 +33,14 @@ function chooseOverlay(id) {
     overlayOn = null;
     was.set(false);
     was.keyEl.hidden = true;
+    const past = overlayPast;
+    overlayPast = was;
+    if (past && past !== was && past !== o && !past.keeps) past.reset();
+    clearTimeout(overlayTimer);
+    overlayTimer = setTimeout(() => {
+      if (overlayPast && overlayPast !== overlayOn && !overlayPast.keeps) overlayPast.reset();
+      overlayPast = null;
+    }, OVERLAY_KEPT);
   }
   if (o && o !== was) {
     overlayOn = o;
@@ -45,6 +60,21 @@ function overlayShortcut(k) {
   if (k === '[' || k === ']') return () => stepOverlay(k === '[' ? -1 : 1);
   const o = OVERLAYS.find((p) => p.key === k);
   return o ? () => chooseOverlay(o.id) : null;
+}
+// A long drawing of an overlay's, done in steps (a generator's) of SLOW_MS a frame while it is shown: start(steps), run() from its refresh,
+// stop() when the world goes. What is painted shows at once, the rest as it comes. At the first tap the whole of it held a phone for up to
+// 1.6 s (Kim's report, 1 Jan 2027).
+const SLOW_MS = 10;
+function slowly() {
+  let steps = null;
+  return {
+    start: (/** @type {Generator} */ g) => void (steps = g),
+    stop: () => void (steps = null),
+    run() {
+      const t0 = performance.now();
+      while (steps && performance.now() - t0 < SLOW_MS) if (steps.next().done) steps = null;
+    },
+  };
 }
 // Where an overlay writes: a container over the houses and the trees, under the places' names, seen while the overlay's own `layer` is. Its
 // tints stay in `layer`, under them (Kim, 23 Dec 2026: numbers were hidden behind the houses).
@@ -196,6 +226,12 @@ function markMesh(colour, alpha) {
       }
     },
   };
+}
+// An overlay's own picture let go of, its canvas emptied at once: a phone keeps a dropped canvas's memory until it collects it (page/memory).
+function dropPicture(sprite) {
+  const c = sprite.texture.source.resource;
+  sprite.destroy({ texture: true, textureSource: true });
+  c.width = c.height = 0;
 }
 const refreshOverlays = () => {
   for (const o of OVERLAYS) o.refresh();

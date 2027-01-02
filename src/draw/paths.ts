@@ -89,22 +89,22 @@ function chunkCurves(w: World, lv: Level, cx: number, cy: number, look: TileLook
 }
 // ---- the paint ----
 // A curve sampled for painting: its points with the way's direction there, [x, y, dx, dy], and its half width.
-type Line = { points: number[][]; half: number };
+type Line = { points: number[]; half: number }; // four numbers a point
 function sampled(c: Curve, step: number, wider: number): Line {
   const n = Math.max(1, Math.ceil(Math.hypot(c[4] - c[0], c[5] - c[1]) / step)),
-    points = [];
+    points: number[] = [];
   for (let k = 0; k <= n; k++) {
     const t = k / n,
       u = 1 - t,
       dx = u * (c[2] - c[0]) + t * (c[4] - c[2]),
       dy = u * (c[3] - c[1]) + t * (c[5] - c[3]),
       l = Math.hypot(dx, dy) || 1;
-    points.push([
+    points.push(
       u * u * c[0] + 2 * u * t * c[2] + t * t * c[4],
       u * u * c[1] + 2 * u * t * c[3] + t * t * c[5],
       dx / l,
       dy / l,
-    ]);
+    );
   }
   return { points, half: (c[6] * wider) / 2 };
 }
@@ -120,11 +120,15 @@ function band(
   ctx.beginPath();
   for (const { points, half } of lines) {
     const h = half + layer.add,
-      n = points.length;
+      n = points.length / 4;
     // out along one side and back along the other, told to ctx as they are worked out: kept in lists first, they were a sixth of all the
     // memory the page made and threw away in a populous game (31 Dec 2026)
     for (let k = 0; k < 2 * n; k++) {
-      const [x, y, dx, dy] = points[k < n ? k : 2 * n - 1 - k],
+      const q = 4 * (k < n ? k : 2 * n - 1 - k),
+        x = points[q],
+        y = points[q + 1],
+        dx = points[q + 2],
+        dy = points[q + 3],
         s = h * (k < n ? 1 : -1),
         e = s * (1 + 2 * layer.wander * noise(x - dy * s, y + dx * s, layer.length, layer.salt));
       if (k) ctx.lineTo(x - dy * e, y + dx * e);
@@ -133,7 +137,9 @@ function band(
     // no closePath: the fill closes each outline itself, and in Chromium each call measures the whole path so far, which froze the
     // page for seconds where many roads were in view
     const r = h * (1 - 0.6 * layer.wander);
-    for (const [x, y] of [points[0], points[points.length - 1]]) {
+    for (let q = 0; q <= 4 * (n - 1); q += Math.max(1, 4 * (n - 1))) {
+      const x = points[q],
+        y = points[q + 1];
       ctx.moveTo(x + r, y);
       ctx.arc(x, y, r, 0, 2 * Math.PI, true);
     }
@@ -148,8 +154,12 @@ function treading(ctx: Ctx, lines: Line[], colour: string) {
   ctx.beginPath();
   for (const { points } of lines) {
     let on = false;
-    for (const [x, y, dx, dy] of points) {
-      const off = 2.4 * noise(x, y, 9, 27),
+    for (let q = 0; q < points.length; q += 4) {
+      const x = points[q],
+        y = points[q + 1],
+        dx = points[q + 2],
+        dy = points[q + 3],
+        off = 2.4 * noise(x, y, 9, 27),
         shown = noise(x, y, 11, 34) > 0;
       if (shown && on) ctx.lineTo(x - dy * off, y + dx * off);
       else if (shown) ctx.moveTo(x - dy * off, y + dx * off);
@@ -168,25 +178,31 @@ function litter(ctx: Ctx, lines: Line[], c: Palette) {
   ctx.lineWidth = 0.75;
   ctx.beginPath();
   for (const { points, half } of lines)
-    points.slice(0, -1).forEach(([x, y, dx, dy], k) => {
-      const at = (n: number) => lattice(Math.round(x * 7), Math.round(y * 7), 40 + n),
-        off = (at(1) - 0.5) * 1.6 * half;
-      if (at(0) < 0.55) spot(at(2) < 0.5 ? c.dark : c.light, x - dy * off, y + dx * off, 0.8, 0.5);
-      if (k % 3 || at(3) > 0.62) return;
-      const e = (at(4) < 0.5 ? 1 : -1) * (half + 0.6 + 1.6 * at(5)),
+    for (let k = 0; 4 * k < points.length - 4; k++) {
+      const x = points[4 * k],
+        y = points[4 * k + 1],
+        dx = points[4 * k + 2],
+        dy = points[4 * k + 3],
+        X7 = Math.round(x * 7),
+        Y7 = Math.round(y * 7),
+        off = (lattice(X7, Y7, 41) - 0.5) * 1.6 * half;
+      if (lattice(X7, Y7, 40) < 0.55)
+        spot(lattice(X7, Y7, 42) < 0.5 ? c.dark : c.light, x - dy * off, y + dx * off, 0.8, 0.5);
+      if (k % 3 || lattice(X7, Y7, 43) > 0.62) continue;
+      const e = (lattice(X7, Y7, 44) < 0.5 ? 1 : -1) * (half + 0.6 + 1.6 * lattice(X7, Y7, 45)),
         X = x - dy * e,
         Y = y + dx * e,
-        size = 0.9 + 0.5 * at(6);
-      if (at(3) > 0.5) {
+        size = 0.9 + 0.5 * lattice(X7, Y7, 46);
+      if (lattice(X7, Y7, 43) > 0.5) {
         spot(STONE.shadow, X + 0.3, Y + 0.5, size, 0.75 * size);
         spot(STONE.top, X, Y, size, 0.75 * size);
-        return;
+        continue;
       }
       for (const s of [-0.9, 0, 0.9]) {
         ctx.moveTo(X + 0.4 * s * size, Y + 1);
         ctx.lineTo(X + s * size, Y + 1 - (s ? 1.7 : 2.3) * size);
       }
-    });
+    }
   ctx.stroke();
   for (const [colour, list] of spots) {
     ctx.fillStyle = colour;
@@ -212,11 +228,11 @@ function paint(ctx: Ctx, curves: Curve[], sc: number, c: Palette) {
 }
 // The straight stretch of a way across its ford, from `from` to `to` map units off the middle of the river.
 function across({ x, y, dir, width }: Ford, from: number, to: number, wider: number): Line {
-  const points = [],
+  const points: number[] = [],
     n = Math.max(1, Math.ceil(Math.abs(to - from) / LOOK.step));
   for (let k = 0; k <= n; k++) {
     const e = from + ((to - from) * k) / n;
-    points.push([x + dir[0] * e, y + dir[1] * e, dir[0], dir[1]]);
+    points.push(x + dir[0] * e, y + dir[1] * e, dir[0], dir[1]);
   }
   return { points, half: (width * wider) / 2 };
 }
@@ -326,8 +342,9 @@ function drawChunk(
 }
 // The same roads where they cross fields and meadows, which the page draws over the chunks: painted on a clear canvas of the chunk's
 // size (from make(), asked for only if a road touches a field or meadow of the chunk) and kept only inside those tiles' panes (FIELD_PANE of
-// the tile's radius, as the field art is cut), so the two paintings meet at the pane's edge with nothing painted twice. The canvas, or null.
-const FIELD_PANE = 0.95;
+// the tile's radius, as the field art is cut). The canvas, or null. A pane reaches a little past its tile, where the field fades out over
+// what lies beside it (page/fieldart softEdge; Kim, 2 Jan 2027: the seams between fields and other tiles as seamless as possible).
+const FIELD_PANE = 1.14;
 // The panes of `tiles` as one path on ctx, in map units.
 function panes(ctx: Ctx, w: World, tiles: Iterable<number>) {
   ctx.beginPath();
@@ -440,5 +457,5 @@ function thin<T extends { t: string; x: number; y: number }>(
   items.length = n;
   return items;
 }
-export { LOOK, FIELD_PANE, NO_BOX, drawChunk, drawOver, panes, thin, widen };
+export { LOOK, FIELD_PANE, NO_BOX, drawChunk, drawOver, thin };
 export type { Box };

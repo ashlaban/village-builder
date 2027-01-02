@@ -12,14 +12,34 @@ function lyingTiles(hh) {
 }
 // What lies there in words, each thing named once.
 const lyingWords = (list) => `Yours, lying here: ${[...new Set(list.map(VB['sim/lying'].whatOf))].join(', ')}`;
+// What was set down a moment ago and is soon taken up again (a cart left for an hour) only flashed at 10x (Kim, 1 Jan 2027): a tile has its
+// triangle once its things have lain for twice SEEN_S seconds of play at the speed now (page/input; at 10x 30 hours, so a cart left
+// overnight has none), and then until they are gone. Paused, all have; and so has what lay there when this was first asked of the run,
+// or of another household.
+/** @type {{st: any, hh: number, at: Map<number, number>}} */
+let lyingSeen = { st: null, hh: -1, at: new Map() }; // by tile, when its things were first seen; -Infinity once it has its triangle
+function lyingShown(hh) {
+  const by = lyingTiles(hh),
+    fresh = lyingSeen.st !== st || lyingSeen.hh !== hh.id;
+  if (fresh) lyingSeen = { st, hh: hh.id, at: new Map() };
+  const { at } = lyingSeen;
+  for (const tile of at.keys()) if (!by.has(tile)) at.delete(tile);
+  for (const tile of by.keys()) {
+    if (!at.has(tile)) at.set(tile, fresh ? -Infinity : st.t);
+    if (seenLong((st.t - at.get(tile)) / 2)) at.set(tile, -Infinity);
+    else by.delete(tile);
+  }
+  return by;
+}
 // For the marks' key (page/ui2land landMarks): what the triangles show.
 const lyingKey = (hh) =>
-  [...lyingTiles(hh)].map(([i, list]) => `${i}@${list[0].x},${list[0].y}:${lyingWords(list)}`).join(';');
+  [...lyingShown(hh)].map(([i, list]) => `${i}@${list[0].x},${list[0].y}:${lyingWords(list)}`).join(';');
 // The marks: one a tile, over its largest pile, so that it stands clear of the round pin on the tile's middle. None on the tile open now, nor on
 // `but` (the landing, which has its own pin). A tap opens the tile with its words.
+// Zoomed out none is told of by its group's pin (Kim, 1 Jan 2027).
 const LYING_LIFT = 17; // how far over a pile's foot the triangle's middle stands, on the landscape
 function lyingPins(hh, but) {
-  return [...lyingTiles(hh)]
+  return [...lyingShown(hh)]
     .filter(([tile]) => tile !== ui.at && tile !== but)
     .map(([tile, list]) => ({
       id: `lying${tile}`,
@@ -29,6 +49,5 @@ function lyingPins(hh, but) {
       html: '<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M2.5 2.5h15L10 15.5z"/></svg>',
       says: true,
       why: `${lyingWords(list)}.`,
-      note: { icon: actIcon('sack'), name: lyingWords(list), n: '', press: 0 },
     }));
 }

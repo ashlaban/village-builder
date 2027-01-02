@@ -11,6 +11,8 @@ import { keptOf } from './hunger.ts';
 import { hourWorth } from './levies.ts';
 import { isOpen } from './kinds.ts';
 import { doneOf } from './work.ts';
+import { finish } from './rests.ts';
+import type { Rests } from './rests.ts';
 // Every household that pays for work today has it on the board (sim/board): its field work it cannot do in time (below), its building
 // (sim/builders), its everyday work (sim/daywork). A hand reads them all and goes to the one that leaves it most over what its hours, the
 // walk among them, are worth at home; the hirer takes the one it wants most of those who come. Those turned away look again, until nobody
@@ -74,13 +76,16 @@ const noticesOf = (st: State, hh: Household): Notice[] =>
   });
 // The hands of households `of` (all, by their ids) are hired for the day, off the board, those promised for it first; who is still short then
 // asks the heads of farms planned by hand for the next
-function hireAll(st: State, of: readonly number[] = st.liveHouseholds ?? []) {
+const hireAll = (st: State, of?: readonly number[]) => finish(hireSteps(st, of));
+// The same, a rest after each household's notices and each round of the hiring (sim/rests).
+function* hireSteps(st: State, of: readonly number[] = st.liveHouseholds ?? []): Rests {
   Ahead.sendPromised(st, (hh) => [...fieldWork(st, hh).values()].reduce((n, h) => n + h, 0));
   const by = new Map<number, Notice[]>();
   for (const id of [...of].sort((x, y) => x - y)) {
     const N = st.households[id].dissolved ? [] : noticesOf(st, st.households[id]);
     if (N.length) by.set(id, N);
     VB.count.noticesPut += N.length;
+    yield;
   }
   const worths = new Map<number, number>(); // an hour's worth at home, by household
   const worthOf = (id: number) => {
@@ -115,6 +120,7 @@ function hireAll(st: State, of: readonly number[] = st.liveHouseholds ?? []) {
       const left = noticesOf(st, hh);
       if (left.length) by.set(id, left);
       else by.delete(id);
+      yield;
     }
     for (const N of by.values()) for (const n of N) n.hands = n.hands.filter((h) => comes(n, h.id));
   }
@@ -123,4 +129,4 @@ function hireAll(st: State, of: readonly number[] = st.liveHouseholds ?? []) {
     if (n) Ahead.ask(st, n.hh, n.kind, n.ask);
   }
 }
-export { hireAll };
+export { hireAll, hireSteps };

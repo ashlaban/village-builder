@@ -254,7 +254,7 @@ function faceSummary(id, p, me) {
     `<div class="u2-facts">${factChips([...facts, crown, known, purse], 'finfo')}</div>${factWords([...facts, known], 'finfo')}` +
     (S && ui.finfo === 'status' ? faceStatus(id, S) : '') +
     (W && ui.finfo === 'wealth' ? faceWealth(id, W) : '') +
-    (id !== me && me >= 0 ? kidActs(id, me) + faceWish(id, me) : '') +
+    (id !== me && me >= 0 ? kidActs(id, me) + letActs(id, me) + handActs(id, me) + faceWish(id, me) : '') +
     (id === me
       ? `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="follow" aria-pressed="${followPlayed}">` +
         `${actIcon('target')} Follow</button>${faceStay(me)}</div>`

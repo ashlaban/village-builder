@@ -238,7 +238,7 @@ function seasonView(hh, f) {
   } else if (c.doy < hay[0]) {
     line = `Haymaking opens in ${fmtDays(hay[0] - c.doy)}`;
     press = 0;
-    chips = [left(actIcon('wait') + actIcon('hay'), hay[0] - c.doy, line)];
+    chips = [{ icon: actIcon('wait') + actIcon('hay'), n: '', label: line }, left('', hay[0] - c.doy, line)]; // two, to stand in two rows
   } else if (c.doy <= hay[1]) {
     const n = hay[1] - c.doy + 1;
     line = `Haymaking: ${fmtDays(n)} left to mow`;
@@ -391,6 +391,7 @@ const renderHud = () => askingOnce(drawHud); // the game asked once for what sev
 function drawHud() {
   const { id, hh, f } = playedHouse();
   if (id < 0 || !hh || !f) return;
+  perfPiece('taps, before the interface'); // drawn from a tap, what the tap did first: it was counted as the alerts'
   alertTick(hh, f); // the events' time on screen (page/ui2alerts)
   perfPiece('alerts');
   u2DrawAt = performance.now(); // the alerts have had their share: the parts after them have theirs

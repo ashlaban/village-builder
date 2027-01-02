@@ -1298,6 +1298,7 @@ console.log(
     'stepUnderWay', // a step of the clock rests half done (sim/clock)
     'courtLots', // the land a household could buy for its great house (sim/courtsale; page/ui2court)
     'save',
+    'saveSteps',
     'villageNameOf', // a village's standing in its parts, its renown and its place among the villages (sim/villagename)
     'dynastyView', // a pawn's dynasty, its legacy and its place among the others (sim/dynasty, VB-2271)
     'fosterOf', // a child living in another house (sim/fosterlings, VB-2259)
@@ -1348,6 +1349,7 @@ console.log(
     'offersTo',
     'bargainTable',
     'askTable',
+    'handsFor',
     'comers',
     'placeTable',
     'successor',

@@ -371,6 +371,25 @@ const errors = [],
     });
     for (const m of bad) fail(m);
   }
+  // A farmer out at a fair with the ox cart whose ox was sold there is drawn: every frame threw until they were home (1 Jan 2027).
+  const carter = await page.evaluate(() => {
+    const P = window.__play,
+      { st, Sim } = P;
+    P.setSpeed(0);
+    const a = st.agents.find((q) => {
+      const p = st.pawns[q.id],
+        hh = p.died === null && p.household !== null && st.households[p.household];
+      return hh && hh.farmstead !== null && !Sim.team(st, hh);
+    });
+    if (!a) return false;
+    a.inside = false;
+    st.households[st.pawns[a.id].household].carts = [
+      { kind: 'ox', cond: 1, structure: 1, built: 0, by: a.id, fair: true },
+    ];
+    P.look(st.farmsteads[st.households[st.pawns[a.id].household].farmstead].house);
+    return true;
+  });
+  if (!carter) fail('no farmer without a team to send to the fair');
   await page.waitForTimeout(1000);
   await browser.close();
   if (errors.length) {

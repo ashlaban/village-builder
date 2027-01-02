@@ -15,7 +15,7 @@ const WALKTO = {
   alpha: 165,
   line: 0.6, // half a contour's width and half a border's, in pixels
   border: 1.3,
-  frame: 600, // tiles painted again a frame, so that a day of snow does not hold the game up
+  frame: 60, // tiles painted between two looks at the clock
 };
 const NEAR_COLOUR = [0xfff5c8, 0xfee08a, 0xfec44f, 0xfb9a3a, 0xe0701c, 0xb04a10, 0x702c0c]; // near to far; the last beyond the last hour
 const NEAR_INK = [44, 32, 28],
@@ -30,6 +30,7 @@ let nearSquares = new Map(), // the picture's squares with land in them, by thei
   nearSaid = null, // the hours and greens as painted: {hours, by}
   nearTodo = [], // the tiles still to be painted again
   nearCost = [];
+const nearJob = slowly();
 const nearBandOf = (h) => {
   const k = WALKTO.hours.findIndex((x) => h <= x);
   return k < 0 ? WALKTO.hours.length : k;
@@ -181,10 +182,11 @@ function nearKey() {
     '</ul><p>One way, on foot. Red line: two villages are as near. No colour: no way by land.</p>';
 }
 function nearWipe() {
-  for (const { s } of nearSquares.values()) s.destroy({ texture: true, textureSource: true });
+  for (const { s } of nearSquares.values()) dropPicture(s);
   nearSquares = new Map();
   nearSaid = null;
   nearTodo = [];
+  nearJob.stop();
   if (nearDots) nearDots.clear();
   if (nearLabels) nearLabels.clear();
 }
@@ -194,15 +196,33 @@ function nearStep(n) {
   nearPaint(list);
   for (const i of list) ((nearSaid.hours[i] = nearHours[i]), (nearSaid.by[i] = nearBy[i]));
 }
+function* nearSteps() {
+  while (nearTodo.length) {
+    nearStep(WALKTO.frame);
+    yield;
+  }
+}
+// Tiles in the order of the picture's squares they lie in, the square nearest the middle of the screen first: what is seen is painted
+// first, and a square goes to the graphics card few times.
+function bySquares(list) {
+  const side = (WALKTO.square * w.STEP) / WALKTO.up,
+    far = (i) => {
+      const a = Math.floor(w.hx[i] / side),
+        b = Math.floor(w.hy[i] / side);
+      return Math.hypot((a + 0.5) * side - cam.x, (b + 0.5) * side - cam.y) * 16 + (a + b * 64) * 1e-3;
+    };
+  return list
+    .map((i) => ({ i, d: far(i) }))
+    .sort((p, q) => p.d - q.d)
+    .map((x) => x.i);
+}
 function drawNearest() {
   if (!w || !st) return;
   nearAt = time;
   nearMeasure();
-  nearTodo = [...nearStirred()];
-  if (!nearSaid) {
-    nearSaid = { hours: new Float32Array(w.N).fill(NaN), by: new Int32Array(w.N).fill(-1) };
-    nearStep(nearTodo.length);
-  }
+  nearTodo = bySquares([...nearStirred()]);
+  if (!nearSaid) nearSaid = { hours: new Float32Array(w.N).fill(NaN), by: new Int32Array(w.N).fill(-1) };
+  nearJob.start(nearSteps());
   if (!nearDots) {
     nearDots = new PIXI.Graphics();
     L.nearest.addChild(nearDots);
@@ -222,7 +242,7 @@ function setNearest(on) {
 function refreshNearest() {
   if (!nearOn || !w || !st) return;
   if (time - nearAt >= WALKTO.every) drawNearest();
-  if (nearTodo.length) nearStep(WALKTO.frame);
+  nearJob.run();
   if (nearLabels && nearHours)
     nearLabels.lay(
       {

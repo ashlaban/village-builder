@@ -16,6 +16,8 @@ const rawHTML = builtPage().replace(
   HOOK +
     ' window.__gatherTest = { get st() { return st; }, marks: () => [...u2Anchor.keys()].filter((k) => k.startsWith("occ")).map((k) => +k.slice(3)), ' +
     'closePanel() { ui.panel = null; redraw("marks"); }, markRect(id) { const a = u2Anchor.get("occ" + id), q = a && a.el.getBoundingClientRect(); return q ? [q.left + q.width / 2, q.top + q.height / 2] : null; }, ' +
+    'marked(v, id, more) { const o = st.occasions.find((x) => x.id === id), was = [speed, o.end]; speed = v; o.end += more; const on = occMarked().some((x) => x.id === id); [speed, o.end] = was; return on; }, ' +
+    'farOut(id) { const was = [cam.z, ui.panel], has = () => occMarked().some((x) => x.id === id); cam.z = 0.2; const open = has(); ui.panel = null; const shut = has(); [cam.z, ui.panel] = was; return open && !shut; }, ' +
     'view(x, y, z) { stopIntro(); cam.x = x; cam.y = y; cam.z = zt = z; vel.x = vel.y = 0; } };',
 );
 const html = browserHTML(rawHTML);
@@ -95,6 +97,14 @@ assert(html.includes('window.__gatherTest'), 'page hook exists');
     assert(o, "a gathering in the played pawn's village within a year");
     await page.evaluate(([x, y]) => window.__gatherTest.view(x, y, 2), [o.x, o.y]);
     await page.waitForFunction((id) => window.__gatherTest.marks().includes(id), o.id);
+    // at a speed where it is over in a blink it has no mark, which would only flash (Kim, 1 Jan 2027); days long, as the fair, it has
+    const marked = (v, more = 0) =>
+      page.evaluate(([v, id, more]) => window.__gatherTest.marked(v, id, more), [v, o.id, more]);
+    assert.deepStrictEqual(
+      [await marked(0), await marked(1), await marked(10), await marked(10, 72)],
+      [true, true, false, true],
+      'a short gathering has its mark paused and at 1x, not at 10x; a long one at 10x too',
+    );
     await page.evaluate(([x, y]) => window.__gatherTest.view(x, y + 120, 1), [o.x, o.y]);
     await page.waitForTimeout(300);
     // its notice: an entry of the alert column, whose Show unfolds the gathering's panel
@@ -111,6 +121,9 @@ assert(html.includes('window.__gatherTest'), 'page hook exists');
     assert(at, 'the mark is on the page');
     await page.mouse.click(at[0], at[1]);
     await page.waitForSelector('.u2-anch.occ');
+    // zoomed out it has none, unless its panel is open (Kim, 1 Jan 2027)
+    assert(await page.evaluate((id) => window.__gatherTest.farOut(id), o.id), 'no mark of its own zoomed out');
+    assert(await marked(10), 'its mark stays at 10x while its panel is open');
     const head = await page.locator('.u2-anch.occ h2').textContent();
     assert(head.length > 0, 'the panel has its title');
     await page.waitForTimeout(500); // a second tap that soon after the one that opened the panel presses nothing in it (page/ui2hud)

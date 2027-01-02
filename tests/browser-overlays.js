@@ -22,6 +22,11 @@ const rawHTML = builtPage().replace(
     'on: () => overlayOn && overlayOn.id, layers: () => OVERLAYS.filter((o) => o.layer.visible).map((o) => o.id), ' +
     'lenses: () => u2LensList().map((l) => l.k), speed: () => speed, choose: (id) => chooseOverlay(id), ' +
     'top: (k) => u2LensTop(k).k, groups: () => U2_LENS_GROUPS.map((g) => ({ k: g.k, lenses: u2GroupLenses(g).map((l) => l.k) })), ' +
+    // what an overlay has drawn: its things on the map, and its meshes' corners in bytes
+    'held: (id) => { const o = OVERLAYS.find((p) => p.id === id), todo = [o.layer], out = [0, 0]; while (todo.length) { const x = todo.pop(); ' +
+    'if (!x.visible && x !== o.layer) continue; out[0]++; todo.push(...x.children); ' +
+    'if (x.geometry && x.geometry.buffers) for (const b of x.geometry.buffers) out[1] += b.data.byteLength; } return out; }, ' +
+    'keeps: (id) => !!OVERLAYS.find((p) => p.id === id).keeps, ' +
     'views: (k) => u2LensViews(u2Lens(k)).map((v) => v.k), ' +
     // VB-1581: the tile card's lines on water (page/water) for the first tile of a kind
     'water: () => { const of = (f) => { for (let i = 0; i < w.N; i++) if (f(i)) return waterLines(i); return null; }; ' +
@@ -188,6 +193,24 @@ const shot = async (page, name) => {
         assert(!(await showing(k, 'through its strip')).open, 'the list stays folded');
       }
     }
+    // a look through them all leaves only the last two drawn (1 Jan 2027: 180 MB on a phone), and each is drawn whole again
+    const through = () =>
+        page.evaluate(async (ids) => {
+          const out = {};
+          for (const id of ids) {
+            window.__ov.choose(id);
+            await new Promise((ok) => setTimeout(ok, 1200)); // the page here draws a frame a second
+            out[id] = window.__ov.held(id);
+          }
+          window.__ov.choose(null);
+          return out;
+        }, CHECKED),
+      CHECKED = ['ground', 'fertility', 'woodland', 'edheight', 'edwind', 'edpress', 'edsoil', 'edwinter', 'nearest'],
+      first = await through();
+    const left = await page.evaluate((ids) => ids.map((id) => [id, window.__ov.held(id)[1]]), CHECKED);
+    for (const [id, bytes] of left.slice(0, -2))
+      assert(bytes < 1000 && first[id][0] > 1, `${id} is let go of: ${bytes} bytes, ${first[id]} when shown`);
+    assert.deepStrictEqual(await through(), first, 'each is drawn again as it was');
     // a second tap puts the lens away: a lens of a group, a view by its lens's button, and the lens of a group of one
     const off = async (id) => {
       if (!(await state()).open) await page.click('#u2LensBtn');

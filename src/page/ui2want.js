@@ -390,6 +390,7 @@ registerOverlay({
   group: 'people',
   set: setWant,
   refresh: refreshWant,
+  keeps: true,
   reset: resetWant,
   layer: L.wanted,
   keyEl: $('wantedKey'),

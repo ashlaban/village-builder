@@ -111,11 +111,12 @@ const CONV = {
 };
 // per module, names whose binding the scan cannot see (parameters, records made at seeding under other names); a judgement, kept short
 const HINTS = {
+  'sim/lands': { T: 'local' }, // the search's tables, derived from the ground and never saved
   'sim/outlook': { left: 'local' }, // what a plan by hand leaves out, made fresh each reckoning
   'sim/surprise': { d: 'local' }, // the review's own data, made fresh each review (sim/plans reviewed)
   culture: { p: 'pawn', s: 'settlement', c: 'culture', nc: 'culture', a: 'local' }, // the culture's people are st.pawns
   'sim/attitudes': { p: 'pawn', s: 'settlement', c: 'culture', a: 'local' }, // the people of the environment are st.pawns
-  'sim/saves': { v: 'local', h: 'household|village', e: 'local' },
+  'sim/saves': { v: 'local', h: 'household|village', e: 'local', path: 'local' },
   'sim/byre': { a: 'candidate' }, // byre: a candidate for slaughter {herd, head | sheep}
   'sim/rng': { r: 'st.rng' },
   'sim/crops': { FIELDS: 'local' }, // a rule's values derived at load from the crops' hours (FIELDS.perHand), not state

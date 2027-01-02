@@ -497,7 +497,7 @@ function* endReview(st: State, c: Cal, noted: Set<string>, whole: boolean, step:
   if (whole) noteAll(st, noted, step);
   yield* allotNoted(st, c);
   hourly = null;
-  if (whole && step === null && c.hour === MORNING.hour) morningAsks(st, c);
+  if (whole && step === null && c.hour === MORNING.hour) yield* morningAsks(st, c);
 }
 // A step of the night (sim/clock): its share of the day's planning, or on the last the asks between households. On the first each household
 // counts what it can spare, for its neighbours to plan by (sim/board).
@@ -505,7 +505,7 @@ function* morningReview(st: State, now: Cal, step: number): Rests {
   const c = cal(now.day * DAY + MORNING.hour); // planned as of the first review hour
   if (step === 0) countAll(st);
   yield;
-  if (step === MORNING.last) morningAsks(st, c);
+  if (step === MORNING.last) yield* morningAsks(st, c);
   else yield* refreshSteps(st, c, false, null, step);
 }
 onStanding(standing);

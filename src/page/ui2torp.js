@@ -161,7 +161,67 @@ function torpWaits(p) {
   return `Ready for you to grant to ${q.given}`;
 }
 // What the torp's own panel says of a roofed one: nobody's until its head grants it (Kim, 27 Dec 2026)
-const torpStands = (p) => (p.granted !== undefined ? torpWaits(p) : 'Finished and empty: yours to grant');
+const torpStands = (p) => (p.granted !== undefined ? torpWaits(p) : 'Finished and empty');
+// Who may have a finished torp, chosen at the torp itself (Kim, 2 Jan 2027): its button unfolds them, each with what the grant counts for
+function torpGrants(open) {
+  if (!open.length) return '';
+  const mine = Sim.childrenOf(st, played()),
+    kin = (d) => mine.includes(d.args.to),
+    label = open.every(kin) ? 'Grant' : open.some(kin) ? 'Grant or let' : 'Let',
+    on = ui.kidAct === 'torp';
+  return (
+    `<div class="u2-row2"><button type="button" class="u2-chip go" data-hud="kidact" data-k="torp" aria-expanded="${on}">` +
+    `${goodIcon('torp')} ${label}</button></div>` +
+    (on
+      ? `<div class="u2-kidasks">${open
+          .map((d) => {
+            const q = st.pawns[d.args.to],
+              word = kin(d) ? 'Grant' : 'Let';
+            return (
+              `<div class="u2-kidask"><button type="button" class="u2-kidwho" data-hud="faceof" data-pawn="${q.id}" ` +
+              `aria-label="${esc(Sim.fullName(q))}">${faceImg(q.id, 'face') || actIcon('me')}` +
+              `<span>${esc(q.given)} <small>${Math.floor(q.age)}</small></span></button>` +
+              `<button type="button" class="u2-dgo" data-hud="kidgrant" data-id="${esc(decId(d))}" ` +
+              `aria-label="${word} it to ${esc(Sim.fullName(q))}">${word}</button></div>` +
+              (d.preview || [])
+                .filter((e) => e.k !== 'granted')
+                .map(decEffect)
+                .join('')
+            );
+          })
+          .join('')}</div>`
+      : '')
+  );
+}
+// ---- the played pawn's own new home (Kim, 2 Jan 2027: moved into by a button at the house; sim/moving) ----
+// Each home it may move to, with the tile of its house
+const homesNow = () =>
+  decisionsNow(played())
+    .filter((d) => d.key === 'move')
+    .map((d) => ({ d, tile: VB['sim/moving'].houseOf(st, d.args) }))
+    .filter((x) => x.tile !== null);
+// The one at tile i, as its panel tells it: {title, body}, or null; the button once it can be moved into, until then what is missing
+function homeView(i) {
+  const x = homesNow().find((h) => h.tile === i);
+  if (!x) return null;
+  const { d } = x,
+    farm = st.farmsteads.find((g) => g.house === i),
+    missing = d.prereqs.filter((p) => !p.met),
+    along = VB['sim/holding'].goesWith(st, played()).filter((k) => k !== played()),
+    service = d.args.way === 'service';
+  return {
+    title: farm ? farm.name : 'Your new home',
+    body:
+      `<p class="u2-kidsay">${actIcon('home')}<span>${service ? 'You are promised a place here' : 'Your new home'}</span></p>` +
+      (along.length && !service
+        ? `<div class="u2-torpwho"><span>With you</span>${along.map((k) => faceButton(k)).join('')}</div>`
+        : '') +
+      (missing.length
+        ? missing.map((p) => `<p class="u2-dwords">${esc(decWords(p))}.</p>`).join('')
+        : `<div class="u2-row2"><button type="button" class="u2-chip go" data-hud="movein" data-id="${esc(decId(d))}">` +
+          `${actIcon('home')} Move in</button></div>`),
+  };
+}
 // The torp whose house stands or is to stand on tile i, of the played household, as its panel shows it, or null
 function torpPlotView(i, hh) {
   const p = torpPlans(hh).find((x) => torpHouse(x) === i);
@@ -190,10 +250,7 @@ function torpPlotView(i, hh) {
     body:
       `<div class="u2-torpwho">${theirs ? faceButton(k) : ''}<span class="u2-torpsay">${actIcon(done ? 'home' : 'build')}` +
       `${esc(words)}</span></div>` +
-      (open.length
-        ? `<button type="button" class="u2-chip" data-hud="openDec" data-id="${esc(decId(open[0]))}">${ICON.signpost} ` +
-          `${open.some((d) => Sim.childrenOf(st, played()).includes(d.args.to)) ? 'Grant or let it' : 'Let it'}</button>`
-        : ''),
+      torpGrants(open),
     facts: [
       {
         k: 'torp',
@@ -319,6 +376,63 @@ function kidActs(id, me) {
     ? `<div class="u2-kid">${chips ? `<div class="u2-row2">${chips}</div>` : ''}${more}${says}</div>`
     : '';
 }
+// A pawn of another household whom a finished torp of the played head may be let to: offered in that one's own panel too (Kim, 2 Jan 2027)
+function letActs(id, me) {
+  if (Sim.childrenOf(st, me).includes(id)) return ''; // a child's panel has its grant (kidActs)
+  const ds = decisionsNow(me).filter((d) => d.key === 'grant' && d.band === 'ready' && d.args.to === id);
+  return ds.length
+    ? `<div class="u2-kid"><div class="u2-row2"><button type="button" class="u2-chip" data-hud="kidgrant" data-id="${esc(decId(ds[0]))}">` +
+        `${goodIcon('torp')} Let your new farm to ${esc(st.pawns[id].given)}</button></div></div>`
+    : '';
+}
+// Another farm's unmarried pawn: the played one may ask for its hand, for itself or one it decides for (Kim, 1 Jan 2027; sim/table handsFor);
+// the button unfolds whom for, each with where the two would live; an ask made says how long its answer may take.
+function handActs(id, me) {
+  const rows = askOnce(`hands${id}`, () => Sim.handsFor(st, me, id)),
+    open = rows.filter((r) => !r.offer && r.no === null),
+    name = (x) => (x === me ? 'yourself' : st.pawns[x].given),
+    say = (words) => `<p class="u2-kidsay">${goodIcon('courting')}<span>${esc(words)}</span></p>`;
+  if (!rows.length) return '';
+  const says = rows
+    .filter((r) => r.offer)
+    .map((r) => {
+      const days = Math.max(1, Math.ceil((r.offer.due - st.t) / Sim.DAY)),
+        mine = r.offer.answers.some((a) => a.by === me && a.yes === null);
+      return say(
+        `Asked for ${name(r.for)}: ${mine ? 'your' : 'an'} answer within ${days} ${days === 1 ? 'day' : 'days'}`,
+      );
+    })
+    .join('');
+  if (!open.length) {
+    const why = rows.some((r) => r.no === 'fed')
+      ? 'Too hungry at home to ask for a hand now'
+      : 'No match can be asked for now';
+    return `<div class="u2-kid">${says || say(why)}</div>`;
+  }
+  const on = ui.kidAct === 'hand';
+  return (
+    `<div class="u2-kid"><div class="u2-row2"><button type="button" class="u2-chip" data-hud="kidact" data-k="hand" data-pawn="${id}" ` +
+    `aria-expanded="${on}">${goodIcon('courting')} Ask for the hand</button></div>` +
+    (on
+      ? '<div class="u2-kidasks">' +
+        open
+          .map((r) => {
+            const p = st.pawns[r.for];
+            return (
+              `<div class="u2-kidask"><button type="button" class="u2-kidwho" data-hud="faceof" data-pawn="${p.id}" ` +
+              `aria-label="${esc(Sim.fullName(p))}">${faceImg(p.id, 'face') || actIcon('me')}` +
+              `<span>For ${esc(name(p.id))} <small>${Math.floor(p.age)}</small></span></button>` +
+              `${kidLives(p.id, { for: p.id, partner: id })}` +
+              `<button type="button" class="u2-dgo" data-hud="handask" data-for="${p.id}" data-pawn="${id}" ` +
+              `aria-label="Ask for ${esc(name(p.id))}">Ask</button></div>`
+            );
+          })
+          .join('') +
+        '</div>'
+      : '') +
+    `${says}</div>`
+  );
+}
 // A farmstead begun on tile `site`, for whom the card names, if any; `rung` 'timber': it starts as a farmhouse
 function torpBegin(site, rung) {
   const id = played(),
@@ -349,7 +463,15 @@ Object.assign(UI_CLICKS, {
   },
   kidact: (d) => {
     ui.kidAct = ui.kidAct === d.k ? null : d.k;
-    redraw('facep');
+    redraw('facep', 'marks');
+  },
+  movein: (d, b, id) => {
+    const x = decNow(d.id),
+      r = x
+        ? Sim.command(st, { actor: id, verb: 'choose', args: { key: x.key, args: x.args }, source: 'player' })
+        : 'it is no longer open';
+    sayResult(r, 'You have moved in.');
+    redraw('all');
   },
   kidgrant: (d, b, id) => {
     const x = decNow(d.id);
@@ -364,7 +486,14 @@ Object.assign(UI_CLICKS, {
         : '',
     );
     ui.kidAct = null;
-    redraw('facep');
+    redraw('facep', 'marks');
+  },
+  // the table opened on an ask the Decisions' list need not show: page/ui2table takes its key and arguments alone
+  handask: (d, b, me) => {
+    const args = { for: +d.for, partner: +d.pawn };
+    if (!Sim.askTable(st, me, args)) return sayResult('it is no longer open', '');
+    ui.kidAct = null;
+    openTable({ ask: { key: 'ask', args } });
   },
   kidask: (d) => {
     const x = decNow(d.id);

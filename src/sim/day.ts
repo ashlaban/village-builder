@@ -1192,11 +1192,15 @@ function* startDay(st: State, c: Cal, turn: number): Rests {
 //   of help each lacks; emptied as they ask, on the last step of the morning's planning (morningAsks). Empty at any other time.
 // Once every day of the morning is allotted, so that the heads asked answer by their own (VB-470): the households short of hands ask
 // for them, by their ids; then all the paid work there is is on the notice board, and the hands go to it (sim/hiring).
-function morningAsks(st: State, c: Cal) {
+function* morningAsks(st: State, c: Cal): Rests {
   const ask = st.plans.short.sort((x, y) => x[0] - y[0]);
   st.plans.short = [];
-  for (const [id, short] of ask) if (!st.households[id].dissolved) Hands.askFor(st, st.households[id], short, c);
-  Hiring.hireAll(st);
+  for (const [id, short] of ask) {
+    if (st.households[id].dissolved) continue;
+    Hands.askFor(st, st.households[id], short, c);
+    yield;
+  }
+  yield* Hiring.hireSteps(st);
 }
 VB.counter(
   'eveningAsk',

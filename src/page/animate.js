@@ -209,7 +209,7 @@ function drawCarts(show, near) {
       }
       if (!near) {
         e.sp.visible = false;
-        if (c.kind === 'ox') for (const q of Sim.team(st, hh).slice(0, 2)) teamOut.add(q.id);
+        if (c.kind === 'ox') for (const q of Sim.team(st, hh) || []) teamOut.add(q.id);
         continue;
       }
       const dir = drawFacing[a.id],
@@ -225,9 +225,9 @@ function drawCarts(show, near) {
       e.sp.zIndex = y - 0.2;
       if (ox) {
         // the team walks ahead of the cart, the pawn at its flank
-        const oxen = Sim.team(st, hh),
+        const oxen = Sim.team(st, hh) || [], // none: one was sold at the fair the cart is out at
           sway = Math.sin(time * 3 + a.id) * 0.6;
-        oxen.slice(0, 2).forEach((q, k) => {
+        oxen.forEach((q, k) => {
           for (const t of [q.id]) teamOut.add(t);
           const o = e.oxen[k],
             tex = art.cow[(hash(q.id * 7 + 3) * COATS.length) | 0][1];

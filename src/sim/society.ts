@@ -64,6 +64,8 @@ import { atLeast, rationOf, ofAge } from './ages.ts';
 import { toRef } from './party.ts';
 import { RENOWN, regard } from './regard.ts';
 import { LEGACY, legacyOf } from './dynasty.ts';
+import { finish } from './rests.ts';
+import type { Rests } from './rests.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -522,11 +524,15 @@ VB.counter(
   'statusWalk',
   "Live households read for a holder's place by standing, when its panel is drawn (sim/society statusOf)",
 );
-function refreshStanding(st: State) {
+const refreshStanding = (st: State) => finish(standingSteps(st));
+// The same, a rest after every few pawns (sim/rests): it is made at every death.
+function* standingSteps(st: State): Rests {
+  let n = 0;
   for (const id of livingIds(st)) {
     const p = st.pawns[id];
     stamp(st, p);
     p.standing = sumOf(standingParts(st, p));
+    if (++n % 50 === 0) yield;
   }
 }
 // The standing of the holders of a village's households follows its meeting's reckoning of their livelihood (sim/class, VB-318).
@@ -888,6 +894,7 @@ export {
   updateTies,
   updateTie,
   refreshStanding,
+  standingSteps,
   reckonRenown,
   renownOf,
   RISE,

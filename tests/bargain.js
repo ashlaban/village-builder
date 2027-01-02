@@ -246,7 +246,19 @@ const gapFor = (points) => {
   st.farmsteads[0].rung = 'timber';
   VB.sim.inhabit(st, 0);
   const args = { for: 2, partner: 8 },
-    T = VB.sim.askTable(st, 0, args);
+    T = VB.sim.askTable(st, 0, args),
+    hands = () =>
+      VB.sim
+        .handsFor(st, 0, 8)
+        .filter((r) => r.for === 2)
+        .map((r) => [r.for, r.no, r.offer && r.offer.id]);
+  // asked from his own panel (Kim, 1 Jan 2027): for her, whoever the Decisions would show; never for one of his sex, or of one's own house
+  assert.deepStrictEqual(hands(), [[2, null, null]], JSON.stringify(hands()));
+  assert.ok(VB.sim.handsFor(st, 0, 8).every((r) => st.pawns[r.for].sex !== st.pawns[8].sex));
+  assert.deepStrictEqual(VB.sim.handsFor(st, 0, 2), [], 'not for one of its own house');
+  st.pawns[2].hunger = VB['sim/rules'].HUNGER.marryBelow;
+  assert.deepStrictEqual(hands(), [[2, 'fed', null]], 'too hungry');
+  st.pawns[2].hunger = 0;
   if (T) {
     const own = VB.sim.askTable(st, 0, args, { home: 0 });
     assert.ok(own.home === 0 && Math.abs(own.lean - T.lean + B.BARGAIN.home) < 1e-9, 'his head would lose him');
@@ -258,6 +270,7 @@ const gapFor = (points) => {
     });
     assert.strictEqual(r, true, String(r));
     assert.ok(st.offers[0].terms.home === 0, 'asked to live at hers');
+    assert.deepStrictEqual(hands(), [[2, null, st.offers[0].id]], 'asked: the offer stands there');
     sound(st, 'asked');
   } else assert.fail('the ask has a table');
 }

@@ -7,25 +7,24 @@ function hexClip(g, cx, cy, r) {
   }
   g.closePath();
 }
-// The edge of a field or meadow filling the hexagon of circumradius r about cx, cy: it wavers and fades into the ground under it, a little
-// darkened toward `ink` on the way (Kim, 30 Dec 2026: softer borders), so that it is a change of ground and no drawn line. In the picture
-// itself, made once a look, so a map full of fields costs no more to draw.
-const FIELD_EDGE = { fade: 7, wander: 2.2, ink: 0.3 }; // px of the picture: how wide it fades, how far it strays inward; how dark at most
-function softEdge(g, cx, cy, r, ink) {
+// The edge of a field or meadow filling the hexagon of circumradius r about cx, cy: it wavers and fades out, so that it is a change of
+// ground and no drawn line (Kim, 30 Dec 2026: softer borders). The hexagon reaches past the tile (draw/paths FIELD_PANE) and the fade lies
+// across the tile's side: two fields side by side run into each other with no ground between, and one beside open ground into that (Kim,
+// 2 Jan 2027). In the picture itself, made once a look, so a map full of fields costs no more to draw.
+const FIELD_EDGE = { fade: 9, wander: 2.2 }; // px of the picture: how wide it fades, how far it strays inward
+function softEdge(g, cx, cy, r) {
   const { width, height } = g.canvas,
     img = g.getImageData(0, 0, width, height),
     D = img.data,
     most = (r * Math.sqrt(3)) / 2;
-  for (let y = 0, p = 0; y < height; y++)
+  for (let y = 0, p = 3; y < height; y++)
     for (let x = 0; x < width; x++, p += 4) {
       const dx = x + 0.5 - cx,
         dy = y + 0.5 - cy,
         off = most - Math.max(Math.abs(dx), Math.abs(0.5 * dx - 0.866 * dy), Math.abs(-0.5 * dx - 0.866 * dy)),
         stray = (Math.sin(x * 0.31 + y * 0.17) + Math.sin(y * 0.39 - x * 0.13 + 2) + 2) / 4,
-        t = Math.min(1, Math.max(0, (off - stray * FIELD_EDGE.wander) / FIELD_EDGE.fade)),
-        dark = FIELD_EDGE.ink * (1 - t);
-      for (let n = 0; n < 3; n++) D[p + n] += (ink[n] - D[p + n]) * dark;
-      D[p + 3] *= t * t * (3 - 2 * t);
+        t = Math.min(1, Math.max(0, (off - stray * FIELD_EDGE.wander) / FIELD_EDGE.fade));
+      D[p] *= t * t * (3 - 2 * t);
     }
   g.putImageData(img, 0, 0);
 }
@@ -110,13 +109,13 @@ function drawCropPlant(g, crop, stage, x, y, stem, light) {
 }
 function fieldCanvas(look, R) {
   const S = 2,
-    Wc = Math.ceil(Math.sqrt(3) * R * S) + 2,
-    Hc = Math.ceil(2 * R * S) + 2,
+    rr0 = R * S * VB['draw/paths'].FIELD_PANE, // past the tile's own corner: the edge fades out over the tiles beside it (softEdge)
+    Wc = Math.ceil(Math.sqrt(3) * rr0) + 2,
+    Hc = Math.ceil(2 * rr0) + 2,
     c = makeCanvas(Wc, Hc),
     g = c.getContext('2d');
   const cx = Wc / 2,
     cy = Hc / 2,
-    rr0 = R * S * VB['draw/paths'].FIELD_PANE,
     stage = FIELD_P[look].as || look,
     r = Noise.mulberry32(stage.length * 977 + 5),
     crop = look.includes('-') ? look.split('-')[0] : 'barley',
@@ -194,20 +193,20 @@ function fieldCanvas(look, R) {
     }
   }
   g.restore();
-  softEdge(g, cx, cy, rr0, [70, 44, 30]);
+  softEdge(g, cx, cy, rr0);
   return c;
 }
 // A hay meadow (VB-132): flowering grass, the flowers set as a painter strews them; mown, with windrows of drying hay and haycocks;
 // aftermath, short regrowth.
 function meadowCanvas(stage, R) {
   const S = 2,
-    Wc = Math.ceil(Math.sqrt(3) * R * S) + 2,
-    Hc = Math.ceil(2 * R * S) + 2,
+    rr0 = R * S * VB['draw/paths'].FIELD_PANE, // past the tile's own corner: the edge fades out over the tiles beside it (softEdge)
+    Wc = Math.ceil(Math.sqrt(3) * rr0) + 2,
+    Hc = Math.ceil(2 * rr0) + 2,
     c = makeCanvas(Wc, Hc),
     g = c.getContext('2d');
   const cx = Wc / 2,
     cy = Hc / 2,
-    rr0 = R * S * VB['draw/paths'].FIELD_PANE,
     r = Noise.mulberry32(stage.length * 131 + 9);
   const base = { grass: [130, 174, 90], mown: [178, 188, 106], aftermath: [148, 180, 94], snow: [234, 238, 243] }[
     stage
@@ -291,7 +290,7 @@ function meadowCanvas(stage, R) {
     }
   }
   g.restore();
-  softEdge(g, cx, cy, rr0, [60, 84, 40]);
+  softEdge(g, cx, cy, rr0);
   return c;
 }
 // The flowers and the ash of a flower meadow (draw/marks blooms) over a farm's hay meadow m on it, which hides the baked ones, by the

@@ -6,6 +6,7 @@ const G = ArchGen,
   LV = Bake.LV,
   TEX = Bake.TEX,
   Rivers = VB['draw/rivers'],
+  MarkArt = VB['draw/marks'],
   Paths = VB['draw/paths'],
   Roads = VB['draw/roads'],
   Cliffs = VB['draw/cliffs'],
@@ -72,7 +73,9 @@ try {
   await app.init({
     resizeTo: stage,
     background: '#446c82', // the open sea past the map's edge: SEA[3], the band the map's edge sea settles into (draw/bake bakeWater)
-    antialias: true,
+    // smoothed edges take four samples a point, some 35 MB on a phone, whose points are too small to show the difference: nearly all that is
+    // drawn is pictures, smooth in themselves (Kim, 2 Jan 2027: less memory)
+    antialias: !(coarse && window.devicePixelRatio >= 2),
     autoDensity: true,
     resolution: Math.min(window.devicePixelRatio || 1, 2),
     preference: 'webgl',
@@ -114,6 +117,7 @@ for (const k of [
   'lod0',
   'fields',
   'ways',
+  'trees', // page/treesheet
   'fences',
   'ground',
   'reach',

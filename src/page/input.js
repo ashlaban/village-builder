@@ -321,8 +321,13 @@ document.querySelectorAll('.sheet-expand').forEach((button) =>
 let lastSpeed = 1;
 // a day at 1× is a slow walk, a week wants 10×; 5× between (Kim, 30 Dec 2026). The corner's buttons and their keys both read this.
 const PACES = [1, 5, 10, 30];
+// Whether game time t (in st.t's unit) is long enough at the speed now for the player to see what stands on the map that long: a mark up for
+// less only flashes (Kim, 1 Jan 2027; page/ui2occ, page/ui2lying). Paused, anything is.
+const SEEN_S = 3;
+const seenLong = (t) => (t / (Sim.DAY / 24)) * HOUR_SECONDS >= SEEN_S * speed;
 // Pause and the paces (page/ui2's corner, the keys Space and 1-5): the speed the run goes at.
 function setSpeed(v) {
   if (v > 0) lastSpeed = v;
+  if (speed !== v) redraw('marks'); // which short-lived marks are drawn goes by the speed (seenLong)
   speed = v;
 }

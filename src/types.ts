@@ -426,6 +426,10 @@ export interface World {
   /** @state src/gen/rivers.ts */
   riverTo: Int32Array;
   /** @state src/gen/rivers.ts */
+  outlet: Int32Array;
+  /** @state src/gen/rivers.ts */
+  gathers: Int32Array;
+  /** @state src/gen/rivers.ts */
   crossing: Uint8Array;
   /** @state src/gen/geology.ts */
   rock: Uint8Array;
