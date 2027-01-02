@@ -16,7 +16,7 @@ const fireWarn = () => {
 // In seasons, as the stores' chip counts it (anchorAhead); in nights only before the first reckoning.
 function fireSeasons() {
   const p = st.player ? st.pawns[st.player.pawn] : null,
-    O = p && p.household !== null ? Sim.supplyOutlook(st, p.household) : null;
+    O = p && p.household !== null ? storeOutlook(st.households[p.household]) : null;
   return O && O.fuel && O.fuel.state !== 'none' ? anchorAhead(O, O.fuel) : null;
 }
 function fireTitle(F) {
@@ -170,12 +170,12 @@ function fireAct(F, f, facts) {
 function houseWood(F) {
   if (!F) return { fact: null, act: null };
   const a = fireSeasons(),
-    O = a === null ? null : Sim.supplyOutlook(st, st.pawns[st.player.pawn].household);
+    O = a === null ? null : storeOutlook(playedHouse().hh);
   const fact = {
     k: 'wood',
     icon: goodIcon('wood'),
     n: a === null ? String(F.nights) : anchorSeasons(a),
-    cls: O ? anchorTone(O.fuel) : F.short ? (F.wood < 1 ? 'v2' : 'v1') : '', // the stores' colour, as its number
+    cls: O ? anchorTone(O, O.fuel) : F.short ? (F.wood < 1 ? 'v2' : 'v1') : '', // the stores' colour, as its number
     label: fireTitle(F),
     why: `${fireTitle(F)}; ${woodTimber(F.timber)} at home to cut.`,
   };

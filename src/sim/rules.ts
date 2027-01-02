@@ -99,6 +99,7 @@ const ECON = {
 const FIELDS = {
   want: 1.1,
   expect: 0.75,
+  ordinary: 0.9, // the share of a sown field's yield at normal weather that an ordinary year brings in, as a head who plans by its own fields reckons it
   perHand: NaN, // reckoned at load in sim/crops, from sowDays, share, the work hours of a day and barley's hours
   oxenHands: NaN, // reckoned there too: oxen x perHand
   sowDays: 8.5, // the sowing window's working days after the usual thaw (spring days 1 to 10, the thaw on day 1 to 4)

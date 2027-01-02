@@ -711,7 +711,12 @@ function cropTools(N) {
 }
 function cropTabs(N) {
   const C = ui.crops,
-    many = N.P.years > 3;
+    many = N.P.years > 3,
+    V = Sim.projectsView(st, played()),
+    need = Math.round(Math.max(0, V.roles.fields.need - V.roles.fields.other)),
+    // the year the alerts speak of may be red, a later one short is gold: the one colour rule (sim/projectroles needsOf)
+    first = V.roles.fields.next ? 1 : 0,
+    tone = (y, v) => (v >= need ? '' : y <= first && V.needs.fields === 'red' ? 'bad' : 'mid');
   let out = '';
   for (let y = N.first; y <= N.last; y++) {
     const on = !C.total && y === C.year,
@@ -719,7 +724,7 @@ function cropTabs(N) {
       v = N.L.food[y];
     out +=
       `<span><button type="button" data-hud="cropyear" data-k="${y}" aria-pressed="${on}">${yearName(y, many)}` +
-      `<b class="${part ? 'part' : v < N.L.need ? 'bad' : ''}">${v}</b></button>` +
+      `<b class="${part ? 'part' : tone(y, v)}">${v}${!part && N.P.years < 3 ? ` of ${need}` : ''}</b></button>` +
       (on && y === N.last && N.P.years > 1
         ? '<button type="button" class="u2-cropdel" data-hud="cropyears" data-by="-1" aria-label="Remove this year">×</button>'
         : '') +

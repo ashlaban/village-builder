@@ -245,14 +245,13 @@ conditionAlert('fields', {
     return v && v.needs.fields !== 'ok' ? { F: v.roles.fields, level: NEED_LEVEL[v.needs.fields] } : null;
   },
   look: ({ F, level }) => {
-    const has = (F.have + F.planned) * F.each,
-      need = F.need - F.other,
-      more = Math.ceil((need - has) / F.each);
+    const need = F.need - F.other,
+      more = Math.ceil((need - F.has) / F.each);
     return {
       level,
       n: String(more),
       line:
-        `Fields give ${Math.round(has)} of the ${Math.round(need)} meals needed a year: ${more} more to sow, ` +
+        `${F.next ? 'Next year’s' : 'This year’s'} fields give ${Math.round(F.has)} of the ${Math.round(need)} meals needed: ${more} more to sow, ` +
         `${laneDate(F.when.open)} to ${laneDate(F.when.close)}`,
       go: { proj: 'fields' },
     };
@@ -481,7 +480,7 @@ conditionAlert('store', {
   },
   key: (x) => x.k,
   look: ({ empty, name, icon, O, k, house, cull, need }) => ({
-    level: empty ? 'problem' : NEED_LEVEL[need] || 'warning',
+    level: empty ? 'problem' : NEED_LEVEL[need] || NEED_LEVEL[Sim.standOf(O[k], O.season)] || 'warning',
     icon: goodIcon(icon),
     n: empty ? '0' : '!',
     line: empty

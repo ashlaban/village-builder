@@ -32,6 +32,7 @@ import { fuelFree, timberFree } from './wood.ts';
 import { cutLeft } from './cutting.ts';
 import { GOALS } from './kinds.ts';
 import { coming } from './loans.ts';
+import { ordinary } from './fields.ts';
 import { onOrder } from './woodsale.ts';
 import { controlOf } from './controller.ts';
 import { headSkill } from './seasonal.ts';
@@ -140,6 +141,12 @@ function walk(o: Walking) {
   }
   return { at, met, need, spoilt, left: keep + rot };
 }
+// How a supply stands, the one verdict for all that shows it (the stores, the farm's panel, the alerts, the bonde's rows; Kim, 2 Jan 2027: one
+// colour rule): 'ok' when it lasts a year with what the plan brings, 'red' when it runs out before the coming winter is over, 'tight'
+// when later. s: the supply; season: the one its frame begins in.
+type Stand = 'ok' | 'tight' | 'red';
+const standOf = (s: { with: number }, season: number): Stand =>
+  s.with >= FRAME ? 'ok' : s.with >= ((3 - season + 4) % 4) + 1 ? 'tight' : 'red';
 // A supply's value and state from a walk on the seasons scale: when it first ran short, capped at the frame, and how much of that season's
 // need it covered.
 function reading(w: ReturnType<typeof walk>) {
@@ -283,7 +290,13 @@ function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: numbe
       stooks = (fd: Field) => (fd.held || 0) - lossOver(fd.held || 0, keep(fd.tile)); // less what spoils of them (VB-2001)
     for (const fd of f.fields)
       cropDays(st.w, fd, c, end, (day, k, first) => {
-        const gross = first && fd.stage === 'stooks' ? stooks(fd) : FIELDS.expect * (CROPS[k].yield ?? 0),
+        // by hand, the crop standing as the crop planning counts it (sim/croplook)
+        const gross =
+            first && fd.stage === 'stooks'
+              ? stooks(fd)
+              : hand && first && underCrop(fd)
+                ? ordinary(st, fd)
+                : FIELDS.expect * (CROPS[k].yield ?? 0),
           n = Math.max(0, gross - (k === 'barley' ? per : (CROPS[k].seed ?? 0)));
         // by hand, a crop standing is counted with a harvest task on its field; one not sown yet is in no task (VB-1661)
         if (hand && !(first && underCrop(fd) && covered(st, hh, 'harvest', fd.tile))) {
@@ -664,8 +677,10 @@ function villageOutlook(st: State, vid: number, head: number | null = null) {
   };
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['supplyOutlook', 'giftOutlook'] as const;
+const X_PAGE = ['supplyOutlook', 'giftOutlook', 'standOf'] as const;
+export type { Stand };
 export {
+  standOf,
   OUTLOOK,
   DOUBT,
   FRAME,

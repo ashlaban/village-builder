@@ -1358,6 +1358,7 @@ console.log(
     'needOrder',
     'siteWater',
     'giftOutlook',
+    'standOf',
     'harvestEstimate',
     'villageOutlook',
     'cal',

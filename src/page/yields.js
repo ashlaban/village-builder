@@ -20,7 +20,7 @@ function yieldOfTile(i) {
   const fd = fieldAt(i);
   if (fd) {
     if (!['sown', 'growing', 'ripe'].includes(fd.stage)) return null;
-    const n = VB['sim/fields'].standing(st, fd);
+    const n = VB['sim/fields'].ordinary(st, fd);
     return {
       now: fd.stage === 'ripe' ? n : null,
       end: n,
@@ -244,7 +244,7 @@ const YIELD_GROUP = {
     const fd = yieldLand.fields.get(i);
     if (fd) {
       if (!['sown', 'growing', 'ripe'].includes(fd.stage)) return null;
-      const n = VB['sim/fields'].standing(st, fd);
+      const n = VB['sim/fields'].ordinary(st, fd);
       return { grass: 0, grassEnd: 0, corn: fd.stage === 'ripe' ? n : 0, cornEnd: n };
     }
     const G = VB['sim/grazing'];

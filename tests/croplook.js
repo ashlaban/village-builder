@@ -4,7 +4,7 @@
 // field being made is reckoned from the year it can bear in, its crops kept until it is made; and reckoning changes nothing.
 const assert = require('assert'),
   VB = require('../src/load.js');
-const { DAY, SEASON_DAYS, YEAR_DAYS, cal } = VB['sim/rules'],
+const { DAY, SEASON_DAYS, YEAR_DAYS, FIELDS, cal } = VB['sim/rules'],
   { SOIL, CROPS } = VB['sim/crops'],
   { cropLook, newGround } = VB['sim/croplook'],
   { whoOffer } = VB['sim/whogoes'],
@@ -71,7 +71,10 @@ assert.strictEqual(
 // what stands is reckoned as it stands
 F.sown(f.fields[0], cal(st.t));
 f.fields[0].part = 0.5;
-assert(Math.abs(cropLook(st, f.id).fields[0].rows[0].got - Math.round(F.standing(st, f.fields[0]))) < 1);
+assert(
+  Math.abs(cropLook(st, f.id).fields[0].rows[0].got - Math.round(F.ordinary(st, f.fields[0]))) < 1,
+  'less an ordinary year’s losses',
+);
 delete f.fields[0].part;
 // a new field: begun, its crops laid out with the others', kept while it is made and borne when it is
 const head = (verb, args) => issue(st, { actor: hh.holder, verb, target: hh.id, args, source: 'player' }),

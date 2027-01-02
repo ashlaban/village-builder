@@ -2,10 +2,10 @@
 import type { Farmstead, Field, Household, State } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { WEATHER, frostExpected } from './weather.ts';
-import { cal, WORK, SEASON_DAYS, YEAR_DAYS, HERD, stallAhead, shownYearOf } from './rules.ts';
+import { cal, FIELDS, WORK, SEASON_DAYS, YEAR_DAYS, HERD, stallAhead, shownYearOf } from './rules.ts';
 import { CROPS, SOIL, landFactor, soilFactor, warmthOf, wetLoss, fertility, plantHours } from './crops.ts';
 import { wetNow, tilthOf, soilNow, heapNow } from './soil.ts';
-import { standing } from './fields.ts';
+import { ordinary } from './fields.ts';
 import { wasBroken } from './fieldrec.ts';
 import { sowSpan, lostOf } from './windows.ts';
 import { herdsOf, hasTeam } from './herds.ts';
@@ -17,7 +17,9 @@ import { isOpen, shareSown } from './landyear.ts';
 import { goalSteps } from './kinds.ts';
 import { handHours } from './estimate.ts';
 
-// A head's own reckoning on paper, at the normal weather and the rules as they stand; nothing here is stored or drawn, and no rule reads it.
+// A head's own reckoning on paper, for an ordinary year (FIELDS.ordinary of the yield at the normal weather; the one count of a field's
+// food, for the alerts, the Projects panel and the stores too: Kim, 2 Jan 2027) and by the rules as they stand; nothing
+// here is stored or drawn, and no rule reads it.
 // Every amount is in whole rations, so that the fields of a year add up to it and the years to the farm's.
 type Laid = {
   tile: number;
@@ -42,9 +44,14 @@ type Row = {
 };
 // A season's work on one field: hours of one hand, as its head reckons them; ox: those of them the household's ox team is at
 type Work = { what: 'sow' | 'plough' | 'reap' | 'clear'; crop: string; hours: number; ox: number };
-// The rations crop k gives on ground of tile i in soil `soil`, at the normal weather (sim/fields yieldParts, its weather and its losses out).
+// The rations crop k gives on ground of tile i in soil `soil`, in an ordinary year (sim/fields yieldParts, its weather and its losses out).
 const yieldOn = (st: State, i: number, k: string, inherent: number, wet: number, soil: number, more: number) =>
-  (CROPS[k].yield ?? 0) * landFactor(k, inherent, wet) * warmthOf(st.w, i) * soilFactor(k, soil) * more;
+  FIELDS.ordinary *
+  (CROPS[k].yield ?? 0) *
+  landFactor(k, inherent, wet) *
+  warmthOf(st.w, i) *
+  soilFactor(k, soil) *
+  more;
 // The soil after a year of crop k, as sim/soil wearSoil and rested have it, the fallow ploughed.
 function soilAfter(k: string, soil: number) {
   const C = CROPS[k],
@@ -244,7 +251,7 @@ function rowOf(st: State, s: Reckoned, y: number, dung: number): Row {
         ? yieldOn(st, s.q.tile, k, s.inherent, s.wet, soil, s.tilth * (again ? 1 - SOIL.again : 1))
         : s.fd.stage === 'stooks'
           ? s.fd.held
-          : standing(st, s.fd);
+          : ordinary(st, s.fd);
     row.got = Math.round(n);
     row.seed = CROPS[k].seed ?? 0;
     row.food = row.got - row.seed;
@@ -356,14 +363,15 @@ function workOf(st: State, hh: Household, S: Reckoned[], y: number, first: numbe
     days: i === 3 ? winterDays(st, house, y) : seasonDays(st, i),
   }));
 }
-// What a new field of farm fid on tile i would bring in its first year of crop k: {food (rations, its seed taken off), hours (of one
-// hand, to make it, plough it and sow it: the whole of its plant task)}.
+// What a new field of farm fid on tile i would bring in its first year of crop k: rations, its seed taken off
+const newFood = (st: State, i: number, k: string) =>
+  Math.round(CROPS[k].fallow ? 0 : yieldOn(st, i, k, fertility(st.w, i), wetLoss(st.w, i), newSoil(st, i), 1)) -
+  (CROPS[k].seed ?? 0);
+// {food: newFood, hours (of one hand, to make it, plough it and sow it: the whole of its plant task)}
 function newGround(st: State, fid: number, i: number, k: string) {
-  const f = st.farmsteads[fid],
-    hh = st.households[f.household!],
-    n = CROPS[k].fallow ? 0 : yieldOn(st, i, k, fertility(st.w, i), wetLoss(st.w, i), newSoil(st, i), 1);
-  const sowing = CROPS[k].fallow ? 0 : workOn(st, hh, i, [stepOf('plow', plantHours(k))]).hours;
-  return { food: Math.round(n) - (CROPS[k].seed ?? 0), hours: makingLeft(st, hh, i).hours + sowing };
+  const hh = st.households[st.farmsteads[fid].household!],
+    sowing = CROPS[k].fallow ? 0 : workOn(st, hh, i, [stepOf('plow', plantHours(k))]).hours;
+  return { food: newFood(st, i, k), hours: makingLeft(st, hh, i).hours + sowing };
 }
 const X_PAGE = ['cropLook', 'newGround', 'winterDays'] as const;
-export { X_PAGE as PAGE, cropLook, newGround, winterDays };
+export { X_PAGE as PAGE, cropLook, newFood, newGround, winterDays };

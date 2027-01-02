@@ -148,15 +148,15 @@ const anchorSeasons = (x) => {
 // for 0 where 0 means nothing pressing rather than good (a pin, the season's line).
 const toneCls = (n) => (n ? `v${n}` : '');
 // A store's verdict, one rule for the gauges on the map and the round chips in the stores panel (Kim: colour is a verdict, and the
-// two never disagree): v0 green when the store alone lasts a year, v1 gold when the store and the plan's intakes do, else v2 red.
-function anchorTone(s) {
-  return s.own >= 4 ? 'v0' : s.with >= 4 ? 'v1' : 'v2';
-}
+// two never disagree), the alerts' and the bonde's rows' too (Sim.standOf; Kim, 2 Jan 2027: one colour rule): v0 green when the store
+// lasts a year with what the plan brings, v2 red when it runs out before the coming winter is over, v1 gold when later.
+const STAND_TONE = { ok: 'v0', tight: 'v1', red: 'v2' };
+const anchorTone = (O, s) => STAND_TONE[Sim.standOf(s, O.season)];
 // The share of this season already past at outlook O's day: the stores count their seasons from today.
 const anchorGone = (O) => Sim.cal(O.day * Sim.DAY).sday / Sim.SEASON_DAYS;
-// Seasons a store s of outlook O lasts from today, on the store alone: 4 for a year or more (the stores' round chip, and the house's
-// firewood chip, one number: the playtest of 30 Nov saw "26 nights" beside "1½ seasons").
-const anchorAhead = (O, s) => (s.own >= 4 ? 4 : Math.max(0, s.own - anchorGone(O)));
+// Seasons a store s of outlook O lasts from today, with what the plan brings, as its colour counts it: 4 for a year or more (the stores' round
+// chip, and the house's firewood chip, one number: the playtest of 30 Nov saw "26 nights" beside "1½ seasons").
+const anchorAhead = (O, s) => (s.with >= 4 ? 4 : Math.max(0, s.with - anchorGone(O)));
 // ---- when a part of the screen is drawn again: one rule for all of them ----
 // Each part keys what it shows (a string of everything it reads); needsDraw(part, key) is false while the key is the one last drawn,
 // and true, the key kept, when it changed. redraw(...parts) forgets the parts' last keys, so they are drawn on the next frame ('all':

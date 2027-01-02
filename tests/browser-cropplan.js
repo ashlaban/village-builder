@@ -136,7 +136,13 @@ async function mode(page, { at, tap, frames, shot, touch, G }) {
       await press('cropbrush', `[data-k="${k}"]`);
     },
     year = (y) => press('cropyear', `[data-k="${y}"]`),
-    number = (s) => Number(s.replace('−', '-').replace(/[^0-9-]/g, '')),
+    number = (s) =>
+      Number(
+        s
+          .split(' of ')[0]
+          .replace('−', '-')
+          .replace(/[^0-9-]/g, ''),
+      ),
     // what the fields show, against the tab of the year, and the tabs against the farm's
     adds = async (what) => {
       const s = JSON.parse(

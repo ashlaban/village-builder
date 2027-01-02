@@ -71,7 +71,7 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
     const chip = page.locator('.u2-astore .u2-aday').first();
     assert.strictEqual(await chip.getAttribute('aria-pressed'), 'false');
     assert(
-      /^Lasts .+ on the store alone/.test(await chip.getAttribute('aria-label')),
+      /^Lasts (a year or more|[\d½]+ seasons?)/.test(await chip.getAttribute('aria-label')),
       'the chip says how long it lasts',
     );
     await chip.click();
