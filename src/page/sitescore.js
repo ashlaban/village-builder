@@ -7,12 +7,18 @@
 // start-up in hours (sim/livelihood siteStartup), which that number already counts a share of, so no plus sign; a site that cannot
 // carry the household is labelled with why (no land, more fields than two hands can till, more hours than they can work) and shaded the
 // poorest. Land in use (a house, a field, a meadow, the green) is no site and lends nothing. The shade is a place on one ramp (viridis,
-// poor to good) between the most hours and the fewest on the map. Scoring a medium map takes about 2 s, so it goes on over the frames, a
-// few ms in each, the tiles nearest the played farm first; once the land in use has changed (looked for every HSSITE_EVERY seconds) only
-// the tiles near enough to the change to read it are scored again. The shade is drawn again only when a tile's band changed.
+// poor to good) between the most hours and the fewest on the map, the HSSITE_ENDS most extreme sites at each end left out: the few worst
+// stretched the scale, and were not among the first scored, so the colours jumped when they came. Scoring a medium map takes about 2 s, so
+// it goes on over the frames, a few ms in each: first the tiles round the played farm, then a few all over the map, which give the scale,
+// then the rest from the middle of the view outward, shaded as they come (Kim, 2 Jan 2027: nothing was seen until all was scored). The
+// scores outlive the overlay being put away; once the land in use has changed (looked for every HSSITE_EVERY seconds) only the tiles near
+// enough to the change to read it are scored again. The shade is drawn again only when a tile's band changed.
 const HSSITE_RAMP = [0x440154, 0x46327e, 0x365c8d, 0x277f8e, 0x1fa187, 0x4ac16d, 0xa0da39, 0xfde725], // poor to good (viridis)
   HSSITE_EVERY = 5,
-  HSSITE_MS = [12, 3], // ms of a frame for the scoring: with no shade out yet, and with one
+  HSSITE_MS = [12, 3], // ms of a frame for the scoring: of a map not scored before, and of one that is
+  HSSITE_SCALE = 48, // one tile in so many gives the scale before the rest is scored
+  HSSITE_ENDS = 0.02, // the share of the sites beyond each end of the scale
+  HSSITE_SHOW = 250, // ms between two drawings of the shade as it comes, at least
   HSSITE_STEPS = 6;
 let hsSiteMesh = null, // the shades, one mesh (page/overlays hexShade)
   hsSiteOn = false,
@@ -20,7 +26,7 @@ let hsSiteMesh = null, // the shades, one mesh (page/overlays hexShade)
   hsSiteFor = null,
   hsSiteBand = null,
   hsSiteWorths = null,
-  hsSiteRange = [0, 0],
+  hsSiteRange = null, // [fewest, most] hours of the scale; null until known
   hsSiteRound = null, // the scoring under way
   hsSiteRead = null, // what the last round read: {used, wells, t}
   hsSiteLaid = 0, // rounds done: the labels are laid again after each
@@ -47,6 +53,14 @@ function hsSiteLack(i, wells) {
 // What an overlay shows of a site: of its reckoning only this is kept (Kim's Populous game crashed on opening it, 31 Dec 2026: every
 // field and meadow each of 15,000 sites could have was kept too, 180 MB).
 /** @typedef {{cost: number | null, startup: number | null, short: string | null, used: {kind: string}[]}} HsSite */
+// The ways of a site, one list for all the sites with the same.
+const hsSiteKinds = new Map();
+function hsSiteUsed(used) {
+  const k = used.map((u) => u.kind).join();
+  let list = hsSiteKinds.get(k);
+  if (!list) hsSiteKinds.set(k, (list = used.map(({ kind }) => ({ kind }))));
+  return list;
+}
 const hsSiteWells = (run) =>
   run.villages.filter((v) => v.well !== null && w.fresh[v.well] === VB['world/water'].FRESH.WELL).map((v) => v.well);
 // Scores `tiles` into `out` one at a time, resting after each.
@@ -60,20 +74,26 @@ function* hsSiteScores(run, tiles, wells, out) {
     const s = Lv.siteCarried(run, i, free, hsSiteLack(i, wells), houses, built);
     if (s) {
       const startup = Lv.siteStartup(run, i, s);
-      out.set(i, { cost: Lv.siteYearly(s, startup), startup, short: s.short, used: s.used });
+      out.set(i, { cost: Lv.siteYearly(s, startup), startup, short: s.short, used: hsSiteUsed(s.used) });
     } else out.delete(i);
     yield;
   }
 }
-// Every tile, those nearest the played farm first (its labels and the build menu's card read them), else as they lie.
+// Every tile once, in the order they are scored: those round the played farm (its labels and the build menu's card read them), one in
+// HSSITE_SCALE all over the map, then the rest from the middle of the view outward. `scale`: how many come before the rest.
 function hsSiteTiles() {
-  const f = st && played() >= 0 ? farmOf(st.pawns[played()]) : null,
+  const { hexSteps } = VB['sim/hex'],
+    f = st && played() >= 0 ? farmOf(st.pawns[played()]) : null,
+    far = new Float64Array(w.N),
     all = Array.from({ length: w.N }, (_, i) => i);
-  if (!f) return all;
-  const x = w.hx[f.house],
-    y = w.hy[f.house],
-    far = Float64Array.from(all, (i) => (w.hx[i] - x) ** 2 + (w.hy[i] - y) ** 2);
-  return all.sort((a, b) => far[a] - far[b] || a - b);
+  let scale = 0;
+  for (const i of all) {
+    if (f && hexSteps(w, i, f.house) <= HSSITE_STEPS) far[i] = -2;
+    else if (i % HSSITE_SCALE === 0) far[i] = -1;
+    else far[i] = (w.hx[i] - cam.x) ** 2 + (w.hy[i] - cam.y) ** 2;
+    if (far[i] < 0) scale++;
+  }
+  return { tiles: all.sort((a, b) => far[a] - far[b] || a - b), scale };
 }
 // The tiles whose worth may read a change on tiles `changed`: as far as a meadow is looked for, or as two houses share a water.
 function hsSiteNearTo(changed) {
@@ -104,8 +124,9 @@ function hsBeginSites() {
       was.wells !== read.wells ||
       Math.abs(read.t - was.t) > Sim.SEASON_DAYS * Sim.DAY;
   /** @type {Iterable<number>} */
-  let tiles;
-  if (whole) tiles = hsSiteTiles();
+  let tiles,
+    scale = 0;
+  if (whole) ({ tiles, scale } = hsSiteTiles());
   else {
     const changed = [...read.used]
       .filter((i) => !was.used.has(i))
@@ -113,42 +134,59 @@ function hsBeginSites() {
     if (!changed.length) return;
     tiles = hsSiteNearTo(changed);
   }
-  if (hsSiteFor !== w || run !== hsSiteRun) hsSiteWorths = null;
+  if (hsSiteFor !== w || run !== hsSiteRun) hsSiteWorths = hsSiteRange = null;
   hsSiteFor = w;
   hsSiteRun = run;
   hsSiteRead = read;
+  const first = !hsSiteWorths; // the map not scored before: shown as it comes
   hsSiteWorths = hsSiteWorths || new Map(); // read as it fills
-  hsSiteRound = { steps: hsSiteScores(run, tiles, wells, hsSiteWorths), n: 0, of: whole ? w.N : 0 };
+  hsSiteRound = {
+    steps: hsSiteScores(run, tiles, wells, hsSiteWorths),
+    n: 0,
+    of: whole ? w.N : 0,
+    first,
+    scale,
+    next: 0,
+  };
   hsLayNewLine(run);
 }
-// The round goes on for this frame's share; done, the shades are drawn.
+// The round goes on for this frame's share; done, the shades are drawn, and of a map not scored before as they come too.
 function hsScoreSites() {
-  const until = performance.now() + HSSITE_MS[hsSiteBand ? 1 : 0];
+  const r = hsSiteRound,
+    until = performance.now() + HSSITE_MS[r.first ? 0 : 1];
   do {
-    if (hsSiteRound.steps.next().done) {
+    if (r.steps.next().done) {
       hsSiteRound = null;
-      hsSiteLaid++;
-      hsDrawSites();
-      redraw('marks');
+      hsShowSites(true);
       return;
     }
-    hsSiteRound.n++;
+    r.n++;
   } while (performance.now() < until);
-  if (hsSiteBand || !hsSiteRound.of) return;
-  lodEl.hidden = false; // page/frame puts it away each frame
-  lodEl.textContent = `Reading the land for houses, ${Math.floor((100 * hsSiteRound.n) / hsSiteRound.of)}%`;
+  if (!r.first || r.n < r.scale || performance.now() < r.next) return;
+  const t0 = performance.now();
+  hsShowSites(!hsSiteRange);
+  const t1 = performance.now();
+  r.next = t1 + Math.max(HSSITE_SHOW, 10 * (t1 - t0));
+}
+// The sites scored so far shown: the shades, the labels and, `scale`, the scale taken from them.
+function hsShowSites(scale) {
+  if (scale) hsScaleSites();
+  hsSiteLaid++;
+  hsDrawSites();
+  redraw('marks');
+}
+// The scale: the fewest and the most hours of the sites scored, but for HSSITE_ENDS of them at each end.
+function hsScaleSites() {
+  const costs = Float64Array.from([...hsSiteWorths.values()].filter((s) => s.cost !== null).map((s) => s.cost)).sort(),
+    at = (share) => costs[Math.round(share * (costs.length - 1))];
+  if (costs.length) hsSiteRange = [at(HSSITE_ENDS), at(1 - HSSITE_ENDS)];
+  else hsSiteRange = hsSiteRound ? null : [Infinity, -Infinity]; // none feeds anybody, of the few scored first or of them all
+  hsSiteKey();
 }
 function hsDrawSites() {
-  let lo = Infinity,
-    hi = -Infinity;
-  for (const { cost } of hsSiteWorths.values())
-    if (cost !== null) {
-      lo = Math.min(lo, cost);
-      hi = Math.max(hi, cost);
-    }
-  hsSiteRange = [lo, hi];
-  hsSiteKey();
-  const band = new Uint8Array(w.N).fill(255);
+  if (!hsSiteRange) return;
+  const [lo, hi] = hsSiteRange,
+    band = new Uint8Array(w.N).fill(255);
   for (const [i, s] of hsSiteWorths) band[i] = hsSiteBandOf(s.cost, lo, hi);
   if (hsSiteBand && band.every((b, i) => b === hsSiteBand[i])) return;
   hsSiteBand = band;
@@ -227,7 +265,8 @@ const HSSITE_SHORT = { land: 'no land', fields: 'few hands', hands: 'few hands' 
 // The key: every band of the ramp, best first, each with the most hours a person in it (Kim, 17 Dec 2026: more gradations); the poorest
 // holds the sites that feed nobody too.
 function hsSiteKey() {
-  const [lo, hi] = hsSiteRange,
+  const known = !!hsSiteRange,
+    [lo, hi] = hsSiteRange || [0, 0],
     n = HSSITE_RAMP.length,
     sw = (c) => `<i class="rock" style="background:${hex6(c)};opacity:0.6"></i>`,
     // band k holds hours from hi - (k + 1) (hi - lo) / n to hi - k (hi - lo) / n: its worst edge
@@ -236,12 +275,14 @@ function hsSiteKey() {
   if (lo <= hi)
     for (let k = n - 1; k >= 0; k--)
       rows.push(
-        `<li data-mark="${upTo(k)}h">${sw(HSSITE_RAMP[k])} ` +
-          (k === n - 1
-            ? `best: ${Math.round(lo)} to ${upTo(k)}h a person a year`
-            : k === 0
-              ? `poorest: up to ${upTo(k)}h, or feeds nobody`
-              : `up to ${upTo(k)}h`) +
+        `<li data-mark="${!known ? '…' : k ? `${upTo(k)}h` : `>${upTo(1)}h`}">${sw(HSSITE_RAMP[k])} ` +
+          (!known
+            ? 'reading the land'
+            : k === n - 1
+              ? `best: up to ${upTo(k)}h a person a year`
+              : k === 0
+                ? `poorest: more than ${upTo(1)}h, or feeds nobody`
+                : `up to ${upTo(k)}h`) +
           '</li>',
       );
   if (hsRunNow().villages.length)
@@ -259,6 +300,7 @@ function hsSetSites(on) {
   hsSiteOn = on;
   L.sitescore.visible = on;
   if (on) {
+    if (hsSiteWorths && !hsSiteBand) hsDrawSites(); // scored before the overlay was let go of
     if (!hsSiteRound) hsBeginSites();
     hsSiteKey();
   }
@@ -290,11 +332,16 @@ function hsRefreshSites() {
     );
   }
 }
-function hsResetSites() {
-  hsSiteFor = hsSiteWorths = hsSiteBand = hsSiteRound = hsSiteRead = hsSiteRun = null;
-  hsSiteNear = { house: -1, tiles: [] };
+// Let go of while put away (page/overlays): the drawing goes, the scores stay, some 1 MB, as they take seconds to make again.
+function hsReleaseSites() {
+  hsSiteBand = null;
   if (hsSiteMesh) hsSiteMesh.clear();
   if (hsSiteLabels) hsSiteLabels.clear();
+}
+function hsResetSites() {
+  hsReleaseSites();
+  hsSiteFor = hsSiteWorths = hsSiteRange = hsSiteRound = hsSiteRead = hsSiteRun = null;
+  hsSiteNear = { house: -1, tiles: [] };
   if (hsSiteOn) hsBeginSites();
 }
 // The ways a site's food comes from, as icons: grain for fields, fish, and butter for the meadows' herd.
@@ -333,6 +380,7 @@ registerOverlay({
   set: hsSetSites,
   refresh: hsRefreshSites,
   reset: hsResetSites,
+  release: hsReleaseSites,
   layer: L.sitescore,
   keyEl: $('siteKey'),
 });

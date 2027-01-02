@@ -18,7 +18,7 @@ import type { Sown } from './crops.ts';
 import { emit, on } from './events.ts';
 import { targetOf } from './steps.ts';
 import { next as rnd } from './rng.ts';
-import { bfs, hexSteps } from './hex.ts';
+import { bfs, hexSteps, spread } from './hex.ts';
 import { walkable } from './walking.ts';
 import { nextTo, farmedLand } from './layout.ts';
 import { setOwner, ownerOf, end as endTitle } from './ownership.ts';
@@ -164,7 +164,11 @@ function meadowOptions(
     own = new Set(f ? f.meadows.map((m) => m.tile) : []),
     out: { tile: number; own: boolean; rations: number; hours: number }[] = [];
   const may = f ? farmedLand(w, st.villages, st.villages[f.village], house, st) : () => true;
-  for (const [t, d] of gateSteps(w, house, FAR)) {
+  // a site with no gate yet, as the House sites overlay asks of 15,000, is searched with no Map made
+  const gated = w.gate && w.gate[house] >= 0 ? gateSteps(w, house, FAR) : null,
+    found = gated ? null : spread(w, house, FAR, walkable(w));
+  for (const t of gated ? gated.keys() : found!.tiles) {
+    const d = gated ? gated.get(t)! : found!.depth[t]; // nothing below searches: the steps stand
     if (d < 1) continue;
     const mine = own.has(t);
     if (!mine && Land.bar(st, t, 'meadow', free, built, may) !== null) continue;
