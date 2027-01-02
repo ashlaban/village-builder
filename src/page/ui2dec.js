@@ -97,7 +97,7 @@ const decWho = (d, faces, marks, open) => {
     shut =
       `<span class="u2-dtraits" role="img" aria-label="${esc(words)}" title="${esc(words)}">` +
       `${marks.map(traitMark).join('')}</span>`,
-    tags = `<div class="u2-ftags">${faceTags(marks.map((t) => [traitMark(t), t.word, '']))}</div>`;
+    tags = `<div class="u2-ftags">${faceTags(marks.map((t) => [traitMark(t), t.word]))}</div>`;
   return (
     `<div class="u2-dwho" data-dec="row" data-id="${esc(decId(d))}">${faces}` +
     (marks.length ? (open ? tags : shut) : '') +

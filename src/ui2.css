@@ -63,7 +63,7 @@ body:not(.ui2) .u2 {
 }
 /* one button (Kim, 2 Jan 2027): every act said in words has this shape, and only the main one is filled. A place adds its own width or
    place in the row, never another corner, height or face. The chip, the same button in a run of text, is further down. */
-.u2 :is(.u2-btn, .u2-tgo, .u2-ygo, .u2-jshow, .u2-joff, .u2-jundo, .u2-dgo, .u2-lifeok, .u2-jback > span),
+.u2 :is(.u2-btn, .u2-eff, .u2-tgo, .u2-ygo, .u2-jshow, .u2-joff, .u2-jundo, .u2-dgo, .u2-lifeok, .u2-jback > span),
 .u2-lifeok,
 .u2-lifepop .u2-ygo {
   display: inline-flex;
@@ -2555,7 +2555,6 @@ p.u2-pinfo {
   gap: 10px;
 }
 .u2 .u2-face {
-  overflow: hidden;
   padding: 0;
   background: var(--paper);
 }
@@ -2568,6 +2567,7 @@ p.u2-pinfo {
 .u2-faceimg {
   width: 100%;
   height: 100%;
+  border-radius: 11px;
   object-fit: cover;
   display: block;
 }
@@ -2707,6 +2707,79 @@ p.u2-pinfo {
 .u2-fsub .u2-abond svg {
   width: 15px;
   height: 15px;
+}
+/* status effects (page/ui2effects): one round mark in its level's colour, alone where a pawn is small; in its panel in a button in the
+   shape of every button with words, its word beside it, ink when open: the colour is the mark's alone */
+.u2-effs {
+  display: inline-flex;
+  flex: none;
+}
+.u2-effs i,
+.u2-eff i {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--paper2);
+  color: var(--ink2);
+}
+.u2-effs i + i {
+  margin-left: -3px;
+}
+.u2 :is(.u2-effs, .u2-eff) i svg {
+  width: 14px;
+  height: 14px;
+}
+:is(.u2-effs, .u2-eff) i.a2 {
+  background: var(--red);
+  color: #fff7ec;
+}
+:is(.u2-effs, .u2-eff) i.a1 {
+  background: var(--gold2);
+  color: #20170a;
+}
+:is(.u2-effs, .u2-eff) i.ag {
+  background: var(--pine);
+  color: #f3fbf4;
+}
+/* on the folded portrait: along its foot, standing out of the frame */
+.u2-face > .u2-effs {
+  position: absolute;
+  right: -5px;
+  bottom: -7px;
+}
+.u2-face > .u2-effs i {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--paper);
+}
+.u2-face > .u2-effs i + i {
+  margin-left: -4px;
+}
+.u2-awho {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.u2-awho > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.u2-effrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.u2 .u2-eff[aria-pressed='true'] {
+  background: var(--ink2);
+  color: var(--paper);
+}
+.u2-effwhy {
+  font-size: 13px;
 }
 /* the tabs: icons on a line, the open one a tab joined to the list under it */
 .u2-ftabs {
@@ -2891,7 +2964,7 @@ p.u2-pinfo {
   text-transform: uppercase;
   color: var(--soft);
 }
-/* a state or a trait, its mark and its word as plain text: an outline would say it can be tapped (Kim, 2 Jan 2027) */
+/* a trait, its mark and its word as plain text: an outline would say it can be tapped (Kim, 2 Jan 2027) */
 .u2-ftags {
   display: flex;
   flex-wrap: wrap;
@@ -2907,12 +2980,6 @@ p.u2-pinfo {
 .u2-ftag svg {
   width: 18px;
   height: 18px;
-}
-.u2-ftag.v1 {
-  color: #8a6a17;
-}
-.u2-ftag.v2 {
-  color: var(--red2);
 }
 .u2-apeople li[data-hud] {
   cursor: pointer;
