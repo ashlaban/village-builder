@@ -24,6 +24,25 @@ const SMALL = {
   bank: 3.5,
   wall: 9,
 };
+// ===== Kim, 2 Jan 2027: the trample tax. A small hex of a field walked bare bears no crop, so the field yields a forty-ninth less for
+// each (sim/fields yieldParts). Sowing a field wipes its wear (clearFoot): a ploughed field has no way left in it. What a step costs is
+// untouched: a standing crop changes nothing here (SMALL, above). =====
+// @tunable TRAMPLE: stage: the wear level, 0 to 4, from which a small hex bears nothing: a count of SMALL.at[stage] crossings (80 at
+// level 3), which fades as wear does
+const TRAMPLE = { stage: 3 };
+// The small hexes of tile t walked bare as it is trodden now, of 49.
+function trodden(w: World, t: number) {
+  const stage = w.foot.get(t)?.stage;
+  let n = 0;
+  if (stage) for (let s = 0; s < 49; s++) if (stage[s] >= TRAMPLE.stage) n++;
+  return n;
+}
+// The share of a crop on tile t that its treading takes.
+const troddenShare = (w: World, t: number) => trodden(w, t) / 49;
+// Tile t's wear is gone: its field is ploughed and sown.
+function clearFoot(w: World, t: number) {
+  if (w.foot.delete(t)) unprice(w, t);
+}
 // ---- the wear ----
 // A tile's small hexes: their crossings and their stage, set once a day.
 type Foot = { n: Float32Array; stage: Uint8Array };
@@ -188,4 +207,17 @@ function cheapest(fine: Float64Array, at: number) {
 }
 
 export type { Foot };
-export { SMALL, initFoot, treadCell, layCell, fadeFoot, costsOf, price, builtOver };
+export {
+  TRAMPLE,
+  trodden,
+  troddenShare,
+  clearFoot,
+  SMALL,
+  initFoot,
+  treadCell,
+  layCell,
+  fadeFoot,
+  costsOf,
+  price,
+  builtOver,
+};

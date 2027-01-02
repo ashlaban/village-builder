@@ -33,6 +33,7 @@ import {
   patchesSown,
   tilled,
   sown,
+  sownIn,
   patchesReaped,
   reaped,
   standing,
@@ -377,7 +378,7 @@ const KINDS: Record<'plow' | 'reap' | 'haul' | 'clear' | 'break' | 'reclaim' | '
         if (CROPS[fd.crop].fallow) return tilled(fd);
         sowPatches(st, j, 1);
         // the field went on to its next course while it was worked, or its seed was eaten: nothing is sown
-        if (doneAt('plow', fd) && fd.patches) sown(fd, c);
+        if (doneAt('plow', fd) && fd.patches) sownIn(st, fd, c);
       },
     },
   }),

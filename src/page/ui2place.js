@@ -561,6 +561,7 @@ const YIELD_PARTS = {
   weather: [() => goodIcon('storm'), 'Weather so far'],
   trampled: [() => goodIcon('beast'), 'Trampled'],
   browsed: [() => goodIcon('beast'), 'Browsed'],
+  trodden: [() => actIcon('walk'), 'Trodden'],
   part: [() => actIcon('sow'), 'Part sown'],
 };
 // What field fd is expected to give, in rations: the crop as the sim has it standing (sim/fields standing, as the Yield overlay and the

@@ -15,6 +15,7 @@ import * as Projects from './projects.ts';
 import { clearScrub, lapse, wild, SPREAD, LAPSE } from './spread.ts';
 import { lossOver, keepToday } from './lying.ts';
 import { wearSoil, rested, tilthOf, wetNow } from './soil.ts';
+import { troddenShare, clearFoot } from './foot.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
 import { isOpen, TASKS, doneAt, PATCHES, shareSown, patchesUnder } from './landyear.ts';
@@ -66,14 +67,14 @@ function unsown(st: State, c: Cal) {
         for (const fd of f.fields) {
           if (fd.crop !== k || !isOpen(fd)) continue;
           if (byHand(st, f.household)) {
-            if (fd.patches && c.doy === (CROPS[k].sow[0] + 1) * SEASON_DAYS) sown(fd, c); // what the player has sown grows, the season out
+            if (fd.patches && c.doy === (CROPS[k].sow[0] + 1) * SEASON_DAYS) sownIn(st, fd, c); // what the player has sown grows, the season out
             continue;
           }
           if (ownCourses([fd]) && !fd.patches) continue; // a crop its head laid out waits for its next sowing (sim/courses layCrops)
           const day = closed(k, st.w, fd.tile);
           if (day !== c.doy && !(moved.has(fd) && day < c.doy)) continue;
           if (fd.patches) {
-            sown(fd, c); // the patches sown by the window's end are the crop (Kim, 27 Dec 2026)
+            sownIn(st, fd, c); // the patches sown by the window's end are the crop (Kim, 27 Dec 2026)
             continue;
           }
           missed(st, f, fd, 'plow', `the window for sowing ${k} closed`);
@@ -85,7 +86,7 @@ function unsown(st: State, c: Cal) {
     // a village's common field, sown in part: what is sown is its crop too
     if (c.doy === usual)
       for (const v of st.villages)
-        for (const fd of v.commonFields || []) if (fd.crop === k && isOpen(fd) && fd.patches) sown(fd, c);
+        for (const fd of v.commonFields || []) if (fd.crop === k && isOpen(fd) && fd.patches) sownIn(st, fd, c);
   }
 }
 // @state farmstead.fields[]: crop (a key of CROPS, sim/crops: a crop, or the course fallow, VB-348), stage, sown/reaped days, held sheaves;
@@ -120,6 +121,11 @@ function sown(fd: Field, c: Cal) {
   delete fd.trampled;
   delete fd.browsed;
 }
+// The same in the game: ploughed and sown, the field has no way left in it (sim/foot TRAMPLE).
+function sownIn(st: Pick<State, 'w'>, fd: Field, c: Cal) {
+  clearFoot(st.w, fd.tile);
+  sown(fd, c);
+}
 // farmstead.fields[] also has hoursOwn (VB-462): the year's work hours given by its user household's own members, and
 // hoursOther: those given by others (owed days, later the hired: VB-319); absent until the first; zeroed after the class is reckoned (VB-318).
 //   Written only here, as work is reckoned (sim/agents).
@@ -153,6 +159,7 @@ function yieldParts(st: State, fd: Field): [string, number][] {
     ['weather', cropFactor(st, C)],
     ['trampled', (1 - HERD.stray.loss) ** (fd.trampled || 0)],
     ['browsed', (1 - DEER.crop.loss) ** (fd.browsed || 0)],
+    ['trodden', 1 - troddenShare(st.w, fd.tile)], // its small hexes walked bare (sim/foot TRAMPLE)
     ['part', fd.part ?? 1], // a field sown in part yields in part (Kim, 7 Dec)
   ];
 }
@@ -477,6 +484,7 @@ export {
   book,
   tilled,
   sown,
+  sownIn,
   trample,
   patchesReaped,
   reaped,
