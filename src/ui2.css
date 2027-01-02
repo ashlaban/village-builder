@@ -2432,7 +2432,7 @@ p.u2-pinfo {
 .u2-q.out {
   color: var(--ink2);
 }
-/* a pressed chip is ink, as the i is (the page's own pressed buttons take the green accent, which here would read as a verdict) */
+/* a pressed chip is ink, as every pressed button is: green is a verdict, never a choice */
 :is(.u2, .start) .u2-fact[aria-pressed='true']:not(.v0, .v1, .v2) {
   background: var(--ink2);
   color: var(--paper);
@@ -2543,8 +2543,8 @@ p.u2-pinfo {
   color: var(--soft);
 }
 .u2 .u2-wturn button[aria-pressed='true'] {
-  background: var(--pine);
-  color: #fff;
+  background: var(--ink2);
+  color: var(--paper);
 }
 .u2-wturn svg {
   width: 22px;
@@ -3422,8 +3422,8 @@ p.u2-pinfo {
   background: #dcebd9;
 }
 .u2 .u2-tsizes button[aria-pressed='true'] {
-  background: var(--pine);
-  color: #fff;
+  background: var(--ink2);
+  color: var(--paper);
 }
 .u2-tsizes button[aria-pressed='true'] > * {
   opacity: 1;
@@ -3695,7 +3695,9 @@ p.u2-pinfo {
   border-radius: 99px;
 }
 .u2 .u2-tq[aria-pressed='true'] {
-  background: #dcebd9;
+  background: var(--ink2);
+  color: var(--paper);
+  --ico-bg: var(--ink2);
 }
 .u2 .u2-tgo {
   margin-left: auto;
@@ -3706,8 +3708,8 @@ p.u2-pinfo {
   gap: 6px;
   border: var(--line);
   border-radius: 10px;
-  background: var(--pine);
-  color: #fff;
+  background: var(--ink2);
+  color: var(--paper);
   font: 800 14px/1 var(--body);
   white-space: nowrap;
 }
@@ -3766,11 +3768,11 @@ p.u2-pinfo {
   background: #fffaf0;
 }
 .u2 .u2-torpfor[aria-pressed='true'] {
-  border-color: var(--pine);
-  box-shadow: 0 0 0 2px var(--pine);
+  border-color: var(--ink2);
+  box-shadow: 0 0 0 2px var(--ink2);
 }
 .u2 .u2-torpfor.any[aria-pressed='true'] {
-  background: var(--pine);
+  background: var(--ink2);
 }
 .u2-torpfor img,
 .u2-torpfor svg {
@@ -4298,8 +4300,8 @@ p.u2-pinfo {
 .u2 .u2-lifeok,
 .u2-lifeok {
   margin-top: 10px;
-  background: #2f6b4f;
-  color: #fff;
+  background: var(--ink2);
+  color: var(--paper);
   border: 0;
   border-radius: 12px;
   padding: 10px 32px;
@@ -4627,8 +4629,8 @@ p.u2-pinfo {
   min-height: 44px;
 }
 .u2 .u2-oacts .u2-oyes {
-  background: #2f6b4f;
-  color: #fff;
+  background: var(--ink2);
+  color: var(--paper);
 }
 /* the bargaining table (page/ui2table; Kim, 26 Dec 2026): two heads, the goods each gives, and the other head's reckoning; it stands where
    the Decisions' list unfolds */
@@ -4977,8 +4979,8 @@ p.u2-pinfo {
   padding: 0 14px;
 }
 .u2 .u2-tacts .u2-oyes {
-  background: #2f6b4f;
-  color: #fff;
+  background: var(--ink2);
+  color: var(--paper);
 }
 .u2 .u2-tacts .off {
   opacity: 0.45;
@@ -5157,8 +5159,8 @@ p.u2-pinfo {
   padding: 0 14px;
   border: 0;
   border-radius: 10px;
-  background: #2f6b4f;
-  color: #fff;
+  background: var(--ink2);
+  color: var(--paper);
   font: 700 14px var(--body);
 }
 .u2 .u2-dfold {
@@ -5291,7 +5293,7 @@ p.u2-pinfo {
   background: #1f2a26;
 }
 .u2-lifekinds input:checked {
-  background: #2f6b4f;
+  background: var(--ink2);
 }
 .u2-lifekinds input:checked::after {
   left: 20px;
@@ -5372,7 +5374,7 @@ p.u2-pinfo {
   font: inherit;
 }
 .u2-chrung.open > .u2-chhead {
-  background: rgba(47, 107, 79, 0.1);
+  background: rgba(31, 42, 38, 0.1);
   border-radius: 12px;
 }
 .u2-chfaces {
@@ -5625,7 +5627,7 @@ body.ui2 .u2 #drawer:not([hidden]) {
   font: 16px/1.3 monospace;
 }
 .u2 #drawer .dchk input {
-  accent-color: var(--pine);
+  accent-color: var(--ink2);
 }
 /* the Dynasty tab's compact tree (page/ui2dynasty): parents, the pawn and its spouse, the children; a line down between the rows */
 .u2-tree {
@@ -5688,7 +5690,7 @@ body.ui2 .u2 #drawer:not([hidden]) {
   display: block;
 }
 .u2-tnode.me i {
-  box-shadow: 0 0 0 3px var(--pine);
+  box-shadow: 0 0 0 3px var(--ink2);
 }
 .u2-tnode.dead i {
   filter: grayscale(1);
@@ -5885,7 +5887,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   border: 0;
   background: none;
   font: 600 14px var(--body);
-  color: var(--pine);
+  color: var(--ink2);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -5931,7 +5933,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 #treeSvg .tn.sel .face,
 #treeSvg .tn:focus-visible .face {
-  stroke: var(--pine);
+  stroke: var(--ink2);
   stroke-width: 4;
 }
 #treeSvg .tn:focus,
@@ -5975,7 +5977,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   stroke-dasharray: 4 3;
 }
 #treeSvg .chip:focus-visible rect {
-  stroke: var(--pine);
+  stroke: var(--ink2);
   stroke-dasharray: none;
 }
 #treeSvg .marriage,
@@ -7716,7 +7718,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-proj .u2-jcrew button img {
   width: 36px;
   height: 36px;
-  border: 2px solid var(--pine);
+  border: 2px solid var(--ink2);
 }
 .u2-proj .u2-jcrew button[aria-pressed='false'] img {
   border: 2px dashed var(--soft);
@@ -8091,7 +8093,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-jback span {
   margin-left: auto;
-  color: var(--pine);
+  color: var(--ink2);
   font-weight: 700;
 }
 
@@ -9545,7 +9547,8 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   inset: -6px -4px;
 }
 .u2 .u2-cropwhen[aria-pressed='true'] {
-  background: #8bb277;
+  background: var(--ink2);
+  color: var(--paper);
 }
 .u2 .u2-cropwhen:disabled {
   opacity: 0.4;
