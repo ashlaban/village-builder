@@ -115,10 +115,10 @@ function boardTabs(at, n) {
     sell: [actIcon('purse'), 'Wanted'],
   };
   return (
-    '<div class="u2-boardtabs">' +
+    '<div class="u2-pick u2-boardtabs" role="group" aria-label="The board">' +
     BOARD.map(
       (k) =>
-        `<button type="button" class="u2-chip" data-hud="boardtab" data-k="${k}" aria-pressed="${k === at}" ` +
+        `<button type="button" data-hud="boardtab" data-k="${k}" aria-pressed="${k === at}" ` +
         `aria-label="${T[k][1]}: ${n[k]}">${T[k][0]}<span>${T[k][1]}</span><b>${n[k]}</b></button>`,
     ).join('') +
     '</div>'
