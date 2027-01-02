@@ -113,12 +113,13 @@ function yardHours(x) {
   if (plan) return plan;
   if (b) return stepHours([{ kind: 'raise', hours: b.hoursLeft }]);
   const stages = yardStages(x.what),
+    by = VB['sim/upgrade'].stoneBy(st, playedHouse().f, null),
     at = Math.max(
       0,
       stages.findIndex((s) => /walls|frame/.test(s.kind)),
     );
   return stepHours([
-    ...(n.stone ? [{ kind: 'pick', hours: Sim.KINDS.pick.hours * n.stone }] : []),
+    ...(n.stone ? [{ kind: by, hours: Sim.KINDS[by].hours * n.stone }] : []),
     ...(stages.length ? stages : [{ kind: 'raise', hours: n.hours || 0 }]).map((s, i) =>
       i === at && n.timber ? { ...s, timber: n.timber } : s,
     ),
