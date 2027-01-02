@@ -50,6 +50,7 @@ import * as Days from './days.ts';
 import * as Holy from './holytime.ts';
 import { windowEnd } from './windows.ts';
 import { workedToday } from './work.ts';
+import { restDays, restsToday, setRest } from './worn.ts';
 import { setAside } from './gifts.ts';
 import * as Enforcement from './enforcement.ts';
 import * as Routines from './routines.ts';
@@ -1259,7 +1260,7 @@ function adultFor(st: State, hh: Household, d: number | undefined) {
   let best = null,
     bh = Infinity;
   for (const id of hh.members) {
-    if (!able(st, hh, id)) continue;
+    if (!able(st, hh, id) || (d !== undefined && restDays(st, id).includes(d))) continue;
     const h = levyOf(st, id, d) ?? WORK[1] - WORK[0];
     if (h < bh) [best, bh] = [id, h];
   }
@@ -1361,7 +1362,8 @@ function sentOf(st: State, o: DaysObligation, e: Named, by: OnDuty) {
   const ok = (id: number) => comes(st, hh, id, by);
   if (e.pawn !== null && ok(e.pawn)) return e.pawn;
   if (e.pawn !== null && !o.terms.substitute) return null;
-  return hh.members.find(ok) ?? null;
+  // one that rests today only where no other can: a day owed goes before a rest, which is then called off (step)
+  return hh.members.find((id) => ok(id) && !restsToday(st, id)) ?? hh.members.find(ok) ?? null;
 }
 // ---- the ladder before a breach (VB-1769; design.md, Outer levies, The terms, the ladder and the breach) ----
 // An adult of hh who can come today: able, not ill, at home (not away), not on another levy's duty today.
@@ -1945,7 +1947,9 @@ function step(st: State) {
         const e = o.named[0];
         Obligations.setLevy(st, o.id, { named: o.named.slice(1) });
         const pawn = e.day === D ? sentOf(st, o, e, d.by) : null;
-        if (pawn !== null) Days.seat(st, pawn, o.id);
+        if (pawn === null) continue;
+        if (restsToday(st, pawn)) setRest(st, pawn, D, false);
+        Days.seat(st, pawn, o.id);
       }
       if (o.window && D <= o.window[1] && unnamed(st, o) > 0 && namesNow(st, o, D)) nameDays(st, o, D);
     }

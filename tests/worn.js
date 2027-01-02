@@ -5,7 +5,7 @@
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
-  { DAY, WORK } = VB['sim/rules'];
+  { DAY, WORK, TICKS } = VB['sim/rules'];
 const Worn = VB['sim/worn'],
   { WORN, wornOf, restDays, restsToday, wornDay, slowed } = Worn,
   { rateOf } = VB['sim/work'];
@@ -83,5 +83,15 @@ const live = (st, h, days) => {
   assert.strictEqual(rest(FARMER, { day: Math.floor(st.t / DAY) }), true);
   assert.strictEqual(st.agents[FARMER].job, null);
   sound(st, 'rested');
+}
+// 3. A leg of work under way at midnight counts on both days
+{
+  const st = make(),
+    a = st.agents[FARMER];
+  Sim.advance(st, 2 * DAY - Sim.cal(st.t).hour);
+  a.leg = { kind: 'work', t: st.tick - 4 * TICKS, by: 'head' }; // a test's write: at work since 20:00
+  st.pawns[FARMER].worn = { hours: 0, today: 0, off: [] };
+  wornDay(st);
+  assert.strictEqual(st.pawns[FARMER].worn.hours, 4 / WORN.days, 'its hours before midnight are in the day that ends');
 }
 console.log('worn: long days slow, a planned rest is a day without work, and mends');

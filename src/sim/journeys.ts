@@ -65,6 +65,7 @@ import { boatWith, seaShore } from './drying.ts';
 import type { Passage } from './boating.ts';
 import { boatLeft, passage, aboard } from './boating.ts';
 import * as Kin from './records.ts';
+import { restsToday } from './worn.ts';
 import { ate, nightCost } from './hunger.ts';
 import { spare } from './spare.ts';
 import * as M_sim_building from './building.ts';
@@ -697,6 +698,7 @@ function siteLodgers(st: State, idle: Agent[], c: Cal) {
     }
     if (
       !s ||
+      restsToday(st, a.id) ||
       s.landing !== undefined ||
       s.stage !== 'building' ||
       s.booth === null ||

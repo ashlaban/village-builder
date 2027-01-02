@@ -13,6 +13,7 @@ import * as VB from '../vb.ts';
 import { DAY, WORK, setsOut } from './rules.ts';
 import { fullName, personEvent } from './records.ts';
 import * as Steps from './steps.ts';
+import { restsToday } from './worn.ts';
 import { goals } from './tasks.ts';
 
 const JOURNEY = { wait: 4 }; // the game days a journey waits for a goer who is away (Kim, 25 Dec 2026)
@@ -185,6 +186,7 @@ function dueNow(st: State, hh: Household, s: RecordStep, J: Journey, at: number)
     who = goerNow(st, hh, s, J),
     later = J.later ? J.later(st, hh, who, goal) : null;
   if (later !== null) return Steps.openFrom(s, later);
+  if (!J.shared && who >= 0 && restsToday(st, who)) return; // a rest planned for its goer: it sets out the morning after
   const out = J.shared ? J.shared.setOut(st, goal) : alone(st, hh, who, J, goal);
   let why: string | null;
   if (out === null) why = null;

@@ -9,7 +9,7 @@ import { fullName, holdingOf, notLivingWhy, unplanned } from './records.ts';
 import { isHand } from './ages.ts';
 import { illNow } from './deaths.ts';
 import { doyOf, windowEnd } from './windows.ts';
-import { unbound } from './pose.ts';
+import * as Hand from './hand.ts';
 import { release } from './agents.ts';
 import { promisedOf } from './hireahead.ts';
 import { byHand } from './steps.ts';
@@ -42,7 +42,8 @@ declare module '../types.ts' {
   }
 }
 // rest({day, off}): pawn `target` does no work on game day `day`, whole, or is to work after all (off). Given by the pawn itself or the head of
-// its household. Begun today, it lets its task go (which keeps its progress) and goes home.
+// its household. Begun today, it lets its task go (which keeps its progress) and goes
+// home, once a load in hand is brought in.
 register('rest', {
   name: 'Rest',
   does: 'Keep a day free of work, to get over being worn out.',
@@ -67,8 +68,9 @@ register('rest', {
       a = st.agents[id];
     setRest(st, id, g.day, !g.off);
     if (g.off || g.day !== today(st) || !a || a.away !== undefined) return;
-    if (a.job) release(st, a);
-    if (!a.inside && unbound(a) && a.occasion === null) issue(st, { actor: id, verb: 'goHome', source: 'planner' });
+    // home, a load in hand brought to its store first (the verb goHome); one at home already lets its task go
+    const gone = a.occasion === null && issue(st, { actor: id, verb: 'goHome', source: 'planner' }) === true;
+    if (!gone && a.job && !(Hand.held(a) > 0)) release(st, a);
   },
 });
 VB.counter('restsGiven', 'Days of rest a head gave its worn people by its own rule (sim/resting)');
@@ -81,7 +83,7 @@ function presses(st: State, hh: Household, c: Cal) {
   return false;
 }
 // Each midnight, before the day is allotted (sim/clock): in each household whose head plans it itself, those worn out rest today, the most
-// worn first and at most half the hands, so that the animals and the fire are seen to; nobody while work presses.
+// worn first and at most half the hands, so that the animals and the fire are seen to; nobody while work presses, nor one still out with a load at midnight.
 function restsOfDay(st: State, c: Cal) {
   for (const hid of st.liveHouseholds ?? []) {
     const hh = st.households[hid];
@@ -89,7 +91,9 @@ function restsOfDay(st: State, c: Cal) {
     const hands = hh.members.filter(
         (id) => isHand(st, st.pawns[id]) && st.agents[id]?.away === undefined && !illNow(st, id),
       ),
-      worn = hands.filter((id) => wornOf(st, id) !== null && !restsToday(st, id) && !unplanned(st, id));
+      worn = hands.filter(
+        (id) => wornOf(st, id) !== null && !restsToday(st, id) && !unplanned(st, id) && !st.agents[id].job,
+      );
     if (!worn.length || presses(st, hh, c)) continue;
     worn.sort((a, b) => wornOf(st, b)!.hours - wornOf(st, a)!.hours || a - b);
     let n = Math.max(1, Math.floor(hands.length / 2)) - hands.filter((id) => restsToday(st, id)).length;

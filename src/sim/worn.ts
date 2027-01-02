@@ -1,7 +1,7 @@
 // @sys sim/worn [agency]: being worn out (Kim, 2 Jan 2027): the hours a pawn has worked a day of late, what they take from its work, and the
 //   days it is off work: the rest planned for it (the verb `rest`, sim/resting) and its own wedding (sim/unwed)
 import type { Agent, Pawn, State } from '../types.ts';
-import { DAY } from './rules.ts';
+import { DAY, TICKS } from './rules.ts';
 import { on } from './events.ts';
 import { workedOf } from './legs.ts';
 import { weddingDay } from './unwed.ts';
@@ -55,18 +55,24 @@ function setRest(st: State, id: number, day: number, off: boolean) {
 }
 // A leg of work has ended, its walk included (l.by: whoever opened it, as sim/levies books it; its own time has none): hours worked
 on('legOver', 'sim/worn', (st: State, a: Agent) => {
-  const h = workedOf(st, a),
+  const h = workedOf(st, a, st.tick - (st.tick % (DAY * TICKS))),
     p = st.pawns[a.id];
   if (!(h > 0)) return;
   p.worn ??= fresh();
   p.worn.today += h;
 });
-// At midnight (sim/clock): the day just ended is taken into the hours of late, and the rest days past are dropped
+// At midnight (sim/clock): the day just ended is taken into the hours of late, a leg of work still under way with it up to now, and the
+// rest days past are dropped
 function wornDay(st: State) {
   const d = today(st);
   for (const id of st.living ?? []) {
-    const w = st.pawns[id].worn;
+    const p = st.pawns[id],
+      a = st.agents[id],
+      on = a ? workedOf(st, a, st.tick - DAY * TICKS) : 0;
+    if (on > 0) p.worn ??= fresh();
+    const w = p.worn;
     if (w === undefined) continue;
+    w.today += on;
     w.hours += (w.today - w.hours) / WORN.days;
     w.today = 0;
     if (w.off.length && w.off[0] < d) w.off = w.off.filter((x) => x >= d);
