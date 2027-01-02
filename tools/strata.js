@@ -232,7 +232,7 @@ if (require.main === module) {
   const scenario = loaded ? loaded.scenario : opt('scenario', 'founders'),
     seed = loaded ? loaded.seed : +opt('seed', 7),
     map = loaded ? mapOf(loaded) : opt('map', 'small');
-  if (!SIZES[map] || !['founders', 'solo', 'heirs', 'populous'].includes(scenario)) {
+  if (!SIZES[map] || !['founders', 'solo', 'hamlets', 'heirs', 'populous'].includes(scenario)) {
     console.error('strata: see --help');
     process.exit(2);
   }

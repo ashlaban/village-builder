@@ -35,7 +35,7 @@ const map = (seed, cols, rows, isles) => {
   }
   return structuredClone(maps.get(key));
 };
-const SCENARIOS = ['founders', 'solo', 'heirs', 'populous'];
+const SCENARIOS = ['founders', 'hamlets', 'solo', 'heirs', 'populous'];
 const living = (st) => st.pawns.filter((p) => p.alive).length;
 const fits = [],
   heirsAt = [],

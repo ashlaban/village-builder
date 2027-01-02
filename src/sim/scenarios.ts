@@ -1,4 +1,4 @@
-// @sys sim/scenarios: the founders (and solo), heirs and populous scenarios and the initial simulation state
+// @sys sim/scenarios: the founders (and solo, hamlets), heirs and populous scenarios and the initial simulation state
 import { burnBySeason, agedHouse } from './house.ts';
 import type { State, World, Pawn, Union, Farmstead, Household, LaidVillage, Village, FieldStage } from '../types.ts';
 import { B } from '../world/biomes.ts';
@@ -42,7 +42,8 @@ import { seedOutland } from './territory.ts';
 import { stake } from './stakes.ts';
 import { initFront } from './spread.ts';
 import { seedBroken } from './fieldrec.ts';
-import { foundersHerds, populousHerds, heirsHerds } from './herds.ts';
+import * as Toolset from './toolset.ts';
+import { foundersHerds, hamletsHerds, populousHerds, heirsHerds } from './herds.ts';
 import { seedStorehouses, noStorehouse } from './storehouse.ts';
 import { dailyNeed, seedNeed } from './hunger.ts';
 import { startQuern } from './quern.ts';
@@ -159,9 +160,33 @@ function rotationIn(rotations: Map<number, string>, vid: number) {
   if (r === undefined) throw new Error(`village ${vid} has no rotation`);
   return r;
 }
-// Founders, or with `solo` one settler alone on a village of one farm, landed with what a founders household of the village brings.
+const VILLAGE_SPACING = 10; // steps between village centres
+// Hamlets (Kim, 2 Jan 2027: the first real scenario; design.md, Starting scenarios): the founders with a meagre start. `farms` households
+// over `villages` villages as evenly as they go, each green within `reach` walking steps of the first's (3 hours) and `apart` steps from
+// any other (the second number where land is short); `food` of a year's rations each
+// where the founders bring a year's, so that it lasts until the first harvest is home (Kim, 2 Jan 2027: "they should start with
+// stores", not with cleared land); barley for one field each, and on one farm of a village a field's seed of its other crop. Its few
+// animals: sim/herds hamletsHerds. Starting values: the villages, the farms and what is left out are Kim's, `reach` and `food` are not.
+// @tunable HAMLETS: how many farms and villages the scenario has, how far apart, and the food each household brings
+const HAMLETS = {
+  farms: 10,
+  villages: 4,
+  min: 2,
+  reach: 24,
+  apart: [VILLAGE_SPACING, 7],
+  food: 0.67,
+};
+// Founders; or `solo`, one settler alone on a village of one farm, landed with what a founders household of the village brings; or `hamlets`.
 // hand (solo; VB-1651): the settler is planned by hand, and lands with no field or meadow under way.
-function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand = false) {
+function seedFounders(
+  w: World,
+  seedNum: number,
+  scenario: 'founders' | 'solo' | 'hamlets' = 'founders',
+  site = -1,
+  hand = false,
+) {
+  const solo = scenario === 'solo',
+    poor = scenario === 'hamlets';
   const S = fromState((seedNum * 2654435761) ^ 0x51ed),
     rand = drawer(S);
   const comp = landComponents(w),
@@ -169,31 +194,53 @@ function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand =
   // site: the tile the player chose for the settler's farm (solo; sim/landing reads it), in place of the search's
   const center = site >= 0 ? site : findSite(w, rand, comp, (i: number) => comp.size[comp.id[i]] >= minLand);
   if (center < 0) throw new Error('No village site found');
-  let gen, village, second;
+  let gen;
   if (solo) {
     gen = settlementGenerator(w, rand, true);
-    village = gen.addVillage(center, 1, site >= 0 ? site : -1); // a landing chosen: the house on that very tile (Kim, 1 Dec)
-    second = null;
-  } else ({ gen, village, second } = twoVillages(w, rand, comp, center, minLand));
+    gen.addVillage(center, 1, site >= 0 ? site : -1); // a landing chosen: the house on that very tile (Kim, 1 Dec)
+  } else if (poor) gen = hamlets(w, rand, comp, center, minLand);
+  else {
+    const n = () => FOUNDERS.farmsMin + ((rand() * FOUNDERS.farmsSpan) | 0);
+    gen = villagesNear(w, rand, comp, center, minLand, [n(), n()], FOUNDERS.farmsMin, NEAR.reach).gen;
+  }
   const { used, farmsteads, villages } = gen.finish();
+  const village = villages[0],
+    second = villages[1] || null;
   const R = kitOf(rand);
   const households = solo ? soloHousehold(R, farmsteads) : foundersHouseholds(R, farmsteads);
-  const st = makeState(w, S, R, households, farmsteads, villages, used, solo ? 'solo' : 'founders');
+  const st = makeState(w, S, R, households, farmsteads, villages, used, scenario);
   initCulture(st, null, { kinLimit: 'close' });
   countDemand(st);
   st.makeFields = true;
-  // grain for a full year of rations, and seed for the fields the household wants
-  // The crops (VB-353; VB-2093): the first village's farms bring barley and rye in three courses, the second's barley and peas by
-  // turns; where the map had no room for the second, the first's third farm grows the peas. One farm of the first village, the backup,
-  // carries a field's seed of peas that it does not sow (farm.keeps), so one bad year at the second does not lose the island its peas.
-  const farms = (v: LaidVillage) => st.farmsteads.filter((f) => f.village === v.id);
-  const rotations = new Map<number, string>(villages.map((v) => [v.id, v === village ? 'three' : 'peas'])),
-    rotationOf = (vid: number) => rotationIn(rotations, vid);
-  for (const f of farms(village)) if (!second && !solo && f === farms(village)[2]) f.firstRotation = 'peas';
+  if (poor) hamletsStores(st, villages);
+  else foundersStores(st, villages, solo);
+  if (poor) hamletsHerds(st);
+  else foundersHerds(st, solo); // solo: its one farm keeps the first household's herd, though it stands alone
+  seedOutland(st, false); // newcomers claim their outland on arrival; it is theirs at the first meeting
+  const n = R.pawns.length,
+    who = n === 1 ? 'A settler lands and founds' : `${n} settlers land and found`;
+  log(st, `${who} ${listed(villages.map((v) => v.name))}.`, {
+    kind: 'settled',
+    n,
+    village: village.id,
+  });
+  M_sim_carts.seedCarts(st, false);
+  startStreams(st, seedNum);
+  if (solo) landAlone(st, hand); // no cottage stands: a shelter first, then the cottage (VB-1544, VB-1666)
+  return st;
+}
+// What the founders (and the lone settler) bring: grain for a full year of rations, and seed for the fields the household wants.
+// The crops (VB-353; VB-2093): the first village's farms bring barley and rye in three courses, the second's barley and peas by
+// turns; where the map had no room for the second, the first's third farm grows the peas. One farm of the first village, the backup,
+// carries a field's seed of peas that it does not sow (farm.keeps), so one bad year at the second does not lose the island its peas.
+function foundersStores(st: State, villages: LaidVillage[], solo: boolean) {
+  const [village, second] = villages,
+    farms = farmsOf(st, village),
+    rotationOf = turns(st, villages);
+  for (const f of farms) if (!second && !solo && f === farms[2]) f.firstRotation = 'peas';
   const keyOf = (f: Farmstead) => f.firstRotation || rotationOf(f.village);
-  const backup = second ? farms(village).at(-1) : farms(village)[1];
+  const backup = second ? farms.at(-1) : farms[1];
   if (backup) st.farmsteads[backup.id].keeps = ['peas'];
-  for (const v of st.villages) v.rotation = rotationOf(v.id);
   for (const hh of st.households) {
     const f = st.farmsteads[hh.farmstead],
       R = ROTATIONS[keyOf(f)].courses;
@@ -206,68 +253,113 @@ function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand =
     for (const k of R) if (k !== 'barley' && !CROPS[k].fallow) hh.grain[k] = n * CROPS[k].seed;
     if (f.keeps && !R.includes('peas')) hh.grain.peas = CROPS.peas.seed;
   }
-  foundersHerds(st, solo); // solo: its one farm keeps the first household's herd, though it stands alone
-  seedOutland(st, false); // newcomers claim their outland on arrival; it is theirs at the first meeting
-  const n = R.pawns.length,
-    who = n === 1 ? 'A settler lands and founds' : `${n} settlers land and found`;
-  log(st, `${who} ${village.name}${second ? ` and ${second.name}` : ''}.`, {
-    kind: 'settled',
-    n,
-    village: village.id,
-  });
-  M_sim_carts.seedCarts(st, false);
-  startStreams(st, seedNum);
-  if (solo) landAlone(st, hand); // no cottage stands: a shelter first, then the cottage (VB-1544, VB-1666)
-  return st;
 }
-// Founders' two villages (VB-2093; design.md, Starting scenarios, Kim 28 Nov): each of FOUNDERS.farmsMin to farmsMin+farmsSpan-1
-// farms, the second's green on the same land within `reach` walking steps of the first's and at least VILLAGE_SPACING steps off. A
-// site that held too few farms is set aside and the next tried, up to `tries` times; the best layout found is kept, so a map with too
-// little room starts with smaller villages (or one) rather than none. Before its finish() a generator
+const farmsOf = (st: State, v: LaidVillage) => st.farmsteads.filter((f) => f.village === v.id);
+// The villages take their rotation by turns, three courses with rye and barley with peas; gives a village's.
+function turns(st: State, villages: LaidVillage[]) {
+  const rotations = new Map<number, string>(villages.map((v, k) => [v.id, k % 2 ? 'peas' : 'three']));
+  for (const v of st.villages) v.rotation = rotationIn(rotations, v.id);
+  return (vid: number) => rotationIn(rotations, vid);
+}
+// "A", "A and B", "A, B and C"
+const listed = (names: string[]) =>
+  names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+// HAMLETS.farms shared out evenly over n villages, those over (10 in 4: two) to villages drawn by lot.
+function hamletSizes(rand: () => number, n: number) {
+  const least = Math.floor(HAMLETS.farms / n),
+    sizes = Array.from({ length: n }, () => least);
+  for (let k = HAMLETS.farms % n; k > 0; k--) {
+    const left = sizes.flatMap((x, v) => (x === least ? [v] : []));
+    sizes[left[(rand() * left.length) | 0]]++;
+  }
+  return sizes;
+}
+// The hamlets laid; where the land has no room for so many villages so far apart, nearer each other, then its ten farms in one
+// fewer, and so on (the fullest layout is kept).
+function hamlets(w: World, rand: () => number, comp: Comp, center: number, minLand: number) {
+  let best = null;
+  lay: for (let n = HAMLETS.villages; n > 0; n--)
+    for (const apart of HAMLETS.apart) {
+      const laid = villagesNear(
+          w,
+          rand,
+          comp,
+          center,
+          minLand,
+          hamletSizes(rand, n),
+          HAMLETS.min,
+          HAMLETS.reach,
+          apart,
+        ),
+        score = laid.gen.farmsteads.length + (laid.fits ? HAMLETS.farms : 0);
+      if (!best || score > best.score) best = { gen: laid.gen, score, gate: w.gate, yard: w.yard };
+      if (score >= 2 * HAMLETS.farms) break lay;
+    }
+  if (!best) throw new Error('No village site found');
+  w.gate = best.gate;
+  w.yard = best.yard;
+  return best.gen;
+}
+// What the households of a hamlet bring (HAMLETS): food for part of a year and the seed of one field of barley; its first farm also a
+// field's seed of each other crop of the village's rotation. The rest farm barley alone until they come by the seed (sim/rotations rotationOf).
+function hamletsStores(st: State, villages: LaidVillage[]) {
+  const rotationOf = turns(st, villages);
+  for (const v of villages)
+    farmsOf(st, v).forEach((f, k) => {
+      if (f.household === null) return;
+      const hh = st.households[f.household];
+      Toolset.setCondition(hh, 'ploughshare', Toolset.WEAR.wooden); // no iron share (Kim: "no ox plow"): a wooden tool, no team to draw it
+      hh.grain = { barley: Math.round(HAMLETS.food * yearlyRations(st, hh)) + (CROPS.barley.seed ?? 0) };
+      for (const c of k ? [] : ROTATIONS[rotationOf(v.id)].courses)
+        if (c !== 'barley' && !CROPS[c].fallow) hh.grain[c] = CROPS[c].seed ?? 0;
+    });
+}
+// The villages of Founders (VB-2093; design.md, Starting scenarios, Kim 28 Nov) and of Hamlets: one of each of `sizes` farms, each green
+// after the first on the same land within `reach` walking steps of it and at least `apart` steps off them all. A site
+// that held fewer than `min` farms is set aside and the next tried, up to `tries` times; the best layout found is kept, so a map with too
+// little room starts with smaller villages (or fewer) rather than none. Before its finish() a generator
 // writes to the world only its houses' gates (w.gate, afresh for each): the best layout's are put back.
-const TWO = { reach: 40, tries: 12 };
-function twoVillages(w: World, rand: () => number, comp: Comp, center: number, minLand: number) {
-  const n = () => FOUNDERS.farmsMin + ((rand() * FOUNDERS.farmsSpan) | 0),
-    nA = n(),
-    nB = n(),
-    skipA = new Set<number>(),
-    skipB = new Set<number>();
+const NEAR = { reach: 40, tries: 12 };
+function villagesNear(
+  w: World,
+  rand: () => number,
+  comp: Comp,
+  center: number,
+  minLand: number,
+  sizes: number[],
+  min: number,
+  reach: number,
+  apart = VILLAGE_SPACING,
+) {
+  const skipFirst = new Set<number>(),
+    skip = new Set<number>();
   let a = center,
-    best: {
-      gen: Gen;
-      village: LaidVillage;
-      second: LaidVillage | null;
-      score: number;
-      gate: World['gate'];
-      yard: World['yard'];
-    } | null = null;
-  for (let k = 0; k < TWO.tries && a >= 0; k++) {
+    best: { gen: Gen; score: number; fits: boolean; gate: World['gate']; yard: World['yard'] } | null = null;
+  for (let k = 0; k < NEAR.tries && a >= 0; k++) {
     const gen = settlementGenerator(w, rand, true),
-      village = gen.addVillage(a, nA);
-    const { dist } = bfs(w, a, TWO.reach, walkable(w)),
-      b = findSite(
+      near = bfs(w, a, reach, walkable(w)).dist,
+      centres: number[] = [],
+      got = sizes.map(() => 0);
+    for (let v = 0, c = a; v < sizes.length && c >= 0; v++) {
+      got[v] = gen.addVillage(c, sizes[v]).farmsteads.length;
+      centres.push(c);
+      if (v + 1 === sizes.length) break;
+      c = findSite(
         w,
         rand,
         comp,
-        (i: number) => dist.has(i) && !skipB.has(i) && !gen.used.has(i) && hexSteps(w, a, i) >= VILLAGE_SPACING,
+        (i: number) =>
+          near.has(i) && !skip.has(i) && !gen.used.has(i) && centres.every((x) => hexSteps(w, x, i) >= apart),
       );
-    const second = b >= 0 ? gen.addVillage(b, nB) : null,
-      got = [village.farmsteads.length, second ? second.farmsteads.length : 0],
-      score = Math.min(...got) * 100 + got[0] + got[1];
-    if (village.farmsteads.length && (!best || score > best.score))
-      best = {
-        gen,
-        village,
-        second: second && second.farmsteads.length ? second : null,
-        score,
-        gate: w.gate,
-        yard: w.yard,
-      };
-    if (got[0] >= FOUNDERS.farmsMin && got[1] >= FOUNDERS.farmsMin) break;
-    if (got[0] < FOUNDERS.farmsMin || b < 0) {
-      skipA.add(a);
-      a = findSite(w, rand, comp, (i: number) => !skipA.has(i) && comp.size[comp.id[i]] >= minLand);
-    } else skipB.add(b);
+    }
+    const fits = got.every((n) => n >= min),
+      score = Math.min(...got) * 100 + got.reduce((x, y) => x + y, 0);
+    if (got[0] && (!best || score > best.score)) best = { gen, score, fits, gate: w.gate, yard: w.yard };
+    if (fits) break;
+    if (got[0] < min || centres.length < sizes.length) {
+      skipFirst.add(a);
+      a = findSite(w, rand, comp, (i: number) => !skipFirst.has(i) && comp.size[comp.id[i]] >= minLand);
+    } else centres.forEach((c, v) => got[v] < min && skip.add(c));
   }
   if (!best) throw new Error('No village site found');
   w.gate = best.gate;
@@ -309,7 +401,6 @@ const BANDS = [
   [0.3, 6, 10],
   [0.1, 12, 16],
 ]; // share of villages, farms from, farms to
-const VILLAGE_SPACING = 10; // steps between village centres
 const NOT_TOWN = ' (the market town, a test bed known to decay: not evidence that a town emerges)';
 function seedPopulous(w: World, seedNum: number, testbed = false) {
   const S = fromState((seedNum * 2654435761) ^ 0x9091),
@@ -754,14 +845,14 @@ function makeState(
   moveBefore(R, farmsteads, t0 - SPRING);
   M_sim_water.layWalk(w); // VB-1581: the walk to fresh water, from the land as generated
   // VB-1582: the wells the run starts with, as sources on the map (design.md, Water by the site, At the start)
-  M_sim_water.startWells(w, villages, farmsteads, scenario !== 'founders' && scenario !== 'solo');
+  M_sim_water.startWells(w, villages, farmsteads, !['founders', 'solo', 'hamlets'].includes(scenario));
   const rand = drawer(S); // the scenario's one seeding stream
   for (const p of R.pawns) p.events = p.events || [];
   // @state st.t: number; game time in hours since the start of year 1 (negative before it): st.tick / TICKS (sim/clock)
   // @state st.rng: {work, fields, weather, fences, births, deaths, culture, people, society, talk, herds, settle}: one random stream per
   //   system, each {s} as plain data (sim/rng); every call site names its system's. While seeding they are all one stream, also `seed`.
   // @state st.w: the world (see w.*). st.ECON: the economy table
-  // @state st.scenario: string; 'founders', 'solo' (one settler), 'heirs', 'populous', 'market' (a test bed, VB-778), or 'manual' (placed by hand)
+  // @state st.scenario: string; 'founders', 'solo' (one settler), 'hamlets', 'heirs', 'populous', 'market' (a test bed, VB-778), or 'manual' (placed by hand)
   // (st.weather: the seasons' weather, sim/weather)
   // (pawn.events: the positions of its events in st.record, in the order they were written; sim/records, VB-199)
   // @state st.pawns[]: {id, given, sex, born, died, father, mother, patronym, household, role, servant, retired, look, events[], alive, age,
@@ -1066,7 +1157,7 @@ function seedAt(w: World, seedNum: number, scenario: string, opts: SeedOpts | nu
         : seedFounders(
             w,
             seedNum,
-            scenario === 'solo',
+            scenario === 'solo' || scenario === 'hamlets' ? scenario : 'founders',
             scenario === 'solo' && opts && opts.site !== undefined && opts.site >= 0 ? opts.site : -1,
             scenario === 'solo' && !!(opts && opts.hand),
           );
@@ -1103,7 +1194,7 @@ function startStores(st: State) {
 // `seed(w, n, 'solo', null, { site: house })`, the verb the start screen issues for the played settler; the village's own
 // placing sets its house within a few steps of the tile chosen.
 function soloSites(w: World, seedNum: number) {
-  const st = seedFounders(w, seedNum, true, -1, true),
+  const st = seedFounders(w, seedNum, 'solo', -1, true),
     S = M_sim_settle,
     v = st.villages[0],
     use = S.landInUse(st),
@@ -1151,5 +1242,6 @@ export {
   SPRING,
   seed,
   soloSites,
+  HAMLETS,
   X_PAGE as PAGE,
 };

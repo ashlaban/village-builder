@@ -983,7 +983,7 @@ body:not(.brushing) .ed-fold {
 }
 .scards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
 }
 /* a scenario: its picture, photographed from the game (tools/startpics.js), and its name; the chosen one ink, as a tab open */

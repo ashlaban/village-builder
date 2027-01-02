@@ -367,6 +367,24 @@ function foundersHerds(st: State, alone = false) {
   // a lone hand mows little; its herd is the village's first without the oxen (Kim, 12 Dec)
   startHay(st, HERD.stall[1] + HERD.stallDays * (alone ? 2 : 1));
 }
+// Hamlets (Kim, 2 Jan 2027: "No oxen", "A few cows and a few sheep"): one farm in each village keeps animals, by turns 2 cows and a bull, or
+// 3 ewes and a ram; a male in each, since a village may lie past the reach of another's (HERD.reach). A team is bred and grown, not brought.
+function hamletsHerds(st: State) {
+  st.villages.forEach((v, k) => {
+    const hid = st.farmsteads[v.farmsteads[v.farmsteads.length - 1]].household;
+    if (hid === null) return;
+    if (k % 2) {
+      const sheep = makeHerd(st, st.households[hid], 'sheep');
+      sheep.ewes = 3;
+      sheep.rams = 1;
+      return;
+    }
+    const cattle = makeHerd(st, st.households[hid], 'cattle');
+    for (let c = 0; c < 2; c++) addHead(st, cattle, 'f', bornAgo(4 + ((rnd(st.rng.herds) * 5) | 0)), 'cow');
+    addHead(st, cattle, 'm', bornAgo(3), 'bull');
+  });
+  startHay(st, HERD.stall[1] + HERD.stallDays);
+}
 // Populous: 3 in 4 farms keep cattle (2 to 4 cows by household size, a heifer at half of them), 17 in 20 keep 4 to 8 ewes (Kim, 26 Dec 2026:
 // with half, most people went in rags from year 3, before the flocks had grown); in each village the farm with most cows keeps the bull and
 // the one with most ewes the ram; a farm of 3 or more cows keeps a pair of oxen if the byre has room.
@@ -581,6 +599,7 @@ export {
   spring,
   herdsDay,
   foundersHerds,
+  hamletsHerds,
   populousHerds,
   heirsHerds,
   startHay,
