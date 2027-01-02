@@ -173,18 +173,15 @@ assert.strictEqual(st.scenario, 'populous');
 assert.strictEqual(st.pawns.length, 1000, 'explain 1,000 distinct populous pawns');
 assert.throws(() => Rules.declare({ ...product, id: 'late' }), /load time/);
 assert.throws(() => Rules.contribute({ ...factor, rule: 'death.hazard' }), /load time/);
-const { YEAR, YEAR_DAYS, HUNGER, HEALTH } = VB['sim/rules'],
-  { hazard } = VB['sim/deaths'],
-  { CROWD } = VB['sim/crowding'];
+const { YEAR, YEAR_DAYS, HUNGER, HEALTH, ILLNESS } = VB['sim/rules'],
+  { hazard } = VB['sim/deaths'];
 const baseOf = (s, p) =>
-  (hazard((s.t - p.born) / YEAR) * (p.household === undefined ? 1 : VB['sim/water'].illness(s, p))) / YEAR_DAYS;
+  ((hazard((s.t - p.born) / YEAR) * (p.household === undefined ? 1 : VB['sim/water'].illness(s, p))) / YEAR_DAYS) *
+  (1 - ILLNESS.spread); // the rest of the deaths by age are the sicknesses' caught of others (sim/disease)
 const legacyValue = (s, p) =>
   baseOf(s, p) *
   (1 + HUNGER.k(Math.floor((s.t - p.born) / YEAR)) * p.hunger) *
-  (p.health < HEALTH.riskBelow ? 1 + (HEALTH.riskBelow - p.health) / HEALTH.riskSlope : 1) *
-  (p.household === undefined
-    ? 1
-    : Math.min(CROWD.max, 1 + CROWD.per * Math.max(0, s.crowdN[p.household] - CROWD.free)));
+  (p.health < HEALTH.riskBelow ? 1 + (HEALTH.riskBelow - p.health) / HEALTH.riskSlope : 1);
 function legacyRoll(s, p) {
   const a = (s.t - p.born) / YEAR,
     base = baseOf(s, p),
@@ -207,7 +204,7 @@ for (const p of st.pawns) {
   );
   assert.deepStrictEqual(
     explanation.parts.map((c) => c.cause),
-    ['hunger', 'hunger', 'illness'],
+    ['hunger', 'hunger'],
   );
   const before = st.rng.deaths.s,
     expected = legacyRoll(st, p),
@@ -254,7 +251,7 @@ const rows = JSON.parse(invoke(['--json']));
 const row = (id) => rows.find((x) => x.rule === id);
 assert.deepStrictEqual(
   row('death.hazard').contributions.map((c) => c.key),
-  ['hunger', 'frailty', 'crowding'],
+  ['hunger', 'frailty'],
 );
 assert.deepStrictEqual(
   row('allowance').contributions.map((c) => c.key),

@@ -35,7 +35,7 @@ import {
 import * as M_sim_climate from './climate.ts';
 import { buildHours } from './villagehours.ts';
 import * as M_sim_weather from './weather.ts';
-import { turn as turnDisease } from './disease.ts';
+import { seedDisease } from './disease.ts';
 import { seedTraits } from './traits.ts';
 import * as M_sim_skills from './skills.ts';
 import { seedAsking } from './wishes.ts';
@@ -129,8 +129,8 @@ type Place = {
   way?: number[];
   stage?: number;
 };
-// seed()'s options: a spring start, rye for every village, the sicknesses that spread (sim/disease), the solo settler's site and whether it plans by hand.
-type SeedOpts = { spring?: boolean; week?: number; rye?: boolean; sick?: boolean; site?: number; hand?: boolean };
+// seed()'s options: a spring start, rye for every village, the solo settler's site and whether it plans by hand.
+type SeedOpts = { spring?: boolean; week?: number; rye?: boolean; site?: number; hand?: boolean };
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/scenarios', {
   holds: { group: 'land' },
@@ -152,6 +152,7 @@ function startStreams(st: State, seedNum: number) {
   seedAsking(st); // each who seeks, or will, on its asking day (VB-823)
   M_sim_courting.seedCourtships(st); // nobody courts at the start (VB-036)
   M_sim_skills.seedSkills(st); // each pawn's skill at each type of work (VB-475), after the heads' draws
+  seedDisease(st); // nobody sick at the start; most grown people have had smallpox
 }
 
 // The rotation a founders' village is given (every village is given one).
@@ -1072,7 +1073,6 @@ function seedAt(w: World, seedNum: number, scenario: string, opts: SeedOpts | nu
             scenario === 'solo' && !!(opts && opts.hand),
           );
   if (opts && opts.rye) giveRye(st);
-  if (opts && opts.sick) turnDisease(st, true);
   if (startAt !== SPRING) startStores(st);
   seedAldermen(st); // each village's alderman from the first day (Kim, 8 Dec 2026)
   return st;

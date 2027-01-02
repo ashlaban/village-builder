@@ -1,19 +1,20 @@
-// @sys sim/crowding [kernel]: a household's crowding (VB-766), the people within CROWD.steps of its house, and the death.hazard factor it gives, kept as arrays
+// @sys sim/crowding [kernel]: a household's crowding (VB-766), the people within CROWD.steps of its house, and how much it spreads sickness, kept as arrays
 import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { hexSteps } from './hex.ts';
 import type { Kit } from './scenarios.ts';
 
-// @tunable CROWD: crowding (VB-766; design.md, Balance loops and targets: Deaths; Kim, 16 Nov): living close costs lives, wherever it happens, and
-// stands in for disease until disease exists. A household's crowding is the people living in houses within `steps` hex steps of its
-// house, its own among them; its members' death hazard is multiplied by 1 + `per` for each beyond `free`, at most `max`. First values
+// @tunable CROWD: crowding (VB-766; design.md, Balance loops and targets: Deaths; Kim, 16 Nov): living close costs lives, wherever it happens: it
+// gives a sickness to neighbours oftener (sim/disease; Kim, 2 Jan 2027: that replaced the plain factor on deaths).
+// A household's crowding is the people living in houses within `steps` hex steps of its house, its own
+// among them; a sick member meets a neighbour 1 + `per` times as often for each beyond `free`, at most `max`. First values
 // (Proposed): `steps` 2, hexes round a house that count as living close; `free` 36, the people within them that cost nothing (about the
-// 99th percentile of a village house, 31 to 41); `per` 0.035, hazard added for each person beyond; `max` 2.5, the factor's ceiling.
+// 99th percentile of a village house, 31 to 41); `per` 0.035, added for each person beyond; `max` 2.5, the factor's ceiling.
 const CROWD = { steps: 2, free: 36, per: 0.035, max: 2.5 };
 // @state st.crowdN @cache: people (members of undissolved households) living within CROWD.steps hex steps of each household's house, its own
 //   among them, by household id; a cache owned here, rebuilt at seed and load, never read by a rule.
-// @state st.crowd @cache: the death.hazard factor of each household by id, 1 + CROWD.per * max(0, n - CROWD.free), at most CROWD.max; a cache
-//   owned here (the same writer), read by the death roll; a house stands where it was founded, so only a household's members and its
+// @state st.crowd @cache: the factor of each household by id, 1 + CROWD.per * max(0, n - CROWD.free), at most CROWD.max; a cache
+//   owned here (the same writer), read by sim/disease; a house stands where it was founded, so only a household's members and its
 //   founding or ending change it, and they change it at once, never by a daily pass.
 const factorOf = (n: number) => Math.min(CROWD.max, 1 + CROWD.per * Math.max(0, n - CROWD.free));
 VB.counter('crowdScan', 'Passes over the farms to find the households near a house, at a membership change (VB-766)');
@@ -96,7 +97,7 @@ function ended(st: State, hh: Household) {
   flush(st);
   set(st, hh.id, 0);
 }
-// The factor the death roll reads for a pawn: no household, none.
+// The factor sim/disease reads for a pawn: no household, none.
 const factor = (st: State, p: Pawn) =>
   p.household === null || p.household === undefined ? 1 : factorTable(st)[p.household];
 const note = (st: State, p: Pawn) =>

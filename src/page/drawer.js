@@ -44,7 +44,6 @@ function buildDebug() {
         .map((m) => `<button type="button" data-drift="${m}" aria-pressed="${st.driftMul === m}">×${m}</button>`)
         .join('')}</div>
       <label class="dchk"><input type="checkbox" id="dbgDeaths" ${st.naturalDeaths ? 'checked' : ''}> Natural deaths</label>
-      <label class="dchk"><input type="checkbox" id="dbgSick" ${st.disease ? 'checked' : ''}> Sicknesses that spread</label>
       <h3 class="dh3">Selected person</h3>
       <p class="dm" id="dbgSel"></p>
       <div class="dbg-row"><button type="button" data-act="kill">Kill</button><button type="button" data-act="retire">Retire and hand over</button></div>
@@ -65,10 +64,6 @@ function buildDebug() {
   fillOpts();
   $('dbgDeaths').addEventListener('change', (e) => {
     st.naturalDeaths = e.target.checked;
-  });
-  $('dbgSick').addEventListener('change', (e) => {
-    const yes = /** @type {HTMLInputElement} */ (e.target).checked;
-    Sim.command(st, { verb: 'sicknesses', args: { on: yes }, source: 'debug' });
   });
   // a bug in a tile's bar that unfolds the engine's data of the tile (page/ui2place engineFact; Kim, 15 Dec)
   $('dbgEngine').addEventListener('change', (e) => {

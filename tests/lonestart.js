@@ -20,6 +20,7 @@ const st = tinyState(
   [{ at: [10, 5], farms: 3, sizes: [4, 4, 4] }],
   { seed: 3 },
 );
+st.naturalDeaths = false; // a still world: the settler neither falls ill nor dies
 H.extinct(st, st.households[2]);
 const home = st.households[0],
   empty = st.farmsteads.find((f) => f.household === null);

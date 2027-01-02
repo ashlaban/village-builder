@@ -622,9 +622,9 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'day',
-    when: (st: State) => !!st.cenv && !!st.naturalDeaths && Disease.about(st),
+    when: (st: State) => !!st.cenv && !!st.naturalDeaths,
     owner: 'sim/disease',
-    note: 'the sicknesses that spread, while they are on: who goes to bed, who gives it on, what comes from away',
+    note: 'the sicknesses that spread: who goes to bed, who gives it on, what comes from away',
     run: (st: State) => Disease.diseaseDay(st),
   },
   {

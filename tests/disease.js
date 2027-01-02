@@ -1,5 +1,5 @@
 // @suite fast
-// Sicknesses that spread (sim/disease; Kim, 2 Jan 2027): off, nothing is drawn or looked at; on, one sick person gives it to the house, to a
+// Sicknesses that spread (sim/disease; Kim, 2 Jan 2027): one sick person gives it to the house, to a
 // neighbour and to the guests of a gathering, goes to bed, is over it and immune; the work is for the sick alone; a save keeps it all.
 // On a constructed state (tests/lib/tiny.js).
 const assert = require('assert');
@@ -17,7 +17,6 @@ const made = () => {
   for (const h of st.households) h.grain.barley += 2000;
   return st;
 };
-const turn = (st, on) => Sim.command(st, { verb: 'sicknesses', args: { on }, source: 'debug' });
 // One of the sick by hand: caught a day ago, so that it goes to bed at the next day's pass.
 const sicken = (st, id, kind, dies = false) => {
   const end = st.t + DISEASE[kind].bed * DAY;
@@ -28,33 +27,29 @@ const { DISEASE } = Disease;
 const draws = (st, fix) => (st.rng.disease.fix = fix);
 const sick = (st, kind) => st.disease.cases.filter((c) => c.kind === kind).map((c) => c.pawn);
 
-// 1. off: no draw, nobody looked at, the hazard whole
+// 1. nobody sick at the start, and a gathering of the well reads nobody
 const st = made(),
-  was = st.rng.disease.s,
   p = st.pawns.find((x) => x.alive && x.age >= 20 && x.age < 50 && st.households[x.household].members.length > 1),
-  hh = st.households[p.household],
-  whole = Rules.value(st, 'death.hazard', p);
-VB.count.diseaseRead = 0;
-Sim.advance(st, 2 * DAY);
-assert.strictEqual(st.disease, undefined, 'off unless turned on');
-assert.strictEqual(st.rng.disease.s, was, 'no draw');
-emit(st, 'gathered', { present: st.living.slice() });
-assert.strictEqual(VB.count.diseaseRead, 0, 'nobody looked at');
-
-// 2. turned on: the hazard by age gives up the sicknesses' share; with nobody sick a gathering reads nobody
-assert.strictEqual(turn(st, true), true);
-const on = Rules.value(st, 'death.hazard', p);
-turn(st, false);
-assert(Math.abs(on / Rules.value(st, 'death.hazard', p) - (1 - ILLNESS.spread)) < 1e-9, 'their share of the deaths');
-assert(whole > 0);
-turn(st, true);
-for (const q of st.pawns) q.immune = undefined;
+  hh = st.households[p.household];
+assert.deepStrictEqual(st.disease, { cases: [] });
 VB.count.diseaseRead = 0;
 emit(st, 'gathered', { present: st.living.slice() });
 assert.strictEqual(VB.count.diseaseRead, 0, 'a gathering with nobody sick');
+Sim.advance(st, 2 * DAY);
+st.disease.cases = [];
+for (const q of st.pawns) q.immune = q.ill = undefined;
+
+// 2. poor health: an illness of its own comes more easily (sim/deaths), and so does another's
+{
+  const rate = (health) => ((p.health = health), Rules.value(st, 'illness.incidence', p));
+  const well = rate(100);
+  assert(Math.abs(rate(50) / well - (1 + ILLNESS.weak / 2)) < 1e-9, 'at half health');
+  assert(Math.abs(rate(0) / well - (1 + ILLNESS.weak)) < 1e-9, 'at none');
+  p.health = 100;
+}
 
 // 3. the house: every draw comes up, and the sick one goes to bed while its house-mates catch it, one neighbour at most
-DISEASE.influenza.comes = DISEASE.dysentery.comes = DISEASE.smallpox.comes = 0; // nothing from away in this test
+for (const k in DISEASE) DISEASE[k].comes = 0; // nothing from away in this test
 sicken(st, p.id, 'influenza');
 draws(st, 0);
 VB.count.diseaseRead = 0;
@@ -90,10 +85,37 @@ st.pawns[guests[1]].immune = { smallpox: st.t + YEAR };
 emit(st, 'gathered', { present: guests });
 assert.deepStrictEqual(sick(st, 'smallpox').sort(), [guests[0], ...guests.slice(2)].sort(), 'the guests');
 
+// 5b. the same draw: the one in poor health catches it, the one in full health does not
+{
+  st.disease.cases = [];
+  for (const q of st.pawns) q.immune = undefined;
+  const [from, weak, strong] = guests;
+  st.pawns[weak].health = 20;
+  st.pawns[strong].health = 100;
+  draws(st, DISEASE.smallpox.meet * 1.5);
+  sicken(st, from, 'smallpox');
+  emit(st, 'gathered', { present: [from, weak, strong] });
+  assert.deepStrictEqual(sick(st, 'smallpox').sort(), [from, weak].sort(), 'the weak one alone');
+}
+// 5c. a fever that the day's roll brings spreads too; old age's failing does not
+{
+  const [young, old] = guests.map((id) => st.pawns[id]);
+  st.disease.cases = [];
+  for (const [q, cause] of [
+    [young, 'illness'],
+    [old, 'oldAge'],
+  ]) {
+    q.immune = undefined;
+    q.ill = { cause, from: st.t, until: st.t + 3 * DAY, passes: true };
+    emit(st, 'fellIll', { pawn: q.id, cause, until: q.ill.until });
+  }
+  assert.deepStrictEqual(sick(st, 'fever'), [young.id]);
+  young.ill = old.ill = undefined;
+  st.disease.cases = [];
+}
 // 6. one that kills: the death is told by its name, at the end of its days in bed
 {
   const s = made();
-  turn(s, true);
   const q = s.pawns.find((x) => x.alive && x.age >= 20 && x.age < 50);
   s.rng.deaths.fix = 0.999; // no other death
   s.rng.disease.fix = 0.999; // and it is not given on
@@ -118,4 +140,6 @@ assert.deepStrictEqual(sick(st, 'smallpox').sort(), [guests[0], ...guests.slice(
     s.pawns.map((x) => x.immune),
   );
 }
-console.log('disease: off it does nothing; on it spreads, lays in bed, kills by name, immunises and is saved');
+console.log(
+  'disease: it spreads, the weak catch it more easily, it lays in bed, kills by name, immunises and is saved',
+);
