@@ -15,7 +15,7 @@ const FACE_TABS = [
   ['skills', () => actIcon('hoe'), 'Skills'],
   ['att', () => actIcon('mind'), 'Attitudes'],
   ['stories', () => goodIcon('story'), 'Stories'],
-  ['debts', () => actIcon('scales'), 'Obligations'], // what the household owes and is owed (Kim, 14 Dec 2026)
+  ['debts', () => actIcon('scales'), 'Debts and obligations'], // what the household owes and is owed (Kim, 14 Dec 2026, 1 Jan 2027)
   ['dyn', () => ICON.family, 'Dynasty'], // page/ui2dynasty (VB-2157)
 ];
 // a type of work's icon (sim/skills SKILL.types): the act or kind it is mostly done by
@@ -525,10 +525,12 @@ function openFace(id) {
   redraw('facep');
   renderHud();
 }
-function openDebts() {
+// `who`: the household whose row is unfolded, a tenant or a debtor
+function openDebts(who = null) {
   ui.face = null;
   u2Fold('face');
   ui.ftab = 'debts';
+  if (who !== null) ui.finfo = `owes-${who}`;
   redraw('facep');
 }
 function faceDebts(id, p, me) {
@@ -947,10 +949,10 @@ const LOAN_SIDES = [
 function loanButtons(hh) {
   const side = ui.loanList,
     bar =
-      '<div class="u2-row2 u2-loanbar">' +
+      '<div class="u2-pick u2-loanbar" role="group" aria-label="Loans">' +
       LOAN_SIDES.map(
         ([k, icon, label]) =>
-          `<button type="button" class="u2-chip" data-hud="loanlist" data-k="${k}" aria-pressed="${side === k}">` +
+          `<button type="button" data-hud="loanlist" data-k="${k}" aria-pressed="${side === k}">` +
           `${actIcon(icon)} ${label}</button>`,
       ).join('') +
       '</div>';
@@ -1036,6 +1038,7 @@ function faceRender(me) {
           `<button type="button" role="tab" class="u2-ftab" data-hud="ftab" data-k="${k}" aria-selected="${k === tab}" ` +
           `aria-label="${label}" title="${label}">${icon()}</button>`,
       ).join('')}</nav>` +
-      `<div class="u2-fbody" data-key="${id}-${tab}">${FACE_BODY[tab](id, p, me) || '<span class="u2-fnone">–</span>'}</div>`,
+      `<div class="u2-fbody" data-key="${id}-${tab}"><h3 class="u2-ftitle">${FACE_TABS.find(([k]) => k === tab)[2]}</h3>` +
+      `${FACE_BODY[tab](id, p, me) || '<span class="u2-fnone">–</span>'}</div>`,
   );
 }

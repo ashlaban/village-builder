@@ -61,28 +61,27 @@ body:not(.ui2) .u2 {
   min-height: 0;
   -webkit-tap-highlight-color: transparent;
 }
-.u2 .u2-btn {
-  min-height: 46px;
-  padding: 0 18px;
-  border: var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  font-weight: 700;
-  box-shadow: 0 2px 0 rgba(20, 28, 25, 0.5);
+/* one button (Kim, 2 Jan 2027): every act said in words has this shape, and only the main one is filled. A place adds its own width or
+   place in the row, never another corner, height or face. The chip, the same button in a run of text, is further down. */
+.u2 :is(.u2-btn, .u2-tgo, .u2-ygo, .u2-jshow, .u2-joff, .u2-jundo, .u2-dgo, .u2-lifeok, .u2-jback > span),
+.u2-lifeok,
+.u2-lifepop .u2-ygo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink2);
+  font: 700 14px/1.2 var(--body);
 }
-.u2-btn:active {
-  transform: translateY(2px);
-  box-shadow: none;
-}
-.u2 .u2-btn.go {
+.u2 :is(.u2-btn.go, .u2-tgo, .u2-oyes, .u2-dgo, .u2-lifeok:not(.u2-lifedis)),
+.u2-lifeok:not(.u2-lifedis) {
   background: var(--ink2);
   color: var(--paper);
-  font-size: 17px;
-  border-color: var(--ink2);
 }
 .u2 .u2-btn.go:hover {
   background: #33413b;
@@ -91,7 +90,6 @@ body:not(.ui2) .u2 {
   opacity: 1;
   background: var(--paper2);
   color: var(--soft);
-  box-shadow: none;
   cursor: not-allowed;
   border-style: dashed;
 }
@@ -1192,6 +1190,61 @@ body:not(.ui2) .u2 {
 .u2 .u2-chip[disabled] {
   opacity: 0.35;
 }
+/* one of several, side by side in one outline, the chosen one ink (Kim, 2 Jan 2027): every choice that is not a panel's tabs (a person's
+   folder tabs, a map panel's icon bar) or a planning screen's weeks and years. Every one is 32 px high with 16 px icons (Kim, 2 Jan 2027:
+   thinner, and of one size); a tap just above or below it still counts. */
+.u2-pick {
+  display: flex;
+  flex: none;
+  border: 1.5px solid var(--ink2);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.u2 .u2-pick > button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  position: relative;
+  min-width: 0;
+  height: 29px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink2);
+  font: 700 13px/1 var(--body);
+  white-space: nowrap;
+}
+.u2 .u2-pick > button::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.u2 .u2-pick > button:first-child {
+  border-radius: 8.5px 0 0 8.5px;
+}
+.u2 .u2-pick > button:last-child {
+  border-radius: 0 8.5px 8.5px 0;
+}
+.u2 .u2-pick > button + button {
+  border-left: 1.5px solid var(--ink2);
+}
+.u2 .u2-pick > button[aria-pressed='true'] {
+  background: var(--ink2);
+  color: var(--paper);
+  --ico-bg: var(--ink2);
+}
+.u2 .u2-pick > button[disabled] {
+  color: color-mix(in srgb, var(--ink2) 35%, transparent);
+}
+.u2-pick > button > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
 .u2-row2 {
   display: flex;
   gap: 8px;
@@ -1839,25 +1892,9 @@ p.u2-pinfo {
   align-self: flex-end;
   margin-bottom: 3px;
 }
-.u2 .u2-ygo {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  min-height: 36px;
-  padding: 0 10px;
-  border: var(--line);
-  border-radius: 999px;
-  background: #fff7ec;
-  color: #20170a;
-  font: inherit;
-  cursor: pointer;
-}
 .u2 .u2-ygo svg {
   width: 20px;
   height: 20px;
-}
-.u2 .u2-ygo span {
-  margin-left: 2px;
 }
 .u2 .u2-fact.left {
   border-style: dashed;
@@ -2450,10 +2487,21 @@ p.u2-pinfo {
 .u2-q.out {
   color: var(--ink2);
 }
-/* a pressed chip is ink, as every pressed button is: green is a verdict, never a choice */
-:is(.u2, .start) .u2-fact[aria-pressed='true']:not(.v0, .v1, .v2) {
+/* a pressed chip is ink, as every pressed button is, also one with a verdict (Kim, 2 Jan 2027): a colour on its ground is a verdict,
+   never a choice, and a pressed one keeps its verdict in its icon and number (--said) */
+.u2-fact.v0 {
+  --said: #a9dab2;
+}
+.u2-fact.v1 {
+  --said: #f2c75c;
+}
+.u2-fact:is(.v2, .risk) {
+  --said: #f5a596;
+}
+:is(.u2, .start) button.u2-fact[aria-pressed='true'],
+:is(.u2, .start) :is(.u2-abody, .u2-keystrip, .u2-forgebar) > .u2-facts > .u2-fact[aria-pressed='true'] {
   background: var(--ink2);
-  color: var(--paper);
+  color: var(--said, var(--paper));
   --ico-bg: var(--ink2);
 }
 /* a store's seasons as text after its amount, not a chip (Kim): "4+" and the wheel, coloured by its verdict, in a column of one
@@ -2490,6 +2538,11 @@ p.u2-pinfo {
 :is(.u2, .choose, .start) .u2-astore .u2-aday[aria-pressed='true'] {
   background: rgba(31, 42, 38, 0.1);
   outline: 0;
+}
+/* a number in a list whose reckoning unfolds from it is underlined, as a good's name is; one without is not */
+.u2 :is(.u2-astore, .u2-afield) button.u2-aday {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
 }
 /* the portrait under the calendar (Kim): fixed in the screen, as the corners are; the pawn's panel unfolds under it, its ^ at it */
 .u2 > .u2-facewrap {
@@ -2543,30 +2596,10 @@ p.u2-pinfo {
   height: 40px;
 }
 .u2-wturn {
-  display: flex;
   align-self: start;
-  border: 1.5px solid var(--ink2);
-  border-radius: 10px;
-  overflow: hidden;
 }
-.u2 .u2-wturn button {
-  display: grid;
-  place-items: center;
+.u2 .u2-wturn > button {
   width: 40px;
-  height: 38px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--soft);
-}
-.u2 .u2-wturn button[aria-pressed='true'] {
-  background: var(--ink2);
-  color: var(--paper);
-}
-.u2-wturn svg {
-  width: 22px;
-  height: 22px;
 }
 .u2-ftabs.u2-wtabs {
   justify-content: flex-start;
@@ -2605,9 +2638,7 @@ p.u2-pinfo {
   margin: 0;
 }
 .u2 .u2-wask {
-  min-height: 36px;
   padding: 0 10px;
-  font-size: 13px;
   white-space: nowrap;
 }
 .u2-wtab th svg {
@@ -2848,6 +2879,11 @@ p.u2-pinfo {
   width: 14px;
   height: 14px;
 }
+/* the open tab's name, its first line: eight tabs leave no room for it in the tab itself (page/ui2pawn) */
+.u2-ftitle {
+  margin: 2px 0 0;
+  font: 800 16px/1.2 var(--head);
+}
 .u2-fcap {
   margin-top: 4px;
   font: 700 11px/1 var(--body);
@@ -2855,31 +2891,27 @@ p.u2-pinfo {
   text-transform: uppercase;
   color: var(--soft);
 }
+/* a state or a trait, its mark and its word as plain text: an outline would say it can be tapped (Kim, 2 Jan 2027) */
 .u2-ftags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px 16px;
 }
 .u2-ftag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 30px;
-  padding: 0 9px 0 6px;
-  border-radius: 15px;
-  border: 1.5px solid var(--ink2);
-  font: 700 13px/1 var(--body);
+  min-height: 26px;
+  font: 600 14px/1 var(--body);
 }
 .u2-ftag svg {
   width: 18px;
   height: 18px;
 }
 .u2-ftag.v1 {
-  border-color: #8a6a17;
   color: #8a6a17;
 }
 .u2-ftag.v2 {
-  border-color: var(--red);
   color: var(--red2);
 }
 .u2-apeople li[data-hud] {
@@ -3393,43 +3425,25 @@ p.u2-pinfo {
   height: 25px;
 }
 .u2-tsizes {
-  display: flex;
-  align-items: stretch;
   margin: 2px 0 4px;
-  border: 1.5px solid var(--ink2);
-  border-radius: 10px;
-  overflow: hidden;
-  background: #fffaf0;
 }
-.u2 .u2-tsizes button {
-  flex: 1;
-  min-width: 0;
-  min-height: 56px;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  padding: 3px 2px;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--ink2);
+/* a size's icon, and beside it its name over its time */
+.u2 .u2-tsizes > button {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: center;
+  gap: 1px 5px;
+  padding: 0 2px;
 }
-.u2 .u2-tsizes button + button {
-  border-left: 1.5px solid var(--ink2);
-}
-.u2-tsizes svg {
-  width: 22px;
-  height: 22px;
+.u2-tsizes > button > svg {
+  grid-row: span 2;
 }
 .u2-tsizes b {
-  font: 700 11.5px/1.1 var(--body);
+  font: 700 12px/1 var(--body);
 }
 .u2-tsizes em {
-  min-height: 11px;
-  font: 400 10.5px/1 var(--body);
+  font: 400 11px/1 var(--body);
+  text-align: left;
 }
 .u2-tsizes .no > svg,
 .u2-tsizes .no b,
@@ -3438,10 +3452,6 @@ p.u2-pinfo {
 }
 .u2 .u2-tsizes .stands {
   background: #dcebd9;
-}
-.u2 .u2-tsizes button[aria-pressed='true'] {
-  background: var(--ink2);
-  color: var(--paper);
 }
 .u2-tsizes button[aria-pressed='true'] > * {
   opacity: 1;
@@ -3456,10 +3466,8 @@ p.u2-pinfo {
   width: 13px;
   height: 13px;
 }
-.u2 .u2-tby button {
-  min-height: 44px;
-  flex-direction: row;
-  gap: 6px;
+.u2 .u2-tby > button {
+  display: flex;
 }
 .u2-traybox {
   z-index: 3; /* over the alerts, which a tall card reaches on a small screen */
@@ -3719,16 +3727,6 @@ p.u2-pinfo {
 }
 .u2 .u2-tgo {
   margin-left: auto;
-  min-height: 40px;
-  padding: 0 15px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border: var(--line);
-  border-radius: 10px;
-  background: var(--ink2);
-  color: var(--paper);
-  font: 800 14px/1 var(--body);
   white-space: nowrap;
 }
 .u2-tgo svg {
@@ -4334,13 +4332,6 @@ p.u2-pinfo {
 .u2 .u2-lifeok,
 .u2-lifeok {
   margin-top: 10px;
-  background: var(--ink2);
-  color: var(--paper);
-  border: 0;
-  border-radius: 12px;
-  padding: 10px 32px;
-  font-weight: 700;
-  font-size: 16px;
 }
 /* the life events' badges, entries of the alert column (page/ui2life, page/ui2alerts; Kim, 6-7 Dec): the kind of event first (its mark,
    large, on its colour, so that a badge is never taken for the portrait above), the people in it as small faces along its foot */
@@ -4461,23 +4452,6 @@ p.u2-pinfo {
   .u2-lifebadge {
     animation: none;
   }
-}
-.u2 .u2-lifepop .u2-ygo,
-.u2-lifepop .u2-ygo {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-}
-.u2 .u2-lifedis,
-.u2-lifedis {
-  background: #fff;
-  color: #1f2a26;
-  border: 1.5px solid #1f2a26;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 16px;
 }
 /* the alerts' column at the left edge, under the portrait (Kim, 6 Dec; VB-2176): an inverted stack, problems at its foot, every entry a
    round mark in its level's colour; when many, the entries farthest from the foot overlap */
@@ -4664,14 +4638,6 @@ p.u2-pinfo {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-}
-.u2 .u2-oacts .u2-ygo {
-  justify-content: center;
-  min-height: 44px;
-}
-.u2 .u2-oacts .u2-oyes {
-  background: var(--ink2);
-  color: var(--paper);
 }
 /* the bargaining table (page/ui2table; Kim, 26 Dec 2026): two heads, the goods each gives, and the other head's reckoning; it stands where
    the Decisions' list unfolds */
@@ -5014,15 +4980,6 @@ p.u2-pinfo {
   width: 16px;
   height: 16px;
 }
-.u2 .u2-tacts .u2-ygo {
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 14px;
-}
-.u2 .u2-tacts .u2-oyes {
-  background: var(--ink2);
-  color: var(--paper);
-}
 .u2 .u2-tacts .off {
   opacity: 0.45;
 }
@@ -5214,13 +5171,6 @@ p.u2-pinfo {
 }
 .u2 .u2-dgo {
   flex: none;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--ink2);
-  color: var(--paper);
-  font: 700 14px var(--body);
 }
 .u2 .u2-dfold {
   display: flex;
@@ -5653,18 +5603,13 @@ body.ui2 .u2 #drawer:not([hidden]) {
   margin: 0;
 }
 .u2 #drawer .dbg-row button {
-  min-height: 44px;
+  min-height: 40px;
   padding: 6px 12px;
   border: var(--line);
-  border-radius: 12px;
-  background: var(--glass);
-  box-shadow: none;
+  border-radius: 10px;
+  background: var(--paper);
   font-weight: 700;
   color: var(--ink2);
-}
-.u2 #drawer .dbg-row button[aria-pressed='true'] {
-  background: var(--ink2);
-  color: var(--paper);
 }
 .u2 #drawer select {
   min-height: 40px;
@@ -6675,19 +6620,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   padding: 3px 2px;
 }
 .u2-boardtabs {
-  display: flex;
-  gap: 4px;
   margin-bottom: 4px;
-}
-.u2 .u2-boardtabs .u2-chip {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 0 4px;
-  font-size: 12px;
-  white-space: nowrap;
 }
 .u2 .u2-notices .more button {
   grid-column: 2 / -1;
@@ -6919,8 +6852,6 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 /* the Obligations tab's Borrow and Lend (Kim, 14 Dec 2026): the two shortcuts, and the list of loans to be had or made */
 .u2-facep .u2-loanbar {
-  display: flex;
-  gap: 6px;
   margin: 4px 0 6px;
 }
 .u2-facep ul.u2-loans {
@@ -7713,14 +7644,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   line-height: 1.15;
 }
 .u2 .u2-jundo {
-  min-height: 44px;
   margin-left: auto;
-  padding: 0 12px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font-weight: 800;
-  text-decoration: underline;
 }
 .u2-jrow.done .u2-jtrk {
   animation: u2-jdone 1.8s ease-out;
@@ -7869,16 +7793,6 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2 .u2-jshow {
   justify-self: end;
-  min-height: 44px;
-  padding: 0 12px;
-  border: var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  color: inherit;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 700;
 }
 .u2-jmore p strong {
   font-weight: 700;
@@ -7899,7 +7813,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   min-height: 0;
   padding: 0;
   border: var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--paper);
   color: inherit;
   font: 700 24px/1 var(--body);
@@ -7925,13 +7839,6 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2 .u2-joff {
   margin-right: auto;
-  min-height: 44px;
-  padding: 0 6px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font-weight: 700;
-  text-decoration: underline;
 }
 /* the goods at home over the year, at the foot in sight while they matter */
 .u2-jrow.good {
@@ -8013,7 +7920,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   min-height: 52px;
   padding: 4px 10px;
   border: var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--paper);
   color: inherit;
   display: flex;
@@ -8132,8 +8039,6 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-jback span {
   margin-left: auto;
-  color: var(--ink2);
-  font-weight: 700;
 }
 
 /* the editor's rules bent (page/editplace edWarnBody, Kim 20 Dec 2026): the warnings at the top of a tile's panel */
@@ -8353,23 +8258,6 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-sellhome em svg {
   width: 16px;
   height: 16px;
-}
-.u2-sellpay {
-  display: flex;
-  gap: 4px;
-}
-.u2 .u2-sellpay .u2-chip {
-  flex: 1;
-  justify-content: center;
-  padding: 0 4px;
-  gap: 4px;
-  font-size: 13px;
-  white-space: nowrap;
-}
-.u2 .u2-sellpay .u2-chip[aria-pressed='true'] {
-  background: var(--ink2);
-  color: var(--paper);
-  --ico-bg: var(--ink2);
 }
 /* the round in a line: who goes, then what it costs */
 .u2-selltrip {
@@ -9417,7 +9305,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   align-items: center;
   gap: 8px;
   border: var(--line);
-  border-radius: 11px;
+  border-radius: 10px;
   background: var(--c);
   box-shadow: var(--lift);
   font: 700 14px/1 var(--body);
@@ -9671,31 +9559,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 /* hay or pasture (page/ui2grass) */
 .u2-herdviews {
-  height: 34px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border-bottom: 1.5px solid var(--ink2);
-}
-.u2 .u2-herdviews button {
-  min-height: 0;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--soft);
-  font: 700 14px/1 var(--body);
-}
-.u2 .u2-herdviews button[aria-pressed='true'] {
-  background: rgba(31, 42, 38, 0.09);
-  color: var(--ink2);
-}
-.u2-herdviews svg {
-  width: 18px;
-  height: 18px;
+  margin: 8px 10px;
 }
 .u2-grassmap {
   position: absolute;
@@ -10323,7 +10187,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   justify-content: center;
   gap: 4px;
   border: var(--line);
-  border-radius: 11px;
+  border-radius: 10px;
   background: var(--c, var(--paper));
   color: var(--ink2);
   font: 800 13px/1 var(--body);

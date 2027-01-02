@@ -306,7 +306,29 @@ function stepEstimate(
     }) as Job,
     w = estimate(st, who, j, hands),
     back = legsHours(homeLeg(st, j, routeHours)),
-    k = (x.n === 1 || (x.job && KINDS[x.kind].loads) ? 1 : x.n) * (x.share ?? 1);
+    share = x.share ?? 1;
+  // a job posted is one trip of the step's n loads: what is done of it is done of that trip alone, the loads after it as new
+  const more = x.job && !KINDS[x.kind].loads ? Math.max(0, x.n - Math.max(1, x.job.loads ?? 1)) : 0;
+  if (more > 0) {
+    const next = estimate(
+        st,
+        who,
+        {
+          key: `${x.kind}:goal`,
+          kind: x.kind,
+          hours: x.hours,
+          done: 0,
+          claims: [],
+          owner: j.owner,
+          site: j.site,
+          ...on,
+        } as unknown as Job,
+        hands,
+      ),
+      all = (k: 'lo' | 'mid' | 'hi' | 'toil') => (w[k] + back + (next[k] + back) * more) * share;
+    return { ...w, lo: all('lo'), mid: all('mid'), hi: all('hi'), toil: all('toil') };
+  }
+  const k = (x.job || x.n === 1 ? 1 : x.n) * share;
   return { ...w, lo: (w.lo + back) * k, mid: (w.mid + back) * k, hi: (w.hi + back) * k, toil: (w.toil + back) * k };
 }
 // The hours of one hand that steps {kind, hours, n} not begun at tile `tile` are to household hh's head (stepEstimate), `on` the field they

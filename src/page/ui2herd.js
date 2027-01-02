@@ -456,7 +456,8 @@ function hayChips(L) {
 const herdView = (k, name, icon) =>
   `<button type="button" data-hud="herdview" data-k="${k}" aria-pressed="${ui.herd.view === k}">${icon}${name}</button>`;
 const herdViews = () =>
-  `<div class="u2-herdviews">${herdView('hay', 'Hay', goodIcon('hay'))}${herdView('grass', 'Pasture', ICON.grazing)}</div>`;
+  '<div class="u2-pick u2-herdviews" role="group" aria-label="What is planned">' +
+  `${herdView('hay', 'Hay', goodIcon('hay'))}${herdView('grass', 'Pasture', ICON.grazing)}</div>`;
 function herdTabs(L, { chips, last }) {
   const C = ui.herd,
     many = L.years > 3;

@@ -25,6 +25,14 @@ for (const f of files) {
       bad.push(`${f}: ${sel.trim().replace(/\s+/g, ' ')}`);
 }
 assert.deepStrictEqual(bad, [], 'chosen or the main act, and green');
+// An open chip with a verdict is ink too, its colour kept in its words alone (Kim, 2 Jan 2027)
+const ui2 = fs.readFileSync(path.join(src, 'ui2.css'), 'utf8');
+assert(!/\.u2-fact\[aria-pressed='true'\]:not\([^)]*\.v\d/.test(ui2), 'no open chip is left out of the ink');
+assert.match(
+  ui2,
+  /> \.u2-fact\[aria-pressed='true'\] \{\s*background: var\(--ink2\);/,
+  'the open chip of a bar is ink',
+);
 const panels = fs.readFileSync(path.join(src, 'styles/panels.css'), 'utf8');
 assert.match(panels, /--accent: var\(--ink2\);/, 'the accent is ink');
 console.log('chosen: ink, never green');

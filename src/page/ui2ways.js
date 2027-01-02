@@ -266,7 +266,7 @@ function waysRender(me) {
     '<header>' +
     `<button type="button" class="u2-fpt u2-wface" data-hud="ways" aria-label="Fold">${W.icon()}</button>` +
     `<div class="u2-fname"><h2>${esc(W.title(v))}</h2><div class="u2-fsub">${W.sub(v)}</div></div>` +
-    `<div class="u2-wturn" role="group" aria-label="Which is shown">${Object.entries(WAYS)
+    `<div class="u2-pick u2-wturn" role="group" aria-label="Which is shown">${Object.entries(WAYS)
       .map(
         ([k, x]) =>
           `<button type="button" data-hud="waysof" data-k="${k}" aria-pressed="${k === ui.ways}" aria-label="${x.say}" ` +

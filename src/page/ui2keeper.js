@@ -64,11 +64,11 @@ function keeperView(i, g, hh) {
   const rows = keeperRows(X, hh, g),
     r = rows.find((x) => x.key === X.pick) || rows[0],
     tabs =
-      '<div class="u2-row2" role="group" aria-label="Who keeps them">' +
+      '<div class="u2-pick" role="group" aria-label="Who keeps them">' +
       Object.entries(KEEPER_SIDES)
         .map(
           ([k, name]) =>
-            `<button type="button" class="u2-chip" data-hud="keeperside" data-k="${k}" aria-pressed="${k === X.side}">` +
+            `<button type="button" data-hud="keeperside" data-k="${k}" aria-pressed="${k === X.side}">` +
             `${k === 'place' ? actIcon('give') : actIcon('home')}<span>${name}</span></button>`,
         )
         .join('') +
