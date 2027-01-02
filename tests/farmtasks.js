@@ -157,6 +157,18 @@ function run(st, kind, days = 80) {
     assert.deepStrictEqual([stone(null), stone({ kind: 'quarry' }), stone({ kind: null })], [kind, 'quarry', 'pick']);
   }
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house }), true);
+  // the hours left fall with the work, not by a load's progress times all the loads to come, and do not jump back (Kim, 2 Jan 2027)
+  {
+    const left = () => Sim.whoOffer(st, st.player.pawn, 'stonebase', f.house),
+      all = [left()];
+    for (let h = 0; h < 2 * DAY; h++) {
+      Sim.advance(st, 1);
+      all.push(left());
+    }
+    const steps = all.slice(1).map((x, k) => all[k] - x);
+    assert(all[0] - all[all.length - 1] > 2, `stone is brought meanwhile: ${all.map(Math.round)}`);
+    assert(Math.max(...steps) < 5 && Math.min(...steps) > -3, `the hours left fall evenly: ${all.map(Math.round)}`);
+  }
   const { waits, laid } = run(st, 'stonebase');
   assert.strictEqual(
     VB['sim/steps'].taskPlan(st, st.player.pawn).last.which,
