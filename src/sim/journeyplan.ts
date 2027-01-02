@@ -173,10 +173,13 @@ function journeysDue(st: State) {
     }
   }
 }
-// Who makes the journey of step s now: the one the plan names, else J.goer's, who also goes for one away where any may; or -1
+// Who makes the journey of step s now: the one the plan names, else J.goer's, who also goes for one away or resting where any may; or -1
 function goerNow(st: State, hh: Household, s: RecordStep, J: Journey): number {
   const named = s.who.length ? s.who[0] : -1,
-    other = named < 0 || (J.any && st.agents[named].away !== undefined) ? (J.goer?.(st, hh, s.what.goal) ?? -1) : -1;
+    other =
+      named < 0 || (J.any && (st.agents[named].away !== undefined || restsToday(st, named)))
+        ? (J.goer?.(st, hh, s.what.goal) ?? -1)
+        : -1;
   return other < 0 ? named : other;
 }
 // The journey of step s, due since game hour `at`: out, put off, called off, or waiting on
