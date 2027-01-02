@@ -8,7 +8,7 @@ import { crowded, decorOf, tiled } from './house.ts';
 import { taskAt, householdTasks, startsAt } from './steps.ts';
 import { register, issue } from './commands.ts';
 import { notLivingWhy } from './records.ts';
-import { fillFromHome } from './building.ts';
+import { fillFromHome, stoneSource } from './building.ts';
 import { cutHeld } from './cutting.ts';
 import * as Projects from './projects.ts';
 import { stoneKey } from './churchstone.ts';
@@ -298,6 +298,10 @@ const upgrade = {
 };
 goals('sim/upgrade', { upgrade: [upgrade, 2120] }); // declared at load, before the first seed (VB-1660)
 // ---- the goal: stonebase, the house set on stone (VB-1663) ----
+// How the household of farm f gets its stone: as its building step says, else, before one opens, as it will (sim/building stoneSource), so
+// that a plan's time is the same before it is made and after; picked where there is none in reach
+const stoneBy = (st: State, f: Farmstead, step: { kind: string | null } | null) =>
+  ((step ?? stoneSource(st, f, null)).kind ?? 'pick') as 'pick' | 'quarry';
 // The house set on stone as a task of the plan: the head's own building step (sim/building buildStep, opened at a review of its plan),
 // which a head holding off projects opens for this task alone; the plan asks its head for that review at once (`ask`,
 // the event planAsks), as a firewood task asks for its cutting (VB-1661). Then the stone's loads as the step posts them (stoneWork:
@@ -326,13 +330,13 @@ const foundation = {
   },
   none: (tile: number) => `the household's house is not at ${tile}`,
   why: (st: State, { f }: FoundationWhere, tile: number, id: number) => foundationWhy(st, id, f),
-  // the loads the heap lacks (of the step's kind; picked before the step opens), then the raising
+  // the loads the heap lacks (stoneBy), then the raising
   steps: (st: State, hid: number, { f, hh, step }: FoundationWhere): GoalStep[] => {
     if (f.rung === 'shelter' || f.grade !== 'ground') return [];
     const lack = Math.max(0, BUILD.foundationStone - Stores.heldOf(hh, 'stone')),
       out: GoalStep[] = [];
     if (lack > 0) {
-      const kind = step && step.kind ? step.kind : 'pick';
+      const kind = stoneBy(st, f, step);
       out.push({
         kind,
         hours: KINDS[kind].hours,
@@ -455,13 +459,13 @@ const stonewalls = {
   },
   none: (tile: number) => `the household's house is not at ${tile}`,
   why: () => null,
-  // the loads the heap lacks (of the step's kind; picked before the step opens), then the laying
+  // the loads the heap lacks (stoneBy), then the laying
   steps: (st: State, hid: number, { f, hh, what, step }: WallsWhere): GoalStep[] => {
     if (Stonewalls.wallsWhy(st, hh, f, what) !== null) return [];
     const lack = wallsShort(hh, f, what),
       out: GoalStep[] = [];
     if (lack > 0) {
-      const kind = step?.kind || 'pick';
+      const kind = stoneBy(st, f, step);
       out.push({
         kind,
         hours: KINDS[kind].hours,
@@ -617,4 +621,4 @@ function buildWork(st: State, id: number, list: PlanStep[], spot = false) {
     0,
   );
 }
-export { ownRung, withTrips, buildWork };
+export { ownRung, withTrips, buildWork, stoneBy };

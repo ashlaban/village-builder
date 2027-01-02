@@ -148,6 +148,14 @@ function run(st, kind, days = 80) {
 {
   const { st, hh, f } = village();
   const t0 = st.t;
+  // its stone is reckoned before it is planned as the household will get it: quarried where there is none to pick (2 Jan 2027)
+  {
+    const { kind } = VB['sim/building'].stoneSource(st, f, null),
+      stone = (step) => VB['sim/upgrade'].stoneBy(st, f, step);
+    assert.strictEqual(st.plans.households.get(hh.id).build ?? null, null, 'the scene: no building step open');
+    assert.strictEqual(chainSteps(st, hh.id, 'stonebase', f.house).steps[0].kind, kind);
+    assert.deepStrictEqual([stone(null), stone({ kind: 'quarry' }), stone({ kind: null })], [kind, 'quarry', 'pick']);
+  }
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { stonebase: f.house }), true);
   const { waits, laid } = run(st, 'stonebase');
   assert.strictEqual(
