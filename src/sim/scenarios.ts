@@ -35,6 +35,7 @@ import {
 import * as M_sim_climate from './climate.ts';
 import { buildHours } from './villagehours.ts';
 import * as M_sim_weather from './weather.ts';
+import { turn as turnDisease } from './disease.ts';
 import { seedTraits } from './traits.ts';
 import * as M_sim_skills from './skills.ts';
 import { seedAsking } from './wishes.ts';
@@ -128,8 +129,8 @@ type Place = {
   way?: number[];
   stage?: number;
 };
-// seed()'s options: a spring start, rye for every village, the solo settler's site and whether it plans by hand.
-type SeedOpts = { spring?: boolean; week?: number; rye?: boolean; site?: number; hand?: boolean };
+// seed()'s options: a spring start, rye for every village, the sicknesses that spread (sim/disease), the solo settler's site and whether it plans by hand.
+type SeedOpts = { spring?: boolean; week?: number; rye?: boolean; sick?: boolean; site?: number; hand?: boolean };
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/scenarios', {
   holds: { group: 'land' },
@@ -1071,6 +1072,7 @@ function seedAt(w: World, seedNum: number, scenario: string, opts: SeedOpts | nu
             scenario === 'solo' && !!(opts && opts.hand),
           );
   if (opts && opts.rye) giveRye(st);
+  if (opts && opts.sick) turnDisease(st, true);
   if (startAt !== SPRING) startStores(st);
   seedAldermen(st); // each village's alderman from the first day (Kim, 8 Dec 2026)
   return st;

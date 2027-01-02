@@ -21,13 +21,18 @@ declare module '../types.ts' {
   }
 }
 
+// Whether the sicknesses that spread are on (sim/disease, a later module): then they deal their own deaths, which the hazard by age holds
+// already (ILLNESS.spread of it), and crowding, which stands in for them, adds nothing.
+// @reads st.disease: sim/disease brings its sicknesses through fallIll here, so this module cannot ask it
+const spreading = (st: State) => st.disease !== undefined;
 Rules.declare({
   id: 'death.hazard',
   owner: 'sim/deaths',
   combine: 'product',
   // the hazard by age is illness's: good water at the farm spares a part of it (sim/water illness; Kim, 26 Dec 2026)
   base: (st: State, p: Pawn) =>
-    (hazard((st.t - p.born) / YEAR) * Water.illness(st, p) * Homeset.illness(st, p)) / YEAR_DAYS,
+    ((hazard((st.t - p.born) / YEAR) * Water.illness(st, p) * Homeset.illness(st, p)) / YEAR_DAYS) *
+    (spreading(st) ? 1 - ILLNESS.spread : 1),
   baseCause: (st: State, p: Pawn) => baseCause((st.t - p.born) / YEAR),
   order: ['hunger', 'frailty', 'crowding'],
 }); // the terms are contributed by sim/hunger, and crowding here
@@ -36,10 +41,10 @@ Rules.contribute({
   source: 'sim/crowding',
   key: 'crowding',
   label: 'Crowding',
-  cause: 'illness', // stands in for disease until disease exists
+  cause: 'illness', // stands in for disease while it is off
   range: [1, CROWD.max],
   tunables: ['CROWD.free', 'CROWD.per', 'CROWD.max'],
-  value: Crowding.factor,
+  value: (st: State, p: Pawn) => (spreading(st) ? 1 : Crowding.factor(st, p)),
   note: Crowding.note,
 });
 // What scales pawn p's chance to fall ill of an illness that passes (ILLNESS.incidence): sim/crockery's clean ware, and good water here
@@ -75,6 +80,9 @@ const CAUSES: Record<string, { event: string; log: string }> = {
   childhood: { event: 'Died of a childhood illness', log: 'died of a childhood illness' },
   illness: { event: 'Died of illness', log: 'died of illness' },
   oldAge: { event: 'Died of old age', log: 'died of old age' },
+  influenza: { event: 'Died of influenza', log: 'died of influenza' },
+  dysentery: { event: 'Died of dysentery', log: 'died of dysentery' },
+  smallpox: { event: 'Died of smallpox', log: 'died of smallpox' },
   hunger: { event: 'Died of hunger', log: 'died of hunger' },
   cold: { event: 'Died of cold', log: 'froze to death' },
   starvation: { event: 'Died of starvation', log: 'starved to death' },
@@ -103,7 +111,8 @@ function gaveOut(st: State, p: Pawn) {
   if (illDrain(p) > Math.max(hungry, chill)) return p.ill.cause;
   return chill > hungry ? 'cold' : 'starvation';
 }
-// @state pawn.ill: absent, or {cause (a key of ILLNESS.days), from, until (game hours), passes (absent, or true: a course that passes,
+// @state pawn.ill: absent, or {cause (a key of ILLNESS.days, or a sickness of sim/disease),
+//   from, until (game hours), passes (absent, or true: a course that passes,
 //   VB-1246)}: an illness running its course (VB-1118). A death the roll draws of a cause with a course is not dealt at once: the pawn
 //   falls ill, ails for the cause's days (its health falls, sim/hunger) and dies when the course is run; while it runs no other roll is
 //   drawn. A pawn also falls ill at an incidence of its own (ILLNESS.incidence, by the cause its age gives) above the roll's deaths: that
@@ -146,6 +155,15 @@ function dayOfDeath(st: State, p: Pawn) {
   }
   return null;
 }
+// A sickness that spreads lays pawn p in bed until the game hour `until`, and kills it then if `dies` (sim/disease). One ill already keeps
+// its course, unless the sickness kills.
+function fallIll(st: State, p: Pawn, cause: string, until: number, dies: boolean) {
+  const I = p.ill;
+  if (I === undefined) {
+    p.ill = { cause, from: st.t, until, ...(dies ? {} : { passes: true }) };
+    emit(st, 'fellIll', { pawn: p.id });
+  } else if (dies && I.passes) p.ill = { cause, from: I.from, until: Math.max(I.until, until) };
+}
 // Whether pawn id is ill now.
 const illNow = (st: State, id: number) => st.pawns[id].ill !== undefined;
-export { illNow, hazard, CAUSES, COLD, deathRoll, dayOfDeath };
+export { illNow, fallIll, hazard, CAUSES, COLD, deathRoll, dayOfDeath };

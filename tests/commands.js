@@ -569,7 +569,7 @@ assert.strictEqual(snap3(), before5, 'refused leave commands change nothing');
     Object.keys(VERBS)
       .filter((v) => VERBS[v].sources && VERBS[v].sources.join() === 'debug')
       .sort(),
-    ['kill', 'retire', 'skip'],
+    ['kill', 'retire', 'sicknesses', 'skip'],
     'the debug verbs',
   );
   // sleep, the player's only under VB-1643, is open to a pawn's own logic (VB-1645): no verb is the player's alone

@@ -48,6 +48,7 @@ const SYSTEMS = [
   'hangings', // when a hanging is worn out (sim/hangings, VB-2280)
   'faith', // the season's drift of beliefs (sim/faith)
   'hardYears', // whether a year is hard (sim/weather WEATHER.hard): its own, so hard years on leave the other years' weather as drawn
+  'disease', // the sicknesses that spread (sim/disease): drawn from only while they are on
 ];
 // While a scenario is seeded, every system draws from its one seeding stream S, in the order it always has.
 const seeding = (S: Stream) => Object.fromEntries([['seed', S], ...SYSTEMS.map((k) => [k, S])]);
