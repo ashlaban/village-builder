@@ -2874,6 +2874,11 @@ p.u2-pinfo {
   width: 14px;
   height: 14px;
 }
+/* the open tab's name, its first line: eight tabs leave no room for it in the tab itself (page/ui2pawn) */
+.u2-ftitle {
+  margin: 2px 0 0;
+  font: 800 16px/1.2 var(--head);
+}
 .u2-fcap {
   margin-top: 4px;
   font: 700 11px/1 var(--body);
