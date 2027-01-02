@@ -71,7 +71,15 @@ assert(html.includes('window.__eff'), 'page hook exists');
       __eff.draw();
     }, me);
     const all = await page.evaluate((id) => __eff.of(id).map((e) => [e.k, e.level]), me);
-    assert.deepStrictEqual(all.slice(0, 3), [['ill', 'problem'], ['hungry', 'warning'], ['tired', 'warning']], 'the worst first');
+    assert.deepStrictEqual(
+      all.slice(0, 3),
+      [
+        ['ill', 'problem'],
+        ['hungry', 'warning'],
+        ['tired', 'warning'],
+      ],
+      'the worst first',
+    );
     const small = ['Ill', 'Hungry', 'Short of sleep'];
     assert.deepStrictEqual(await words('#u2Face .u2-effs i'), small, 'on the folded portrait');
     assert(!(await page.$('#u2Face .u2-eff')), 'the portrait has the marks alone');
@@ -121,7 +129,11 @@ assert(html.includes('window.__eff'), 'page hook exists');
     }, me);
     await page.click('#u2Facep .u2-ftab[data-k="rel"]');
     await page.waitForSelector(`#u2Facep .u2-fwho[data-pawn="${wife}"] .u2-effs i`);
-    assert.deepStrictEqual(await words(`#u2Facep .u2-fwho[data-pawn="${wife}"] .u2-effs i`), ['Ill', 'Hungry'], 'on a row');
+    assert.deepStrictEqual(
+      await words(`#u2Facep .u2-fwho[data-pawn="${wife}"] .u2-effs i`),
+      ['Ill', 'Hungry'],
+      'on a row',
+    );
     await shot('4-rows');
     assert.deepStrictEqual(errors, []);
     console.log('browser-effects: ok');
